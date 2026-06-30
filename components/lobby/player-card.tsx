@@ -1,6 +1,6 @@
 'use client'
 
-import { Crown } from 'lucide-react'
+import { Crown, X } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 
 interface Player {
@@ -15,10 +15,12 @@ export function PlayerCard({
   player,
   isMe,
   tilt = 0,
+  onKick,
 }: {
   player: Player
   isMe: boolean
   tilt?: number
+  onKick?: () => void
 }) {
   return (
     <div
@@ -79,6 +81,33 @@ export function PlayerCard({
           </p>
         )}
       </div>
+
+      {onKick && (
+        <button
+          type="button"
+          onClick={onKick}
+          aria-label={`Kickar ${player.nick}`}
+          style={{
+            background: 'none',
+            border: '2px solid var(--color-ink)',
+            borderRadius: 8,
+            width: 30,
+            height: 30,
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: 'var(--color-ink)',
+            opacity: 0.5,
+            flexShrink: 0,
+            transition: 'opacity 0.12s',
+          }}
+          onMouseEnter={(e) => (e.currentTarget.style.opacity = '1')}
+          onMouseLeave={(e) => (e.currentTarget.style.opacity = '0.5')}
+        >
+          <X size={14} />
+        </button>
+      )}
     </div>
   )
 }

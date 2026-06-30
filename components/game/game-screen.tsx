@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Clock,
@@ -11,6 +11,7 @@ import {
   VenetianMask,
   CircleCheckBig,
   TriangleAlert,
+  LogOut,
 } from 'lucide-react'
 import { useAblyEvent, useAblyPresenceSync } from '@/lib/realtime/client'
 import { GameHeader } from '@/components/ui/game-header'
@@ -121,6 +122,9 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   useAblyEvent(`room:${roomCode}`, 'vote:cast', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:left', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:joined', refetch)
+  useAblyEvent(`room:${roomCode}`, 'player:kicked', (msg) => {
+    if (msg.data?.playerId === currentPlayerId) router.push('/')
+  })
   useAblyEvent(`room:${roomCode}`, 'host:transferred', () => router.refresh())
   useAblyEvent(`room:${roomCode}`, 'game:reset-to-lobby', () => router.refresh())
 
@@ -213,10 +217,32 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     router.refresh()
   }
 
+  async function leaveGame() {
+    await fetch(`/api/rooms/${roomCode}/leave`, { method: 'POST' })
+    router.push('/')
+  }
+
   const isMyTurn = game.currentTurnPlayerId === currentPlayerId
-  const alreadyClued = game.clues.some((c) => c.playerId === currentPlayerId)
+
+  // alreadyClued verifica só a rodada atual (não o histórico total)
+  const uniquePlayerCount = new Set(game.turnOrder).size || game.players.length
+  const currentRoundStart = Math.floor(game.clues.length / uniquePlayerCount) * uniquePlayerCount
+  const alreadyClued = game.clues.some(
+    (c) => c.playerId === currentPlayerId && c.order >= currentRoundStart,
+  )
+
   const hostPlayer = game.players.find((p) => p.isHost)
-  const hostIsGone = hostPlayer && !hostPlayer.connected && !isHost
+  const hostIsGoneRaw = !!(hostPlayer && !hostPlayer.connected && !isHost)
+
+  // Debounce de 3s para evitar falso "Host desconectado" durante transições de fase
+  const [hostIsGone, setHostIsGone] = useState(false)
+  const hostGoneTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => {
+    if (hostGoneTimerRef.current) clearTimeout(hostGoneTimerRef.current)
+    if (!hostIsGoneRaw) { setHostIsGone(false); return }
+    hostGoneTimerRef.current = setTimeout(() => setHostIsGone(true), 3000)
+    return () => { if (hostGoneTimerRef.current) clearTimeout(hostGoneTimerRef.current) }
+  }, [hostIsGoneRaw])
 
   const phaseColors: Record<string, string> = {
     clueGiving:    'var(--color-marigold)',
@@ -348,6 +374,13 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             loading={loading}
           />
         )}
+
+        {/* Sair da partida — sempre visível */}
+        <div style={{ marginTop: 8 }}>
+          <Button variant="ghost" size="sm" fullWidth onClick={leaveGame}>
+            <LogOut size={15} /> Sair da partida
+          </Button>
+        </div>
       </div>
     </div>
   )
@@ -407,14 +440,31 @@ function ClueList({ clues, players }: { clues: Clue[]; players: Player[] }) {
 }
 
 function TurnReel({ game }: { game: GameState }) {
-  const cluedIds = new Set(game.clues.map((c) => c.playerId))
-  const ordered = game.turnOrder
+  // Jogadores únicos na ordem da primeira rodada (sem duplicatas)
+  const seen = new Set<string>()
+  const uniqueOrdered = game.turnOrder
     .map((id) => game.players.find((p) => p.id === id))
-    .filter(Boolean) as Player[]
+    .filter((p): p is Player => !!p && !seen.has(p.id) && !!(seen.add(p.id)))
+
+  const uniqueCount = uniqueOrdered.length || game.players.length
+  const totalRounds = game.turnOrder.length / uniqueCount
+  const currentRound = Math.floor(game.clues.length / uniqueCount) + 1
+  const currentRoundStart = (currentRound - 1) * uniqueCount
+
+  // IDs que já deram dica nesta rodada
+  const cluedThisRound = new Set(
+    game.clues.filter((c) => c.order >= currentRoundStart).map((c) => c.playerId),
+  )
+
   const currentPlayer = game.players.find((p) => p.id === game.currentTurnPlayerId)
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+      {totalRounds > 1 && (
+        <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: 'var(--color-ink-soft)', fontFamily: 'var(--font-display)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+          Rodada {currentRound} de {totalRounds}
+        </p>
+      )}
       <div
         style={{
           display: 'flex',
@@ -422,12 +472,12 @@ function TurnReel({ game }: { game: GameState }) {
           overflowX: 'auto',
           padding: '4px 0 2px',
           width: '100%',
-          justifyContent: ordered.length <= 6 ? 'center' : 'flex-start',
+          justifyContent: uniqueOrdered.length <= 6 ? 'center' : 'flex-start',
         }}
       >
-        {ordered.map((p) => {
+        {uniqueOrdered.map((p) => {
           const isCurrent = p.id === game.currentTurnPlayerId
-          const hasClued = cluedIds.has(p.id)
+          const hasClued = cluedThisRound.has(p.id)
           return (
             <div
               key={p.id}
@@ -437,16 +487,14 @@ function TurnReel({ game }: { game: GameState }) {
                 alignItems: 'center',
                 gap: 4,
                 flexShrink: 0,
-                opacity: hasClued && !isCurrent ? 0.45 : 1,
+                opacity: hasClued && !isCurrent ? 0.4 : 1,
                 transition: 'opacity 0.2s',
               }}
             >
               <div
                 style={{
                   borderRadius: '50%',
-                  border: isCurrent
-                    ? '3px solid var(--color-ink)'
-                    : '2px solid transparent',
+                  border: isCurrent ? '3px solid var(--color-ink)' : '2px solid transparent',
                   boxShadow: isCurrent ? '0 0 0 2px var(--color-marigold)' : 'none',
                   transform: isCurrent ? 'scale(1.15)' : 'none',
                   transition: 'transform 0.2s, box-shadow 0.2s',
@@ -473,15 +521,7 @@ function TurnReel({ game }: { game: GameState }) {
         })}
       </div>
       {currentPlayer && (
-        <p
-          style={{
-            fontSize: 13,
-            fontWeight: 700,
-            color: 'var(--color-ink-soft)',
-            margin: 0,
-            fontFamily: 'var(--font-display)',
-          }}
-        >
+        <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-ink-soft)', margin: 0, fontFamily: 'var(--font-display)' }}>
           Vez de <span style={{ color: 'var(--color-ink)' }}>{currentPlayer.nick}</span>
         </p>
       )}

@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
-import { Play } from 'lucide-react'
+import { Play, LogOut } from 'lucide-react'
 import { useAblyEvent, useAblyPresenceSync } from '@/lib/realtime/client'
 import { PlayerCard } from './player-card'
 import { modesMeta, type ModeMeta } from '@/lib/game/modes/meta'
@@ -134,11 +134,29 @@ export function LobbyRealtime({
   useAblyPresenceSync(`room:${roomCode}`, roomCode, currentPlayerId, currentNick, false, refetch)
   useAblyEvent(`room:${roomCode}`, 'player:joined', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:left', refetch)
+  useAblyEvent(`room:${roomCode}`, 'player:kicked', (msg) => {
+    if (msg.data?.playerId === currentPlayerId) router.push('/')
+    else refetch()
+  })
   useAblyEvent(`room:${roomCode}`, 'game:started', () => {
     router.refresh()
     setTimeout(() => router.refresh(), 700)
     setTimeout(() => router.refresh(), 2000)
   })
+
+  async function handleKick(targetPlayerId: string) {
+    await fetch(`/api/rooms/${roomCode}/kick`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ targetPlayerId }),
+    })
+    refetch()
+  }
+
+  async function handleLeave() {
+    await fetch(`/api/rooms/${roomCode}/leave`, { method: 'POST' })
+    router.push('/')
+  }
 
   const customFieldsValid = contentSource === 'library' || (customTerm1.trim() && customTerm2.trim())
   const canStart = players.length >= selectedMode.minPlayers && customFieldsValid
@@ -206,6 +224,7 @@ export function LobbyRealtime({
               player={p}
               isMe={p.id === currentPlayerId}
               tilt={i % 2 ? 1 : -1}
+              onKick={isHost && !p.isHost && p.id !== currentPlayerId ? () => handleKick(p.id) : undefined}
             />
           ))}
         </div>
@@ -461,6 +480,11 @@ export function LobbyRealtime({
           </p>
         </Card>
       )}
+
+      {/* Sair da sala — disponível para todos */}
+      <Button variant="ghost" size="sm" fullWidth onClick={handleLeave}>
+        <LogOut size={15} /> Sair da sala
+      </Button>
     </div>
   )
 }
