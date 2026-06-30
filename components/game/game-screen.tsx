@@ -509,6 +509,8 @@ function PhaseClue({
   loading: boolean
   isHost: boolean
 }) {
+  const turnNick = game.players.find((p) => p.id === game.currentTurnPlayerId)?.nick ?? ''
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
