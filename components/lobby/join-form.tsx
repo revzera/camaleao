@@ -8,10 +8,14 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Avatar } from '@/components/ui/avatar'
 
-export function JoinForm({ roomCode }: { roomCode: string }) {
+function firstFreeColor(takenColors: string[]): string {
+  return PLAYER_COLORS.find((c) => !takenColors.includes(c)) ?? PLAYER_COLORS[0]
+}
+
+export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; takenColors?: string[] }) {
   const router = useRouter()
   const [nick, setNick] = useState('')
-  const [color, setColor] = useState(PLAYER_COLORS[0])
+  const [color, setColor] = useState(() => firstFreeColor(takenColors))
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -100,26 +104,48 @@ export function JoinForm({ roomCode }: { roomCode: string }) {
             >
               {PLAYER_COLORS.map((c) => {
                 const on = color === c
+                const taken = takenColors.includes(c)
                 return (
                   <button
                     key={c}
                     type="button"
-                    onClick={() => setColor(c)}
-                    aria-label={c}
+                    onClick={() => !taken && setColor(c)}
+                    disabled={taken}
+                    aria-label={taken ? `${c} (ocupada)` : c}
                     style={{
                       width: 46,
                       height: 46,
                       borderRadius: 14,
-                      cursor: 'pointer',
+                      cursor: taken ? 'not-allowed' : 'pointer',
                       background: c,
                       border: '2.5px solid var(--color-ink)',
+                      opacity: taken ? 0.35 : 1,
+                      position: 'relative',
                       boxShadow: on
                         ? '0 0 0 3px var(--color-paper), 0 0 0 5.5px var(--color-ink)'
-                        : '3px 3px 0 var(--color-ink)',
+                        : taken
+                          ? 'none'
+                          : '3px 3px 0 var(--color-ink)',
                       transform: on ? 'translate(-1px, -1px)' : 'none',
                       transition: 'transform 0.12s, box-shadow 0.12s',
                     }}
-                  />
+                  >
+                    {taken && (
+                      <span
+                        style={{
+                          position: 'absolute',
+                          inset: 0,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: 18,
+                          lineHeight: 1,
+                        }}
+                      >
+                        ✕
+                      </span>
+                    )}
+                  </button>
                 )
               })}
             </div>

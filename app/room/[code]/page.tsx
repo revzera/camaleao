@@ -27,7 +27,8 @@ export default async function RoomPage({ params }: PageProps) {
   const currentPlayer = playerId ? room.players.find((p) => p.id === playerId) : null
 
   if (!currentPlayer) {
-    return <JoinForm roomCode={roomCode} />
+    const takenColors = room.players.map((p) => p.color)
+    return <JoinForm roomCode={roomCode} takenColors={takenColors} />
   }
 
   // URL de convite — usada tanto no lobby quanto no GameScreen

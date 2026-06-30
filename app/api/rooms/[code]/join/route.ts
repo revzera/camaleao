@@ -34,7 +34,7 @@ export async function POST(
     return NextResponse.json({ error: 'A partida já começou' }, { status: 409 })
   }
 
-  // Se já tem sessão ativa nesta sala, reutiliza o player
+  // Se já tem sessão ativa nesta sala, reutiliza o player (mantém cor existente)
   const existingPlayerId = await getPlayerId()
   if (existingPlayerId) {
     const existingPlayer = room.players.find((p) => p.id === existingPlayerId)
@@ -45,6 +45,12 @@ export async function POST(
       })
       return NextResponse.json({ roomCode: code, playerId: existingPlayerId })
     }
+  }
+
+  // Valida unicidade de cor para novos jogadores
+  const takenColors = room.players.map((p) => p.color)
+  if (takenColors.includes(color)) {
+    return NextResponse.json({ error: 'Esta cor já está sendo usada por outro jogador' }, { status: 409 })
   }
 
   const player = await prisma.player.create({

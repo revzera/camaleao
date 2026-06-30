@@ -683,17 +683,19 @@ function PhaseVoting({
         >
           Quem é o impostor?
         </h2>
-        <div style={{ marginTop: 16, display: 'flex', gap: 5, justifyContent: 'center' }}>
-          {Array.from({ length: total }).map((_, i) => (
+        <div style={{ marginTop: 16, display: 'flex', gap: 5, justifyContent: 'center', flexWrap: 'wrap' }}>
+          {game.players.slice(0, total).map((p, i) => (
             <span
-              key={i}
+              key={p.id}
+              title={i < count ? p.nick : undefined}
               style={{
                 width: 26,
                 height: 12,
                 borderRadius: 4,
                 border: '2px solid var(--color-ink)',
-                background: i < count ? 'var(--color-teal)' : 'var(--color-paper)',
+                background: i < count ? p.color : 'var(--color-paper)',
                 display: 'inline-block',
+                transition: 'background 0.25s',
               }}
             />
           ))}
