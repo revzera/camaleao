@@ -1,0 +1,64 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+import { getPlayerId } from '@/lib/session'
+import { startGame } from '@/lib/game/engine'
+import { getRoomChannel } from '@/lib/realtime/server'
+import type { WinRuleId, ContentSourceType } from '@/lib/game/types'
+
+const bodySchema = z.object({
+  modeId: z.string().min(1),
+  winRule: z.enum([
+    'IMPOSTOR_VOTED_LOSES',
+    'IMPOSTOR_VOTED_BUT_GUESSES_WINS',
+    'IMPOSTOR_NOT_VOTED_WINS',
+    'TIE_NO_ELIMINATION',
+    'TIE_REVOTE',
+  ]),
+  contentSource: z.enum(['library', 'hostCustom']),
+  impostorCount: z.number().int().min(1).max(8).optional(),
+  category: z.string().optional(),
+  // word-hint
+  customWord: z.string().optional(),
+  customHint: z.string().optional(),
+  // hidden-name
+  commonTerm: z.string().optional(),
+  outlierTerm: z.string().optional(),
+})
+
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ code: string }> },
+) {
+  const { code } = await params
+  const playerId = await getPlayerId()
+  if (!playerId) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 })
+
+  const body = await req.json().catch(() => null)
+  const parsed = bodySchema.safeParse(body)
+  if (!parsed.success) return NextResponse.json({ error: 'Config inválida' }, { status: 400 })
+
+  try {
+    const game = await startGame(code.toUpperCase(), playerId, {
+      modeId: parsed.data.modeId,
+      winRule: parsed.data.winRule as WinRuleId,
+      contentSource: parsed.data.contentSource as ContentSourceType,
+      impostorCount: parsed.data.impostorCount,
+      category: parsed.data.category,
+      customWord: parsed.data.customWord,
+      customHint: parsed.data.customHint,
+      commonTerm: parsed.data.commonTerm,
+      outlierTerm: parsed.data.outlierTerm,
+    })
+
+    try {
+      await getRoomChannel(code.toUpperCase()).publish('game:started', { gameId: game.id })
+    } catch {
+      // Ably indisponível — ignora
+    }
+
+    return NextResponse.json({ gameId: game.id }, { status: 201 })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Erro ao iniciar jogo'
+    return NextResponse.json({ error: msg }, { status: 400 })
+  }
+}

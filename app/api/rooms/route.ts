@@ -1,0 +1,52 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { cookies } from 'next/headers'
+import { z } from 'zod'
+import { prisma } from '@/lib/db/prisma'
+import { generateUniqueRoomCode } from '@/lib/game/rooms'
+import { setPlayerIdCookie } from '@/lib/session'
+import { getRoomChannel } from '@/lib/realtime/server'
+import { PLAYER_COLORS } from '@/lib/game/content/player-colors'
+
+const bodySchema = z.object({
+  nick: z.string().min(1).max(32).trim(),
+  color: z.string().refine((c) => PLAYER_COLORS.includes(c), { message: 'Cor inválida' }).optional(),
+})
+
+export async function POST(req: NextRequest) {
+  const body = await req.json().catch(() => null)
+  const parsed = bodySchema.safeParse(body)
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Nick inválido' }, { status: 400 })
+  }
+
+  const { nick, color = PLAYER_COLORS[Math.floor(Math.random() * PLAYER_COLORS.length)] } = parsed.data
+
+  const code = await generateUniqueRoomCode()
+
+  const room = await prisma.room.create({
+    data: { code, status: 'LOBBY' },
+  })
+
+  const player = await prisma.player.create({
+    data: { roomId: room.id, nick, color, isHost: true, connected: true },
+  })
+
+  await prisma.room.update({
+    where: { id: room.id },
+    data: { hostPlayerId: player.id },
+  })
+
+  const cookieStore = await cookies()
+  setPlayerIdCookie(cookieStore, player.id)
+
+  try {
+    await getRoomChannel(code).publish('player:joined', {
+      playerId: player.id,
+      nick,
+    })
+  } catch {
+    // Ably não configurado — ignora em dev
+  }
+
+  return NextResponse.json({ roomCode: code, playerId: player.id }, { status: 201 })
+}

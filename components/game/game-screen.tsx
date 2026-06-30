@@ -1,0 +1,1085 @@
+'use client'
+
+import { useState, useEffect, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
+import {
+  Clock,
+  MessageCircle,
+  RotateCcw,
+  Vote,
+  Play,
+  VenetianMask,
+  CircleCheckBig,
+  TriangleAlert,
+} from 'lucide-react'
+import { useAblyEvent, useAblyPresenceSync } from '@/lib/realtime/client'
+import { GameHeader } from '@/components/ui/game-header'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Card } from '@/components/ui/card'
+import { Avatar } from '@/components/ui/avatar'
+import { SecretCard } from '@/components/ui/secret-card'
+import { VoteOption } from '@/components/ui/vote-option'
+
+interface Player {
+  id: string
+  nick: string
+  color: string
+  isHost: boolean
+  connected: boolean
+}
+
+interface Clue {
+  playerId: string
+  nick: string
+  text: string
+  order: number
+}
+
+interface GameState {
+  id: string
+  phase: string
+  modeId: string
+  turnOrder: string[]
+  currentTurnPlayerId: string | null
+  clues: Clue[]
+  voteCount: number
+  eligibleVoters: number
+  result: {
+    winner: string
+    impostorIds: string[]
+    eliminatedId: string | null
+    reason: string
+    revealSecrets?: {
+      civilian?: Record<string, unknown>
+      impostor?: Record<string, unknown>
+    }
+  } | null
+  players: Player[]
+}
+
+interface MyAssignment {
+  role: 'civilian' | 'impostor'
+  isDealer: boolean
+  secret: Record<string, unknown>
+}
+
+interface Props {
+  roomCode: string
+  gameId: string
+  initialState: GameState
+  currentPlayerId: string
+  isHost: boolean
+  _devAssignment?: MyAssignment
+}
+
+export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, isHost, _devAssignment }: Props) {
+  const router = useRouter()
+  const [game, setGame] = useState<GameState>(initialState)
+  const [myAssignment, setMyAssignment] = useState<MyAssignment | null>(_devAssignment ?? null)
+  const [clueInput, setClueInput] = useState('')
+  const [guessInput, setGuessInput] = useState('')
+  const [votedFor, setVotedFor] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+
+  const refetch = useCallback(async () => {
+    if (_devAssignment) return
+    const res = await fetch(`/api/games/${gameId}`)
+    if (res.ok) setGame(await res.json())
+  }, [gameId, _devAssignment])
+
+  useEffect(() => {
+    if (_devAssignment) return
+    fetch(`/api/games/${gameId}/me`)
+      .then((r) => r.json())
+      .then(setMyAssignment)
+      .catch(() => null)
+  }, [gameId, _devAssignment])
+
+  useEffect(() => {
+    if (_devAssignment) return
+    if (game.phase !== 'voting') return
+    fetch(`/api/games/${gameId}/my-vote`)
+      .then((r) => r.json())
+      .then((d) => d.targetId && setVotedFor(d.targetId))
+      .catch(() => null)
+  }, [gameId, game.phase, _devAssignment])
+
+  useAblyEvent(`room:${roomCode}`, 'phase:changed', refetch)
+  useAblyEvent(`room:${roomCode}`, 'turn:changed', refetch)
+  useAblyEvent(`room:${roomCode}`, 'vote:cast', refetch)
+  useAblyEvent(`room:${roomCode}`, 'player:left', refetch)
+  useAblyEvent(`room:${roomCode}`, 'host:transferred', () => router.refresh())
+  useAblyEvent(`room:${roomCode}`, 'game:reset-to-lobby', () => router.refresh())
+
+  const myNick = game.players.find((p) => p.id === currentPlayerId)?.nick ?? ''
+
+  const handleReconnect = useCallback(async () => {
+    refetch()
+    // Re-busca o próprio card caso o estado local tenha ficado stale
+    if (!_devAssignment) {
+      const r = await fetch(`/api/games/${gameId}/me`).catch(() => null)
+      if (r?.ok) setMyAssignment(await r.json())
+    }
+  }, [gameId, refetch, _devAssignment])
+
+  useAblyPresenceSync(
+    `room:${roomCode}`,
+    roomCode,
+    currentPlayerId,
+    myNick,
+    !!_devAssignment,
+    handleReconnect,
+  )
+
+  async function sendClue() {
+    if (_devAssignment || !clueInput.trim()) return
+    setLoading(true)
+    await fetch(`/api/games/${gameId}/clue`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: clueInput.trim() }),
+    })
+    setClueInput('')
+    setLoading(false)
+    refetch()
+  }
+
+  async function sendVote(targetId: string) {
+    if (_devAssignment) return
+    setLoading(true)
+    const res = await fetch(`/api/games/${gameId}/vote`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ targetId }),
+    })
+    if (res.ok) setVotedFor(targetId)
+    setLoading(false)
+    refetch()
+  }
+
+  async function sendGuess() {
+    if (_devAssignment || !guessInput.trim()) return
+    setLoading(true)
+    await fetch(`/api/games/${gameId}/guess`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ guess: guessInput.trim() }),
+    })
+    setLoading(false)
+    refetch()
+  }
+
+  async function nextPhase() {
+    if (_devAssignment) return
+    setLoading(true)
+    await fetch(`/api/games/${gameId}/next-phase`, { method: 'POST' })
+    setLoading(false)
+    refetch()
+  }
+
+  async function resetGame() {
+    if (_devAssignment) return
+    setLoading(true)
+    await fetch(`/api/games/${gameId}/reset`, { method: 'POST' })
+    setLoading(false)
+    router.refresh()
+  }
+
+  async function skipTurn() {
+    if (_devAssignment) return
+    setLoading(true)
+    await fetch(`/api/games/${gameId}/skip-turn`, { method: 'POST' })
+    setLoading(false)
+    refetch()
+  }
+
+  async function claimHost() {
+    setLoading(true)
+    await fetch(`/api/rooms/${roomCode}/transfer-host`, { method: 'POST' })
+    setLoading(false)
+    router.refresh()
+  }
+
+  const isMyTurn = game.currentTurnPlayerId === currentPlayerId
+  const alreadyClued = game.clues.some((c) => c.playerId === currentPlayerId)
+  const hostPlayer = game.players.find((p) => p.isHost)
+  const hostIsGone = hostPlayer && !hostPlayer.connected && !isHost
+
+  const phaseColors: Record<string, string> = {
+    clueGiving:    'var(--color-marigold)',
+    discussion:    'var(--color-indigo)',
+    voting:        'var(--color-tomato)',
+    impostorGuess: 'var(--color-tomato)',
+    reveal:        game.result?.winner === 'civilians' ? 'var(--color-teal)' : 'var(--color-tomato)',
+  }
+
+  const headerColor = phaseColors[game.phase] ?? 'var(--color-marigold)'
+
+  return (
+    <div
+      style={{
+        minHeight: '100dvh',
+        background: 'var(--color-paper)',
+        display: 'flex',
+        flexDirection: 'column',
+      }}
+    >
+      <GameHeader
+        eyebrow={`${roomCode} · ${phaseLabel(game.phase)}`}
+        title={phaseTitleShort(game.phase)}
+        color={headerColor}
+      />
+
+      <div
+        style={{
+          flex: 1,
+          padding: '16px var(--spacing-gutter) 28px',
+          maxWidth: 440,
+          width: '100%',
+          margin: '0 auto',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 16,
+        }}
+      >
+
+        {/* Host desconectado */}
+        {hostIsGone && (
+          <Card variant="gold" padding={12}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <TriangleAlert size={16} />
+                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-ink)' }}>
+                  Host desconectado
+                </span>
+              </div>
+              <Button variant="primary" size="sm" onClick={claimHost} disabled={loading}>
+                Assumir
+              </Button>
+            </div>
+          </Card>
+        )}
+
+        {/* Card secreto */}
+        {myAssignment && (
+          <SecretCard
+            role={myAssignment.role}
+            modeId={game.modeId}
+            secret={myAssignment.secret}
+            compact={game.phase === 'clueGiving'}
+            defaultRevealed={false}
+          />
+        )}
+
+        {/* ── Fase: clueGiving ── */}
+        {game.phase === 'clueGiving' && (
+          <PhaseClue
+            game={game}
+            currentPlayerId={currentPlayerId}
+            isMyTurn={isMyTurn}
+            alreadyClued={alreadyClued}
+            clueInput={clueInput}
+            setClueInput={setClueInput}
+            onSend={sendClue}
+            onSkip={skipTurn}
+            loading={loading}
+            isHost={isHost}
+          />
+        )}
+
+        {/* ── Fase: discussion ── */}
+        {game.phase === 'discussion' && (
+          <PhaseDiscussion
+            clues={game.clues}
+            players={game.players}
+            isHost={isHost}
+            loading={loading}
+            onNext={nextPhase}
+          />
+        )}
+
+        {/* ── Fase: voting ── */}
+        {game.phase === 'voting' && (
+          <PhaseVoting
+            game={game}
+            currentPlayerId={currentPlayerId}
+            votedFor={votedFor}
+            loading={loading}
+            onVote={sendVote}
+            isHost={isHost}
+            onForce={nextPhase}
+          />
+        )}
+
+        {/* ── Fase: impostorGuess ── */}
+        {game.phase === 'impostorGuess' && (
+          <PhaseGuess
+            isImpostor={myAssignment?.role === 'impostor'}
+            guessInput={guessInput}
+            setGuessInput={setGuessInput}
+            onGuess={sendGuess}
+            loading={loading}
+          />
+        )}
+
+        {/* ── Fase: reveal ── */}
+        {game.phase === 'reveal' && game.result && (
+          <PhaseReveal
+            result={game.result}
+            players={game.players}
+            clues={game.clues}
+            modeId={game.modeId}
+            isHost={isHost}
+            onReset={resetGame}
+            loading={loading}
+          />
+        )}
+      </div>
+    </div>
+  )
+}
+
+// ── Sub-componentes de fase ────────────────────────────────────
+
+function ClueRow({ clue, players }: { clue: Clue; players: Player[] }) {
+  const player = players.find((p) => p.id === clue.playerId)
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 11,
+        padding: '9px 0',
+        borderBottom: '2px dashed var(--color-paper-3)',
+      }}
+    >
+      {player && (
+        <Avatar nick={player.nick} color={player.color} size={30} shadow={false} />
+      )}
+      <span
+        style={{
+          fontFamily: 'var(--font-display)',
+          fontWeight: 700,
+          fontSize: 13,
+          color: 'var(--color-ink-soft)',
+          width: 56,
+          flexShrink: 0,
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {clue.nick}
+      </span>
+      <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-ink)' }}>
+        {clue.text || <em style={{ color: 'var(--color-ink-faint)' }}>pulou</em>}
+      </span>
+    </div>
+  )
+}
+
+function ClueList({ clues, players }: { clues: Clue[]; players: Player[] }) {
+  if (clues.length === 0) return null
+  return (
+    <div>
+      <div style={{ marginBottom: 6 }}>
+        <Badge tone="neutral">Dicas até agora</Badge>
+      </div>
+      {clues.map((c) => (
+        <ClueRow key={`${c.playerId}-${c.order}`} clue={c} players={players} />
+      ))}
+    </div>
+  )
+}
+
+function PhaseClue({
+  game,
+  currentPlayerId,
+  isMyTurn,
+  alreadyClued,
+  clueInput,
+  setClueInput,
+  onSend,
+  onSkip,
+  loading,
+  isHost,
+}: {
+  game: GameState
+  currentPlayerId: string
+  isMyTurn: boolean
+  alreadyClued: boolean
+  clueInput: string
+  setClueInput: (v: string) => void
+  onSend: () => void
+  onSkip: () => void
+  loading: boolean
+  isHost: boolean
+}) {
+  const turnNick = game.players.find((p) => p.id === game.currentTurnPlayerId)?.nick ?? ''
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Badge tone="gold">Fase · Dicas</Badge>
+        <span
+          style={{
+            fontFamily: 'var(--font-display)',
+            fontWeight: 700,
+            fontSize: 13,
+            color: 'var(--color-ink-soft)',
+          }}
+        >
+          Vez de {turnNick || '—'}
+        </span>
+      </div>
+
+      {isMyTurn && !alreadyClued ? (
+        <div>
+          <div style={{ marginBottom: 10 }}>
+            <Badge tone="success">Sua vez!</Badge>
+          </div>
+          <div style={{ display: 'flex', gap: 9 }}>
+            <Input
+              value={clueInput}
+              onChange={(e) => setClueInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && onSend()}
+              placeholder="Sua dica..."
+              maxLength={50}
+              style={{ flex: 1 }}
+              autoFocus
+            />
+            <Button variant="primary" size="md" onClick={onSend} disabled={loading || !clueInput.trim()}>
+              Enviar
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Card variant="sunken" padding={13}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 9, justifyContent: 'center' }}>
+            <Clock size={16} color="var(--color-ink-soft)" />
+            <span style={{ fontWeight: 600, color: 'var(--color-ink-soft)', fontSize: 14 }}>
+              {alreadyClued ? 'Dica enviada!' : `Esperando ${turnNick} dar a dica`}
+            </span>
+          </div>
+        </Card>
+      )}
+
+      <ClueList clues={game.clues} players={game.players} />
+
+      {isHost && game.currentTurnPlayerId && !isMyTurn && (
+        <Button variant="ghost" size="sm" fullWidth onClick={onSkip} disabled={loading}>
+          Pular quem está AFK
+        </Button>
+      )}
+    </div>
+  )
+}
+
+function PhaseDiscussion({
+  clues,
+  players,
+  isHost,
+  loading,
+  onNext,
+}: {
+  clues: Clue[]
+  players: Player[]
+  isHost: boolean
+  loading: boolean
+  onNext: () => void
+}) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div>
+        <Badge tone="gold">Fase · Discussão</Badge>
+      </div>
+      <div style={{ textAlign: 'center', padding: '12px 0' }}>
+        <div
+          style={{
+            display: 'inline-flex',
+            width: 64,
+            height: 64,
+            borderRadius: 18,
+            border: '2.5px solid var(--color-ink)',
+            background: 'var(--color-indigo)',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxShadow: 'var(--shadow-hard)',
+            transform: 'rotate(-5deg)',
+          }}
+        >
+          <MessageCircle size={30} color="var(--color-paper)" />
+        </div>
+        <h2
+          style={{
+            margin: '18px 0 0',
+            fontFamily: 'var(--font-display)',
+            fontWeight: 800,
+            fontSize: 32,
+            letterSpacing: '-0.03em',
+            color: 'var(--color-ink)',
+            lineHeight: 1,
+          }}
+        >
+          Falem alto!
+        </h2>
+        <p
+          style={{
+            margin: '12px auto 0',
+            maxWidth: 290,
+            fontSize: 15.5,
+            fontWeight: 500,
+            lineHeight: 1.42,
+            color: 'var(--color-ink-soft)',
+          }}
+        >
+          Debatam as dicas em voz alta e tentem farejar o impostor. Quando der, o host abre a votação.
+        </p>
+      </div>
+
+      {clues.length > 0 && (
+        <Card variant="sunken" padding={16}>
+          <div style={{ marginBottom: 6 }}>
+            <Badge tone="gold">As dicas</Badge>
+          </div>
+          {clues.map((c) => (
+            <ClueRow key={`${c.playerId}-${c.order}`} clue={c} players={players} />
+          ))}
+        </Card>
+      )}
+
+      {isHost && (
+        <Button variant="accent" size="lg" fullWidth onClick={onNext} disabled={loading}>
+          Abrir votação <Vote size={19} />
+        </Button>
+      )}
+    </div>
+  )
+}
+
+function PhaseVoting({
+  game,
+  currentPlayerId,
+  votedFor,
+  loading,
+  onVote,
+  isHost,
+  onForce,
+}: {
+  game: GameState
+  currentPlayerId: string
+  votedFor: string | null
+  loading: boolean
+  onVote: (id: string) => void
+  isHost: boolean
+  onForce: () => void
+}) {
+  const total = game.eligibleVoters
+  const count = game.voteCount
+  const voted = game.players.find((p) => p.id === votedFor)
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div style={{ textAlign: 'center' }}>
+        <Badge tone="impostor">Votação</Badge>
+        <h2
+          style={{
+            margin: '12px 0 0',
+            fontFamily: 'var(--font-display)',
+            fontWeight: 800,
+            fontSize: 32,
+            letterSpacing: '-0.03em',
+            color: 'var(--color-ink)',
+          }}
+        >
+          Quem é o impostor?
+        </h2>
+        <div style={{ marginTop: 16, display: 'flex', gap: 5, justifyContent: 'center' }}>
+          {Array.from({ length: total }).map((_, i) => (
+            <span
+              key={i}
+              style={{
+                width: 26,
+                height: 12,
+                borderRadius: 4,
+                border: '2px solid var(--color-ink)',
+                background: i < count ? 'var(--color-teal)' : 'var(--color-paper)',
+                display: 'inline-block',
+              }}
+            />
+          ))}
+        </div>
+        <p style={{ marginTop: 8, fontSize: 13, fontWeight: 600, color: 'var(--color-ink-soft)' }}>
+          {count} de {total} já votaram
+        </p>
+      </div>
+
+      {votedFor ? (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+          {voted && <Avatar nick={voted.nick} color={voted.color} size={92} tilt={-4} />}
+          <div style={{ textAlign: 'center' }}>
+            <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-ink-soft)', margin: 0 }}>
+              Você votou em
+            </p>
+            <p
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontWeight: 800,
+                fontSize: 28,
+                letterSpacing: '-0.02em',
+                color: 'var(--color-ink)',
+                margin: '2px 0 0',
+              }}
+            >
+              {voted?.nick}
+            </p>
+          </div>
+          <Card variant="sunken" padding={11} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <Clock size={15} color="var(--color-ink-soft)" />
+            <span style={{ fontWeight: 600, color: 'var(--color-ink-soft)', fontSize: 14 }}>
+              Esperando os outros...
+            </span>
+          </Card>
+          {isHost && count > 0 && count < total && (
+            <Button variant="ghost" size="sm" fullWidth onClick={onForce} disabled={loading}>
+              Forçar resultado ({count}/{total} votos)
+            </Button>
+          )}
+        </div>
+      ) : (
+        <>
+          <div
+            style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}
+          >
+            {game.players
+              .filter((p) => p.id !== currentPlayerId)
+              .map((p, i) => (
+                <VoteOption
+                  key={p.id}
+                  nick={p.nick}
+                  color={p.color}
+                  selected={false}
+                  onSelect={() => onVote(p.id)}
+                  tilt={i % 2 ? 4 : -4}
+                  disabled={loading}
+                />
+              ))}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function PhaseGuess({
+  isImpostor,
+  guessInput,
+  setGuessInput,
+  onGuess,
+  loading,
+}: {
+  isImpostor: boolean
+  guessInput: string
+  setGuessInput: (v: string) => void
+  onGuess: () => void
+  loading: boolean
+}) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 0 }}>
+      <div
+        style={{
+          display: 'inline-flex',
+          width: 68,
+          height: 68,
+          borderRadius: 20,
+          border: '2.5px solid var(--color-ink)',
+          background: 'var(--color-tomato)',
+          alignItems: 'center',
+          justifyContent: 'center',
+          boxShadow: 'var(--shadow-hard)',
+          transform: 'rotate(-6deg)',
+          marginBottom: 18,
+        }}
+      >
+        <VenetianMask size={32} color="var(--color-paper)" />
+      </div>
+      <Badge tone="impostor">Última chance</Badge>
+      {isImpostor ? (
+        <>
+          <h2
+            style={{
+              margin: '12px 0 0',
+              fontFamily: 'var(--font-display)',
+              fontWeight: 800,
+              fontSize: 30,
+              letterSpacing: '-0.03em',
+              color: 'var(--color-ink)',
+            }}
+          >
+            Você foi pego.
+          </h2>
+          <p
+            style={{
+              margin: '10px auto 22px',
+              maxWidth: 280,
+              fontSize: 15.5,
+              fontWeight: 500,
+              lineHeight: 1.42,
+              color: 'var(--color-ink-soft)',
+            }}
+          >
+            Mas dá pra virar: adivinhe a palavra secreta e você ganha.
+          </p>
+          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <Input
+              value={guessInput}
+              onChange={(e) => setGuessInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && onGuess()}
+              placeholder="Qual era a palavra?"
+              maxLength={100}
+              align="center"
+              autoFocus
+            />
+            <Button
+              variant="accent"
+              size="lg"
+              fullWidth
+              onClick={onGuess}
+              disabled={loading || !guessInput.trim()}
+            >
+              Palpitar
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
+          <h2
+            style={{
+              margin: '12px 0 0',
+              fontFamily: 'var(--font-display)',
+              fontWeight: 800,
+              fontSize: 28,
+              letterSpacing: '-0.03em',
+              color: 'var(--color-ink)',
+            }}
+          >
+            O impostor foi pego
+          </h2>
+          <p
+            style={{
+              margin: '10px auto 0',
+              maxWidth: 280,
+              fontSize: 15.5,
+              fontWeight: 500,
+              lineHeight: 1.42,
+              color: 'var(--color-ink-soft)',
+            }}
+          >
+            Ele está tentando adivinhar a palavra. Se acertar, vira o jogo...
+          </p>
+          <div
+            style={{
+              marginTop: 20,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              color: 'var(--color-ink-soft)',
+              fontWeight: 600,
+              fontSize: 14,
+            }}
+          >
+            <Clock size={15} /> Aguardando o palpite
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function PhaseReveal({
+  result,
+  players,
+  clues,
+  modeId,
+  isHost,
+  onReset,
+  loading,
+}: {
+  result: NonNullable<GameState['result']>
+  players: Player[]
+  clues: Clue[]
+  modeId: string
+  isHost: boolean
+  onReset: () => void
+  loading: boolean
+}) {
+  const civ = result.winner === 'civilians'
+  const impostorPlayer = result.impostorIds.length > 0
+    ? players.find((p) => p.id === result.impostorIds[0])
+    : null
+  const impostorNicks = result.impostorIds
+    .map((id) => players.find((p) => p.id === id)?.nick ?? id)
+    .join(', ')
+
+  const civilianSecret = result.revealSecrets?.civilian as Record<string, unknown> | undefined
+  const impostorSecret = result.revealSecrets?.impostor as Record<string, unknown> | undefined
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* Verdict card */}
+      <Card
+        variant={civ ? 'teal' : 'accent'}
+        shadow="lg"
+        padding={24}
+        style={{ textAlign: 'center' }}
+      >
+        <div
+          style={{
+            display: 'inline-flex',
+            width: 54,
+            height: 54,
+            borderRadius: 16,
+            border: '2.5px solid var(--color-ink)',
+            background: 'var(--color-paper)',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxShadow: 'var(--shadow-hard-sm)',
+          }}
+        >
+          {civ
+            ? <CircleCheckBig size={26} color="var(--color-ink)" />
+            : <VenetianMask size={26} color="var(--color-ink)" />}
+        </div>
+        <h1
+          style={{
+            margin: '14px 0 0',
+            fontFamily: 'var(--font-display)',
+            fontWeight: 800,
+            fontSize: 36,
+            letterSpacing: '-0.035em',
+            lineHeight: 0.98,
+            color: 'var(--color-paper)',
+          }}
+        >
+          {civ ? 'Civis venceram!' : 'Impostor venceu!'}
+        </h1>
+        <p
+          style={{
+            margin: '10px auto 0',
+            maxWidth: 280,
+            fontSize: 14.5,
+            fontWeight: 600,
+            lineHeight: 1.4,
+            color: 'var(--color-paper)',
+            opacity: 0.9,
+          }}
+        >
+          {result.reason}
+        </p>
+      </Card>
+
+      {/* Impostor reveal */}
+      <Card padding={14} style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        {impostorPlayer && (
+          <Avatar nick={impostorPlayer.nick} color={impostorPlayer.color} size={52} tilt={-5} />
+        )}
+        <div>
+          <Badge tone="impostor">O impostor era</Badge>
+          <p
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontWeight: 800,
+              fontSize: 22,
+              letterSpacing: '-0.02em',
+              color: 'var(--color-ink)',
+              margin: '4px 0 0',
+            }}
+          >
+            {impostorNicks}
+          </p>
+        </div>
+      </Card>
+
+      {/* Secrets */}
+      {modeId === 'word-hint' && civilianSecret && (
+        <div>
+          <div style={{ marginBottom: 10 }}>
+            <Badge tone="neutral">Os segredos</Badge>
+          </div>
+          <div style={{ display: 'flex', gap: 12 }}>
+            <Card variant="gold" padding={14} style={{ flex: 1, textAlign: 'center' }}>
+              <p
+                style={{
+                  fontFamily: 'var(--font-display)',
+                  fontSize: 10.5,
+                  fontWeight: 700,
+                  letterSpacing: '0.1em',
+                  textTransform: 'uppercase',
+                  color: 'var(--color-ink)',
+                  opacity: 0.7,
+                  margin: 0,
+                }}
+              >
+                Palavra (civis)
+              </p>
+              <p
+                style={{
+                  fontFamily: 'var(--font-display)',
+                  fontWeight: 800,
+                  fontSize: 18,
+                  letterSpacing: '-0.02em',
+                  color: 'var(--color-ink)',
+                  margin: '6px 0 0',
+                  lineHeight: 1.1,
+                }}
+              >
+                {String(civilianSecret.word ?? '')}
+              </p>
+            </Card>
+            {impostorSecret && (
+              <Card variant="accent" padding={14} style={{ flex: 1, textAlign: 'center' }}>
+                <p
+                  style={{
+                    fontFamily: 'var(--font-display)',
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                    letterSpacing: '0.1em',
+                    textTransform: 'uppercase',
+                    color: 'var(--color-paper)',
+                    opacity: 0.85,
+                    margin: 0,
+                  }}
+                >
+                  Dica (impostor)
+                </p>
+                <p
+                  style={{
+                    fontFamily: 'var(--font-display)',
+                    fontWeight: 800,
+                    fontSize: 18,
+                    letterSpacing: '-0.02em',
+                    color: 'var(--color-paper)',
+                    margin: '6px 0 0',
+                    lineHeight: 1.1,
+                  }}
+                >
+                  {String(impostorSecret.hint ?? '')}
+                </p>
+              </Card>
+            )}
+          </div>
+        </div>
+      )}
+
+      {modeId === 'hidden-name' && civilianSecret && impostorSecret && (
+        <div>
+          <div style={{ marginBottom: 10 }}>
+            <Badge tone="neutral">Os segredos</Badge>
+          </div>
+          {!!civilianSecret.theme && (
+            <p style={{ fontSize: 12, color: 'var(--color-ink-soft)', margin: '0 0 8px', fontWeight: 600 }}>
+              Tema: {String(civilianSecret.theme)}
+            </p>
+          )}
+          <div style={{ display: 'flex', gap: 12 }}>
+            <Card variant="gold" padding={14} style={{ flex: 1, textAlign: 'center' }}>
+              <p
+                style={{
+                  fontFamily: 'var(--font-display)',
+                  fontSize: 10.5,
+                  fontWeight: 700,
+                  letterSpacing: '0.1em',
+                  textTransform: 'uppercase',
+                  color: 'var(--color-ink)',
+                  opacity: 0.7,
+                  margin: 0,
+                }}
+              >
+                Civis tinham
+              </p>
+              <p
+                style={{
+                  fontFamily: 'var(--font-display)',
+                  fontWeight: 800,
+                  fontSize: 18,
+                  letterSpacing: '-0.02em',
+                  color: 'var(--color-ink)',
+                  margin: '6px 0 0',
+                  lineHeight: 1.1,
+                }}
+              >
+                {String(civilianSecret.name ?? '')}
+              </p>
+            </Card>
+            <Card variant="accent" padding={14} style={{ flex: 1, textAlign: 'center' }}>
+              <p
+                style={{
+                  fontFamily: 'var(--font-display)',
+                  fontSize: 10.5,
+                  fontWeight: 700,
+                  letterSpacing: '0.1em',
+                  textTransform: 'uppercase',
+                  color: 'var(--color-paper)',
+                  opacity: 0.85,
+                  margin: 0,
+                }}
+              >
+                Impostor tinha
+              </p>
+              <p
+                style={{
+                  fontFamily: 'var(--font-display)',
+                  fontWeight: 800,
+                  fontSize: 18,
+                  letterSpacing: '-0.02em',
+                  color: 'var(--color-paper)',
+                  margin: '6px 0 0',
+                  lineHeight: 1.1,
+                }}
+              >
+                {String(impostorSecret.name ?? '')}
+              </p>
+            </Card>
+          </div>
+        </div>
+      )}
+
+      {/* Clue recap */}
+      {clues.length > 0 && (
+        <ClueList clues={clues} players={players} />
+      )}
+
+      {isHost && (
+        <Button variant="primary" size="lg" fullWidth onClick={onReset} disabled={loading}>
+          <RotateCcw size={18} /> Jogar de novo
+        </Button>
+      )}
+    </div>
+  )
+}
+
+// ── Helpers ───────────────────────────────────────────────────
+
+function phaseLabel(phase: string): string {
+  const labels: Record<string, string> = {
+    clueGiving:    'Dicas',
+    discussion:    'Discussão',
+    voting:        'Votação',
+    impostorGuess: 'Palpite',
+    reveal:        'Resultado',
+  }
+  return labels[phase] ?? phase
+}
+
+function phaseTitleShort(phase: string): string {
+  const labels: Record<string, string> = {
+    clueGiving:    'Fase de dicas',
+    discussion:    'Discussão',
+    voting:        'Votação',
+    impostorGuess: 'Última chance',
+    reveal:        'Resultado',
+  }
+  return labels[phase] ?? phase
+}

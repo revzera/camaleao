@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+/* ──────────────────────────────────────────────────────────────
+   Camaleão — "Festa" design system, mapped into Tailwind v4.
+   Tokens declared in @theme become utilities automatically:
+   bg-paper, text-ink, border-ink, shadow-hard, rounded-card, etc.
+   Fonts are wired via next/font in layout.tsx.
+   ────────────────────────────────────────────────────────────── */
+
+@theme {
+  /* ── Paper surfaces ── */
+  --color-paper:    #F6EDDC;
+  --color-paper-2:  #EFE3C9;
+  --color-paper-3:  #E2D2AE;
+
+  /* ── Ink ── */
+  --color-ink:       #211B14;
+  --color-ink-soft:  #7A6C57;
+  --color-ink-faint: #A99A82;
+
+  /* ── Riso-ink accents ── */
+  --color-tomato:   #E14B33;
+  --color-marigold: #F4B53F;
+  --color-teal:     #1E8F76;
+  --color-indigo:   #3A47A6;
+
+  /* ── Player identity colors ── */
+  --color-player-tomato:   #E14B33;
+  --color-player-marigold: #F4B53F;
+  --color-player-teal:     #1E8F76;
+  --color-player-indigo:   #3A47A6;
+  --color-player-magenta:  #C0418A;
+  --color-player-sky:      #3E8FD0;
+  --color-player-plum:     #7A4FB5;
+  --color-player-olive:    #8A9A3B;
+
+  /* ── Semantic ── */
+  --color-success: #1E8F76;
+  --color-danger:  #E14B33;
+  --color-warning: #F4B53F;
+  --color-info:    #3A47A6;
+
+  /* ── Fonts (families fed by next/font in layout.tsx) ── */
+  --font-display: var(--font-bricolage), system-ui, sans-serif;
+  --font-body:    var(--font-hanken), system-ui, sans-serif;
+
+  /* ── Radius (chunky, sturdy) ── */
+  --radius-tag:   8px;
+  --radius-input: 13px;
+  --radius-btn:   14px;
+  --radius-card:  18px;
+  --radius-panel: 22px;
+
+  /* ── Hard offset shadows (no blur) — the defining gesture ── */
+  --shadow-hard:    4px 4px 0 #211B14;
+  --shadow-hard-sm: 2px 2px 0 #211B14;
+  --shadow-hard-lg: 5px 5px 0 #211B14;
+  --shadow-pressed: 1px 1px 0 #211B14;
+
+  /* ── Spacing ── */
+  --spacing-gutter: 20px;
+}
+
+@layer base {
+  :root {
+    --border-ink-w: 2.5px;
+  }
+
+  html,
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* ── Reusable component classes ── */
+@layer components {
+  .cml-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    line-height: 1.2;
+    color: var(--color-ink);
+    background: var(--color-marigold);
+    border: 2px solid var(--color-ink);
+    border-radius: var(--radius-tag);
+    padding: 3px 9px;
+  }
+
+  .cml-input {
+    width: 100%;
+    padding: 13px 16px;
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--color-ink);
+    background: var(--color-paper);
+    border: 2.5px solid var(--color-ink);
+    border-radius: var(--radius-input);
+    box-shadow: inset 2px 2px 0 rgb(33 27 20 / 0.06);
+    outline: none;
+    transition: box-shadow 0.12s cubic-bezier(0.2, 0, 0.1, 1);
+  }
+  .cml-input::placeholder { color: var(--color-ink-faint); }
+  .cml-input:focus { box-shadow: var(--shadow-hard); }
+
+  .cml-card {
+    background: var(--color-paper);
+    border: 2.5px solid var(--color-ink);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-hard);
+  }
+
+  .cml-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    padding: 13px 22px;
+    border: 2.5px solid var(--color-ink);
+    border-radius: var(--radius-btn);
+    box-shadow: var(--shadow-hard);
+    background: var(--color-ink);
+    color: var(--color-paper);
+    cursor: pointer;
+    transition: transform 0.12s cubic-bezier(0.2, 0, 0.1, 1),
+                box-shadow 0.12s cubic-bezier(0.2, 0, 0.1, 1);
+  }
+  .cml-btn:active { transform: translate(2px, 2px); box-shadow: var(--shadow-pressed); }
+  .cml-btn--accent   { background: var(--color-tomato); color: var(--color-ink); }
+  .cml-btn--gold     { background: var(--color-marigold); color: var(--color-ink); }
+  .cml-btn--teal     { background: var(--color-teal); color: var(--color-paper); }
+  .cml-btn--outline  { background: var(--color-paper); color: var(--color-ink); }
+  .cml-btn--ghost    { background: transparent; box-shadow: none; border-color: var(--color-ink-soft); color: var(--color-ink-soft); }
+  .cml-btn--ghost:active { box-shadow: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cml-btn { transition: none; }
+    .cml-btn:active { transform: none; }
+  }
+}

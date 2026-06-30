@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/db/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RoomStatus {
+  LOBBY
+  IN_GAME
+}
+
+model Room {
+  id           String     @id @default(cuid())
+  code         String     @unique
+  status       RoomStatus @default(LOBBY)
+  modeId       String?
+  config       Json?
+  hostPlayerId String?
+  players      Player[]
+  games        Game[]
+  createdAt    DateTime   @default(now())
+}
+
+model Player {
+  id            String       @id @default(cuid())
+  roomId        String
+  room          Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  nick          String
+  color         String       @default("#3b82f6")
+  isHost        Boolean      @default(false)
+  accountId     String?
+  connected     Boolean      @default(true)
+  assignments   Assignment[]
+  clues         Clue[]
+  votesGiven    Vote[]       @relation("VoteVoter")
+  votesReceived Vote[]       @relation("VoteTarget")
+  joinedAt      DateTime     @default(now())
+
+  @@index([roomId])
+}
+
+model Game {
+  id          String       @id @default(cuid())
+  roomId      String
+  room        Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  modeId      String
+  phase       String
+  configSnap  Json
+  result      Json?
+  assignments Assignment[]
+  votes       Vote[]
+  clues       Clue[]
+  startedAt   DateTime     @default(now())
+  endedAt     DateTime?
+
+  @@index([roomId])
+}
+
+model Assignment {
+  id       String  @id @default(cuid())
+  gameId   String
+  game     Game    @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  playerId String
+  player   Player  @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  role     String
+  isDealer Boolean @default(false)
+  secret   Json
+
+  @@unique([gameId, playerId])
+  @@index([gameId])
+  @@index([playerId])
+}
+
+model Vote {
+  id       String @id @default(cuid())
+  gameId   String
+  game     Game   @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  voterId  String
+  voter    Player @relation("VoteVoter", fields: [voterId], references: [id], onDelete: Cascade)
+  targetId String
+  target   Player @relation("VoteTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  phase    String
+
+  @@unique([gameId, voterId, phase])
+  @@index([gameId])
+}
+
+model Clue {
+  id       String @id @default(cuid())
+  gameId   String
+  game     Game   @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  playerId String
+  player   Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  text     String
+  order    Int
+
+  @@index([gameId, order])
+}

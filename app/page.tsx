@@ -1,0 +1,192 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { ArrowRight, Link } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Avatar } from '@/components/ui/avatar'
+import { PLAYER_COLORS } from '@/lib/game/content/player-colors'
+
+export default function LandingPage() {
+  const router = useRouter()
+  const [nick, setNick] = useState('')
+  const [color, setColor] = useState(PLAYER_COLORS[0])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function handleCreate(e: React.FormEvent) {
+    e.preventDefault()
+    if (!nick.trim()) return
+    setLoading(true)
+    setError(null)
+
+    const res = await fetch('/api/rooms', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nick: nick.trim(), color }),
+    })
+
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}))
+      setError((data as { error?: string }).error ?? 'Erro ao criar sala')
+      setLoading(false)
+      return
+    }
+
+    const { roomCode } = (await res.json()) as { roomCode: string }
+    router.push(`/room/${roomCode}`)
+  }
+
+  return (
+    <main
+      style={{
+        minHeight: '100dvh',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        padding: '0 24px',
+        position: 'relative',
+        overflow: 'hidden',
+        background: 'var(--color-paper)',
+      }}
+    >
+      {/* Decorative sticker avatars */}
+      <div style={{ position: 'absolute', top: 40, left: 26, pointerEvents: 'none' }}>
+        <Avatar nick="A" color="#F4B53F" size={50} tilt={-12} />
+      </div>
+      <div style={{ position: 'absolute', top: 96, right: 28, pointerEvents: 'none' }}>
+        <Avatar nick="Z" color="#1E8F76" size={44} tilt={10} />
+      </div>
+      <div style={{ position: 'absolute', bottom: 70, right: 34, pointerEvents: 'none' }}>
+        <Avatar nick="?" color="#3A47A6" size={40} tilt={-8} />
+      </div>
+      <div style={{ position: 'absolute', bottom: 120, left: 20, pointerEvents: 'none' }}>
+        <Avatar nick="M" color="#C0418A" size={36} tilt={6} />
+      </div>
+
+      <div style={{ position: 'relative', zIndex: 1, maxWidth: 360, width: '100%', margin: '0 auto' }}>
+        {/* Hero */}
+        <div style={{ marginBottom: 32 }}>
+          <Badge tone="impostor">Jogo de impostor</Badge>
+          <h1
+            style={{
+              margin: '14px 0 0',
+              fontFamily: 'var(--font-display)',
+              fontWeight: 800,
+              fontSize: 'clamp(56px, 16vw, 72px)',
+              lineHeight: 0.92,
+              letterSpacing: '-0.04em',
+              color: 'var(--color-ink)',
+            }}
+          >
+            Camale<span style={{ color: 'var(--color-tomato)' }}>ã</span>o
+          </h1>
+          <p
+            style={{
+              margin: '16px 0 0',
+              fontSize: 17,
+              lineHeight: 1.42,
+              color: 'var(--color-ink-soft)',
+              fontWeight: 500,
+              maxWidth: 300,
+            }}
+          >
+            Junta a galera, distribui os segredos e descobre quem está mentindo.
+          </p>
+        </div>
+
+        {/* Avatar preview */}
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}>
+          <Avatar nick={nick || '?'} color={color} size={80} tilt={-4} />
+        </div>
+
+        {/* Form */}
+        <form
+          onSubmit={handleCreate}
+          style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+        >
+          <Input
+            type="text"
+            placeholder="Seu nome"
+            value={nick}
+            onChange={(e) => setNick(e.target.value)}
+            maxLength={32}
+            align="center"
+            autoFocus
+          />
+
+          {/* Color picker */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(4, 1fr)',
+              gap: 12,
+              justifyItems: 'center',
+            }}
+          >
+            {PLAYER_COLORS.map((c) => {
+              const on = color === c
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setColor(c)}
+                  aria-label={c}
+                  style={{
+                    width: 42,
+                    height: 42,
+                    borderRadius: 13,
+                    cursor: 'pointer',
+                    background: c,
+                    border: '2.5px solid var(--color-ink)',
+                    boxShadow: on
+                      ? '0 0 0 3px var(--color-paper), 0 0 0 5.5px var(--color-ink)'
+                      : '3px 3px 0 var(--color-ink)',
+                    transform: on ? 'translate(-1px, -1px)' : 'none',
+                    transition: 'transform 0.12s, box-shadow 0.12s',
+                  }}
+                />
+              )
+            })}
+          </div>
+
+          {error && (
+            <p style={{ fontSize: 13, color: 'var(--color-tomato)', fontWeight: 600, margin: 0 }}>
+              {error}
+            </p>
+          )}
+
+          <Button
+            type="submit"
+            variant="accent"
+            size="lg"
+            fullWidth
+            disabled={loading || !nick.trim()}
+          >
+            {loading ? 'Criando sala...' : 'Criar sala'}
+            {!loading && <ArrowRight size={20} />}
+          </Button>
+        </form>
+
+        {/* Join hint */}
+        <div
+          style={{
+            marginTop: 22,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            justifyContent: 'center',
+            color: 'var(--color-ink-soft)',
+            fontSize: 13,
+            fontWeight: 500,
+          }}
+        >
+          <Link size={15} />
+          Tem um convite? Toque no link do host
+        </div>
+      </div>
+    </main>
+  )
+}
