@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { headers } from 'next/headers'
 import { getPlayerId } from '@/lib/session'
 import { getRoomPublicState } from '@/lib/game/rooms'
 import { getActiveGame, getPublicGameState } from '@/lib/game/engine'
@@ -49,7 +50,11 @@ export default async function RoomPage({ params }: PageProps) {
   }
 
   // ── Lobby ──
-  const inviteUrl = `${process.env.NEXT_PUBLIC_APP_URL}/room/${roomCode}`
+  const reqHeaders = await headers()
+  const host = reqHeaders.get('host') ?? 'localhost:8000'
+  const proto = host.includes('localhost') ? 'http' : 'https'
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? `${proto}://${host}`
+  const inviteUrl = `${appUrl}/room/${roomCode}`
 
   return (
     <main

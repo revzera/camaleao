@@ -133,7 +133,11 @@ export function LobbyRealtime({
   useAblyPresenceSync(`room:${roomCode}`, roomCode, currentPlayerId, currentNick, false, refetch)
   useAblyEvent(`room:${roomCode}`, 'player:joined', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:left', refetch)
-  useAblyEvent(`room:${roomCode}`, 'game:started', () => router.refresh())
+  useAblyEvent(`room:${roomCode}`, 'game:started', () => {
+    router.refresh()
+    setTimeout(() => router.refresh(), 700)
+    setTimeout(() => router.refresh(), 2000)
+  })
 
   const customFieldsValid = contentSource === 'library' || (customTerm1.trim() && customTerm2.trim())
   const canStart = players.length >= selectedMode.minPlayers && customFieldsValid

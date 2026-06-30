@@ -91,10 +91,18 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
 
   useEffect(() => {
     if (_devAssignment) return
-    fetch(`/api/games/${gameId}/me`)
-      .then((r) => r.json())
-      .then(setMyAssignment)
-      .catch(() => null)
+    let cancelled = false
+    async function tryFetch(attempt = 1) {
+      const r = await fetch(`/api/games/${gameId}/me`).catch(() => null)
+      if (cancelled) return
+      if (r?.ok) {
+        const data = await r.json()
+        if (data?.role) { setMyAssignment(data); return }
+      }
+      if (attempt < 5) setTimeout(() => tryFetch(attempt + 1), attempt * 600)
+    }
+    tryFetch()
+    return () => { cancelled = true }
   }, [gameId, _devAssignment])
 
   useEffect(() => {
@@ -110,6 +118,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   useAblyEvent(`room:${roomCode}`, 'turn:changed', refetch)
   useAblyEvent(`room:${roomCode}`, 'vote:cast', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:left', refetch)
+  useAblyEvent(`room:${roomCode}`, 'player:joined', refetch)
   useAblyEvent(`room:${roomCode}`, 'host:transferred', () => router.refresh())
   useAblyEvent(`room:${roomCode}`, 'game:reset-to-lobby', () => router.refresh())
 
@@ -394,6 +403,89 @@ function ClueList({ clues, players }: { clues: Clue[]; players: Player[] }) {
   )
 }
 
+function TurnReel({ game }: { game: GameState }) {
+  const cluedIds = new Set(game.clues.map((c) => c.playerId))
+  const ordered = game.turnOrder
+    .map((id) => game.players.find((p) => p.id === id))
+    .filter(Boolean) as Player[]
+  const currentPlayer = game.players.find((p) => p.id === game.currentTurnPlayerId)
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+      <div
+        style={{
+          display: 'flex',
+          gap: 8,
+          overflowX: 'auto',
+          padding: '4px 0 2px',
+          width: '100%',
+          justifyContent: ordered.length <= 6 ? 'center' : 'flex-start',
+        }}
+      >
+        {ordered.map((p) => {
+          const isCurrent = p.id === game.currentTurnPlayerId
+          const hasClued = cluedIds.has(p.id)
+          return (
+            <div
+              key={p.id}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 4,
+                flexShrink: 0,
+                opacity: hasClued && !isCurrent ? 0.45 : 1,
+                transition: 'opacity 0.2s',
+              }}
+            >
+              <div
+                style={{
+                  borderRadius: '50%',
+                  border: isCurrent
+                    ? '3px solid var(--color-ink)'
+                    : '2px solid transparent',
+                  boxShadow: isCurrent ? '0 0 0 2px var(--color-marigold)' : 'none',
+                  transform: isCurrent ? 'scale(1.15)' : 'none',
+                  transition: 'transform 0.2s, box-shadow 0.2s',
+                }}
+              >
+                <Avatar nick={p.nick} color={p.color} size={38} shadow={false} />
+              </div>
+              <span
+                style={{
+                  fontSize: 10,
+                  fontWeight: isCurrent ? 700 : 600,
+                  color: isCurrent ? 'var(--color-ink)' : 'var(--color-ink-soft)',
+                  maxWidth: 44,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  fontFamily: 'var(--font-display)',
+                }}
+              >
+                {p.nick}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+      {currentPlayer && (
+        <p
+          style={{
+            fontSize: 13,
+            fontWeight: 700,
+            color: 'var(--color-ink-soft)',
+            margin: 0,
+            fontFamily: 'var(--font-display)',
+          }}
+        >
+          Vez de <span style={{ color: 'var(--color-ink)' }}>{currentPlayer.nick}</span>
+        </p>
+      )}
+    </div>
+  )
+}
+
 function PhaseClue({
   game,
   currentPlayerId,
@@ -417,23 +509,13 @@ function PhaseClue({
   loading: boolean
   isHost: boolean
 }) {
-  const turnNick = game.players.find((p) => p.id === game.currentTurnPlayerId)?.nick ?? ''
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <Badge tone="gold">Fase · Dicas</Badge>
-        <span
-          style={{
-            fontFamily: 'var(--font-display)',
-            fontWeight: 700,
-            fontSize: 13,
-            color: 'var(--color-ink-soft)',
-          }}
-        >
-          Vez de {turnNick || '—'}
-        </span>
       </div>
+
+      <TurnReel game={game} />
 
       {isMyTurn && !alreadyClued ? (
         <div>

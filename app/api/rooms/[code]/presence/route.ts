@@ -26,11 +26,14 @@ export async function POST(
 
   await prisma.player.update({ where: { id: playerId }, data: { connected } })
 
-  if (!connected) {
-    try {
-      await getRoomChannel(code.toUpperCase()).publish('player:left', { playerId })
-    } catch { /* ignora */ }
-  }
+  try {
+    const ch = getRoomChannel(code.toUpperCase())
+    if (!connected) {
+      await ch.publish('player:left', { playerId })
+    } else {
+      await ch.publish('player:joined', { playerId })
+    }
+  } catch { /* ignora */ }
 
   return NextResponse.json({ ok: true })
 }
