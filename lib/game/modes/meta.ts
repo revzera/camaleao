@@ -64,7 +64,7 @@ export const modesMeta: ModeMeta[] = [
     defaultImpostors: 1,
     tags: ['farofa', 'blefe'],
     icon: '🎭',
-    phases: ['Discussão', 'Votação', 'Reveal'],
+    phases: ['Dicas', 'Discussão', 'Votação', 'Reveal'],
     hostCustomFields: [
       { key: 'commonTerm', label: 'Termo comum (civis receberão)', placeholder: 'ex: Messi' },
       { key: 'outlierTerm', label: 'Termo destoante (impostor receberá)', placeholder: 'ex: LeBron James' },
