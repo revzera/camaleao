@@ -11,6 +11,7 @@ export interface GameConfig {
   winRule: WinRuleId
   contentSource: ContentSourceType
   impostorCount?: number
+  rounds?: number
   category?: string
   // word-hint
   customWord?: string
@@ -44,14 +45,16 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
 
   const assignments = mode.setup(ctx)
 
-  // Ordem dos turnos: todos os não-dealers, em ordem aleatória
-  const turnOrder = room.players
+  // Ordem dos turnos: todos os não-dealers, embaralhados, repetidos N rodadas
+  const rounds = typeof config.rounds === 'number' && config.rounds >= 1 ? config.rounds : 3
+  const singleRound = room.players
     .filter((p) => {
       const a = assignments.find((a) => a.playerId === p.id)
       return a && !a.isDealer
     })
     .map((p) => p.id)
     .sort(() => Math.random() - 0.5)
+  const turnOrder = Array.from({ length: rounds }, () => singleRound).flat()
 
   // Primeira fase real (pula 'setup' que é interno)
   const firstPhase = mode.phases.filter((p) => p !== 'setup')[0] ?? 'discussion'

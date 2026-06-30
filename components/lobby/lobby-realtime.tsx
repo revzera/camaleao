@@ -116,6 +116,7 @@ export function LobbyRealtime({
   const [winRule, setWinRule] = useState<WinRuleId>('IMPOSTOR_VOTED_LOSES')
   const [category, setCategory] = useState('')
   const [impostorCount, setImpostorCount] = useState(modesMeta[0].defaultImpostors)
+  const [rounds, setRounds] = useState(3)
   const [customTerm1, setCustomTerm1] = useState('')
   const [customTerm2, setCustomTerm2] = useState('')
   const [starting, setStarting] = useState(false)
@@ -157,7 +158,7 @@ export function LobbyRealtime({
       const res = await fetch(`/api/rooms/${roomCode}/start`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ modeId: selectedMode.id, winRule, contentSource, impostorCount, ...modeFields }),
+        body: JSON.stringify({ modeId: selectedMode.id, winRule, contentSource, impostorCount, rounds, ...modeFields }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error)
@@ -231,6 +232,7 @@ export function LobbyRealtime({
                     setContentSource('library')
                     setCategory('')
                     setImpostorCount(mode.defaultImpostors)
+                    setRounds(3)
                     // reset win rule to first supported by new mode
                     const firstSupported = WIN_RULES.find((r) => mode.supportedWinRules.includes(r.value))
                     if (firstSupported) setWinRule(firstSupported.value)
@@ -295,6 +297,66 @@ export function LobbyRealtime({
                   placeholder={selectedMode.hostCustomFields[1].placeholder}
                   maxLength={80}
                 />
+              </div>
+            </div>
+          )}
+
+          {/* Rounds stepper — só para modos com fase de dicas */}
+          {selectedMode.phases.includes('Dicas') && (
+            <div>
+              <div style={{ marginBottom: 10 }}>
+                <Badge tone="neutral">Rodadas de dicas</Badge>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                <button
+                  type="button"
+                  onClick={() => setRounds((n) => Math.max(1, n - 1))}
+                  disabled={rounds <= 1}
+                  style={{
+                    width: 40, height: 40,
+                    fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 22,
+                    border: '2.5px solid var(--color-ink)',
+                    borderRadius: 'var(--radius-btn)',
+                    background: 'var(--color-paper)',
+                    boxShadow: rounds > 1 ? '2px 2px 0 var(--color-ink)' : 'none',
+                    cursor: rounds > 1 ? 'pointer' : 'not-allowed',
+                    opacity: rounds > 1 ? 1 : 0.4,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    transition: 'all 0.1s',
+                    color: 'var(--color-ink)',
+                  }}
+                >
+                  −
+                </button>
+                <span style={{
+                  fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 26,
+                  color: 'var(--color-ink)', minWidth: 28, textAlign: 'center',
+                }}>
+                  {rounds}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setRounds((n) => Math.min(5, n + 1))}
+                  disabled={rounds >= 5}
+                  style={{
+                    width: 40, height: 40,
+                    fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 22,
+                    border: '2.5px solid var(--color-ink)',
+                    borderRadius: 'var(--radius-btn)',
+                    background: 'var(--color-paper)',
+                    boxShadow: rounds < 5 ? '2px 2px 0 var(--color-ink)' : 'none',
+                    cursor: rounds < 5 ? 'pointer' : 'not-allowed',
+                    opacity: rounds < 5 ? 1 : 0.4,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    transition: 'all 0.1s',
+                    color: 'var(--color-ink)',
+                  }}
+                >
+                  +
+                </button>
+                <span style={{ fontSize: 12.5, color: 'var(--color-ink-soft)', fontWeight: 600 }}>
+                  rodada{rounds !== 1 ? 's' : ''} por jogador
+                </span>
               </div>
             </div>
           )}

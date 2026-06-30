@@ -21,12 +21,14 @@ export function SecretCard({
 }: SecretCardProps) {
   const [revealed, setRevealed] = useState(defaultRevealed)
 
-  // No modo hidden-name o impostor não sabe que é o impostor — card idêntico ao dos civis
+  // No hidden-name o impostor não sabe que é o impostor — card idêntico ao dos civis
   const maskedRole = modeId === 'hidden-name' ? 'civilian' : role
   const isImpostor = maskedRole === 'impostor'
-  const cardBg = isImpostor ? 'var(--color-tomato)' : 'var(--color-paper)'
-  const textColor = isImpostor ? 'var(--color-paper)' : 'var(--color-ink)'
-  const mutedColor = isImpostor ? 'rgba(246,237,220,0.75)' : 'var(--color-ink-soft)'
+  // Card fica neutro (papel) enquanto oculto — só muda de cor ao revelar,
+  // para que ninguém veja a cor diferente pelo celular do outro antes da hora
+  const cardBg = revealed && isImpostor ? 'var(--color-tomato)' : 'var(--color-paper)'
+  const textColor = revealed && isImpostor ? 'var(--color-paper)' : 'var(--color-ink)'
+  const mutedColor = revealed && isImpostor ? 'rgba(246,237,220,0.75)' : 'var(--color-ink-soft)'
 
   function renderSecret() {
     if (modeId === 'hidden-name') {

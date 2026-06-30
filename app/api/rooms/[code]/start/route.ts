@@ -16,6 +16,7 @@ const bodySchema = z.object({
   ]),
   contentSource: z.enum(['library', 'hostCustom']),
   impostorCount: z.number().int().min(1).max(8).optional(),
+  rounds: z.number().int().min(1).max(5).optional(),
   category: z.string().optional(),
   // word-hint
   customWord: z.string().optional(),
@@ -43,6 +44,7 @@ export async function POST(
       winRule: parsed.data.winRule as WinRuleId,
       contentSource: parsed.data.contentSource as ContentSourceType,
       impostorCount: parsed.data.impostorCount,
+      rounds: parsed.data.rounds,
       category: parsed.data.category,
       customWord: parsed.data.customWord,
       customHint: parsed.data.customHint,
