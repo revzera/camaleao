@@ -25,7 +25,7 @@ export interface GameConfig {
 export async function startGame(roomCode: string, hostPlayerId: string, config: GameConfig) {
   const room = await prisma.room.findUnique({
     where: { code: roomCode },
-    include: { players: { where: { connected: true }, orderBy: { joinedAt: 'asc' } } },
+    include: { players: { orderBy: { joinedAt: 'asc' } } },
   })
   if (!room) throw new Error('Sala não encontrada')
   if (room.hostPlayerId !== hostPlayerId) throw new Error('Apenas o host pode iniciar')
@@ -44,13 +44,14 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
 
   const assignments = mode.setup(ctx)
 
-  // Ordem dos turnos: todos os não-dealers, na ordem de entrada
+  // Ordem dos turnos: todos os não-dealers, em ordem aleatória
   const turnOrder = room.players
     .filter((p) => {
       const a = assignments.find((a) => a.playerId === p.id)
       return a && !a.isDealer
     })
     .map((p) => p.id)
+    .sort(() => Math.random() - 0.5)
 
   // Primeira fase real (pula 'setup' que é interno)
   const firstPhase = mode.phases.filter((p) => p !== 'setup')[0] ?? 'discussion'

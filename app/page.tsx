@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, Link } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,6 +15,8 @@ export default function LandingPage() {
   const [color, setColor] = useState(PLAYER_COLORS[0])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [joinCode, setJoinCode] = useState('')
+  const [tab, setTab] = useState<'create' | 'join'>('create')
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
@@ -67,6 +69,42 @@ export default function LandingPage() {
       </div>
 
       <div style={{ position: 'relative', zIndex: 1, maxWidth: 360, width: '100%', margin: '0 auto' }}>
+        {/* Tab switcher */}
+        <div
+          style={{
+            display: 'flex',
+            gap: 0,
+            marginBottom: 28,
+            border: '2.5px solid var(--color-ink)',
+            borderRadius: 14,
+            overflow: 'hidden',
+            boxShadow: '3px 3px 0 var(--color-ink)',
+          }}
+        >
+          {(['create', 'join'] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => { setTab(t); setError(null) }}
+              style={{
+                flex: 1,
+                padding: '11px 0',
+                fontFamily: 'var(--font-display)',
+                fontWeight: 700,
+                fontSize: 14,
+                cursor: 'pointer',
+                border: 'none',
+                borderRight: t === 'create' ? '2px solid var(--color-ink)' : 'none',
+                background: tab === t ? 'var(--color-ink)' : 'var(--color-paper)',
+                color: tab === t ? 'var(--color-paper)' : 'var(--color-ink)',
+                transition: 'background 0.12s, color 0.12s',
+              }}
+            >
+              {t === 'create' ? 'Criar sala' : 'Entrar com código'}
+            </button>
+          ))}
+        </div>
+
         {/* Hero */}
         <div style={{ marginBottom: 32 }}>
           <Badge tone="impostor">Jogo de impostor</Badge>
@@ -97,95 +135,123 @@ export default function LandingPage() {
           </p>
         </div>
 
-        {/* Avatar preview */}
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}>
-          <Avatar nick={nick || '?'} color={color} size={80} tilt={-4} />
-        </div>
+        {tab === 'create' ? (
+          <>
+            {/* Avatar preview */}
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}>
+              <Avatar nick={nick || '?'} color={color} size={80} tilt={-4} />
+            </div>
 
-        {/* Form */}
-        <form
-          onSubmit={handleCreate}
-          style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
-        >
-          <Input
-            type="text"
-            placeholder="Seu nome"
-            value={nick}
-            onChange={(e) => setNick(e.target.value)}
-            maxLength={32}
-            align="center"
-            autoFocus
-          />
+            {/* Form criar */}
+            <form
+              onSubmit={handleCreate}
+              style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+            >
+              <Input
+                type="text"
+                placeholder="Seu nome"
+                value={nick}
+                onChange={(e) => setNick(e.target.value)}
+                maxLength={32}
+                align="center"
+                autoFocus
+              />
 
-          {/* Color picker */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, 1fr)',
-              gap: 12,
-              justifyItems: 'center',
+              {/* Color picker */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(4, 1fr)',
+                  gap: 12,
+                  justifyItems: 'center',
+                }}
+              >
+                {PLAYER_COLORS.map((c) => {
+                  const on = color === c
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setColor(c)}
+                      aria-label={c}
+                      style={{
+                        width: 42,
+                        height: 42,
+                        borderRadius: 13,
+                        cursor: 'pointer',
+                        background: c,
+                        border: '2.5px solid var(--color-ink)',
+                        boxShadow: on
+                          ? '0 0 0 3px var(--color-paper), 0 0 0 5.5px var(--color-ink)'
+                          : '3px 3px 0 var(--color-ink)',
+                        transform: on ? 'translate(-1px, -1px)' : 'none',
+                        transition: 'transform 0.12s, box-shadow 0.12s',
+                      }}
+                    />
+                  )
+                })}
+              </div>
+
+              {error && (
+                <p style={{ fontSize: 13, color: 'var(--color-tomato)', fontWeight: 600, margin: 0 }}>
+                  {error}
+                </p>
+              )}
+
+              <Button
+                type="submit"
+                variant="accent"
+                size="lg"
+                fullWidth
+                disabled={loading || !nick.trim()}
+              >
+                {loading ? 'Criando sala...' : 'Criar sala'}
+                {!loading && <ArrowRight size={20} />}
+              </Button>
+            </form>
+          </>
+        ) : (
+          /* Form entrar via código */
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              const code = joinCode.trim().toUpperCase()
+              if (code.length < 4) { setError('Código inválido'); return }
+              router.push(`/room/${code}`)
             }}
+            style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 8 }}
           >
-            {PLAYER_COLORS.map((c) => {
-              const on = color === c
-              return (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setColor(c)}
-                  aria-label={c}
-                  style={{
-                    width: 42,
-                    height: 42,
-                    borderRadius: 13,
-                    cursor: 'pointer',
-                    background: c,
-                    border: '2.5px solid var(--color-ink)',
-                    boxShadow: on
-                      ? '0 0 0 3px var(--color-paper), 0 0 0 5.5px var(--color-ink)'
-                      : '3px 3px 0 var(--color-ink)',
-                    transform: on ? 'translate(-1px, -1px)' : 'none',
-                    transition: 'transform 0.12s, box-shadow 0.12s',
-                  }}
-                />
-              )
-            })}
-          </div>
-
-          {error && (
-            <p style={{ fontSize: 13, color: 'var(--color-tomato)', fontWeight: 600, margin: 0 }}>
-              {error}
-            </p>
-          )}
-
-          <Button
-            type="submit"
-            variant="accent"
-            size="lg"
-            fullWidth
-            disabled={loading || !nick.trim()}
-          >
-            {loading ? 'Criando sala...' : 'Criar sala'}
-            {!loading && <ArrowRight size={20} />}
-          </Button>
-        </form>
-
-        {/* Join hint */}
-        <div
-          style={{
-            marginTop: 22,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            justifyContent: 'center',
-            color: 'var(--color-ink-soft)',
-            fontSize: 13,
-            fontWeight: 500,
-          }}
-        >
-          <Link size={15} />
-          Tem um convite? Toque no link do host
-        </div>
+            <div style={{ textAlign: 'center', marginBottom: 4 }}>
+              <p style={{ fontSize: 15, fontWeight: 500, color: 'var(--color-ink-soft)', margin: 0, lineHeight: 1.4 }}>
+                Digite o código que o host compartilhou e escolha seu nick na próxima tela.
+              </p>
+            </div>
+            <Input
+              type="text"
+              placeholder="Ex: ABCD12"
+              value={joinCode}
+              onChange={(e) => { setJoinCode(e.target.value.toUpperCase()); setError(null) }}
+              maxLength={8}
+              align="center"
+              autoFocus
+              style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 22, letterSpacing: '0.08em' }}
+            />
+            {error && (
+              <p style={{ fontSize: 13, color: 'var(--color-tomato)', fontWeight: 600, margin: 0 }}>
+                {error}
+              </p>
+            )}
+            <Button
+              type="submit"
+              variant="accent"
+              size="lg"
+              fullWidth
+              disabled={!joinCode.trim()}
+            >
+              Entrar na sala <ArrowRight size={20} />
+            </Button>
+          </form>
+        )}
       </div>
     </main>
   )

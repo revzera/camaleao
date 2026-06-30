@@ -897,7 +897,7 @@ function PhaseReveal({
   onReset: () => void
   loading: boolean
 }) {
-  const civ = result.winner === 'civilians'
+  const civ = result.winner === 'civilian'
   const impostorPlayer = result.impostorIds.length > 0
     ? players.find((p) => p.id === result.impostorIds[0])
     : null
