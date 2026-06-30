@@ -47,6 +47,7 @@ interface GameState {
   currentTurnPlayerId: string | null
   clues: Clue[]
   voteCount: number
+  votedPlayerIds: string[]
   eligibleVoters: number
   result: {
     winner: string
@@ -346,6 +347,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             votedFor={votedFor}
             loading={loading}
             onVote={sendVote}
+            onChangeVote={() => setVotedFor(null)}
             isHost={isHost}
             onForce={nextPhase}
           />
@@ -692,6 +694,7 @@ function PhaseVoting({
   votedFor,
   loading,
   onVote,
+  onChangeVote,
   isHost,
   onForce,
 }: {
@@ -700,12 +703,15 @@ function PhaseVoting({
   votedFor: string | null
   loading: boolean
   onVote: (id: string) => void
+  onChangeVote: () => void
   isHost: boolean
   onForce: () => void
 }) {
   const total = game.eligibleVoters
   const count = game.voteCount
   const voted = game.players.find((p) => p.id === votedFor)
+  const votedSet = new Set(game.votedPlayerIds)
+  const pendingPlayers = game.players.filter((p) => !votedSet.has(p.id) && p.id !== currentPlayerId)
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -723,22 +729,26 @@ function PhaseVoting({
         >
           Quem é o impostor?
         </h2>
+        {/* Barras de progresso por jogador */}
         <div style={{ marginTop: 16, display: 'flex', gap: 5, justifyContent: 'center', flexWrap: 'wrap' }}>
-          {game.players.slice(0, total).map((p, i) => (
-            <span
-              key={p.id}
-              title={i < count ? p.nick : undefined}
-              style={{
-                width: 26,
-                height: 12,
-                borderRadius: 4,
-                border: '2px solid var(--color-ink)',
-                background: i < count ? p.color : 'var(--color-paper)',
-                display: 'inline-block',
-                transition: 'background 0.25s',
-              }}
-            />
-          ))}
+          {game.players.slice(0, total).map((p) => {
+            const hasVoted = votedSet.has(p.id)
+            return (
+              <span
+                key={p.id}
+                title={hasVoted ? p.nick : undefined}
+                style={{
+                  width: 26,
+                  height: 12,
+                  borderRadius: 4,
+                  border: '2px solid var(--color-ink)',
+                  background: hasVoted ? p.color : 'var(--color-paper)',
+                  display: 'inline-block',
+                  transition: 'background 0.25s',
+                }}
+              />
+            )
+          })}
         </div>
         <p style={{ marginTop: 8, fontSize: 13, fontWeight: 600, color: 'var(--color-ink-soft)' }}>
           {count} de {total} já votaram
@@ -765,12 +775,33 @@ function PhaseVoting({
               {voted?.nick}
             </p>
           </div>
-          <Card variant="sunken" padding={11} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-            <Clock size={15} color="var(--color-ink-soft)" />
-            <span style={{ fontWeight: 600, color: 'var(--color-ink-soft)', fontSize: 14 }}>
-              Esperando os outros...
-            </span>
+
+          <Card variant="sunken" padding={12} style={{ width: '100%' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center', marginBottom: pendingPlayers.length > 0 ? 12 : 0 }}>
+              <Clock size={15} color="var(--color-ink-soft)" />
+              <span style={{ fontWeight: 600, color: 'var(--color-ink-soft)', fontSize: 14 }}>
+                Esperando os outros...
+              </span>
+            </div>
+            {/* Avatares de quem ainda não votou */}
+            {pendingPlayers.length > 0 && (
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
+                {pendingPlayers.map((p) => (
+                  <div key={p.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
+                    <Avatar nick={p.nick} color={p.color} size={36} shadow={false} />
+                    <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--color-ink-soft)', fontFamily: 'var(--font-display)', maxWidth: 40, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {p.nick}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </Card>
+
+          <Button variant="ghost" size="sm" fullWidth onClick={onChangeVote} disabled={loading}>
+            Mudar voto
+          </Button>
+
           {isHost && count > 0 && count < total && (
             <Button variant="ghost" size="sm" fullWidth onClick={onForce} disabled={loading}>
               Forçar resultado ({count}/{total} votos)
@@ -778,25 +809,21 @@ function PhaseVoting({
           )}
         </div>
       ) : (
-        <>
-          <div
-            style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}
-          >
-            {game.players
-              .filter((p) => p.id !== currentPlayerId)
-              .map((p, i) => (
-                <VoteOption
-                  key={p.id}
-                  nick={p.nick}
-                  color={p.color}
-                  selected={false}
-                  onSelect={() => onVote(p.id)}
-                  tilt={i % 2 ? 4 : -4}
-                  disabled={loading}
-                />
-              ))}
-          </div>
-        </>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          {game.players
+            .filter((p) => p.id !== currentPlayerId)
+            .map((p, i) => (
+              <VoteOption
+                key={p.id}
+                nick={p.nick}
+                color={p.color}
+                selected={false}
+                onSelect={() => onVote(p.id)}
+                tilt={i % 2 ? 4 : -4}
+                disabled={loading}
+              />
+            ))}
+        </div>
       )}
     </div>
   )

@@ -122,7 +122,8 @@ export async function getPublicGameState(gameId: string) {
   const snap = game.configSnap as Record<string, unknown>
   const turnOrder = (snap.turnOrder as string[]) ?? []
 
-  const voteCount = await prisma.vote.count({ where: { gameId } })
+  const votes = await prisma.vote.findMany({ where: { gameId }, select: { voterId: true } })
+  const voteCount = votes.length
 
   const eligibleVoters = await prisma.assignment.count({
     where: { gameId, isDealer: false },
@@ -142,6 +143,7 @@ export async function getPublicGameState(gameId: string) {
       order: c.order,
     })),
     voteCount,
+    votedPlayerIds: votes.map((v) => v.voterId),
     eligibleVoters,
     result: game.result as {
       winner: string
@@ -254,8 +256,10 @@ export async function submitVote(gameId: string, voterId: string, targetId: stri
   if (!game) throw new Error('Jogo não encontrado')
   if (game.phase !== 'voting') throw new Error('Não é fase de votação')
 
-  // Jogador não pode votar em si mesmo
   if (voterId === targetId) throw new Error('Você não pode votar em si mesmo')
+
+  // Permite mudar o voto: exclui voto anterior se existir
+  await prisma.vote.deleteMany({ where: { gameId, voterId, phase: game.phase } })
 
   await prisma.vote.create({
     data: { gameId, voterId, targetId, phase: game.phase },
