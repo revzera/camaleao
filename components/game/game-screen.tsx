@@ -21,6 +21,7 @@ import { Card } from '@/components/ui/card'
 import { Avatar } from '@/components/ui/avatar'
 import { SecretCard } from '@/components/ui/secret-card'
 import { VoteOption } from '@/components/ui/vote-option'
+import { CopyButton } from '@/components/lobby/copy-button'
 
 interface Player {
   id: string
@@ -71,10 +72,11 @@ interface Props {
   initialState: GameState
   currentPlayerId: string
   isHost: boolean
+  inviteUrl?: string
   _devAssignment?: MyAssignment
 }
 
-export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, isHost, _devAssignment }: Props) {
+export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, isHost, inviteUrl, _devAssignment }: Props) {
   const router = useRouter()
   const [game, setGame] = useState<GameState>(initialState)
   const [myAssignment, setMyAssignment] = useState<MyAssignment | null>(_devAssignment ?? null)
@@ -239,6 +241,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         eyebrow={`${roomCode} · ${phaseLabel(game.phase)}`}
         title={phaseTitleShort(game.phase)}
         color={headerColor}
+        action={inviteUrl ? <CopyButton value={inviteUrl} label="Link" /> : undefined}
       />
 
       <div

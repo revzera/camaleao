@@ -30,6 +30,13 @@ export default async function RoomPage({ params }: PageProps) {
     return <JoinForm roomCode={roomCode} />
   }
 
+  // URL de convite — usada tanto no lobby quanto no GameScreen
+  const reqHeaders = await headers()
+  const host = reqHeaders.get('host') ?? 'localhost:8000'
+  const proto = host.includes('localhost') ? 'http' : 'https'
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? `${proto}://${host}`
+  const inviteUrl = `${appUrl}/room/${roomCode}`
+
   // ── Em jogo ──
   if (room.status === 'IN_GAME') {
     const activeGame = await getActiveGame(room.id)
@@ -43,6 +50,7 @@ export default async function RoomPage({ params }: PageProps) {
             initialState={gameState}
             currentPlayerId={currentPlayer.id}
             isHost={currentPlayer.isHost}
+            inviteUrl={inviteUrl}
           />
         )
       }
@@ -50,11 +58,6 @@ export default async function RoomPage({ params }: PageProps) {
   }
 
   // ── Lobby ──
-  const reqHeaders = await headers()
-  const host = reqHeaders.get('host') ?? 'localhost:8000'
-  const proto = host.includes('localhost') ? 'http' : 'https'
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? `${proto}://${host}`
-  const inviteUrl = `${appUrl}/room/${roomCode}`
 
   return (
     <main
