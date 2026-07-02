@@ -4,7 +4,7 @@ import { useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Play, LogOut, Copy, Check, Users, VenetianMask,
-  Link as LinkIcon, Repeat2, Minus, Plus, X, Settings2,
+  Link as LinkIcon, Repeat2, Minus, Plus, X,
 } from 'lucide-react'
 import { useAblyEvent, useAblyPresenceSync } from '@/lib/realtime/client'
 import { ModeCarousel } from './mode-carousel'
@@ -33,7 +33,7 @@ const WIN_RULES: { id: WinRuleId; name: string; desc: string }[] = [
   { id: 'TIE_NO_ELIMINATION',              name: 'Empate',         desc: 'Empate na votação → ninguém sai, revota.' },
 ]
 
-type PickerKey = 'config' | 'rule' | 'content' | 'impostors' | 'rounds' | null
+type PickerKey = 'rule' | 'content' | 'impostors' | 'rounds' | null
 
 interface Player {
   id: string
@@ -422,16 +422,31 @@ export function LobbyRealtime({
         />
 
         {isHost ? (
-          /* Mode carousel */
-          <div style={{ marginTop: 24 }}>
-            <SectionLabel right="arraste →">Modo de jogo</SectionLabel>
-            <ModeCarousel
-              modes={modesMeta}
-              selectedId={selectedMode.id}
-              onSelect={handleSelectMode}
-              icons={MODE_ICONS}
-            />
-          </div>
+          <>
+            {/* Mode carousel */}
+            <div style={{ marginTop: 24 }}>
+              <SectionLabel right="arraste →">Modo de jogo</SectionLabel>
+              <ModeCarousel
+                modes={modesMeta}
+                selectedId={selectedMode.id}
+                onSelect={handleSelectMode}
+                icons={MODE_ICONS}
+              />
+            </div>
+
+            {/* Setting rows inline */}
+            <div style={{ marginTop: 20 }}>
+              <SectionLabel>Ajustes da partida</SectionLabel>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+                <SettingRow icon={VenetianMask} label="Regra"      value={ruleLabel}      onClick={() => setPicker('rule')} />
+                <SettingRow icon={LinkIcon}     label="Conteúdo"   value={contentLabel}   onClick={() => setPicker('content')} />
+                {hasCluePhase && (
+                  <SettingRow icon={Repeat2}   label="Rodadas"    value={roundsLabel}    onClick={() => setPicker('rounds')} />
+                )}
+                <SettingRow icon={Users}        label="Impostores" value={impostorsLabel} onClick={() => setPicker('impostors')} />
+              </div>
+            </div>
+          </>
         ) : (
           <div style={{
             marginTop: 24, textAlign: 'center',
@@ -456,31 +471,21 @@ export function LobbyRealtime({
                 {startError}
               </p>
             )}
-            <div style={{ display: 'flex', gap: 10, marginBottom: 10 }}>
-              <Button
-                variant="secondary"
-                size="lg"
-                onClick={() => setPicker('config')}
-                style={{ flex: '0 0 auto' }}
-              >
-                <Settings2 size={18} />
-                Configurar
-              </Button>
-              <Button
-                variant="accent"
-                size="lg"
-                fullWidth
-                onClick={handleStart}
-                disabled={starting || !canStart}
-              >
-                {starting
-                  ? 'Iniciando...'
-                  : players.length < selectedMode.minPlayers
-                  ? `Mín. ${selectedMode.minPlayers} jogadores`
-                  : 'Iniciar'}
-                {!starting && canStart && <Play size={18} />}
-              </Button>
-            </div>
+            <Button
+              variant="accent"
+              size="lg"
+              fullWidth
+              onClick={handleStart}
+              disabled={starting || !canStart}
+              style={{ marginBottom: 10 }}
+            >
+              {starting
+                ? 'Iniciando...'
+                : players.length < selectedMode.minPlayers
+                ? `Aguardando jogadores (mín. ${selectedMode.minPlayers})`
+                : 'Começar o jogo'}
+              {!starting && canStart && <Play size={18} />}
+            </Button>
           </>
         )}
         <Button
@@ -493,20 +498,8 @@ export function LobbyRealtime({
         </Button>
       </div>
 
-      {/* ── Config sheet (all settings) ── */}
-      <Sheet open={picker === 'config'} onClose={() => setPicker(null)} title="Configurar partida" maxHeight="85%">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-          <SettingRow icon={VenetianMask} label="Regra"      value={ruleLabel}      onClick={() => setPicker('rule')} />
-          <SettingRow icon={LinkIcon}     label="Conteúdo"   value={contentLabel}   onClick={() => setPicker('content')} />
-          {hasCluePhase && (
-            <SettingRow icon={Repeat2}   label="Rodadas"    value={roundsLabel}    onClick={() => setPicker('rounds')} />
-          )}
-          <SettingRow icon={Users}        label="Impostores" value={impostorsLabel} onClick={() => setPicker('impostors')} />
-        </div>
-      </Sheet>
-
       {/* ── Rule sheet ── */}
-      <Sheet open={picker === 'rule'} onClose={() => setPicker('config')} title="Regra de vitória">
+      <Sheet open={picker === 'rule'} onClose={() => setPicker(null)} title="Regra de vitória">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
           {availableRules.map((r) => (
             <PickerRow
@@ -514,14 +507,14 @@ export function LobbyRealtime({
               name={r.name}
               desc={r.desc}
               on={winRule === r.id}
-              onClick={() => { setWinRule(r.id); setPicker('config') }}
+              onClick={() => { setWinRule(r.id); setPicker(null) }}
             />
           ))}
         </div>
       </Sheet>
 
       {/* ── Content sheet ── */}
-      <Sheet open={picker === 'content'} onClose={() => setPicker('config')} title="Conteúdo" maxHeight="85%">
+      <Sheet open={picker === 'content'} onClose={() => setPicker(null)} title="Conteúdo" maxHeight="85%">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
           <PickerRow
             name="Biblioteca"
@@ -596,31 +589,31 @@ export function LobbyRealtime({
         )}
 
         <div style={{ marginTop: 18 }}>
-          <Button variant="primary" size="lg" fullWidth onClick={() => setPicker('config')}>Pronto</Button>
+          <Button variant="primary" size="lg" fullWidth onClick={() => setPicker(null)}>Pronto</Button>
         </div>
       </Sheet>
 
       {/* ── Rounds sheet ── */}
       {hasCluePhase && (
-        <Sheet open={picker === 'rounds'} onClose={() => setPicker('config')} title="Rodadas de dicas" maxHeight="44%">
+        <Sheet open={picker === 'rounds'} onClose={() => setPicker(null)} title="Rodadas de dicas" maxHeight="44%">
           <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--color-ink-soft)', fontWeight: 500, margin: '0 0 16px', lineHeight: 1.4 }}>
             Quantas rodadas de dicas por jogador? (1 a 5)
           </p>
           <StepperRow value={rounds} onChange={setRounds} min={1} max={5} />
           <div style={{ marginTop: 18 }}>
-            <Button variant="primary" size="lg" fullWidth onClick={() => setPicker('config')}>Pronto</Button>
+            <Button variant="primary" size="lg" fullWidth onClick={() => setPicker(null)}>Pronto</Button>
           </div>
         </Sheet>
       )}
 
       {/* ── Impostors sheet ── */}
-      <Sheet open={picker === 'impostors'} onClose={() => setPicker('config')} title="Impostores" maxHeight="44%">
+      <Sheet open={picker === 'impostors'} onClose={() => setPicker(null)} title="Impostores" maxHeight="44%">
         <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--color-ink-soft)', fontWeight: 500, margin: '0 0 16px', lineHeight: 1.4 }}>
           Quantos impostores nesta partida? (máx. depende do nº de jogadores)
         </p>
         <StepperRow value={impostorCount} onChange={setImpostorCount} min={1} max={maxImpostors} />
         <div style={{ marginTop: 18 }}>
-          <Button variant="primary" size="lg" fullWidth onClick={() => setPicker('config')}>Pronto</Button>
+          <Button variant="primary" size="lg" fullWidth onClick={() => setPicker(null)}>Pronto</Button>
         </div>
       </Sheet>
     </div>
