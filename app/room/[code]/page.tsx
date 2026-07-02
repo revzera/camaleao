@@ -59,13 +59,17 @@ export default async function RoomPage({ params }: PageProps) {
   // ── Lobby ──
 
   return (
-    <LobbyRealtime
-      roomCode={roomCode}
-      initialPlayers={room.players}
-      currentPlayerId={currentPlayer.id}
-      currentNick={currentPlayer.nick}
-      isHost={currentPlayer.isHost}
-      inviteUrl={inviteUrl}
-    />
+    <div style={{ minHeight: '100dvh', background: 'var(--color-paper)', display: 'flex', justifyContent: 'center' }}>
+      <div style={{ width: '100%', maxWidth: 430 }}>
+        <LobbyRealtime
+          roomCode={roomCode}
+          initialPlayers={room.players}
+          currentPlayerId={currentPlayer.id}
+          currentNick={currentPlayer.nick}
+          isHost={currentPlayer.isHost}
+          inviteUrl={inviteUrl}
+        />
+      </div>
+    </div>
   )
 }
