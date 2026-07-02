@@ -5,9 +5,7 @@ import { getRoomPublicState } from '@/lib/game/rooms'
 import { getActiveGame, getPublicGameState } from '@/lib/game/engine'
 import { JoinForm } from '@/components/lobby/join-form'
 import { LobbyRealtime } from '@/components/lobby/lobby-realtime'
-import { CopyButton } from '@/components/lobby/copy-button'
 import { GameScreen } from '@/components/game/game-screen'
-import { GameHeader } from '@/components/ui/game-header'
 
 interface PageProps {
   params: Promise<{ code: string }>
@@ -61,38 +59,13 @@ export default async function RoomPage({ params }: PageProps) {
   // ── Lobby ──
 
   return (
-    <main
-      style={{
-        minHeight: '100dvh',
-        background: 'var(--color-paper)',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
-      <GameHeader
-        eyebrow="Sala"
-        title={roomCode}
-        color="var(--color-marigold)"
-        action={<CopyButton value={inviteUrl} label="Copiar link" />}
-      />
-
-      <div
-        style={{
-          flex: 1,
-          padding: '20px var(--spacing-gutter)',
-          maxWidth: 440,
-          width: '100%',
-          margin: '0 auto',
-        }}
-      >
-        <LobbyRealtime
-          roomCode={roomCode}
-          initialPlayers={room.players}
-          currentPlayerId={currentPlayer.id}
-          currentNick={currentPlayer.nick}
-          isHost={currentPlayer.isHost}
-        />
-      </div>
-    </main>
+    <LobbyRealtime
+      roomCode={roomCode}
+      initialPlayers={room.players}
+      currentPlayerId={currentPlayer.id}
+      currentNick={currentPlayer.nick}
+      isHost={currentPlayer.isHost}
+      inviteUrl={inviteUrl}
+    />
   )
 }

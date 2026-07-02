@@ -2,17 +2,38 @@
 
 import { useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
-import { Play, LogOut, Settings2, ChevronDown } from 'lucide-react'
-import { Drawer } from 'vaul'
+import {
+  Play, LogOut, Copy, Check, Users, VenetianMask,
+  Link as LinkIcon, Repeat2, Minus, Plus, X,
+} from 'lucide-react'
 import { useAblyEvent, useAblyPresenceSync } from '@/lib/realtime/client'
-import { PlayerCard } from './player-card'
 import { ModeCarousel } from './mode-carousel'
-import { modesMeta, type ModeMeta } from '@/lib/game/modes/meta'
+import { Sheet } from '@/components/ui/sheet'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Avatar } from '@/components/ui/avatar'
+import { modesMeta, type ModeMeta } from '@/lib/game/modes/meta'
 import type { WinRuleId } from '@/lib/game/types'
+import { Lightbulb, Sparkles } from 'lucide-react'
+
+// ── icons per mode id ────────────────────────────────────────────
+import type { LucideIcon } from 'lucide-react'
+const MODE_ICONS: Record<string, LucideIcon> = {
+  'word-hint':   Lightbulb,
+  'hidden-name': VenetianMask,
+  'theme':       Sparkles,
+}
+
+// ── win rule catalogue ───────────────────────────────────────────
+const WIN_RULES: { id: WinRuleId; name: string; desc: string }[] = [
+  { id: 'IMPOSTOR_VOTED_LOSES',            name: 'Pegou, perdeu',  desc: 'Impostor mais votado perde na hora.' },
+  { id: 'IMPOSTOR_VOTED_BUT_GUESSES_WINS', name: 'Última chance',  desc: 'Pego, o impostor pode adivinhar a palavra e virar.' },
+  { id: 'IMPOSTOR_NOT_VOTED_WINS',         name: 'Passou batido',  desc: 'Impostor vence se não for o mais votado.' },
+  { id: 'TIE_NO_ELIMINATION',              name: 'Empate',         desc: 'Empate na votação → ninguém sai, revota.' },
+]
+
+type PickerKey = 'rule' | 'content' | 'impostors' | 'rounds' | null
 
 interface Player {
   id: string
@@ -28,93 +49,229 @@ interface LobbyRealtimeProps {
   currentPlayerId: string
   currentNick: string
   isHost: boolean
+  inviteUrl?: string
 }
 
-const WIN_RULES: { value: WinRuleId; label: string; desc: string }[] = [
-  { value: 'IMPOSTOR_VOTED_LOSES',           label: 'Pegou, perdeu',   desc: 'Mais votado perde.' },
-  { value: 'IMPOSTOR_VOTED_BUT_GUESSES_WINS', label: 'Última chance',  desc: 'Pego mas pode adivinhar a palavra.' },
-  { value: 'IMPOSTOR_NOT_VOTED_WINS',         label: 'Passou batido',  desc: 'Se não for votado, vence.' },
-  { value: 'TIE_NO_ELIMINATION',              label: 'Empate',         desc: 'Empate não elimina ninguém.' },
-]
+// ── sub-components ───────────────────────────────────────────────
 
-function Chip({ children, on, onClick }: { children: React.ReactNode; on: boolean; onClick: () => void }) {
+function SectionLabel({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 11 }}>
+      <Badge tone="neutral">{children}</Badge>
+      {right && (
+        <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12, color: 'var(--color-ink-soft)' }}>
+          {right}
+        </span>
+      )}
+    </div>
+  )
+}
+
+function RosterStrip({
+  players,
+  currentPlayerId,
+  isHost,
+  onKick,
+}: {
+  players: Player[]
+  currentPlayerId: string
+  isHost: boolean
+  onKick: (id: string) => void
+}) {
+  return (
+    <div style={{ display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 4, scrollbarWidth: 'none' }}>
+      {players.map((p, i) => (
+        <div
+          key={p.id}
+          style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, flexShrink: 0, width: 54 }}
+        >
+          <div style={{ position: 'relative' }}>
+            <Avatar nick={p.nick} color={p.color} size={48} connected={p.connected} tilt={i % 2 ? 5 : -5} />
+            {/* Kick button — host sees X on non-host players */}
+            {isHost && !p.isHost && p.id !== currentPlayerId && (
+              <button
+                type="button"
+                onClick={() => onKick(p.id)}
+                aria-label={`Kick ${p.nick}`}
+                style={{
+                  position: 'absolute', top: -5, right: -5,
+                  width: 18, height: 18, borderRadius: '50%',
+                  border: '2px solid var(--color-ink)',
+                  background: 'var(--color-paper)',
+                  cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                }}
+              >
+                <X size={9} />
+              </button>
+            )}
+          </div>
+          <span style={{
+            fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12,
+            color: 'var(--color-ink)',
+            maxWidth: 54, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+          }}>
+            {p.nick}{p.id === currentPlayerId ? '*' : ''}
+          </span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function SettingRow({
+  icon: Icon,
+  label,
+  value,
+  onClick,
+}: {
+  icon: LucideIcon
+  label: string
+  value: string
+  onClick: () => void
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
       style={{
-        fontFamily: 'var(--font-display)',
-        fontWeight: 700,
-        fontSize: 13.5,
-        cursor: 'pointer',
-        padding: '8px 14px',
-        borderRadius: 11,
-        border: '2.5px solid var(--color-ink)',
-        background: on ? 'var(--color-ink)' : 'var(--color-paper)',
-        color: on ? 'var(--color-paper)' : 'var(--color-ink)',
-        boxShadow: on ? 'none' : '2px 2px 0 var(--color-ink)',
-        transform: on ? 'translate(2px, 2px)' : 'none',
-        transition: 'all 0.12s cubic-bezier(0.2,0,0.1,1)',
+        display: 'flex', alignItems: 'center', gap: 13,
+        width: '100%', textAlign: 'left', cursor: 'pointer',
+        background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
+        borderRadius: 15, boxShadow: '2px 2px 0 var(--color-ink)',
+        padding: '12px 14px',
       }}
     >
-      {children}
+      <span style={{
+        width: 36, height: 36, borderRadius: 11,
+        border: '2.5px solid var(--color-ink)', background: 'var(--color-paper-2)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+      }}>
+        <Icon size={17} />
+      </span>
+      <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15.5, color: 'var(--color-ink)' }}>
+        {label}
+      </span>
+      <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 7 }}>
+        <span style={{
+          fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 14,
+          color: 'var(--color-ink-soft)', maxWidth: 120, overflow: 'hidden',
+          textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+        }}>
+          {value}
+        </span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-ink-soft)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
+      </span>
     </button>
   )
 }
 
-function Stepper({
-  value, min, max, onChange, suffix,
-}: { value: number; min: number; max: number; onChange: (n: number) => void; suffix: string }) {
+function PickerRow({
+  name,
+  desc,
+  on,
+  onClick,
+}: {
+  name: string
+  desc?: string
+  on: boolean
+  onClick: () => void
+}) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-      <button
-        type="button"
-        onClick={() => onChange(Math.max(min, value - 1))}
-        disabled={value <= min}
-        style={{
-          width: 40, height: 40,
-          fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 22,
-          border: '2.5px solid var(--color-ink)',
-          borderRadius: 'var(--radius-btn)',
-          background: 'var(--color-paper)',
-          boxShadow: value > min ? '2px 2px 0 var(--color-ink)' : 'none',
-          cursor: value > min ? 'pointer' : 'not-allowed',
-          opacity: value > min ? 1 : 0.4,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          transition: 'all 0.1s',
-          color: 'var(--color-ink)',
-        }}
-      >−</button>
+    <button
+      type="button"
+      onClick={onClick}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 12,
+        width: '100%', textAlign: 'left', cursor: 'pointer',
+        background: on ? 'var(--color-marigold)' : 'var(--color-paper)',
+        border: '2.5px solid var(--color-ink)', borderRadius: 14,
+        boxShadow: on ? '3px 3px 0 var(--color-ink)' : '2px 2px 0 var(--color-ink)',
+        transform: on ? 'none' : 'translate(1px, 1px)',
+        padding: 13, transition: 'all 0.12s',
+      }}
+    >
+      <span style={{ flex: 1 }}>
+        <span style={{ display: 'block', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 16, color: 'var(--color-ink)' }}>
+          {name}
+        </span>
+        {desc && (
+          <span style={{ display: 'block', fontSize: 12.5, color: 'var(--color-ink-soft)', fontWeight: 500, marginTop: 2, lineHeight: 1.35 }}>
+            {desc}
+          </span>
+        )}
+      </span>
       <span style={{
-        fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 26,
-        color: 'var(--color-ink)', minWidth: 28, textAlign: 'center',
+        width: 24, height: 24, borderRadius: 99,
+        border: '2.5px solid var(--color-ink)',
+        background: on ? 'var(--color-ink)' : 'var(--color-paper)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
       }}>
+        {on && <Check size={13} color="var(--color-paper)" />}
+      </span>
+    </button>
+  )
+}
+
+function StepperRow({
+  value,
+  onChange,
+  min,
+  max,
+}: {
+  value: number
+  onChange: (v: number) => void
+  min: number
+  max: number
+}) {
+  const btnStyle: React.CSSProperties = {
+    width: 34, height: 34, borderRadius: 10,
+    border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
+    boxShadow: '2px 2px 0 var(--color-ink)',
+    display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+  }
+  return (
+    <div style={{
+      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+      background: 'var(--color-paper-2)', border: '2.5px solid var(--color-ink)',
+      borderRadius: 14, padding: '14px 16px', boxShadow: '2px 2px 0 var(--color-ink)',
+    }}>
+      <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 18, color: 'var(--color-ink)' }}>
         {value}
       </span>
-      <button
-        type="button"
-        onClick={() => onChange(Math.min(max, value + 1))}
-        disabled={value >= max}
-        style={{
-          width: 40, height: 40,
-          fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 22,
-          border: '2.5px solid var(--color-ink)',
-          borderRadius: 'var(--radius-btn)',
-          background: 'var(--color-paper)',
-          boxShadow: value < max ? '2px 2px 0 var(--color-ink)' : 'none',
-          cursor: value < max ? 'pointer' : 'not-allowed',
-          opacity: value < max ? 1 : 0.4,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          transition: 'all 0.1s',
-          color: 'var(--color-ink)',
-        }}
-      >+</button>
-      <span style={{ fontSize: 12.5, color: 'var(--color-ink-soft)', fontWeight: 600 }}>
-        {suffix}
-      </span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <button type="button" onClick={() => onChange(Math.max(min, value - 1))} style={btnStyle} aria-label="Menos">
+          <Minus size={15} />
+        </button>
+        <button type="button" onClick={() => onChange(Math.min(max, value + 1))} style={btnStyle} aria-label="Mais">
+          <Plus size={15} />
+        </button>
+      </div>
     </div>
   )
 }
+
+// ── Copy button with tick feedback ───────────────────────────────
+function CopyBtn({ value }: { value: string }) {
+  const [copied, setCopied] = useState(false)
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch { /* ignore */ }
+  }
+  return (
+    <Button variant="secondary" size="sm" onClick={handleCopy}>
+      {copied ? <Check size={15} /> : <Copy size={15} />}
+      {copied ? 'Copiado' : 'Copiar'}
+    </Button>
+  )
+}
+
+// ══ Main component ════════════════════════════════════════════════
 
 export function LobbyRealtime({
   roomCode,
@@ -122,6 +279,7 @@ export function LobbyRealtime({
   currentPlayerId,
   currentNick,
   isHost,
+  inviteUrl,
 }: LobbyRealtimeProps) {
   const router = useRouter()
   const [players, setPlayers] = useState(initialPlayers)
@@ -135,7 +293,7 @@ export function LobbyRealtime({
   const [customTerm2, setCustomTerm2] = useState('')
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
-  const [sheetOpen, setSheetOpen] = useState(false)
+  const [picker, setPicker] = useState<PickerKey>(null)
 
   const refetch = useCallback(async () => {
     try {
@@ -181,14 +339,14 @@ export function LobbyRealtime({
     setCategory('')
     setImpostorCount(mode.defaultImpostors)
     setRounds(3)
-    const firstSupported = WIN_RULES.find((r) => mode.supportedWinRules.includes(r.value))
-    if (firstSupported) setWinRule(firstSupported.value)
+    const firstSupported = WIN_RULES.find((r) => mode.supportedWinRules.includes(r.id))
+    if (firstSupported) setWinRule(firstSupported.id)
   }
 
+  const hasCluePhase = selectedMode.phases.includes('Dicas')
+  const maxImpostors = Math.max(1, Math.floor((players.length - 1) / 2))
   const customFieldsValid = contentSource === 'library' || (customTerm1.trim() && customTerm2.trim())
   const canStart = players.length >= selectedMode.minPlayers && customFieldsValid
-  const maxImpostors = Math.max(1, Math.floor((players.length - 1) / 2))
-  const hasCluePhase = selectedMode.phases.includes('Dicas')
 
   async function handleStart() {
     setStarting(true)
@@ -198,9 +356,7 @@ export function LobbyRealtime({
       modeFields[selectedMode.hostCustomFields[0].key] = customTerm1.trim()
       modeFields[selectedMode.hostCustomFields[1].key] = customTerm2.trim()
     }
-    if (contentSource === 'library' && category) {
-      modeFields.category = category
-    }
+    if (contentSource === 'library' && category) modeFields.category = category
     try {
       const res = await fetch(`/api/rooms/${roomCode}/start`, {
         method: 'POST',
@@ -209,7 +365,6 @@ export function LobbyRealtime({
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error)
-      setSheetOpen(false)
       router.refresh()
     } catch (err) {
       setStartError(err instanceof Error ? err.message : 'Erro ao iniciar')
@@ -217,308 +372,250 @@ export function LobbyRealtime({
     }
   }
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+  // Derived display values for SettingRows
+  const ruleLabel = WIN_RULES.find((r) => r.id === winRule)?.name ?? '—'
+  const contentLabel = contentSource === 'library' ? 'Biblioteca' : 'Host digita'
+  const impostorsLabel = `${impostorCount}`
+  const roundsLabel = `${rounds}×`
 
-      {/* Roster */}
-      <div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-          <Badge tone="gold">{players.length} na sala</Badge>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600, color: 'var(--color-ink-soft)' }}>
-            <span style={{ width: 9, height: 9, borderRadius: '50%', background: 'var(--color-teal)', border: '1.5px solid var(--color-ink)', display: 'inline-block' }} />
-            ao vivo
-          </span>
+  // Win rules available for current mode
+  const availableRules = WIN_RULES.filter((r) => selectedMode.supportedWinRules.includes(r.id))
+
+  return (
+    <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--color-paper)' }}>
+
+      {/* ── Header band (tomato) ── */}
+      <div style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        padding: '12px 18px',
+        background: 'var(--color-tomato)', borderBottom: '2.5px solid var(--color-ink)',
+        flexShrink: 0,
+      }}>
+        <div>
+          <div style={{
+            fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 11,
+            letterSpacing: '0.12em', textTransform: 'uppercase',
+            color: 'var(--color-paper)', opacity: 0.85,
+          }}>
+            Sala
+          </div>
+          <div style={{
+            fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 28,
+            letterSpacing: '0.01em', color: 'var(--color-paper)', lineHeight: 1,
+          }}>
+            {roomCode}
+          </div>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {players.map((p, i) => (
-            <PlayerCard
-              key={p.id}
-              player={p}
-              isMe={p.id === currentPlayerId}
-              tilt={i % 2 ? 1 : -1}
-              onKick={isHost && !p.isHost && p.id !== currentPlayerId ? () => handleKick(p.id) : undefined}
+        {inviteUrl && <CopyBtn value={inviteUrl} />}
+      </div>
+
+      {/* ── Scrollable content ── */}
+      <div style={{ flex: 1, overflowY: 'auto', padding: 18 }}>
+
+        {/* Roster */}
+        <SectionLabel right={`${players.length} na sala`}>Jogadores</SectionLabel>
+        <RosterStrip
+          players={players}
+          currentPlayerId={currentPlayerId}
+          isHost={isHost}
+          onKick={handleKick}
+        />
+
+        {isHost ? (
+          <>
+            {/* Mode carousel */}
+            <div style={{ marginTop: 24 }}>
+              <SectionLabel right="arraste →">Modo de jogo</SectionLabel>
+              <ModeCarousel
+                modes={modesMeta}
+                selectedId={selectedMode.id}
+                onSelect={handleSelectMode}
+                icons={MODE_ICONS}
+              />
+            </div>
+
+            {/* Settings */}
+            <div style={{ marginTop: 20 }}>
+              <SectionLabel>Ajustes da partida</SectionLabel>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+                <SettingRow icon={VenetianMask} label="Regra"       value={ruleLabel}      onClick={() => setPicker('rule')} />
+                <SettingRow icon={LinkIcon}     label="Conteúdo"    value={contentLabel}   onClick={() => setPicker('content')} />
+                {hasCluePhase && (
+                  <SettingRow icon={Repeat2}   label="Rodadas"     value={roundsLabel}    onClick={() => setPicker('rounds')} />
+                )}
+                <SettingRow icon={Users}        label="Impostores"  value={impostorsLabel} onClick={() => setPicker('impostors')} />
+              </div>
+            </div>
+          </>
+        ) : (
+          <div style={{
+            marginTop: 24, textAlign: 'center',
+            background: 'var(--color-paper-2)',
+            border: '2.5px solid var(--color-ink)',
+            borderRadius: 18, padding: '20px 16px',
+            boxShadow: '3px 3px 0 var(--color-ink)',
+          }}>
+            <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-ink-soft)', margin: 0 }}>
+              Aguardando o host iniciar a partida...
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* ── Footer ── */}
+      <div style={{ flexShrink: 0, borderTop: '2px solid var(--color-paper-3)', padding: '12px 18px 18px' }}>
+        {isHost && (
+          <>
+            {startError && (
+              <p style={{ fontSize: 13, color: 'var(--color-tomato)', fontWeight: 600, margin: '0 0 10px' }}>
+                {startError}
+              </p>
+            )}
+            <Button
+              variant="accent"
+              size="lg"
+              fullWidth
+              onClick={handleStart}
+              disabled={starting || !canStart}
+            >
+              {starting
+                ? 'Iniciando...'
+                : players.length < selectedMode.minPlayers
+                ? `Aguardando jogadores (mín. ${selectedMode.minPlayers})`
+                : 'Começar o jogo'}
+              {!starting && canStart && <Play size={18} />}
+            </Button>
+          </>
+        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          fullWidth
+          onClick={handleLeave}
+          style={{ marginTop: isHost ? 10 : 0 }}
+        >
+          <LogOut size={15} /> Sair da sala
+        </Button>
+      </div>
+
+      {/* ── Rule sheet ── */}
+      <Sheet open={picker === 'rule'} onClose={() => setPicker(null)} title="Regra de vitória">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+          {availableRules.map((r) => (
+            <PickerRow
+              key={r.id}
+              name={r.name}
+              desc={r.desc}
+              on={winRule === r.id}
+              onClick={() => { setWinRule(r.id); setPicker(null) }}
             />
           ))}
         </div>
-      </div>
+      </Sheet>
 
-      {isHost ? (
-        <>
-          {/* Mode carousel */}
-          <div>
-            <div style={{ marginBottom: 12 }}>
-              <Badge tone="neutral">Modo de jogo</Badge>
+      {/* ── Content sheet ── */}
+      <Sheet open={picker === 'content'} onClose={() => setPicker(null)} title="Conteúdo" maxHeight="85%">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+          <PickerRow
+            name="Biblioteca"
+            desc="Sorteado da biblioteca do app."
+            on={contentSource === 'library'}
+            onClick={() => setContentSource('library')}
+          />
+          <PickerRow
+            name="Host digita"
+            desc="O host digita palavra e dica."
+            on={contentSource === 'hostCustom'}
+            onClick={() => setContentSource('hostCustom')}
+          />
+        </div>
+
+        {/* Category picker (library + word-hint) */}
+        {contentSource === 'library' && selectedMode.categories && (
+          <div style={{ marginTop: 18 }}>
+            <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'var(--color-ink-soft)', margin: '0 0 10px' }}>
+              Categoria
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 9 }}>
+              {selectedMode.categories.map((c) => (
+                <button
+                  key={c.value}
+                  type="button"
+                  onClick={() => setCategory(c.value)}
+                  style={{
+                    fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5,
+                    cursor: 'pointer', padding: '8px 14px', borderRadius: 11,
+                    border: '2.5px solid var(--color-ink)',
+                    background: category === c.value ? 'var(--color-ink)' : 'var(--color-paper)',
+                    color: category === c.value ? 'var(--color-paper)' : 'var(--color-ink)',
+                    boxShadow: category === c.value ? 'none' : '2px 2px 0 var(--color-ink)',
+                    transform: category === c.value ? 'translate(2px, 2px)' : 'none',
+                    transition: 'all 0.12s',
+                  }}
+                >
+                  {c.label}
+                </button>
+              ))}
             </div>
-            <ModeCarousel
-              modes={modesMeta}
-              selectedId={selectedMode.id}
-              onSelect={handleSelectMode}
-            />
           </div>
+        )}
 
-          {/* Open config sheet */}
-          <Drawer.Root open={sheetOpen} onOpenChange={setSheetOpen}>
-            <Drawer.Trigger asChild>
-              <Button variant="primary" size="lg" fullWidth>
-                <Settings2 size={18} /> Configurar e jogar
-              </Button>
-            </Drawer.Trigger>
-
-            <Drawer.Portal>
-              <Drawer.Overlay
-                style={{
-                  position: 'fixed', inset: 0,
-                  background: 'rgba(33,27,20,0.45)',
-                  zIndex: 40,
-                }}
+        {/* Custom fields (hostCustom) */}
+        {contentSource === 'hostCustom' && (
+          <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div>
+              <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-ink-soft)', margin: '0 0 6px' }}>
+                {selectedMode.hostCustomFields[0].label}
+              </p>
+              <Input
+                value={customTerm1}
+                onChange={(e) => setCustomTerm1(e.target.value)}
+                placeholder={selectedMode.hostCustomFields[0].placeholder}
+                maxLength={80}
               />
-              <Drawer.Content
-                style={{
-                  position: 'fixed',
-                  bottom: 0, left: 0, right: 0,
-                  zIndex: 50,
-                  background: 'var(--color-paper)',
-                  borderTop: '2.5px solid var(--color-ink)',
-                  borderRadius: '20px 20px 0 0',
-                  boxShadow: '0 -4px 0 var(--color-ink)',
-                  maxHeight: '90dvh',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  outline: 'none',
-                }}
-              >
-                {/* Drag handle */}
-                <div style={{ display: 'flex', justifyContent: 'center', padding: '12px 0 4px' }}>
-                  <div style={{
-                    width: 40, height: 5,
-                    borderRadius: 3,
-                    background: 'var(--color-ink)',
-                    opacity: 0.25,
-                  }} />
-                </div>
+            </div>
+            <div>
+              <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-ink-soft)', margin: '0 0 6px' }}>
+                {selectedMode.hostCustomFields[1].label}
+              </p>
+              <Input
+                value={customTerm2}
+                onChange={(e) => setCustomTerm2(e.target.value)}
+                placeholder={selectedMode.hostCustomFields[1].placeholder}
+                maxLength={80}
+              />
+            </div>
+          </div>
+        )}
 
-                {/* Sheet header */}
-                <div style={{ padding: '8px 20px 16px', borderBottom: '2px solid var(--color-paper-2)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div>
-                      <p style={{
-                        fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 700,
-                        letterSpacing: '0.08em', textTransform: 'uppercase',
-                        color: 'var(--color-ink-soft)', margin: 0,
-                      }}>
-                        Configurações
-                      </p>
-                      <p style={{
-                        fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 800,
-                        letterSpacing: '-0.02em', color: 'var(--color-ink)',
-                        margin: '2px 0 0',
-                      }}>
-                        {selectedMode.name}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setSheetOpen(false)}
-                      aria-label="Fechar"
-                      style={{
-                        background: 'none', border: '2.5px solid var(--color-ink)',
-                        borderRadius: 10, width: 34, height: 34, cursor: 'pointer',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        color: 'var(--color-ink)',
-                      }}
-                    >
-                      <ChevronDown size={18} />
-                    </button>
-                  </div>
-                </div>
+        <div style={{ marginTop: 18 }}>
+          <Button variant="primary" size="lg" fullWidth onClick={() => setPicker(null)}>Pronto</Button>
+        </div>
+      </Sheet>
 
-                {/* Scrollable config body */}
-                <div style={{ overflowY: 'auto', flex: 1, padding: '20px 20px 8px' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-
-                    {/* Content source */}
-                    <div>
-                      <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'var(--color-ink-soft)', margin: '0 0 10px' }}>
-                        Conteúdo
-                      </p>
-                      <div style={{ display: 'flex', gap: 9 }}>
-                        <Chip on={contentSource === 'library'} onClick={() => setContentSource('library')}>
-                          Biblioteca
-                        </Chip>
-                        <Chip on={contentSource === 'hostCustom'} onClick={() => setContentSource('hostCustom')}>
-                          Host digita
-                        </Chip>
-                      </div>
-                    </div>
-
-                    {/* Category picker */}
-                    {contentSource === 'library' && selectedMode.categories && (
-                      <div>
-                        <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'var(--color-ink-soft)', margin: '0 0 10px' }}>
-                          Categoria
-                        </p>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 9 }}>
-                          {selectedMode.categories.map((c) => (
-                            <Chip key={c.value} on={category === c.value} onClick={() => setCategory(c.value)}>
-                              {c.label}
-                            </Chip>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Custom fields */}
-                    {contentSource === 'hostCustom' && (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                        <div>
-                          <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-ink-soft)', margin: '0 0 6px' }}>
-                            {selectedMode.hostCustomFields[0].label}
-                          </p>
-                          <Input
-                            value={customTerm1}
-                            onChange={(e) => setCustomTerm1(e.target.value)}
-                            placeholder={selectedMode.hostCustomFields[0].placeholder}
-                            maxLength={80}
-                          />
-                        </div>
-                        <div>
-                          <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-ink-soft)', margin: '0 0 6px' }}>
-                            {selectedMode.hostCustomFields[1].label}
-                          </p>
-                          <Input
-                            value={customTerm2}
-                            onChange={(e) => setCustomTerm2(e.target.value)}
-                            placeholder={selectedMode.hostCustomFields[1].placeholder}
-                            maxLength={80}
-                          />
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Rounds stepper */}
-                    {hasCluePhase && (
-                      <div>
-                        <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'var(--color-ink-soft)', margin: '0 0 10px' }}>
-                          Rodadas de dicas
-                        </p>
-                        <Stepper
-                          value={rounds}
-                          min={1}
-                          max={5}
-                          onChange={setRounds}
-                          suffix={`rodada${rounds !== 1 ? 's' : ''} por jogador`}
-                        />
-                      </div>
-                    )}
-
-                    {/* Impostor count stepper */}
-                    <div>
-                      <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'var(--color-ink-soft)', margin: '0 0 10px' }}>
-                        Impostores
-                      </p>
-                      <Stepper
-                        value={impostorCount}
-                        min={1}
-                        max={maxImpostors}
-                        onChange={setImpostorCount}
-                        suffix={`de ${players.length} jogadores`}
-                      />
-                    </div>
-
-                    {/* Win rule */}
-                    <div>
-                      <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'var(--color-ink-soft)', margin: '0 0 10px' }}>
-                        Regra de vitória
-                      </p>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        {WIN_RULES.filter((r) => selectedMode.supportedWinRules.includes(r.value)).map((r) => (
-                          <button
-                            key={r.value}
-                            type="button"
-                            onClick={() => setWinRule(r.value)}
-                            style={{
-                              display: 'flex', alignItems: 'center', gap: 12,
-                              padding: '11px 14px',
-                              border: '2.5px solid var(--color-ink)',
-                              borderRadius: 12,
-                              background: winRule === r.value ? 'var(--color-ink)' : 'var(--color-paper)',
-                              boxShadow: winRule === r.value ? 'none' : '3px 3px 0 var(--color-ink)',
-                              transform: winRule === r.value ? 'translate(2px,2px)' : 'none',
-                              cursor: 'pointer',
-                              textAlign: 'left',
-                              transition: 'all 0.12s',
-                            }}
-                          >
-                            <div style={{
-                              width: 18, height: 18, borderRadius: '50%',
-                              border: '2.5px solid',
-                              borderColor: winRule === r.value ? 'var(--color-paper)' : 'var(--color-ink)',
-                              background: winRule === r.value ? 'var(--color-marigold)' : 'transparent',
-                              flexShrink: 0,
-                              display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            }}>
-                              {winRule === r.value && <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--color-ink)' }} />}
-                            </div>
-                            <div>
-                              <p style={{
-                                fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14,
-                                color: winRule === r.value ? 'var(--color-paper)' : 'var(--color-ink)',
-                                margin: 0,
-                              }}>
-                                {r.label}
-                              </p>
-                              <p style={{
-                                fontSize: 12, fontWeight: 500, margin: '1px 0 0',
-                                color: winRule === r.value ? 'rgba(246,237,220,0.75)' : 'var(--color-ink-soft)',
-                              }}>
-                                {r.desc}
-                              </p>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Bottom action area */}
-                <div style={{ padding: '12px 20px 24px', borderTop: '2px solid var(--color-paper-2)' }}>
-                  {startError && (
-                    <p style={{ fontSize: 13, color: 'var(--color-tomato)', fontWeight: 600, margin: '0 0 10px' }}>
-                      {startError}
-                    </p>
-                  )}
-                  <Button
-                    variant="accent"
-                    size="lg"
-                    fullWidth
-                    onClick={handleStart}
-                    disabled={starting || !canStart}
-                  >
-                    {starting
-                      ? 'Iniciando...'
-                      : players.length < selectedMode.minPlayers
-                      ? `Aguardando jogadores (mín. ${selectedMode.minPlayers})`
-                      : 'Começar o jogo'}
-                    {!starting && canStart && <Play size={19} />}
-                  </Button>
-                </div>
-              </Drawer.Content>
-            </Drawer.Portal>
-          </Drawer.Root>
-        </>
-      ) : (
-        <Card variant="sunken" padding={16} style={{ textAlign: 'center' }}>
-          <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-ink-soft)', margin: 0 }}>
-            Aguardando o host iniciar a partida...
+      {/* ── Rounds sheet ── */}
+      {hasCluePhase && (
+        <Sheet open={picker === 'rounds'} onClose={() => setPicker(null)} title="Rodadas de dicas" maxHeight="44%">
+          <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--color-ink-soft)', fontWeight: 500, margin: '0 0 16px', lineHeight: 1.4 }}>
+            Quantas rodadas de dicas por jogador? (1 a 5)
           </p>
-        </Card>
+          <StepperRow value={rounds} onChange={setRounds} min={1} max={5} />
+          <div style={{ marginTop: 18 }}>
+            <Button variant="primary" size="lg" fullWidth onClick={() => setPicker(null)}>Pronto</Button>
+          </div>
+        </Sheet>
       )}
 
-      {/* Sair da sala — disponível para todos */}
-      <Button variant="ghost" size="sm" fullWidth onClick={handleLeave}>
-        <LogOut size={15} /> Sair da sala
-      </Button>
+      {/* ── Impostors sheet ── */}
+      <Sheet open={picker === 'impostors'} onClose={() => setPicker(null)} title="Impostores" maxHeight="44%">
+        <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--color-ink-soft)', fontWeight: 500, margin: '0 0 16px', lineHeight: 1.4 }}>
+          Quantos impostores nesta partida? (máx. depende do nº de jogadores)
+        </p>
+        <StepperRow value={impostorCount} onChange={setImpostorCount} min={1} max={maxImpostors} />
+        <div style={{ marginTop: 18 }}>
+          <Button variant="primary" size="lg" fullWidth onClick={() => setPicker(null)}>Pronto</Button>
+        </div>
+      </Sheet>
     </div>
   )
 }
