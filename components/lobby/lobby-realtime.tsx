@@ -410,7 +410,8 @@ export function LobbyRealtime({
       </div>
 
       {/* ── Scrollable content ── */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: 18 }}>
+      <div style={{ flex: 1, overflowY: 'auto' }}>
+      <div style={{ maxWidth: 430, margin: '0 auto', padding: 18 }}>
 
         {/* Roster */}
         <SectionLabel right={`${players.length} na sala`}>Jogadores</SectionLabel>
@@ -460,10 +461,12 @@ export function LobbyRealtime({
             </p>
           </div>
         )}
-      </div>
+      </div>{/* /centered */}
+      </div>{/* /scrollable */}
 
       {/* ── Footer ── */}
-      <div style={{ flexShrink: 0, borderTop: '2px solid var(--color-paper-3)', padding: '12px 18px 18px' }}>
+      <div style={{ flexShrink: 0, borderTop: '2px solid var(--color-paper-3)' }}>
+      <div style={{ maxWidth: 430, margin: '0 auto', padding: '12px 18px 18px' }}>
         {isHost && (
           <>
             {startError && (
@@ -496,7 +499,8 @@ export function LobbyRealtime({
         >
           <LogOut size={15} /> Sair da sala
         </Button>
-      </div>
+      </div>{/* /footer-inner */}
+      </div>{/* /footer-outer */}
 
       {/* ── Rule sheet ── */}
       <Sheet open={picker === 'rule'} onClose={() => setPicker(null)} title="Regra de vitória">
