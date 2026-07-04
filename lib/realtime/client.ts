@@ -81,7 +81,21 @@ export function useAblyPresenceSync(
     const onLeave = (member: Ably.PresenceMessage) => {
       const d = member.data as { playerId?: string } | null
       if (!d?.playerId || d.playerId === myPlayerId) return
-      markPresence(d.playerId, false)
+      const leftId = d.playerId
+      // Confirma que o jogador realmente não está mais presente antes de marcar
+      // desconectado. A conexão Ably é um singleton que sobrevive à navegação SPA,
+      // então uma transição (ex.: lobby→jogo) pode gerar um leave seguido de um
+      // re-enter do MESMO membro. Sem essa verificação, marcaríamos um host online
+      // como "desconectado". (ver [[project-design-system]] — presença ≠ verdade do roster)
+      channel.presence
+        .get()
+        .then((members) => {
+          const stillHere = members.some(
+            (m) => (m.data as { playerId?: string } | null)?.playerId === leftId,
+          )
+          if (!stillHere) markPresence(leftId, false)
+        })
+        .catch(() => markPresence(leftId, false))
     }
 
     // Rastreia se a conexão já tinha caído para evitar disparar no connected inicial
@@ -107,7 +121,11 @@ export function useAblyPresenceSync(
       channel.presence.unsubscribe('enter', onEnter)
       channel.presence.unsubscribe('leave', onLeave)
       client.connection.off(onConnectionChange)
-      channel.presence.leave()
+      // NÃO sair da presença aqui. A conexão é um singleton que persiste na
+      // navegação SPA — desmontar o componente (lobby→jogo, re-render) não é uma
+      // desconexão real. Sair aqui gera falsos "player:left" (o bug do "Host
+      // desconectado"). Desconexões reais (aba fechada, rede caiu) são detectadas
+      // pelo Ably, que emite o leave automaticamente para os membros restantes.
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [channelName, roomCode, myPlayerId, myNick, disabled])
