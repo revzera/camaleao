@@ -353,11 +353,22 @@ export async function submitAnswer(gameId: string, playerId: string, text: strin
   const matchedItem = fuzzyMatch(text, targets)
 
   let valid = matchedItem !== null
+
   if (valid) {
-    // Só bloqueia repetição de um item já CONFIRMADO publicamente (duvidado e
-    // revelado verdadeiro antes). Uma reivindicação anterior nunca duvidada
-    // continua secreta — ninguém pode saber que aquele item já "foi usado",
-    // então não é justo invalidar uma resposta nova por causa dela.
+    // Bloqueia repetir literalmente o que já foi dito — isso é visível a todo
+    // mundo no log de respostas, não é segredo nenhum, então é justo invalidar
+    // (ninguém precisa de conhecimento oculto pra perceber que é repetido).
+    const priorAnswers = await prisma.answer.findMany({ where: { gameId }, select: { text: true } })
+    const priorTexts: MatchTarget[] = priorAnswers.map((a, i) => ({ id: String(i), names: [a.text] }))
+    if (fuzzyMatch(text, priorTexts) !== null) valid = false
+  }
+
+  if (valid) {
+    // Só bloqueia reivindicação de um item já CONFIRMADO publicamente (duvidado
+    // e revelado verdadeiro) quando o texto em si é diferente (ex.: "Nova
+    // Delhi" vs "Deli" — mesmo item oculto, grafias diferentes). Uma
+    // reivindicação nunca duvidada continua secreta — ninguém pode saber que
+    // aquele item já "foi usado" por outra grafia, então não é justo invalidar.
     const alreadyConfirmed = await prisma.answer.findFirst({
       where: { gameId, matchedItem, valid: true, challengedBy: { not: null } },
     })
