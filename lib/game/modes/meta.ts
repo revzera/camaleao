@@ -106,6 +106,12 @@ export const modesMeta: ModeMeta[] = [
       { value: 'brasil', label: 'Brasil' },
       { value: 'animal', label: 'Animal' },
       { value: 'tech', label: 'Tecnologia' },
+      { value: 'anime', label: 'Anime' },
+      { value: 'carros', label: 'Carros' },
+      { value: 'series', label: 'Séries' },
+      { value: 'games', label: 'Games' },
+      { value: 'idiomas', label: 'Idiomas' },
+      { value: 'arquitetura', label: 'Arquitetura' },
     ],
   },
 ]
