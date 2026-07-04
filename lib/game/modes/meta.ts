@@ -2,6 +2,7 @@ export interface HostCustomField {
   key: string
   label: string
   placeholder: string
+  multiline?: boolean
 }
 
 export interface ModeMeta {
@@ -15,9 +16,13 @@ export interface ModeMeta {
   tags: string[]
   icon: string
   phases: string[]
-  hostCustomFields: [HostCustomField, HostCustomField]
+  hostCustomFields: HostCustomField[]
   supportedWinRules: string[]
   categories?: { value: string; label: string }[]
+  /** false para modos sem conceito de impostor (ex.: top10-duvido) — esconde o stepper de impostores. */
+  usesImpostors?: boolean
+  /** Modos sem impostor podem ter vidas configuráveis por jogador em vez disso. */
+  livesConfig?: { min: number; max: number; defaultValue: number }
 }
 
 export const modesMeta: ModeMeta[] = [
@@ -73,6 +78,34 @@ export const modesMeta: ModeMeta[] = [
       'IMPOSTOR_VOTED_LOSES',
       'IMPOSTOR_NOT_VOTED_WINS',
       'TIE_NO_ELIMINATION',
+    ],
+  },
+  {
+    id: 'top10-duvido',
+    name: 'Top 10 & Duvido',
+    description: 'Uma lista secreta de 10 itens. Blefe ou duvide.',
+    fullDescription:
+      'Existe uma lista secreta de 10 itens (ex: "10 cidades mais populosas do mundo") que só o servidor conhece. Em turnos, cada jogador diz um item que acha que está na lista. Qualquer outro pode duvidar — quem errar perde uma vida. Se ninguém duvidar, ninguém descobre se era verdade. Último de pé vence.',
+    minPlayers: 3,
+    maxPlayers: 12,
+    defaultImpostors: 0,
+    tags: ['blefe', 'raciocínio'],
+    icon: '🔟',
+    phases: ['Respostas', 'Reveal'],
+    hostCustomFields: [
+      { key: 'customItems', label: 'Os 10 itens da lista (um por linha)', placeholder: 'Item 1\nItem 2\n...', multiline: true },
+    ],
+    supportedWinRules: [],
+    usesImpostors: false,
+    livesConfig: { min: 1, max: 5, defaultValue: 1 },
+    categories: [
+      { value: '', label: 'Aleatória' },
+      { value: 'geografia', label: 'Geografia' },
+      { value: 'esporte', label: 'Esporte' },
+      { value: 'cinema', label: 'Cinema' },
+      { value: 'brasil', label: 'Brasil' },
+      { value: 'animal', label: 'Animal' },
+      { value: 'tech', label: 'Tecnologia' },
     ],
   },
 ]

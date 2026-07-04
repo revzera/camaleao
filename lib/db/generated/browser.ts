@@ -47,3 +47,8 @@ export type Vote = Prisma.VoteModel
  * 
  */
 export type Clue = Prisma.ClueModel
+/**
+ * Model Answer
+ * 
+ */
+export type Answer = Prisma.AnswerModel

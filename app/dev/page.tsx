@@ -15,18 +15,20 @@ const PLAYERS = [
   { id: 'p4', nick: 'Diana', color: '#a855f7', isHost: false, connected: true },
 ]
 
-type Phase = 'clueGiving' | 'discussion' | 'voting' | 'impostorGuess' | 'reveal'
-type ModeId = 'word-hint' | 'hidden-name'
+type Phase = 'clueGiving' | 'discussion' | 'voting' | 'impostorGuess' | 'answering' | 'reveal'
+type ModeId = 'word-hint' | 'hidden-name' | 'top10-duvido'
 type Role = 'civilian' | 'impostor'
 
 const PHASES_WORD_HINT: Phase[] = ['clueGiving', 'discussion', 'voting', 'impostorGuess', 'reveal']
 const PHASES_HIDDEN_NAME: Phase[] = ['discussion', 'voting', 'reveal']
+const PHASES_TOP10: Phase[] = ['answering', 'reveal']
 
 const PHASE_LABELS: Record<Phase, string> = {
   clueGiving: 'Dicas',
   discussion: 'Discussão',
   voting: 'Votação',
   impostorGuess: 'Palpite',
+  answering: 'Respostas',
   reveal: 'Resultado',
 }
 
@@ -69,26 +71,72 @@ function buildGameState(phase: Phase, modeId: ModeId, isMyTurn: boolean, myTurnD
           impostor: { name: 'LeBron James', commonTerm: 'Messi', outlierTerm: 'LeBron James', theme: 'atletas mais famosos do mundo' },
         }
 
+  // top10-duvido: preview usa os toggles de turno (isMyTurn/myTurnDone) pra
+  // simular "minha vez" / "aguardando resposta pendente" / "log de respostas".
+  const livesByPlayer = modeId === 'top10-duvido' ? { p1: 2, p2: 1, p3: 0, p4: 2 } : null
+  let answeringCurrentTurn: string | null = null
+  let pendingAnswer: { playerId: string; text: string; expiresAt: number } | null = null
+  const mockAnswers = [
+    { playerId: 'p4', nick: 'Diana', text: 'Tóquio', order: 0, challenged: true, valid: true as boolean | null },
+    { playerId: 'p2', nick: 'Bob', text: 'Paris', order: 1, challenged: false, valid: null as boolean | null },
+  ]
+
+  if (phase === 'answering') {
+    if (isMyTurn) {
+      answeringCurrentTurn = 'p1'
+    } else if (myTurnDone) {
+      answeringCurrentTurn = 'p2'
+    } else {
+      answeringCurrentTurn = 'p4'
+      pendingAnswer = { playerId: 'p4', text: 'Cidade do México', expiresAt: Date.now() + 5_000 }
+    }
+  }
+
+  const top10Reveal = {
+    title: 'cidades mais populosas do mundo',
+    targets: [
+      { id: 'Tóquio', names: ['Tóquio'] },
+      { id: 'Deli', names: ['Deli'] },
+      { id: 'Xangai', names: ['Xangai'] },
+    ],
+    log: [
+      { playerId: 'p4', nick: 'Diana', text: 'Tóquio', matchedItem: 'Tóquio', valid: true, challengedBy: 'p2', order: 0 },
+      { playerId: 'p2', nick: 'Bob', text: 'Paris', matchedItem: null, valid: false, challengedBy: null, order: 1 },
+    ],
+  }
+
   return {
     id: 'dev-game',
     phase,
     modeId,
     turnOrder,
-    currentTurnPlayerId,
+    currentTurnPlayerId: phase === 'answering' ? answeringCurrentTurn : currentTurnPlayerId,
     clues,
     voteCount: phase === 'voting' ? 2 : 0,
     votedPlayerIds: phase === 'voting' ? ['p2', 'p4'] : [],
     eligibleVoters: 4,
     votingExpiresAt: phase === 'voting' ? Date.now() + 30_000 : null,
+    livesByPlayer,
+    pendingAnswer,
+    answers: modeId === 'top10-duvido' ? mockAnswers : [],
     result:
       phase === 'reveal'
-        ? {
-            winner: 'civilians' as const,
-            impostorIds: ['p3'],
-            eliminatedId: 'p3',
-            reason: 'Carlos foi o mais votado e era o impostor.',
-            revealSecrets,
-          }
+        ? modeId === 'top10-duvido'
+          ? {
+              winner: 'players' as const,
+              impostorIds: [],
+              eliminatedId: null,
+              winnerPlayerIds: ['p1'],
+              reason: 'Último jogador de pé venceu',
+              top10Reveal,
+            }
+          : {
+              winner: 'civilian' as const,
+              impostorIds: ['p3'],
+              eliminatedId: 'p3',
+              reason: 'Carlos foi o mais votado e era o impostor.',
+              revealSecrets,
+            }
         : null,
     players: PLAYERS,
   }
@@ -99,6 +147,9 @@ function buildAssignment(modeId: ModeId, role: Role) {
     return role === 'civilian'
       ? { role: 'civilian' as const, isDealer: false, secret: { word: 'Sabrina Carpenter', label: 'palavra' } }
       : { role: 'impostor' as const, isDealer: false, secret: { hint: 'cantora pop', label: 'dica' } }
+  }
+  if (modeId === 'top10-duvido') {
+    return { role: 'civilian' as const, isDealer: false, secret: {} }
   }
   // hidden-name
   return role === 'civilian'
@@ -116,7 +167,8 @@ export default function DevPreviewPage() {
   const [isMyTurn, setIsMyTurn] = useState(false)
   const [myTurnDone, setMyTurnDone] = useState(false)
 
-  const availablePhases = modeId === 'word-hint' ? PHASES_WORD_HINT : PHASES_HIDDEN_NAME
+  const availablePhases =
+    modeId === 'word-hint' ? PHASES_WORD_HINT : modeId === 'hidden-name' ? PHASES_HIDDEN_NAME : PHASES_TOP10
   const safePhase = availablePhases.includes(phase) ? phase : availablePhases[0]
 
   const gameState = buildGameState(safePhase, modeId, isMyTurn, myTurnDone)
@@ -149,13 +201,13 @@ export default function DevPreviewPage() {
 
         {/* Modo */}
         <ControlGroup label="Modo">
-          {(['word-hint', 'hidden-name'] as ModeId[]).map((m) => (
+          {(['word-hint', 'hidden-name', 'top10-duvido'] as ModeId[]).map((m) => (
             <ControlBtn
               key={m}
               active={modeId === m}
-              onClick={() => { setModeId(m); setPhase(m === 'hidden-name' ? 'discussion' : phase) }}
+              onClick={() => { setModeId(m); setPhase(m === 'word-hint' ? phase : m === 'hidden-name' ? 'discussion' : 'answering') }}
             >
-              {m === 'word-hint' ? '🔤 Palavra & Dica' : '🎭 Impostor Disfarçado'}
+              {m === 'word-hint' ? '🔤 Palavra & Dica' : m === 'hidden-name' ? '🎭 Impostor Disfarçado' : '🔟 Top 10 & Duvido'}
             </ControlBtn>
           ))}
         </ControlGroup>
@@ -185,17 +237,17 @@ export default function DevPreviewPage() {
           <ControlBtn active={!isHost} onClick={() => setIsHost(false)}>Jogador</ControlBtn>
         </ControlGroup>
 
-        {/* Opções de fase clueGiving */}
-        {safePhase === 'clueGiving' && (
-          <ControlGroup label="Turno (dicas)">
+        {/* Opções de fase clueGiving / answering */}
+        {(safePhase === 'clueGiving' || safePhase === 'answering') && (
+          <ControlGroup label={safePhase === 'answering' ? 'Turno (respostas)' : 'Turno (dicas)'}>
             <ControlBtn active={!isMyTurn && !myTurnDone} onClick={() => { setIsMyTurn(false); setMyTurnDone(false) }}>
-              Vez do outro
+              {safePhase === 'answering' ? 'Resposta pendente' : 'Vez do outro'}
             </ControlBtn>
             <ControlBtn active={isMyTurn} onClick={() => { setIsMyTurn(true); setMyTurnDone(false) }}>
               Minha vez
             </ControlBtn>
             <ControlBtn active={myTurnDone && !isMyTurn} onClick={() => { setIsMyTurn(false); setMyTurnDone(true) }}>
-              Já joguei
+              {safePhase === 'answering' ? 'Aguardando outro' : 'Já joguei'}
             </ControlBtn>
           </ControlGroup>
         )}

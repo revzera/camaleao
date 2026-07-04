@@ -37,6 +37,7 @@ model Player {
   clues         Clue[]
   votesGiven    Vote[]       @relation("VoteVoter")
   votesReceived Vote[]       @relation("VoteTarget")
+  answers       Answer[]
   joinedAt      DateTime     @default(now())
 
   @@index([roomId])
@@ -53,6 +54,7 @@ model Game {
   assignments Assignment[]
   votes       Vote[]
   clues       Clue[]
+  answers     Answer[]
   startedAt   DateTime     @default(now())
   endedAt     DateTime?
 
@@ -96,6 +98,25 @@ model Clue {
   player   Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
   text     String
   order    Int
+
+  @@index([gameId, order])
+}
+
+// Modo top10-duvido: uma resposta por turno. "valid" e "matchedItem" nunca são
+// expostos ao cliente antes de uma duvida (ou do reveal final) — ver §5 do
+// CLAUDE.md, mesmo princípio de segredo nunca revelado, aplicado a uma verdade
+// única (não por jogador).
+model Answer {
+  id           String   @id @default(cuid())
+  gameId       String
+  game         Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  playerId     String
+  player       Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  text         String
+  matchedItem  String?
+  valid        Boolean
+  challengedBy String?
+  order        Int
 
   @@index([gameId, order])
 }

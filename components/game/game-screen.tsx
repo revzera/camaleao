@@ -12,6 +12,8 @@ import {
   CircleCheckBig,
   TriangleAlert,
   LogOut,
+  Heart,
+  HelpCircle,
 } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import { useAblyEvent, useAblyPresenceSync } from '@/lib/realtime/client'
@@ -41,6 +43,15 @@ interface Clue {
   order: number
 }
 
+interface Top10Answer {
+  playerId: string
+  nick: string
+  text: string
+  order: number
+  challenged: boolean
+  valid: boolean | null
+}
+
 interface GameState {
   id: string
   phase: string
@@ -52,14 +63,31 @@ interface GameState {
   votedPlayerIds: string[]
   eligibleVoters: number
   votingExpiresAt: number | null
+  livesByPlayer: Record<string, number> | null
+  pendingAnswer: { playerId: string; text: string; expiresAt: number } | null
+  answers: Top10Answer[]
   result: {
     winner: string
     impostorIds: string[]
     eliminatedId: string | null
     reason: string
+    winnerPlayerIds?: string[]
     revealSecrets?: {
       civilian?: Record<string, unknown>
       impostor?: Record<string, unknown>
+    }
+    top10Reveal?: {
+      title: string
+      targets: { id: string; names: string[] }[]
+      log: {
+        playerId: string
+        nick: string
+        text: string
+        matchedItem: string | null
+        valid: boolean
+        challengedBy: string | null
+        order: number
+      }[]
     }
   } | null
   players: Player[]
@@ -87,6 +115,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const [myAssignment, setMyAssignment] = useState<MyAssignment | null>(_devAssignment ?? null)
   const [clueInput, setClueInput] = useState('')
   const [guessInput, setGuessInput] = useState('')
+  const [answerInput, setAnswerInput] = useState('')
   const [votedFor, setVotedFor] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const { addResult } = useSessionHistory(roomCode, currentPlayerId)
@@ -126,6 +155,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   useAblyEvent(`room:${roomCode}`, 'phase:changed', refetch)
   useAblyEvent(`room:${roomCode}`, 'turn:changed', refetch)
   useAblyEvent(`room:${roomCode}`, 'vote:cast', refetch)
+  useAblyEvent(`room:${roomCode}`, 'answer:submitted', refetch)
+  useAblyEvent(`room:${roomCode}`, 'answer:resolved', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:left', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:joined', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:kicked', (msg) => {
@@ -177,6 +208,33 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     })
     if (res.ok) setVotedFor(targetId)
     setLoading(false)
+    refetch()
+  }
+
+  async function sendAnswer() {
+    if (_devAssignment || !answerInput.trim()) return
+    setLoading(true)
+    await fetch(`/api/games/${gameId}/answer`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: answerInput.trim() }),
+    })
+    setAnswerInput('')
+    setLoading(false)
+    refetch()
+  }
+
+  async function sendChallenge() {
+    if (_devAssignment) return
+    setLoading(true)
+    await fetch(`/api/games/${gameId}/challenge`, { method: 'POST' })
+    setLoading(false)
+    refetch()
+  }
+
+  async function resolveAnswerTimeout() {
+    if (_devAssignment) return
+    await fetch(`/api/games/${gameId}/resolve-answer`, { method: 'POST' })
     refetch()
   }
 
@@ -262,22 +320,32 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const hostPlayer = game.players.find((p) => p.isHost)
   const hostIsGoneRaw = !!(hostPlayer && !hostPlayer.connected && !isHost)
 
-  // Debounce de 3s para evitar falso "Host desconectado" durante transições de fase
-  const [hostIsGone, setHostIsGone] = useState(false)
-  const hostGoneTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Debounce de 3s para evitar falso "Host desconectado" durante transições de fase.
+  // O gate com hostIsGoneRaw abaixo já esconde o banner na hora quando o host
+  // reconecta; o cleanup do efeito reresta o flag debounced pra próxima queda
+  // voltar a esperar os 3s (em vez de disparar na hora por causa de um valor
+  // "true" antigo que sobrou de uma desconexão anterior).
+  const [hostGoneDebounced, setHostGoneDebounced] = useState(false)
   useEffect(() => {
-    if (hostGoneTimerRef.current) clearTimeout(hostGoneTimerRef.current)
-    if (!hostIsGoneRaw) { setHostIsGone(false); return }
-    hostGoneTimerRef.current = setTimeout(() => setHostIsGone(true), 3000)
-    return () => { if (hostGoneTimerRef.current) clearTimeout(hostGoneTimerRef.current) }
+    if (!hostIsGoneRaw) return
+    const t = setTimeout(() => setHostGoneDebounced(true), 3000)
+    return () => {
+      clearTimeout(t)
+      setHostGoneDebounced(false)
+    }
   }, [hostIsGoneRaw])
+  const hostIsGone = hostIsGoneRaw && hostGoneDebounced
 
   const phaseColors: Record<string, string> = {
     clueGiving:    'var(--color-marigold)',
     discussion:    'var(--color-indigo)',
     voting:        'var(--color-tomato)',
     impostorGuess: 'var(--color-tomato)',
-    reveal:        game.result?.winner === 'civilian' ? 'var(--color-teal)' : 'var(--color-tomato)',
+    answering:     'var(--color-marigold)',
+    reveal:
+      game.result?.winner === 'civilian' || game.result?.winner === 'players'
+        ? 'var(--color-teal)'
+        : 'var(--color-tomato)',
   }
 
   const headerColor = phaseColors[game.phase] ?? 'var(--color-marigold)'
@@ -372,6 +440,21 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             isHost={isHost}
             loading={loading}
             onNext={nextPhase}
+          />
+        )}
+
+        {/* ── Fase: answering (top10-duvido) ── */}
+        {game.phase === 'answering' && (
+          <PhaseAnswering
+            game={game}
+            currentPlayerId={currentPlayerId}
+            answerInput={answerInput}
+            setAnswerInput={setAnswerInput}
+            onSend={sendAnswer}
+            onChallenge={sendChallenge}
+            loading={loading}
+            isHost={isHost}
+            onTimeout={resolveAnswerTimeout}
           />
         )}
 
@@ -893,6 +976,214 @@ function PhaseVoting({
   )
 }
 
+function LivesRow({ game, currentPlayerId }: { game: GameState; currentPlayerId: string }) {
+  const lives = game.livesByPlayer ?? {}
+  const ids = Object.keys(lives)
+  return (
+    <div style={{ display: 'flex', gap: 10, overflowX: 'auto', padding: '2px 0', justifyContent: ids.length <= 6 ? 'center' : 'flex-start' }}>
+      {ids.map((id) => {
+        const p = game.players.find((pl) => pl.id === id)
+        if (!p) return null
+        const isCurrent = id === game.currentTurnPlayerId
+        const eliminated = (lives[id] ?? 0) <= 0
+        return (
+          <div
+            key={id}
+            style={{
+              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, flexShrink: 0,
+              opacity: eliminated ? 0.35 : 1,
+            }}
+          >
+            <div
+              style={{
+                borderRadius: '50%',
+                border: isCurrent ? '3px solid var(--color-ink)' : '2px solid transparent',
+                boxShadow: isCurrent ? '0 0 0 2px var(--color-marigold)' : 'none',
+                transform: isCurrent ? 'scale(1.12)' : 'none',
+                transition: 'transform 0.2s, box-shadow 0.2s',
+              }}
+            >
+              <Avatar nick={p.nick} color={p.color} size={38} shadow={false} />
+            </div>
+            <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--color-ink-soft)', fontFamily: 'var(--font-display)', maxWidth: 46, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {p.nick}{id === currentPlayerId ? '*' : ''}
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              {Array.from({ length: Math.max(0, lives[id] ?? 0) }).map((_, i) => (
+                <Heart key={i} size={10} fill="var(--color-tomato)" color="var(--color-tomato)" />
+              ))}
+              {eliminated && <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--color-ink-faint)' }}>fora</span>}
+            </span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function PhaseAnswering({
+  game,
+  currentPlayerId,
+  answerInput,
+  setAnswerInput,
+  onSend,
+  onChallenge,
+  loading,
+  isHost,
+  onTimeout,
+}: {
+  game: GameState
+  currentPlayerId: string
+  answerInput: string
+  setAnswerInput: (v: string) => void
+  onSend: () => void
+  onChallenge: () => void
+  loading: boolean
+  isHost: boolean
+  onTimeout: () => void
+}) {
+  const PENDING_SECS = 5
+  const pending = game.pendingAnswer
+  const isMyTurn = game.currentTurnPlayerId === currentPlayerId
+  const answererNick = game.players.find((p) => p.id === game.currentTurnPlayerId)?.nick ?? ''
+
+  const getSecsLeft = useCallback(() => {
+    if (!pending) return PENDING_SECS
+    return Math.max(0, Math.ceil((pending.expiresAt - Date.now()) / 1000))
+  }, [pending])
+
+  const [secsLeft, setSecsLeft] = useState(getSecsLeft)
+  const timeoutCalledRef = useRef(false)
+  const onTimeoutRef = useRef(onTimeout)
+  useEffect(() => { onTimeoutRef.current = onTimeout }, [onTimeout])
+
+  useEffect(() => {
+    if (!pending) return
+    timeoutCalledRef.current = false
+    const id = setInterval(() => {
+      const left = getSecsLeft()
+      setSecsLeft(left)
+      if (left <= 0) {
+        clearInterval(id)
+        if (isHost && !timeoutCalledRef.current) {
+          timeoutCalledRef.current = true
+          onTimeoutRef.current()
+        }
+      }
+    }, 300)
+    return () => clearInterval(id)
+  }, [pending, getSecsLeft, isHost])
+
+  const canChallenge = !!pending && pending.playerId !== currentPlayerId && (game.livesByPlayer?.[currentPlayerId] ?? 0) > 0
+
+  const recentAnswers = [...game.answers].reverse().slice(0, 6)
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div style={{ textAlign: 'center' }}>
+        <Badge tone="gold">Fase · Respostas</Badge>
+      </div>
+
+      <LivesRow game={game} currentPlayerId={currentPlayerId} />
+
+      {pending ? (
+        <Card variant="sunken" padding={16}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <Avatar
+              nick={game.players.find((p) => p.id === pending.playerId)?.nick ?? ''}
+              color={game.players.find((p) => p.id === pending.playerId)?.color ?? '#999'}
+              size={44}
+              shadow={false}
+            />
+            <div style={{ flex: 1 }}>
+              <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: 'var(--color-ink-soft)' }}>
+                {game.players.find((p) => p.id === pending.playerId)?.nick} disse
+              </p>
+              <p style={{ margin: '2px 0 0', fontSize: 19, fontWeight: 800, color: 'var(--color-ink)', fontFamily: 'var(--font-display)' }}>
+                {pending.text}
+              </p>
+            </div>
+          </div>
+
+          <div style={{ marginTop: 12, height: 6, background: 'var(--color-paper-3)', borderRadius: 99, overflow: 'hidden', border: '1.5px solid var(--color-ink)' }}>
+            <div style={{
+              height: '100%',
+              width: `${(secsLeft / PENDING_SECS) * 100}%`,
+              background: 'var(--color-tomato)',
+              transition: 'width 0.3s linear',
+              borderRadius: 99,
+            }} />
+          </div>
+
+          <Button
+            variant="accent"
+            size="lg"
+            fullWidth
+            style={{ marginTop: 14 }}
+            onClick={onChallenge}
+            disabled={loading || !canChallenge}
+          >
+            <HelpCircle size={18} /> Duvido!
+          </Button>
+        </Card>
+      ) : isMyTurn ? (
+        <div>
+          <div style={{ marginBottom: 10, textAlign: 'center' }}>
+            <Badge tone="success">Sua vez!</Badge>
+          </div>
+          <div style={{ display: 'flex', gap: 9 }}>
+            <Input
+              value={answerInput}
+              onChange={(e) => setAnswerInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && onSend()}
+              placeholder="Diga um item da lista..."
+              maxLength={60}
+              style={{ flex: 1 }}
+              autoFocus
+            />
+            <Button variant="primary" size="md" onClick={onSend} disabled={loading || !answerInput.trim()}>
+              Enviar
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Card variant="sunken" padding={13}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 9, justifyContent: 'center' }}>
+            <Clock size={16} color="var(--color-ink-soft)" />
+            <span style={{ fontWeight: 600, color: 'var(--color-ink-soft)', fontSize: 14 }}>
+              Esperando {answererNick}
+            </span>
+          </div>
+        </Card>
+      )}
+
+      {recentAnswers.length > 0 && (
+        <div>
+          <div style={{ marginBottom: 6 }}>
+            <Badge tone="neutral">Respostas recentes</Badge>
+          </div>
+          {recentAnswers.map((a) => (
+            <div
+              key={`${a.playerId}-${a.order}`}
+              style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0', borderBottom: '2px dashed var(--color-paper-3)' }}
+            >
+              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5, color: 'var(--color-ink-soft)', width: 64, flexShrink: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {a.nick}
+              </span>
+              <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-ink)', flex: 1 }}>{a.text}</span>
+              {a.challenged ? (
+                <Badge tone={a.valid ? 'success' : 'impostor'}>{a.valid ? 'verdade' : 'blefe'}</Badge>
+              ) : (
+                <Badge tone="neutral">aceito</Badge>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function PhaseGuess({
   isImpostor,
   guessInput,
@@ -1018,7 +1309,30 @@ function PhaseGuess({
   )
 }
 
-function PhaseReveal({
+function PhaseReveal(props: {
+  result: NonNullable<GameState['result']>
+  players: Player[]
+  clues: Clue[]
+  modeId: string
+  isHost: boolean
+  onReset: () => void
+  loading: boolean
+}) {
+  if (props.modeId === 'top10-duvido') {
+    return (
+      <Top10RevealView
+        result={props.result}
+        players={props.players}
+        isHost={props.isHost}
+        onReset={props.onReset}
+        loading={props.loading}
+      />
+    )
+  }
+  return <ImpostorRevealView {...props} />
+}
+
+function ImpostorRevealView({
   result,
   players,
   clues,
@@ -1297,6 +1611,125 @@ function PhaseReveal({
   )
 }
 
+function Top10RevealView({
+  result,
+  players,
+  isHost,
+  onReset,
+  loading,
+}: {
+  result: NonNullable<GameState['result']>
+  players: Player[]
+  isHost: boolean
+  onReset: () => void
+  loading: boolean
+}) {
+  const winnerId = result.winnerPlayerIds?.[0]
+  const winner = winnerId ? players.find((p) => p.id === winnerId) : null
+  const reveal = result.top10Reveal
+
+  useEffect(() => {
+    confetti({
+      disableForReducedMotion: true,
+      particleCount: 90, spread: 65, origin: { y: 0.55 },
+      colors: ['#1E8F76', '#F4B53F', '#F6EDDC', '#3A47A6'],
+    })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* Verdict card */}
+      <Card
+        variant="teal"
+        shadow="lg"
+        padding={24}
+        style={{ textAlign: 'center', animation: 'reveal-pop 0.44s cubic-bezier(0.2,0,0.1,1) both' }}
+      >
+        {winner && (
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
+            <Avatar nick={winner.nick} color={winner.color} size={56} tilt={-4} />
+          </div>
+        )}
+        <h1
+          style={{
+            margin: 0,
+            fontFamily: 'var(--font-display)',
+            fontWeight: 800,
+            fontSize: 32,
+            letterSpacing: '-0.035em',
+            lineHeight: 1.02,
+            color: 'var(--color-paper)',
+          }}
+        >
+          {winner ? `${winner.nick} venceu!` : 'Empate!'}
+        </h1>
+        <p style={{ margin: '10px auto 0', maxWidth: 280, fontSize: 14.5, fontWeight: 600, lineHeight: 1.4, color: 'var(--color-paper)', opacity: 0.9 }}>
+          {result.reason}
+        </p>
+      </Card>
+
+      {/* Lista secreta revelada */}
+      {reveal && (
+        <Card padding={16} style={{ animation: 'reveal-pop 0.44s 0.13s cubic-bezier(0.2,0,0.1,1) both' }}>
+          <Badge tone="neutral">A lista era: {reveal.title}</Badge>
+          <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: 7 }}>
+            {reveal.targets.map((t) => {
+              const foundBy = reveal.log.find((a) => a.matchedItem === t.id && a.valid)
+              return (
+                <span
+                  key={t.id}
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: 5,
+                    fontSize: 12.5, fontWeight: 700, padding: '5px 10px', borderRadius: 99,
+                    border: '2px solid var(--color-ink)',
+                    background: foundBy ? 'var(--color-teal)' : 'var(--color-paper-2)',
+                    color: foundBy ? 'var(--color-paper)' : 'var(--color-ink-soft)',
+                  }}
+                >
+                  {t.names[0]}
+                  {foundBy && ` — ${players.find((p) => p.id === foundBy.playerId)?.nick ?? ''}`}
+                </span>
+              )
+            })}
+          </div>
+        </Card>
+      )}
+
+      {/* Log completo */}
+      {reveal && reveal.log.length > 0 && (
+        <Card variant="sunken" padding={14}>
+          <Badge tone="neutral">Quem disse o quê</Badge>
+          <div style={{ marginTop: 8 }}>
+            {reveal.log.map((a) => {
+              const nick = players.find((p) => p.id === a.playerId)?.nick ?? ''
+              const challenger = a.challengedBy ? players.find((p) => p.id === a.challengedBy)?.nick : null
+              return (
+                <div key={`${a.playerId}-${a.order}`} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0', borderBottom: '2px dashed var(--color-paper-3)' }}>
+                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5, color: 'var(--color-ink-soft)', width: 64, flexShrink: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {nick}
+                  </span>
+                  <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-ink)', flex: 1 }}>{a.text}</span>
+                  <Badge tone={a.valid ? 'success' : 'impostor'}>{a.valid ? 'verdade' : 'blefe'}</Badge>
+                  {challenger && (
+                    <span style={{ fontSize: 11, color: 'var(--color-ink-faint)', fontWeight: 600 }}>duvidado por {challenger}</span>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </Card>
+      )}
+
+      {isHost && (
+        <Button variant="primary" size="lg" fullWidth onClick={onReset} disabled={loading}>
+          <RotateCcw size={18} /> Jogar de novo
+        </Button>
+      )}
+    </div>
+  )
+}
+
 // ── Helpers ───────────────────────────────────────────────────
 
 function phaseLabel(phase: string): string {
@@ -1305,6 +1738,7 @@ function phaseLabel(phase: string): string {
     discussion:    'Discussão',
     voting:        'Votação',
     impostorGuess: 'Palpite',
+    answering:     'Respostas',
     reveal:        'Resultado',
   }
   return labels[phase] ?? phase
@@ -1316,6 +1750,7 @@ function phaseTitleShort(phase: string): string {
     discussion:    'Discussão',
     voting:        'Votação',
     impostorGuess: 'Última chance',
+    answering:     'Top 10 & Duvido',
     reveal:        'Resultado',
   }
   return labels[phase] ?? phase

@@ -2,13 +2,14 @@ import { prisma } from '@/lib/db/prisma'
 import { Prisma } from '@/lib/db/generated/client'
 import { getMode } from '../modes'
 import { resolveWinRule } from '../win-rules'
+import { fuzzyMatch, type MatchTarget } from '../content/library/fuzzy-match'
 import type { SetupContext, WinRuleId, ContentSourceType } from '../types'
 
 const j = (v: unknown) => v as unknown as Prisma.InputJsonValue
 
 export interface GameConfig {
   modeId: string
-  winRule: WinRuleId
+  winRule?: WinRuleId
   contentSource: ContentSourceType
   impostorCount?: number
   rounds?: number
@@ -19,6 +20,9 @@ export interface GameConfig {
   // hidden-name
   commonTerm?: string
   outlierTerm?: string
+  // top10-duvido
+  customItems?: string
+  livesPerPlayer?: number
 }
 
 // ─── Start ────────────────────────────────────────────────────────────────────
@@ -43,7 +47,9 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
     contentSource: config.contentSource,
   }
 
-  const assignments = mode.setup(ctx)
+  const setupResult = mode.setup(ctx)
+  const assignments = Array.isArray(setupResult) ? setupResult : setupResult.assignments
+  const setupMeta = Array.isArray(setupResult) ? {} : (setupResult.meta ?? {})
 
   // Ordem dos turnos: todos os não-dealers, embaralhados, repetidos N rodadas
   const rounds = typeof config.rounds === 'number' && config.rounds >= 1 ? config.rounds : 3
@@ -66,7 +72,7 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
         roomId: room.id,
         modeId: config.modeId,
         phase: firstPhase,
-        configSnap: j({ ...config, turnOrder, ...(votingExpiresAt ? { votingExpiresAt } : {}) }),
+        configSnap: j({ ...config, turnOrder, ...(votingExpiresAt ? { votingExpiresAt } : {}), ...setupMeta }),
       },
     })
 
@@ -130,13 +136,30 @@ export async function getPublicGameState(gameId: string) {
     where: { gameId, isDealer: false },
   })
 
+  // top10-duvido: histórico de respostas, sem revelar valid/matchedItem de
+  // respostas nunca duvidadas (ver §5 do CLAUDE.md — sigilo até a duvida acontecer).
+  const answers = await prisma.answer.findMany({
+    where: { gameId },
+    orderBy: { order: 'asc' },
+    include: { player: { select: { nick: true } } },
+  })
+
+  const pendingAnswerSnap = snap.pendingAnswer as
+    | { answerId: string; playerId: string; text: string; expiresAt: number }
+    | null
+    | undefined
+
   return {
     id: game.id,
     phase: game.phase,
     modeId: game.modeId,
     turnOrder,
     currentTurnPlayerId:
-      game.phase === 'clueGiving' ? (turnOrder[game.clues.length] ?? null) : null,
+      game.phase === 'clueGiving'
+        ? (turnOrder[game.clues.length] ?? null)
+        : game.phase === 'answering'
+        ? ((snap.currentTurnPlayerId as string | undefined) ?? null)
+        : null,
     clues: game.clues.map((c) => ({
       playerId: c.playerId,
       nick: c.player.nick,
@@ -147,6 +170,18 @@ export async function getPublicGameState(gameId: string) {
     votedPlayerIds: votes.map((v) => v.voterId),
     eligibleVoters,
     votingExpiresAt: (snap.votingExpiresAt as number | undefined) ?? null,
+    livesByPlayer: (snap.livesByPlayer as Record<string, number> | undefined) ?? null,
+    pendingAnswer: pendingAnswerSnap
+      ? { playerId: pendingAnswerSnap.playerId, text: pendingAnswerSnap.text, expiresAt: pendingAnswerSnap.expiresAt }
+      : null,
+    answers: answers.map((a) => ({
+      playerId: a.playerId,
+      nick: a.player.nick,
+      text: a.text,
+      order: a.order,
+      challenged: a.challengedBy !== null,
+      valid: a.challengedBy !== null ? a.valid : null,
+    })),
     result: game.result as {
       winner: string
       impostorIds: string[]
@@ -278,6 +313,185 @@ export async function submitVote(gameId: string, voterId: string, targetId: stri
   })
 
   return { phaseChanged: null }
+}
+
+// ─── top10-duvido: resposta + duvido ──────────────────────────────────────────
+
+function nextLivingTurnPlayer(
+  turnOrder: string[],
+  currentId: string,
+  lives: Record<string, number>,
+): string | null {
+  const n = turnOrder.length
+  if (n === 0) return null
+  const startIdx = turnOrder.indexOf(currentId)
+  for (let i = 1; i <= n; i++) {
+    const candidate = turnOrder[(startIdx + i) % n]
+    if ((lives[candidate] ?? 0) > 0) return candidate
+  }
+  return null
+}
+
+export async function submitAnswer(gameId: string, playerId: string, text: string) {
+  const game = await prisma.game.findUnique({ where: { id: gameId } })
+  if (!game) throw new Error('Jogo não encontrado')
+  if (game.phase !== 'answering') throw new Error('Não é fase de respostas')
+
+  const snap = game.configSnap as Record<string, unknown>
+  if (snap.pendingAnswer) throw new Error('Já existe uma resposta aguardando duvida')
+  if (snap.currentTurnPlayerId !== playerId) throw new Error('Não é a sua vez')
+
+  const targets = (snap.top10Targets as MatchTarget[]) ?? []
+  const matchedItem = fuzzyMatch(text, targets)
+
+  let valid = matchedItem !== null
+  if (valid) {
+    const alreadyClaimed = await prisma.answer.findFirst({ where: { gameId, matchedItem, valid: true } })
+    if (alreadyClaimed) valid = false
+  }
+
+  const order = await prisma.answer.count({ where: { gameId } })
+  const answer = await prisma.answer.create({
+    data: { gameId, playerId, text: text.trim(), matchedItem, valid, order },
+  })
+
+  // "pending": nenhum campo de verdade (valid/matchedItem) sai daqui — só é
+  // revelado se alguém duvidar (ver getPublicGameState).
+  await prisma.game.update({
+    where: { id: gameId },
+    data: {
+      configSnap: j({
+        ...snap,
+        pendingAnswer: { answerId: answer.id, playerId, text: text.trim(), expiresAt: Date.now() + 5_000 },
+      }),
+    },
+  })
+
+  return { ok: true }
+}
+
+export async function submitChallenge(gameId: string, challengerId: string) {
+  const game = await prisma.game.findUnique({ where: { id: gameId } })
+  if (!game) throw new Error('Jogo não encontrado')
+  if (game.phase !== 'answering') throw new Error('Não é fase de respostas')
+
+  const snap = game.configSnap as Record<string, unknown>
+  const pending = snap.pendingAnswer as
+    | { answerId: string; playerId: string; text: string; expiresAt: number }
+    | undefined
+  if (!pending) throw new Error('Não há resposta pendente')
+  if (pending.playerId === challengerId) throw new Error('Você não pode duvidar da sua própria resposta')
+
+  const lives = { ...((snap.livesByPlayer as Record<string, number>) ?? {}) }
+  if ((lives[challengerId] ?? 0) <= 0) throw new Error('Jogador eliminado não pode duvidar')
+
+  const answer = await prisma.answer.update({
+    where: { id: pending.answerId },
+    data: { challengedBy: challengerId },
+  })
+
+  const loserId = answer.valid ? challengerId : pending.playerId
+  lives[loserId] = Math.max(0, (lives[loserId] ?? 0) - 1)
+
+  const turnOrder = (snap.answerTurnOrder as string[]) ?? []
+  const livingCount = turnOrder.filter((id) => (lives[id] ?? 0) > 0).length
+
+  if (livingCount <= 1) {
+    await prisma.game.update({
+      where: { id: gameId },
+      data: { configSnap: j({ ...snap, livesByPlayer: lives, pendingAnswer: null }) },
+    })
+    await resolveTop10Reveal(gameId)
+    return { phaseChanged: 'reveal' as const }
+  }
+
+  const nextTurn = nextLivingTurnPlayer(turnOrder, pending.playerId, lives)
+  await prisma.game.update({
+    where: { id: gameId },
+    data: { configSnap: j({ ...snap, livesByPlayer: lives, pendingAnswer: null, currentTurnPlayerId: nextTurn }) },
+  })
+  return { phaseChanged: null }
+}
+
+/** Host chama quando o timer de 5s acaba sem ninguém duvidar — aceita em silêncio. */
+export async function resolvePendingAnswer(gameId: string, hostPlayerId: string) {
+  const game = await prisma.game.findUnique({
+    where: { id: gameId },
+    include: { room: { select: { hostPlayerId: true } } },
+  })
+  if (!game) throw new Error('Jogo não encontrado')
+  if (game.room.hostPlayerId !== hostPlayerId) throw new Error('Apenas o host pode encerrar a espera')
+  if (game.phase !== 'answering') throw new Error('Não é fase de respostas')
+
+  const snap = game.configSnap as Record<string, unknown>
+  const pending = snap.pendingAnswer as
+    | { answerId: string; playerId: string; text: string; expiresAt: number }
+    | undefined
+  if (!pending) throw new Error('Não há resposta pendente')
+
+  const lives = (snap.livesByPlayer as Record<string, number>) ?? {}
+  const turnOrder = (snap.answerTurnOrder as string[]) ?? []
+  const nextTurn = nextLivingTurnPlayer(turnOrder, pending.playerId, lives)
+
+  await prisma.game.update({
+    where: { id: gameId },
+    data: { configSnap: j({ ...snap, pendingAnswer: null, currentTurnPlayerId: nextTurn }) },
+  })
+  return { phaseChanged: null }
+}
+
+async function resolveTop10Reveal(gameId: string) {
+  const game = await prisma.game.findUnique({ where: { id: gameId }, include: { assignments: true } })
+  if (!game) throw new Error('Jogo não encontrado')
+
+  const snap = game.configSnap as Record<string, unknown>
+  const answers = await prisma.answer.findMany({
+    where: { gameId },
+    orderBy: { order: 'asc' },
+    include: { player: { select: { nick: true } } },
+  })
+
+  const mode = getMode(game.modeId)
+  const result = mode.resolveOutcome({
+    assignments: game.assignments.map((a) => ({
+      playerId: a.playerId,
+      role: a.role as 'civilian' | 'impostor',
+      isDealer: a.isDealer,
+      secret: a.secret as Record<string, unknown>,
+    })),
+    votes: [],
+    winRuleId: 'IMPOSTOR_VOTED_LOSES', // não usado por este modo
+    config: snap,
+    answers: answers.map((a) => ({
+      playerId: a.playerId,
+      text: a.text,
+      matchedItem: a.matchedItem,
+      valid: a.valid,
+      challengedBy: a.challengedBy,
+      order: a.order,
+    })),
+  })
+
+  const top10Reveal = {
+    title: snap.top10Title as string,
+    targets: snap.top10Targets as { id: string; names: string[] }[],
+    log: answers.map((a) => ({
+      playerId: a.playerId,
+      nick: a.player.nick,
+      text: a.text,
+      matchedItem: a.matchedItem,
+      valid: a.valid,
+      challengedBy: a.challengedBy,
+      order: a.order,
+    })),
+  }
+
+  await prisma.game.update({
+    where: { id: gameId },
+    data: { phase: 'reveal', result: j({ ...result, top10Reveal }), endedAt: new Date() },
+  })
+
+  return result
 }
 
 // ─── Palpite do impostor (regra B) ────────────────────────────────────────────

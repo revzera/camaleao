@@ -21,9 +21,10 @@ import { Lightbulb, Sparkles } from 'lucide-react'
 // ── icons per mode id ────────────────────────────────────────────
 import type { LucideIcon } from 'lucide-react'
 const MODE_ICONS: Record<string, LucideIcon> = {
-  'word-hint':   Lightbulb,
-  'hidden-name': VenetianMask,
-  'theme':       Sparkles,
+  'word-hint':     Lightbulb,
+  'hidden-name':   VenetianMask,
+  'top10-duvido':  Sparkles,
+  'theme':         Sparkles,
 }
 
 // ── win rule catalogue ───────────────────────────────────────────
@@ -34,7 +35,7 @@ const WIN_RULES: { id: WinRuleId; name: string; desc: string }[] = [
   { id: 'TIE_NO_ELIMINATION',              name: 'Empate',         desc: 'Empate na votação → ninguém sai, revota.' },
 ]
 
-type PickerKey = 'rule' | 'content' | 'impostors' | 'rounds' | null
+type PickerKey = 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | null
 
 interface Player {
   id: string
@@ -290,8 +291,8 @@ export function LobbyRealtime({
   const [category, setCategory] = useState('')
   const [impostorCount, setImpostorCount] = useState(modesMeta[0].defaultImpostors)
   const [rounds, setRounds] = useState(3)
-  const [customTerm1, setCustomTerm1] = useState('')
-  const [customTerm2, setCustomTerm2] = useState('')
+  const [livesPerPlayer, setLivesPerPlayer] = useState(modesMeta[0].livesConfig?.defaultValue ?? 1)
+  const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({})
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
   const [picker, setPicker] = useState<PickerKey>(null)
@@ -336,19 +337,22 @@ export function LobbyRealtime({
 
   function handleSelectMode(mode: ModeMeta) {
     setSelectedMode(mode)
-    setCustomTerm1('')
-    setCustomTerm2('')
+    setCustomFieldValues({})
     setContentSource('library')
     setCategory('')
     setImpostorCount(mode.defaultImpostors)
     setRounds(3)
+    setLivesPerPlayer(mode.livesConfig?.defaultValue ?? 1)
     const firstSupported = WIN_RULES.find((r) => mode.supportedWinRules.includes(r.id))
     if (firstSupported) setWinRule(firstSupported.id)
   }
 
   const hasCluePhase = selectedMode.phases.includes('Dicas')
+  const usesImpostors = selectedMode.usesImpostors !== false
   const maxImpostors = Math.max(1, Math.floor((players.length - 1) / 2))
-  const customFieldsValid = contentSource === 'library' || (customTerm1.trim() && customTerm2.trim())
+  const customFieldsValid =
+    contentSource === 'library' ||
+    selectedMode.hostCustomFields.every((f) => (customFieldValues[f.key] ?? '').trim())
   const canStart = players.length >= selectedMode.minPlayers && customFieldsValid
 
   async function handleStart() {
@@ -356,15 +360,20 @@ export function LobbyRealtime({
     setStartError(null)
     const modeFields: Record<string, string | number> = {}
     if (contentSource === 'hostCustom') {
-      modeFields[selectedMode.hostCustomFields[0].key] = customTerm1.trim()
-      modeFields[selectedMode.hostCustomFields[1].key] = customTerm2.trim()
+      for (const f of selectedMode.hostCustomFields) {
+        modeFields[f.key] = (customFieldValues[f.key] ?? '').trim()
+      }
     }
     if (contentSource === 'library' && category) modeFields.category = category
+    if (selectedMode.livesConfig) modeFields.livesPerPlayer = livesPerPlayer
     try {
+      const body: Record<string, unknown> = { modeId: selectedMode.id, contentSource, ...modeFields }
+      if (usesImpostors) { body.impostorCount = impostorCount; body.rounds = rounds }
+      if (selectedMode.supportedWinRules.length > 0) body.winRule = winRule
       const res = await fetch(`/api/rooms/${roomCode}/start`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ modeId: selectedMode.id, winRule, contentSource, impostorCount, rounds, ...modeFields }),
+        body: JSON.stringify(body),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error)
@@ -380,6 +389,7 @@ export function LobbyRealtime({
   const contentLabel = contentSource === 'library' ? 'Biblioteca' : 'Host digita'
   const impostorsLabel = `${impostorCount}`
   const roundsLabel = `${rounds}×`
+  const livesLabel = `${livesPerPlayer}`
 
   // Win rules available for current mode
   const availableRules = WIN_RULES.filter((r) => selectedMode.supportedWinRules.includes(r.id))
@@ -469,12 +479,19 @@ export function LobbyRealtime({
             <div style={{ marginTop: 20 }}>
               <SectionLabel>Ajustes da partida</SectionLabel>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-                <SettingRow icon={VenetianMask} label="Regra"      value={ruleLabel}      onClick={() => setPicker('rule')} />
+                {availableRules.length > 0 && (
+                  <SettingRow icon={VenetianMask} label="Regra"      value={ruleLabel}      onClick={() => setPicker('rule')} />
+                )}
                 <SettingRow icon={LinkIcon}     label="Conteúdo"   value={contentLabel}   onClick={() => setPicker('content')} />
                 {hasCluePhase && (
                   <SettingRow icon={Repeat2}   label="Rodadas"    value={roundsLabel}    onClick={() => setPicker('rounds')} />
                 )}
-                <SettingRow icon={Users}        label="Impostores" value={impostorsLabel} onClick={() => setPicker('impostors')} />
+                {usesImpostors && (
+                  <SettingRow icon={Users}        label="Impostores" value={impostorsLabel} onClick={() => setPicker('impostors')} />
+                )}
+                {selectedMode.livesConfig && (
+                  <SettingRow icon={Users}        label="Vidas"      value={livesLabel}     onClick={() => setPicker('lives')} />
+                )}
               </div>
             </div>
           </>
@@ -597,28 +614,30 @@ export function LobbyRealtime({
         {/* Custom fields (hostCustom) */}
         {contentSource === 'hostCustom' && (
           <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div>
-              <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-ink-soft)', margin: '0 0 6px' }}>
-                {selectedMode.hostCustomFields[0].label}
-              </p>
-              <Input
-                value={customTerm1}
-                onChange={(e) => setCustomTerm1(e.target.value)}
-                placeholder={selectedMode.hostCustomFields[0].placeholder}
-                maxLength={80}
-              />
-            </div>
-            <div>
-              <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-ink-soft)', margin: '0 0 6px' }}>
-                {selectedMode.hostCustomFields[1].label}
-              </p>
-              <Input
-                value={customTerm2}
-                onChange={(e) => setCustomTerm2(e.target.value)}
-                placeholder={selectedMode.hostCustomFields[1].placeholder}
-                maxLength={80}
-              />
-            </div>
+            {selectedMode.hostCustomFields.map((f) => (
+              <div key={f.key}>
+                <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-ink-soft)', margin: '0 0 6px' }}>
+                  {f.label}
+                </p>
+                {f.multiline ? (
+                  <textarea
+                    className="cml-input"
+                    value={customFieldValues[f.key] ?? ''}
+                    onChange={(e) => setCustomFieldValues((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                    placeholder={f.placeholder}
+                    rows={10}
+                    style={{ resize: 'vertical', lineHeight: 1.5 }}
+                  />
+                ) : (
+                  <Input
+                    value={customFieldValues[f.key] ?? ''}
+                    onChange={(e) => setCustomFieldValues((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                    placeholder={f.placeholder}
+                    maxLength={80}
+                  />
+                )}
+              </div>
+            ))}
           </div>
         )}
 
@@ -641,15 +660,35 @@ export function LobbyRealtime({
       )}
 
       {/* ── Impostors sheet ── */}
-      <Sheet open={picker === 'impostors'} onClose={() => setPicker(null)} title="Impostores" maxHeight="44%">
-        <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--color-ink-soft)', fontWeight: 500, margin: '0 0 16px', lineHeight: 1.4 }}>
-          Quantos impostores nesta partida? (máx. depende do nº de jogadores)
-        </p>
-        <StepperRow value={impostorCount} onChange={setImpostorCount} min={1} max={maxImpostors} />
-        <div style={{ marginTop: 18 }}>
-          <Button variant="primary" size="lg" fullWidth onClick={() => setPicker(null)}>Pronto</Button>
-        </div>
-      </Sheet>
+      {usesImpostors && (
+        <Sheet open={picker === 'impostors'} onClose={() => setPicker(null)} title="Impostores" maxHeight="44%">
+          <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--color-ink-soft)', fontWeight: 500, margin: '0 0 16px', lineHeight: 1.4 }}>
+            Quantos impostores nesta partida? (máx. depende do nº de jogadores)
+          </p>
+          <StepperRow value={impostorCount} onChange={setImpostorCount} min={1} max={maxImpostors} />
+          <div style={{ marginTop: 18 }}>
+            <Button variant="primary" size="lg" fullWidth onClick={() => setPicker(null)}>Pronto</Button>
+          </div>
+        </Sheet>
+      )}
+
+      {/* ── Lives sheet ── */}
+      {selectedMode.livesConfig && (
+        <Sheet open={picker === 'lives'} onClose={() => setPicker(null)} title="Vidas" maxHeight="44%">
+          <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--color-ink-soft)', fontWeight: 500, margin: '0 0 16px', lineHeight: 1.4 }}>
+            Quantas vidas cada jogador tem antes de ser eliminado?
+          </p>
+          <StepperRow
+            value={livesPerPlayer}
+            onChange={setLivesPerPlayer}
+            min={selectedMode.livesConfig.min}
+            max={selectedMode.livesConfig.max}
+          />
+          <div style={{ marginTop: 18 }}>
+            <Button variant="primary" size="lg" fullWidth onClick={() => setPicker(null)}>Pronto</Button>
+          </div>
+        </Sheet>
+      )}
     </div>
   )
 }

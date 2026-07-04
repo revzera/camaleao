@@ -56,7 +56,8 @@ export const ModelName = {
   Game: 'Game',
   Assignment: 'Assignment',
   Vote: 'Vote',
-  Clue: 'Clue'
+  Clue: 'Clue',
+  Answer: 'Answer'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -148,6 +149,20 @@ export const ClueScalarFieldEnum = {
 } as const
 
 export type ClueScalarFieldEnum = (typeof ClueScalarFieldEnum)[keyof typeof ClueScalarFieldEnum]
+
+
+export const AnswerScalarFieldEnum = {
+  id: 'id',
+  gameId: 'gameId',
+  playerId: 'playerId',
+  text: 'text',
+  matchedItem: 'matchedItem',
+  valid: 'valid',
+  challengedBy: 'challengedBy',
+  order: 'order'
+} as const
+
+export type AnswerScalarFieldEnum = (typeof AnswerScalarFieldEnum)[keyof typeof AnswerScalarFieldEnum]
 
 
 export const SortOrder = {

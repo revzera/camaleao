@@ -7,13 +7,15 @@ import type { WinRuleId, ContentSourceType } from '@/lib/game/types'
 
 const bodySchema = z.object({
   modeId: z.string().min(1),
-  winRule: z.enum([
-    'IMPOSTOR_VOTED_LOSES',
-    'IMPOSTOR_VOTED_BUT_GUESSES_WINS',
-    'IMPOSTOR_NOT_VOTED_WINS',
-    'TIE_NO_ELIMINATION',
-    'TIE_REVOTE',
-  ]),
+  winRule: z
+    .enum([
+      'IMPOSTOR_VOTED_LOSES',
+      'IMPOSTOR_VOTED_BUT_GUESSES_WINS',
+      'IMPOSTOR_NOT_VOTED_WINS',
+      'TIE_NO_ELIMINATION',
+      'TIE_REVOTE',
+    ])
+    .optional(),
   contentSource: z.enum(['library', 'hostCustom']),
   impostorCount: z.number().int().min(1).max(8).optional(),
   rounds: z.number().int().min(1).max(5).optional(),
@@ -24,6 +26,9 @@ const bodySchema = z.object({
   // hidden-name
   commonTerm: z.string().optional(),
   outlierTerm: z.string().optional(),
+  // top10-duvido
+  customItems: z.string().optional(),
+  livesPerPlayer: z.number().int().min(1).max(9).optional(),
 })
 
 export async function POST(
@@ -41,7 +46,7 @@ export async function POST(
   try {
     const game = await startGame(code.toUpperCase(), playerId, {
       modeId: parsed.data.modeId,
-      winRule: parsed.data.winRule as WinRuleId,
+      winRule: parsed.data.winRule as WinRuleId | undefined,
       contentSource: parsed.data.contentSource as ContentSourceType,
       impostorCount: parsed.data.impostorCount,
       rounds: parsed.data.rounds,
@@ -50,6 +55,8 @@ export async function POST(
       customHint: parsed.data.customHint,
       commonTerm: parsed.data.commonTerm,
       outlierTerm: parsed.data.outlierTerm,
+      customItems: parsed.data.customItems,
+      livesPerPlayer: parsed.data.livesPerPlayer,
     })
 
     try {

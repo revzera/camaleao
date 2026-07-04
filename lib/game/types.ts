@@ -11,6 +11,7 @@ export type Phase =
   | 'discussion'
   | 'voting'
   | 'impostorGuess'
+  | 'answering'
   | 'reveal'
 
 export type WinRuleId =
@@ -42,19 +43,35 @@ export interface RoleAssignment {
   secret: Record<string, unknown>
 }
 
+/**
+ * Resultado de setup() para modos que precisam guardar uma verdade única
+ * server-side que NUNCA deve ir ao secret de nenhum jogador (ex.: a lista
+ * completa do top10-duvido). `meta` é mesclado no configSnap do jogo — nunca é
+ * enviado ao cliente inteiro, só campos específicos que o engine escolher expor.
+ */
+export interface SetupResult {
+  assignments: RoleAssignment[]
+  meta?: Record<string, unknown>
+}
+
 export interface OutcomeContext {
   assignments: RoleAssignment[]
   votes: { voterId: string; targetId: string }[]
   impostorGuess?: string
   winRuleId: WinRuleId
   config: Record<string, unknown>
+  /** Só preenchido em modos com fase 'answering' (ex.: top10-duvido). */
+  answers?: { playerId: string; text: string; matchedItem: string | null; valid: boolean; challengedBy: string | null; order: number }[]
 }
 
 export interface GameResult {
-  winner: 'civilian' | 'impostor'
+  /** 'players'/'draw' são usados por modos sem impostor (ex.: top10-duvido). */
+  winner: 'civilian' | 'impostor' | 'players' | 'draw'
   impostorIds: string[]
   eliminatedId: string | null
   reason: string
+  /** Vencedor(es) em modos sem impostor — winner: 'players' | 'draw'. */
+  winnerPlayerIds?: string[]
 }
 
 export interface GameMode {
@@ -69,6 +86,6 @@ export interface GameMode {
   contentSources: ContentSourceType[]
   dealerMode: DealerMode
   phases: Phase[]
-  setup(ctx: SetupContext): RoleAssignment[]
+  setup(ctx: SetupContext): RoleAssignment[] | SetupResult
   resolveOutcome(ctx: OutcomeContext): GameResult
 }
