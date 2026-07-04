@@ -14,6 +14,7 @@ import {
   LogOut,
   Heart,
   HelpCircle,
+  Settings,
 } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import { useAblyEvent, useAblyPresenceSync } from '@/lib/realtime/client'
@@ -25,6 +26,7 @@ import { Card } from '@/components/ui/card'
 import { Avatar } from '@/components/ui/avatar'
 import { SecretCard } from '@/components/ui/secret-card'
 import { VoteOption } from '@/components/ui/vote-option'
+import { Sheet } from '@/components/ui/sheet'
 import { CopyButton } from '@/components/lobby/copy-button'
 
 interface Player {
@@ -119,6 +121,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const [answerInput, setAnswerInput] = useState('')
   const [votedFor, setVotedFor] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [confirmEndMatch, setConfirmEndMatch] = useState(false)
 
   const refetch = useCallback(async () => {
     if (_devAssignment) return
@@ -345,7 +349,24 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         eyebrow={`${roomCode} · ${phaseLabel(game.phase)}`}
         title={phaseTitleShort(game.phase)}
         color={headerColor}
-        action={inviteUrl ? <CopyButton value={inviteUrl} label="Link" /> : undefined}
+        action={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {inviteUrl && <CopyButton value={inviteUrl} label="Link" />}
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              aria-label="Opções"
+              style={{
+                width: 36, height: 36, borderRadius: 11, flexShrink: 0,
+                border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
+                boxShadow: '2px 2px 0 var(--color-ink)',
+                cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+              }}
+            >
+              <Settings size={17} />
+            </button>
+          </div>
+        }
       />
 
       <div
@@ -494,6 +515,38 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           </Button>
         </div>
       </div>
+
+      {/* Opções — engrenagem no header */}
+      <Sheet
+        open={settingsOpen}
+        onClose={() => { setSettingsOpen(false); setConfirmEndMatch(false) }}
+        title="Opções"
+        maxHeight="44%"
+      >
+        {isHost ? (
+          confirmEndMatch ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--color-ink-soft)', lineHeight: 1.4 }}>
+                Isso encerra a partida pra todo mundo agora e volta a sala pro lobby. Tem certeza?
+              </p>
+              <Button variant="accent" size="lg" fullWidth onClick={resetGame} disabled={loading}>
+                Sim, encerrar partida
+              </Button>
+              <Button variant="ghost" size="sm" fullWidth onClick={() => setConfirmEndMatch(false)}>
+                Cancelar
+              </Button>
+            </div>
+          ) : (
+            <Button variant="secondary" size="lg" fullWidth onClick={() => setConfirmEndMatch(true)}>
+              <RotateCcw size={17} /> Encerrar partida e voltar pro lobby
+            </Button>
+          )
+        ) : (
+          <p style={{ margin: 0, fontSize: 13.5, fontWeight: 600, color: 'var(--color-ink-faint)', textAlign: 'center' }}>
+            Só o host pode encerrar a partida.
+          </p>
+        )}
+      </Sheet>
     </div>
   )
 }
