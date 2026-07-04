@@ -79,6 +79,7 @@ function buildGameState(phase: Phase, modeId: ModeId, isMyTurn: boolean, myTurnD
     voteCount: phase === 'voting' ? 2 : 0,
     votedPlayerIds: phase === 'voting' ? ['p2', 'p4'] : [],
     eligibleVoters: 4,
+    votingExpiresAt: phase === 'voting' ? Date.now() + 30_000 : null,
     result:
       phase === 'reveal'
         ? {

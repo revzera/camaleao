@@ -58,6 +58,7 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
 
   // Primeira fase real (pula 'setup' que é interno)
   const firstPhase = mode.phases.filter((p) => p !== 'setup')[0] ?? 'discussion'
+  const votingExpiresAt = firstPhase === 'voting' ? Date.now() + 30_000 : undefined
 
   const game = await prisma.$transaction(async (tx) => {
     const g = await tx.game.create({
@@ -65,7 +66,7 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
         roomId: room.id,
         modeId: config.modeId,
         phase: firstPhase,
-        configSnap: j({ ...config, turnOrder }),
+        configSnap: j({ ...config, turnOrder, ...(votingExpiresAt ? { votingExpiresAt } : {}) }),
       },
     })
 
@@ -145,6 +146,7 @@ export async function getPublicGameState(gameId: string) {
     voteCount,
     votedPlayerIds: votes.map((v) => v.voterId),
     eligibleVoters,
+    votingExpiresAt: (snap.votingExpiresAt as number | undefined) ?? null,
     result: game.result as {
       winner: string
       impostorIds: string[]
@@ -217,6 +219,16 @@ export async function advancePhase(gameId: string, hostPlayerId: string) {
     return 'reveal'
   }
 
+  // Ao entrar em voting, grava o timestamp de expiração para sincronizar clientes
+  if (next === 'voting') {
+    const snap = game.configSnap as Record<string, unknown>
+    await prisma.game.update({
+      where: { id: gameId },
+      data: { phase: next, configSnap: j({ ...snap, votingExpiresAt: Date.now() + 30_000 }) },
+    })
+    return next
+  }
+
   await prisma.game.update({ where: { id: gameId }, data: { phase: next } })
   return next
 }
@@ -264,24 +276,6 @@ export async function submitVote(gameId: string, voterId: string, targetId: stri
   await prisma.vote.create({
     data: { gameId, voterId, targetId, phase: game.phase },
   })
-
-  // Auto-avança quando todos votaram
-  const voteCount = await prisma.vote.count({ where: { gameId } })
-  const eligibleVoters = await prisma.assignment.count({ where: { gameId, isDealer: false } })
-
-  if (voteCount >= eligibleVoters) {
-    const snap = game.configSnap as Record<string, unknown>
-    const winRule = snap.winRule as string
-
-    // Regra B → fase de palpite; demais → reveal direto
-    if (winRule === 'IMPOSTOR_VOTED_BUT_GUESSES_WINS') {
-      await prisma.game.update({ where: { id: gameId }, data: { phase: 'impostorGuess' } })
-      return { phaseChanged: 'impostorGuess' as const }
-    }
-
-    await revealGame(gameId)
-    return { phaseChanged: 'reveal' as const }
-  }
 
   return { phaseChanged: null }
 }

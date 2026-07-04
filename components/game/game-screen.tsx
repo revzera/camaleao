@@ -51,6 +51,7 @@ interface GameState {
   voteCount: number
   votedPlayerIds: string[]
   eligibleVoters: number
+  votingExpiresAt: number | null
   result: {
     winner: string
     impostorIds: string[]
@@ -382,7 +383,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             votedFor={votedFor}
             loading={loading}
             onVote={sendVote}
-            onChangeVote={() => setVotedFor(null)}
             isHost={isHost}
             onForce={nextPhase}
           />
@@ -729,7 +729,6 @@ function PhaseVoting({
   votedFor,
   loading,
   onVote,
-  onChangeVote,
   isHost,
   onForce,
 }: {
@@ -738,18 +737,71 @@ function PhaseVoting({
   votedFor: string | null
   loading: boolean
   onVote: (id: string) => void
-  onChangeVote: () => void
   isHost: boolean
   onForce: () => void
 }) {
+  const TOTAL_SECS = 30
+  const CLOSE_SECS = 5
+
+  const getSecsLeft = useCallback(() => {
+    if (!game.votingExpiresAt) return TOTAL_SECS
+    return Math.max(0, Math.ceil((game.votingExpiresAt - Date.now()) / 1000))
+  }, [game.votingExpiresAt])
+
+  const [timeLeft, setTimeLeft] = useState(getSecsLeft)
+  const [closeCountdown, setCloseCountdown] = useState(CLOSE_SECS)
+  const closeStarted = useRef(false)
+  const closeCalledRef = useRef(false)
+  const closeIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const onForceRef = useRef(onForce)
+  useEffect(() => { onForceRef.current = onForce }, [onForce])
+
   const total = game.eligibleVoters
   const count = game.voteCount
-  const voted = game.players.find((p) => p.id === votedFor)
   const votedSet = new Set(game.votedPlayerIds)
-  const pendingPlayers = game.players.filter((p) => !votedSet.has(p.id) && p.id !== currentPlayerId)
+  const allVoted = count >= total
+  const timerDone = timeLeft <= 0
+  const shouldClose = allVoted || timerDone
+  const urgent = !shouldClose && timeLeft <= 10
+
+  // Main countdown
+  useEffect(() => {
+    if (shouldClose) return
+    const id = setInterval(() => setTimeLeft(getSecsLeft()), 500)
+    return () => clearInterval(id)
+  }, [shouldClose, getSecsLeft])
+
+  // Close countdown — starts once
+  useEffect(() => {
+    if (!shouldClose || closeStarted.current) return
+    closeStarted.current = true
+    let count = CLOSE_SECS
+    setCloseCountdown(count)
+    closeIntervalRef.current = setInterval(() => {
+      count -= 1
+      setCloseCountdown(count)
+      if (count <= 0) {
+        if (closeIntervalRef.current) clearInterval(closeIntervalRef.current)
+        if (isHost && !closeCalledRef.current) {
+          closeCalledRef.current = true
+          onForceRef.current()
+        }
+      }
+    }, 1000)
+  }, [shouldClose, isHost])
+
+  useEffect(() => () => {
+    if (closeIntervalRef.current) clearInterval(closeIntervalRef.current)
+  }, [])
+
+  const timerPct = shouldClose
+    ? (closeCountdown / CLOSE_SECS) * 100
+    : (timeLeft / TOTAL_SECS) * 100
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+
+      {/* Header */}
       <div style={{ textAlign: 'center' }}>
         <Badge tone="impostor">Votação</Badge>
         <h2
@@ -764,101 +816,78 @@ function PhaseVoting({
         >
           Quem é o impostor?
         </h2>
-        {/* Barras de progresso por jogador */}
-        <div style={{ marginTop: 16, display: 'flex', gap: 5, justifyContent: 'center', flexWrap: 'wrap' }}>
-          {game.players.slice(0, total).map((p) => {
-            const hasVoted = votedSet.has(p.id)
-            return (
-              <span
-                key={p.id}
-                title={hasVoted ? p.nick : undefined}
-                style={{
-                  width: 26,
-                  height: 12,
-                  borderRadius: 4,
-                  border: '2px solid var(--color-ink)',
-                  background: hasVoted ? p.color : 'var(--color-paper)',
-                  display: 'inline-block',
-                  transition: 'background 0.25s',
-                }}
-              />
-            )
-          })}
+      </div>
+
+      {/* Timer bar */}
+      <div>
+        <div style={{ height: 6, background: 'var(--color-paper-3)', borderRadius: 99, overflow: 'hidden', border: '1.5px solid var(--color-ink)' }}>
+          <div style={{
+            height: '100%',
+            width: `${timerPct}%`,
+            background: shouldClose ? 'var(--color-tomato)' : urgent ? 'var(--color-tomato)' : 'var(--color-marigold)',
+            transition: 'width 0.5s linear, background 0.3s',
+            borderRadius: 99,
+          }} />
         </div>
-        <p style={{ marginTop: 8, fontSize: 13, fontWeight: 600, color: 'var(--color-ink-soft)' }}>
-          {count} de {total} já votaram
+        <p style={{
+          margin: '6px 0 0',
+          textAlign: 'center',
+          fontSize: 13,
+          fontWeight: 700,
+          color: shouldClose ? 'var(--color-tomato)' : urgent ? 'var(--color-tomato)' : 'var(--color-ink-soft)',
+          fontFamily: 'var(--font-display)',
+        }}>
+          {shouldClose
+            ? `Encerrando em ${closeCountdown}s…`
+            : `${timeLeft}s restantes`}
         </p>
       </div>
 
-      {votedFor ? (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
-          {voted && <Avatar nick={voted.nick} color={voted.color} size={92} tilt={-4} />}
-          <div style={{ textAlign: 'center' }}>
-            <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-ink-soft)', margin: 0 }}>
-              Você votou em
-            </p>
-            <p
+      {/* Vote progress dots */}
+      <div style={{ display: 'flex', gap: 5, justifyContent: 'center', flexWrap: 'wrap' }}>
+        {game.players.slice(0, total).map((p) => {
+          const hasVoted = votedSet.has(p.id)
+          return (
+            <span
+              key={p.id}
+              title={hasVoted ? p.nick : undefined}
               style={{
-                fontFamily: 'var(--font-display)',
-                fontWeight: 800,
-                fontSize: 28,
-                letterSpacing: '-0.02em',
-                color: 'var(--color-ink)',
-                margin: '2px 0 0',
+                width: 26, height: 12, borderRadius: 4,
+                border: '2px solid var(--color-ink)',
+                background: hasVoted ? p.color : 'var(--color-paper)',
+                display: 'inline-block',
+                transition: 'background 0.25s',
               }}
-            >
-              {voted?.nick}
-            </p>
-          </div>
+            />
+          )
+        })}
+      </div>
+      <p style={{ margin: '-8px 0 0', textAlign: 'center', fontSize: 12, fontWeight: 600, color: 'var(--color-ink-soft)' }}>
+        {count} de {total} votaram
+      </p>
 
-          <Card variant="sunken" padding={12} style={{ width: '100%' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center', marginBottom: pendingPlayers.length > 0 ? 12 : 0 }}>
-              <Clock size={15} color="var(--color-ink-soft)" />
-              <span style={{ fontWeight: 600, color: 'var(--color-ink-soft)', fontSize: 14 }}>
-                Esperando os outros...
-              </span>
-            </div>
-            {/* Avatares de quem ainda não votou */}
-            {pendingPlayers.length > 0 && (
-              <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-                {pendingPlayers.map((p) => (
-                  <div key={p.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
-                    <Avatar nick={p.nick} color={p.color} size={36} shadow={false} />
-                    <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--color-ink-soft)', fontFamily: 'var(--font-display)', maxWidth: 40, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {p.nick}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
+      {/* Vote grid — always visible */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        {game.players
+          .filter((p) => p.id !== currentPlayerId)
+          .map((p, i) => (
+            <VoteOption
+              key={p.id}
+              nick={p.nick}
+              color={p.color}
+              selected={votedFor === p.id}
+              dimmed={!!votedFor && votedFor !== p.id}
+              onSelect={() => !shouldClose && onVote(p.id)}
+              tilt={i % 2 ? 4 : -4}
+              disabled={loading || shouldClose}
+            />
+          ))}
+      </div>
 
-          <Button variant="ghost" size="sm" fullWidth onClick={onChangeVote} disabled={loading}>
-            Mudar voto
-          </Button>
-
-          {isHost && count > 0 && count < total && (
-            <Button variant="ghost" size="sm" fullWidth onClick={onForce} disabled={loading}>
-              Forçar resultado ({count}/{total} votos)
-            </Button>
-          )}
-        </div>
-      ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          {game.players
-            .filter((p) => p.id !== currentPlayerId)
-            .map((p, i) => (
-              <VoteOption
-                key={p.id}
-                nick={p.nick}
-                color={p.color}
-                selected={false}
-                onSelect={() => onVote(p.id)}
-                tilt={i % 2 ? 4 : -4}
-                disabled={loading}
-              />
-            ))}
-        </div>
+      {shouldClose && (
+        <p style={{ textAlign: 'center', fontSize: 13, fontWeight: 600, color: 'var(--color-ink-soft)', margin: 0 }}>
+          {allVoted ? 'Todos votaram!' : 'Tempo esgotado!'} Mudanças encerradas.
+        </p>
       )}
     </div>
   )
