@@ -111,7 +111,7 @@ export const modesMeta: ModeMeta[] = [
       { value: 'series', label: 'Séries' },
       { value: 'games', label: 'Games' },
       { value: 'idiomas', label: 'Idiomas' },
-      { value: 'arquitetura', label: 'Arquitetura' },
+      { value: 'comida', label: 'Comida' },
     ],
   },
 ]
