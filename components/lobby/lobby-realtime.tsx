@@ -4,10 +4,9 @@ import { useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Play, LogOut, Copy, Check, Users, VenetianMask,
-  Link as LinkIcon, Repeat2, Minus, Plus, X,
+  Link as LinkIcon, Repeat2, Minus, Plus, X, Trophy, Crown,
 } from 'lucide-react'
 import { useAblyEvent, useAblyPresenceSync } from '@/lib/realtime/client'
-import { useSessionHistory } from '@/lib/hooks/use-session-history'
 import { ModeCarousel } from './mode-carousel'
 import { Sheet } from '@/components/ui/sheet'
 import { Badge } from '@/components/ui/badge'
@@ -45,9 +44,12 @@ interface Player {
   connected: boolean
 }
 
+type RoomStats = Record<string, { games: number; wins: number }>
+
 interface LobbyRealtimeProps {
   roomCode: string
   initialPlayers: Player[]
+  initialStats: RoomStats
   currentPlayerId: string
   currentNick: string
   isHost: boolean
@@ -74,49 +76,82 @@ function RosterStrip({
   currentPlayerId,
   isHost,
   onKick,
+  stats,
 }: {
   players: Player[]
   currentPlayerId: string
   isHost: boolean
   onKick: (id: string) => void
+  stats: RoomStats
 }) {
+  // Campeão = quem tem mais vitórias na sala (empate mostra coroa nos dois)
+  const maxWins = Math.max(0, ...players.map((p) => stats[p.id]?.wins ?? 0))
+
   return (
     <div style={{ display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 4, scrollbarWidth: 'none' }}>
-      {players.map((p, i) => (
-        <div
-          key={p.id}
-          style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, flexShrink: 0, width: 54 }}
-        >
-          <div style={{ position: 'relative' }}>
-            <Avatar nick={p.nick} color={p.color} size={48} connected={p.connected} tilt={i % 2 ? 5 : -5} />
-            {/* Kick button — host sees X on non-host players */}
-            {isHost && !p.isHost && p.id !== currentPlayerId && (
-              <button
-                type="button"
-                onClick={() => onKick(p.id)}
-                aria-label={`Kick ${p.nick}`}
-                style={{
-                  position: 'absolute', top: -5, right: -5,
-                  width: 18, height: 18, borderRadius: '50%',
-                  border: '2px solid var(--color-ink)',
-                  background: 'var(--color-paper)',
-                  cursor: 'pointer',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                }}
-              >
-                <X size={9} />
-              </button>
-            )}
+      {players.map((p, i) => {
+        const entry = stats[p.id]
+        const wins = entry?.wins ?? 0
+        const gamesPlayed = entry?.games ?? 0
+        const isChampion = maxWins > 0 && wins === maxWins
+        return (
+          <div
+            key={p.id}
+            title={`${p.nick} — ${wins} vitória${wins === 1 ? '' : 's'} em ${gamesPlayed} partida${gamesPlayed === 1 ? '' : 's'}`}
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, flexShrink: 0, width: 54 }}
+          >
+            <div style={{ position: 'relative' }}>
+              {isChampion && (
+                <Crown
+                  size={16}
+                  fill="var(--color-marigold)"
+                  color="var(--color-ink)"
+                  style={{ position: 'absolute', top: -13, left: '50%', transform: 'translateX(-50%) rotate(-8deg)', zIndex: 1 }}
+                />
+              )}
+              <Avatar nick={p.nick} color={p.color} size={48} connected={p.connected} tilt={i % 2 ? 5 : -5} />
+              {/* Kick button — host sees X on non-host players */}
+              {isHost && !p.isHost && p.id !== currentPlayerId && (
+                <button
+                  type="button"
+                  onClick={() => onKick(p.id)}
+                  aria-label={`Kick ${p.nick}`}
+                  style={{
+                    position: 'absolute', top: -5, right: -5,
+                    width: 18, height: 18, borderRadius: '50%',
+                    border: '2px solid var(--color-ink)',
+                    background: 'var(--color-paper)',
+                    cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}
+                >
+                  <X size={9} />
+                </button>
+              )}
+              {wins > 0 && (
+                <div style={{
+                  position: 'absolute', bottom: -4, right: -6,
+                  display: 'flex', alignItems: 'center', gap: 2,
+                  background: 'var(--color-paper)', border: '2px solid var(--color-ink)',
+                  borderRadius: 99, padding: '1px 5px 1px 3px',
+                }}>
+                  <Trophy size={9} color="var(--color-marigold)" fill="var(--color-marigold)" />
+                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 10, color: 'var(--color-ink)' }}>
+                    {wins}
+                  </span>
+                </div>
+              )}
+            </div>
+            <span style={{
+              fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12,
+              color: 'var(--color-ink)',
+              maxWidth: 54, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+            }}>
+              {p.nick}{p.id === currentPlayerId ? '*' : ''}
+            </span>
           </div>
-          <span style={{
-            fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12,
-            color: 'var(--color-ink)',
-            maxWidth: 54, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-          }}>
-            {p.nick}{p.id === currentPlayerId ? '*' : ''}
-          </span>
-        </div>
-      ))}
+        )
+      })}
     </div>
   )
 }
@@ -278,6 +313,7 @@ function CopyBtn({ value }: { value: string }) {
 export function LobbyRealtime({
   roomCode,
   initialPlayers,
+  initialStats,
   currentPlayerId,
   currentNick,
   isHost,
@@ -285,6 +321,7 @@ export function LobbyRealtime({
 }: LobbyRealtimeProps) {
   const router = useRouter()
   const [players, setPlayers] = useState(initialPlayers)
+  const [stats, setStats] = useState<RoomStats>(initialStats)
   const [selectedMode, setSelectedMode] = useState<ModeMeta>(modesMeta[0])
   const [contentSource, setContentSource] = useState<'library' | 'hostCustom'>('library')
   const [winRule, setWinRule] = useState<WinRuleId>('IMPOSTOR_VOTED_LOSES')
@@ -297,14 +334,13 @@ export function LobbyRealtime({
   const [startError, setStartError] = useState<string | null>(null)
   const [picker, setPicker] = useState<PickerKey>(null)
 
-  const { history } = useSessionHistory(roomCode, currentPlayerId)
-
   const refetch = useCallback(async () => {
     try {
       const res = await fetch(`/api/rooms/${roomCode}`)
       if (!res.ok) return
       const data = await res.json()
       setPlayers(data.players)
+      setStats(data.stats ?? {})
     } catch { /* ignora */ }
   }, [roomCode])
 
@@ -426,41 +462,15 @@ export function LobbyRealtime({
       <div style={{ flex: 1, overflowY: 'auto' }}>
       <div style={{ maxWidth: 430, margin: '0 auto', padding: 18 }}>
 
-        {/* Roster */}
+        {/* Roster — troféu de vitórias + coroa do campeão por jogador */}
         <SectionLabel right={`${players.length} na sala`}>Jogadores</SectionLabel>
         <RosterStrip
           players={players}
           currentPlayerId={currentPlayerId}
           isHost={isHost}
           onKick={handleKick}
+          stats={stats}
         />
-
-        {/* Histórico da sessão */}
-        {history.games > 0 && (
-          <div style={{
-            marginTop: 10,
-            display: 'flex', alignItems: 'center', gap: 6,
-            background: 'var(--color-paper-2)',
-            border: '2px solid var(--color-ink)',
-            borderRadius: 12,
-            padding: '7px 14px',
-            boxShadow: '2px 2px 0 var(--color-ink)',
-          }}>
-            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 12, color: 'var(--color-ink-soft)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-              Sessão
-            </span>
-            <span style={{ marginLeft: 4, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 14, color: 'var(--color-teal)' }}>
-              {history.wins}V
-            </span>
-            <span style={{ fontSize: 13, color: 'var(--color-ink-faint)', fontWeight: 700 }}>·</span>
-            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 14, color: 'var(--color-tomato)' }}>
-              {history.losses}D
-            </span>
-            <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--color-ink-faint)', fontWeight: 600 }}>
-              {history.games} {history.games === 1 ? 'partida' : 'partidas'}
-            </span>
-          </div>
-        )}
 
         {isHost ? (
           <>

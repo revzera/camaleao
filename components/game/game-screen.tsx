@@ -17,7 +17,6 @@ import {
 } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import { useAblyEvent, useAblyPresenceSync } from '@/lib/realtime/client'
-import { useSessionHistory } from '@/lib/hooks/use-session-history'
 import { GameHeader } from '@/components/ui/game-header'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -65,7 +64,7 @@ interface GameState {
   eligibleVoters: number
   votingExpiresAt: number | null
   livesByPlayer: Record<string, number> | null
-  pendingAnswer: { playerId: string; text: string; expiresAt: number } | null
+  pendingAnswer: { playerId: string; text: string } | null
   answers: Top10Answer[]
   result: {
     winner: string
@@ -120,8 +119,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const [answerInput, setAnswerInput] = useState('')
   const [votedFor, setVotedFor] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-  const { addResult } = useSessionHistory(roomCode, currentPlayerId)
-  const resultRecordedRef = useRef(false)
 
   const refetch = useCallback(async () => {
     if (_devAssignment) return
@@ -234,12 +231,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     refetch()
   }
 
-  async function resolveAnswerTimeout() {
-    if (_devAssignment) return
-    await fetch(`/api/games/${gameId}/resolve-answer`, { method: 'POST' })
-    refetch()
-  }
-
   async function sendGuess() {
     if (_devAssignment || !guessInput.trim()) return
     setLoading(true)
@@ -307,17 +298,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     }
     return () => { document.title = 'Camaleão' }
   }, [isMyTurn, game.phase, alreadyClued])
-
-  // Grava resultado no histórico de sessão (uma vez por partida)
-  useEffect(() => {
-    if (game.phase !== 'reveal' || !game.result || !myAssignment) return
-    if (resultRecordedRef.current) return
-    resultRecordedRef.current = true
-    const won =
-      (myAssignment.role === 'civilian' && game.result.winner === 'civilian') ||
-      (myAssignment.role === 'impostor' && game.result.winner === 'impostor')
-    addResult(won)
-  }, [game.phase, game.result, myAssignment, addResult])
 
   const hostPlayer = game.players.find((p) => p.isHost)
   const hostIsGoneRaw = !!(hostPlayer && !hostPlayer.connected && !isHost)
@@ -467,8 +447,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             onSend={sendAnswer}
             onChallenge={sendChallenge}
             loading={loading}
-            isHost={isHost}
-            onTimeout={resolveAnswerTimeout}
           />
         )}
 
@@ -1043,8 +1021,6 @@ function PhaseAnswering({
   onSend,
   onChallenge,
   loading,
-  isHost,
-  onTimeout,
 }: {
   game: GameState
   currentPlayerId: string
@@ -1053,41 +1029,13 @@ function PhaseAnswering({
   onSend: () => void
   onChallenge: () => void
   loading: boolean
-  isHost: boolean
-  onTimeout: () => void
 }) {
-  const PENDING_SECS = 5
   const pending = game.pendingAnswer
   const isMyTurn = game.currentTurnPlayerId === currentPlayerId
   const answererNick = game.players.find((p) => p.id === game.currentTurnPlayerId)?.nick ?? ''
 
-  const getSecsLeft = useCallback(() => {
-    if (!pending) return PENDING_SECS
-    return Math.max(0, Math.ceil((pending.expiresAt - Date.now()) / 1000))
-  }, [pending])
-
-  const [secsLeft, setSecsLeft] = useState(getSecsLeft)
-  const timeoutCalledRef = useRef(false)
-  const onTimeoutRef = useRef(onTimeout)
-  useEffect(() => { onTimeoutRef.current = onTimeout }, [onTimeout])
-
-  useEffect(() => {
-    if (!pending) return
-    timeoutCalledRef.current = false
-    const id = setInterval(() => {
-      const left = getSecsLeft()
-      setSecsLeft(left)
-      if (left <= 0) {
-        clearInterval(id)
-        if (isHost && !timeoutCalledRef.current) {
-          timeoutCalledRef.current = true
-          onTimeoutRef.current()
-        }
-      }
-    }, 300)
-    return () => clearInterval(id)
-  }, [pending, getSecsLeft, isHost])
-
+  // Sem prazo: o botão de duvidar fica sempre ativo enquanto houver uma
+  // resposta pendente — some só quando o próximo jogador responder.
   const canChallenge = !!pending && pending.playerId !== currentPlayerId && (game.livesByPlayer?.[currentPlayerId] ?? 0) > 0
 
   const recentAnswers = [...game.answers].reverse().slice(0, 6)
@@ -1100,7 +1048,8 @@ function PhaseAnswering({
 
       <LivesRow game={game} currentPlayerId={currentPlayerId} />
 
-      {pending ? (
+      {/* Resposta pendente — sempre duvidável, sem prazo, até a próxima resposta */}
+      {pending && (
         <Card variant="sunken" padding={16}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <Avatar
@@ -1119,16 +1068,6 @@ function PhaseAnswering({
             </div>
           </div>
 
-          <div style={{ marginTop: 12, height: 6, background: 'var(--color-paper-3)', borderRadius: 99, overflow: 'hidden', border: '1.5px solid var(--color-ink)' }}>
-            <div style={{
-              height: '100%',
-              width: `${(secsLeft / PENDING_SECS) * 100}%`,
-              background: 'var(--color-tomato)',
-              transition: 'width 0.3s linear',
-              borderRadius: 99,
-            }} />
-          </div>
-
           <Button
             variant="accent"
             size="lg"
@@ -1140,7 +1079,10 @@ function PhaseAnswering({
             <HelpCircle size={18} /> Duvido!
           </Button>
         </Card>
-      ) : isMyTurn ? (
+      )}
+
+      {/* Vez de responder — independente de haver ou não uma pendente acima */}
+      {isMyTurn ? (
         <div>
           <div style={{ marginBottom: 10, textAlign: 'center' }}>
             <Badge tone="success">Sua vez!</Badge>

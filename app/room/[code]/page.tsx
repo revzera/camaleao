@@ -62,6 +62,7 @@ export default async function RoomPage({ params }: PageProps) {
     <LobbyRealtime
       roomCode={roomCode}
       initialPlayers={room.players}
+      initialStats={room.stats}
       currentPlayerId={currentPlayer.id}
       currentNick={currentPlayer.nick}
       isHost={currentPlayer.isHost}

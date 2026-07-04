@@ -145,7 +145,7 @@ export async function getPublicGameState(gameId: string) {
   })
 
   const pendingAnswerSnap = snap.pendingAnswer as
-    | { answerId: string; playerId: string; text: string; expiresAt: number }
+    | { answerId: string; playerId: string; text: string }
     | null
     | undefined
 
@@ -175,7 +175,7 @@ export async function getPublicGameState(gameId: string) {
     votingExpiresAt: (snap.votingExpiresAt as number | undefined) ?? null,
     livesByPlayer: (snap.livesByPlayer as Record<string, number> | undefined) ?? null,
     pendingAnswer: pendingAnswerSnap
-      ? { playerId: pendingAnswerSnap.playerId, text: pendingAnswerSnap.text, expiresAt: pendingAnswerSnap.expiresAt }
+      ? { playerId: pendingAnswerSnap.playerId, text: pendingAnswerSnap.text }
       : null,
     answers: answers.map((a) => ({
       playerId: a.playerId,
@@ -335,13 +335,18 @@ function nextLivingTurnPlayer(
   return null
 }
 
+/**
+ * Sem prazo: ao responder, o turno já passa pro próximo vivo na hora. A
+ * resposta anterior (se ninguém duvidou dela ainda) fica só "sobrescrita" —
+ * segue sem revelar nada, exatamente como se o tempo tivesse "acabado" sozinho.
+ * Duvidar continua disponível a qualquer momento até a próxima resposta ser dada.
+ */
 export async function submitAnswer(gameId: string, playerId: string, text: string) {
   const game = await prisma.game.findUnique({ where: { id: gameId } })
   if (!game) throw new Error('Jogo não encontrado')
   if (game.phase !== 'answering') throw new Error('Não é fase de respostas')
 
   const snap = game.configSnap as Record<string, unknown>
-  if (snap.pendingAnswer) throw new Error('Já existe uma resposta aguardando duvida')
   if (snap.currentTurnPlayerId !== playerId) throw new Error('Não é a sua vez')
 
   const targets = (snap.top10Targets as MatchTarget[]) ?? []
@@ -358,6 +363,10 @@ export async function submitAnswer(gameId: string, playerId: string, text: strin
     data: { gameId, playerId, text: text.trim(), matchedItem, valid, order },
   })
 
+  const lives = (snap.livesByPlayer as Record<string, number>) ?? {}
+  const turnOrder = (snap.answerTurnOrder as string[]) ?? []
+  const nextTurn = nextLivingTurnPlayer(turnOrder, playerId, lives)
+
   // "pending": nenhum campo de verdade (valid/matchedItem) sai daqui — só é
   // revelado se alguém duvidar (ver getPublicGameState).
   await prisma.game.update({
@@ -365,7 +374,8 @@ export async function submitAnswer(gameId: string, playerId: string, text: strin
     data: {
       configSnap: j({
         ...snap,
-        pendingAnswer: { answerId: answer.id, playerId, text: text.trim(), expiresAt: Date.now() + 5_000 },
+        pendingAnswer: { answerId: answer.id, playerId, text: text.trim() },
+        currentTurnPlayerId: nextTurn,
       }),
     },
   })
@@ -379,9 +389,7 @@ export async function submitChallenge(gameId: string, challengerId: string) {
   if (game.phase !== 'answering') throw new Error('Não é fase de respostas')
 
   const snap = game.configSnap as Record<string, unknown>
-  const pending = snap.pendingAnswer as
-    | { answerId: string; playerId: string; text: string; expiresAt: number }
-    | undefined
+  const pending = snap.pendingAnswer as { answerId: string; playerId: string; text: string } | undefined
   if (!pending) throw new Error('Não há resposta pendente')
   if (pending.playerId === challengerId) throw new Error('Você não pode duvidar da sua própria resposta')
 
@@ -408,37 +416,16 @@ export async function submitChallenge(gameId: string, challengerId: string) {
     return { phaseChanged: 'reveal' as const }
   }
 
-  const nextTurn = nextLivingTurnPlayer(turnOrder, pending.playerId, lives)
-  await prisma.game.update({
-    where: { id: gameId },
-    data: { configSnap: j({ ...snap, livesByPlayer: lives, pendingAnswer: null, currentTurnPlayerId: nextTurn }) },
-  })
-  return { phaseChanged: null }
-}
-
-/** Host chama quando o timer de 5s acaba sem ninguém duvidar — aceita em silêncio. */
-export async function resolvePendingAnswer(gameId: string, hostPlayerId: string) {
-  const game = await prisma.game.findUnique({
-    where: { id: gameId },
-    include: { room: { select: { hostPlayerId: true } } },
-  })
-  if (!game) throw new Error('Jogo não encontrado')
-  if (game.room.hostPlayerId !== hostPlayerId) throw new Error('Apenas o host pode encerrar a espera')
-  if (game.phase !== 'answering') throw new Error('Não é fase de respostas')
-
-  const snap = game.configSnap as Record<string, unknown>
-  const pending = snap.pendingAnswer as
-    | { answerId: string; playerId: string; text: string; expiresAt: number }
-    | undefined
-  if (!pending) throw new Error('Não há resposta pendente')
-
-  const lives = (snap.livesByPlayer as Record<string, number>) ?? {}
-  const turnOrder = (snap.answerTurnOrder as string[]) ?? []
-  const nextTurn = nextLivingTurnPlayer(turnOrder, pending.playerId, lives)
+  // O turno já tinha avançado no submitAnswer; só corrige se quem duvidou (ou
+  // quem respondeu) era justamente o dono da vez atual e acabou de ser eliminado.
+  let currentTurn = snap.currentTurnPlayerId as string | null
+  if (currentTurn && (lives[currentTurn] ?? 0) <= 0) {
+    currentTurn = nextLivingTurnPlayer(turnOrder, currentTurn, lives)
+  }
 
   await prisma.game.update({
     where: { id: gameId },
-    data: { configSnap: j({ ...snap, pendingAnswer: null, currentTurnPlayerId: nextTurn }) },
+    data: { configSnap: j({ ...snap, livesByPlayer: lives, pendingAnswer: null, currentTurnPlayerId: currentTurn }) },
   })
   return { phaseChanged: null }
 }
@@ -595,4 +582,42 @@ export async function resetToLobby(gameId: string, hostPlayerId: string) {
   if (!game.endedAt) {
     await prisma.game.update({ where: { id: gameId }, data: { endedAt: new Date() } })
   }
+}
+
+// ─── Estatísticas da sala ──────────────────────────────────────────────────────
+
+/**
+ * Vitórias/partidas por jogador, derivadas direto das partidas encerradas no
+ * Postgres — não é um contador separado, é sempre recalculado a partir do
+ * histórico real de `Game`/`Assignment`/`result`. Fonte única de verdade.
+ */
+export async function getRoomStats(roomId: string): Promise<Record<string, { games: number; wins: number }>> {
+  const games = await prisma.game.findMany({
+    where: { roomId, endedAt: { not: null }, result: { not: Prisma.JsonNull } },
+    include: { assignments: true },
+  })
+
+  const stats: Record<string, { games: number; wins: number }> = {}
+
+  for (const game of games) {
+    const result = game.result as { winner: string; winnerPlayerIds?: string[] } | null
+    if (!result) continue
+
+    for (const a of game.assignments) {
+      if (a.isDealer) continue
+      const entry = stats[a.playerId] ?? { games: 0, wins: 0 }
+      entry.games += 1
+
+      const won =
+        result.winner === 'players'
+          ? !!result.winnerPlayerIds?.includes(a.playerId)
+          : (a.role === 'civilian' && result.winner === 'civilian') ||
+            (a.role === 'impostor' && result.winner === 'impostor')
+      if (won) entry.wins += 1
+
+      stats[a.playerId] = entry
+    }
+  }
+
+  return stats
 }

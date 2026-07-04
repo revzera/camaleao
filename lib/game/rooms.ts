@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db/prisma'
+import { getRoomStats } from './engine'
 
 // Exclui caracteres ambíguos (0/O, 1/I/L)
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -21,7 +22,7 @@ export async function generateUniqueRoomCode(maxAttempts = 10): Promise<string> 
 }
 
 export async function getRoomPublicState(code: string) {
-  return prisma.room.findUnique({
+  const room = await prisma.room.findUnique({
     where: { code: code.toUpperCase() },
     select: {
       id: true,
@@ -43,4 +44,8 @@ export async function getRoomPublicState(code: string) {
       },
     },
   })
+  if (!room) return null
+
+  const stats = await getRoomStats(room.id)
+  return { ...room, stats }
 }

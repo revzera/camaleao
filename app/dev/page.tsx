@@ -75,7 +75,7 @@ function buildGameState(phase: Phase, modeId: ModeId, isMyTurn: boolean, myTurnD
   // simular "minha vez" / "aguardando resposta pendente" / "log de respostas".
   const livesByPlayer = modeId === 'top10-duvido' ? { p1: 2, p2: 1, p3: 0, p4: 2 } : null
   let answeringCurrentTurn: string | null = null
-  let pendingAnswer: { playerId: string; text: string; expiresAt: number } | null = null
+  let pendingAnswer: { playerId: string; text: string } | null = null
   const mockAnswers = [
     { playerId: 'p4', nick: 'Diana', text: 'Tóquio', order: 0, challenged: true, valid: true as boolean | null },
     { playerId: 'p2', nick: 'Bob', text: 'Paris', order: 1, challenged: false, valid: null as boolean | null },
@@ -83,12 +83,14 @@ function buildGameState(phase: Phase, modeId: ModeId, isMyTurn: boolean, myTurnD
 
   if (phase === 'answering') {
     if (isMyTurn) {
+      // Sem prazo: dá pra ter uma pendente de outro jogador E ser minha vez ao mesmo tempo
       answeringCurrentTurn = 'p1'
+      pendingAnswer = { playerId: 'p4', text: 'Cidade do México' }
     } else if (myTurnDone) {
       answeringCurrentTurn = 'p2'
     } else {
       answeringCurrentTurn = 'p4'
-      pendingAnswer = { playerId: 'p4', text: 'Cidade do México', expiresAt: Date.now() + 5_000 }
+      pendingAnswer = { playerId: 'p4', text: 'Cidade do México' }
     }
   }
 
