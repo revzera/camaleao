@@ -354,8 +354,14 @@ export async function submitAnswer(gameId: string, playerId: string, text: strin
 
   let valid = matchedItem !== null
   if (valid) {
-    const alreadyClaimed = await prisma.answer.findFirst({ where: { gameId, matchedItem, valid: true } })
-    if (alreadyClaimed) valid = false
+    // Só bloqueia repetição de um item já CONFIRMADO publicamente (duvidado e
+    // revelado verdadeiro antes). Uma reivindicação anterior nunca duvidada
+    // continua secreta — ninguém pode saber que aquele item já "foi usado",
+    // então não é justo invalidar uma resposta nova por causa dela.
+    const alreadyConfirmed = await prisma.answer.findFirst({
+      where: { gameId, matchedItem, valid: true, challengedBy: { not: null } },
+    })
+    if (alreadyConfirmed) valid = false
   }
 
   const order = await prisma.answer.count({ where: { gameId } })
