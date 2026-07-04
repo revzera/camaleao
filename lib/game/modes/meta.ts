@@ -112,6 +112,10 @@ export const modesMeta: ModeMeta[] = [
       { value: 'games', label: 'Games' },
       { value: 'idiomas', label: 'Idiomas' },
       { value: 'comida', label: 'Comida' },
+      { value: 'moda', label: 'Moda' },
+      { value: 'musica', label: 'Música' },
+      { value: 'quadrinhos', label: 'Quadrinhos' },
+      { value: 'bebidas', label: 'Bebidas' },
     ],
   },
 ]
