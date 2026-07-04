@@ -7,6 +7,7 @@ import {
   Link as LinkIcon, Repeat2, Minus, Plus, X,
 } from 'lucide-react'
 import { useAblyEvent, useAblyPresenceSync } from '@/lib/realtime/client'
+import { useSessionHistory } from '@/lib/hooks/use-session-history'
 import { ModeCarousel } from './mode-carousel'
 import { Sheet } from '@/components/ui/sheet'
 import { Badge } from '@/components/ui/badge'
@@ -295,6 +296,8 @@ export function LobbyRealtime({
   const [startError, setStartError] = useState<string | null>(null)
   const [picker, setPicker] = useState<PickerKey>(null)
 
+  const { history } = useSessionHistory(roomCode, currentPlayerId)
+
   const refetch = useCallback(async () => {
     try {
       const res = await fetch(`/api/rooms/${roomCode}`)
@@ -421,6 +424,33 @@ export function LobbyRealtime({
           isHost={isHost}
           onKick={handleKick}
         />
+
+        {/* Histórico da sessão */}
+        {history.games > 0 && (
+          <div style={{
+            marginTop: 10,
+            display: 'flex', alignItems: 'center', gap: 6,
+            background: 'var(--color-paper-2)',
+            border: '2px solid var(--color-ink)',
+            borderRadius: 12,
+            padding: '7px 14px',
+            boxShadow: '2px 2px 0 var(--color-ink)',
+          }}>
+            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 12, color: 'var(--color-ink-soft)', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+              Sessão
+            </span>
+            <span style={{ marginLeft: 4, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 14, color: 'var(--color-teal)' }}>
+              {history.wins}V
+            </span>
+            <span style={{ fontSize: 13, color: 'var(--color-ink-faint)', fontWeight: 700 }}>·</span>
+            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 14, color: 'var(--color-tomato)' }}>
+              {history.losses}D
+            </span>
+            <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--color-ink-faint)', fontWeight: 600 }}>
+              {history.games} {history.games === 1 ? 'partida' : 'partidas'}
+            </span>
+          </div>
+        )}
 
         {isHost ? (
           <>

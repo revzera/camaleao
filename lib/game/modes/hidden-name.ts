@@ -68,7 +68,7 @@ export const hiddenNameMode: GameMode = {
   supportedWinRules: ['IMPOSTOR_VOTED_LOSES', 'IMPOSTOR_NOT_VOTED_WINS', 'TIE_NO_ELIMINATION'],
   contentSources: ['library', 'hostCustom'],
   dealerMode: 'system',
-  phases: ['setup', 'clueGiving', 'discussion', 'voting', 'reveal'],
+  phases: ['setup', 'voting', 'reveal'],
 
   setup(ctx: SetupContext): RoleAssignment[] {
     let commonTerm: string

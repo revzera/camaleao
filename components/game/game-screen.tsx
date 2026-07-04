@@ -13,7 +13,9 @@ import {
   TriangleAlert,
   LogOut,
 } from 'lucide-react'
+import confetti from 'canvas-confetti'
 import { useAblyEvent, useAblyPresenceSync } from '@/lib/realtime/client'
+import { useSessionHistory } from '@/lib/hooks/use-session-history'
 import { GameHeader } from '@/components/ui/game-header'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -86,6 +88,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const [guessInput, setGuessInput] = useState('')
   const [votedFor, setVotedFor] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const { addResult } = useSessionHistory(roomCode, currentPlayerId)
+  const resultRecordedRef = useRef(false)
 
   const refetch = useCallback(async () => {
     if (_devAssignment) return
@@ -232,6 +236,28 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     (c) => c.playerId === currentPlayerId && c.order >= currentRoundStart,
   )
 
+  // Tab title + vibração quando é a vez do jogador
+  useEffect(() => {
+    if (isMyTurn && game.phase === 'clueGiving' && !alreadyClued) {
+      document.title = '⚡ Sua vez! — Camaleão'
+      try { navigator.vibrate([100, 50, 100]) } catch { /* sem suporte */ }
+    } else {
+      document.title = 'Camaleão'
+    }
+    return () => { document.title = 'Camaleão' }
+  }, [isMyTurn, game.phase, alreadyClued])
+
+  // Grava resultado no histórico de sessão (uma vez por partida)
+  useEffect(() => {
+    if (game.phase !== 'reveal' || !game.result || !myAssignment) return
+    if (resultRecordedRef.current) return
+    resultRecordedRef.current = true
+    const won =
+      (myAssignment.role === 'civilian' && game.result.winner === 'civilian') ||
+      (myAssignment.role === 'impostor' && game.result.winner === 'impostor')
+    addResult(won)
+  }, [game.phase, game.result, myAssignment, addResult])
+
   const hostPlayer = game.players.find((p) => p.isHost)
   const hostIsGoneRaw = !!(hostPlayer && !hostPlayer.connected && !isHost)
 
@@ -250,7 +276,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     discussion:    'var(--color-indigo)',
     voting:        'var(--color-tomato)',
     impostorGuess: 'var(--color-tomato)',
-    reveal:        game.result?.winner === 'civilians' ? 'var(--color-teal)' : 'var(--color-tomato)',
+    reveal:        game.result?.winner === 'civilian' ? 'var(--color-teal)' : 'var(--color-tomato)',
   }
 
   const headerColor = phaseColors[game.phase] ?? 'var(--color-marigold)'
@@ -301,15 +327,24 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           </Card>
         )}
 
-        {/* Card secreto */}
+        {/* Card secreto — anel pulsante quando é minha vez */}
         {myAssignment && (
-          <SecretCard
-            role={myAssignment.role}
-            modeId={game.modeId}
-            secret={myAssignment.secret}
-            compact={game.phase === 'clueGiving'}
-            defaultRevealed={false}
-          />
+          <div
+            style={{
+              borderRadius: 'var(--radius-card)',
+              animation: isMyTurn && game.phase === 'clueGiving' && !alreadyClued
+                ? 'turn-glow 1.2s ease-in-out infinite'
+                : undefined,
+            }}
+          >
+            <SecretCard
+              role={myAssignment.role}
+              modeId={game.modeId}
+              secret={myAssignment.secret}
+              compact={game.phase === 'clueGiving'}
+              defaultRevealed={false}
+            />
+          </div>
         )}
 
         {/* ── Fase: clueGiving ── */}
@@ -982,6 +1017,23 @@ function PhaseReveal({
   const civilianSecret = result.revealSecrets?.civilian as Record<string, unknown> | undefined
   const impostorSecret = result.revealSecrets?.impostor as Record<string, unknown> | undefined
 
+  // Confetti on reveal
+  useEffect(() => {
+    const burst = (opts: Parameters<typeof confetti>[0]) =>
+      confetti({ disableForReducedMotion: true, ...opts })
+
+    if (civ) {
+      burst({ particleCount: 90, spread: 65, origin: { y: 0.55 }, colors: ['#1E8F76', '#F4B53F', '#F6EDDC', '#3A47A6'] })
+      setTimeout(() => {
+        burst({ particleCount: 45, angle: 60,  spread: 52, origin: { x: 0 }, colors: ['#1E8F76', '#F4B53F'] })
+        burst({ particleCount: 45, angle: 120, spread: 52, origin: { x: 1 }, colors: ['#1E8F76', '#F4B53F'] })
+      }, 280)
+    } else {
+      burst({ particleCount: 60, spread: 55, origin: { y: 0.55 }, colors: ['#E14B33', '#7A4FB5', '#C0418A', '#211B14'] })
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {/* Verdict card */}
@@ -989,7 +1041,7 @@ function PhaseReveal({
         variant={civ ? 'teal' : 'accent'}
         shadow="lg"
         padding={24}
-        style={{ textAlign: 'center' }}
+        style={{ textAlign: 'center', animation: 'reveal-pop 0.44s cubic-bezier(0.2,0,0.1,1) both' }}
       >
         <div
           style={{
@@ -1037,7 +1089,7 @@ function PhaseReveal({
       </Card>
 
       {/* Impostor reveal */}
-      <Card padding={14} style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+      <Card padding={14} style={{ display: 'flex', alignItems: 'center', gap: 14, animation: 'reveal-pop 0.44s 0.13s cubic-bezier(0.2,0,0.1,1) both' }}>
         {impostorPlayer && (
           <Avatar nick={impostorPlayer.nick} color={impostorPlayer.color} size={52} tilt={-5} />
         )}
