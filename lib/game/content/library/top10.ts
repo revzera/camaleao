@@ -207,7 +207,7 @@ export const top10Library: Top10List[] = [
       { name: 'Stranger Things', value: '1,3 milhão' },
       { name: 'Friends', aliases: ['amigos'], value: '1,0 milhão' },
       { name: 'The Walking Dead', value: '950 mil' },
-      { name: 'The Big Bang Theory', aliases: ['big bang theory'], value: '900 mil' },
+      { name: 'The Big Bang Theory', aliases: ['big bang theory', 'big bang a teoria'], value: '900 mil' },
       { name: 'Squid Game', aliases: ['round 6', 'round six'], value: '750 mil' },
       { name: 'La Casa de Papel', aliases: ['money heist', 'casa de papel'], value: '700 mil' },
       { name: 'Os Simpsons', aliases: ['the simpsons', 'simpsons'], value: '400 mil' },
@@ -456,7 +456,7 @@ export const top10Library: Top10List[] = [
     items: [
       { name: 'Brigadeiro', value: '96/100' },
       { name: 'Pudim', value: '92/100' },
-      { name: 'Bolo de chocolate', value: '90/100' },
+      { name: 'Bolo de chocolate', aliases: ['chocolate cake'], value: '90/100' },
       { name: 'Beijinho', value: '87/100' },
       { name: 'Paçoca', aliases: ['pacoca'], value: '85/100' },
       { name: 'Pé-de-moleque', aliases: ['pe de moleque'], value: '80/100' },
