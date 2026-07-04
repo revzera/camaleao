@@ -111,6 +111,7 @@ function buildGameState(phase: Phase, modeId: ModeId, isMyTurn: boolean, myTurnD
     modeId,
     turnOrder,
     currentTurnPlayerId: phase === 'answering' ? answeringCurrentTurn : currentTurnPlayerId,
+    top10Title: modeId === 'top10-duvido' ? 'cidades mais populosas do mundo' : null,
     clues,
     voteCount: phase === 'voting' ? 2 : 0,
     votedPlayerIds: phase === 'voting' ? ['p2', 'p4'] : [],

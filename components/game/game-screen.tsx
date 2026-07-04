@@ -58,6 +58,7 @@ interface GameState {
   modeId: string
   turnOrder: string[]
   currentTurnPlayerId: string | null
+  top10Title: string | null
   clues: Clue[]
   voteCount: number
   votedPlayerIds: string[]
@@ -396,8 +397,20 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           </Card>
         )}
 
+        {/* top10-duvido: tema é público, não é segredo — mostra direto, sem "toque para ver" */}
+        {game.modeId === 'top10-duvido' && game.top10Title && (
+          <Card variant="gold" padding={14} style={{ textAlign: 'center' }}>
+            <p style={{ margin: 0, fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-ink-soft)' }}>
+              A lista é
+            </p>
+            <p style={{ margin: '4px 0 0', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20, letterSpacing: '-0.02em', color: 'var(--color-ink)' }}>
+              {game.top10Title}
+            </p>
+          </Card>
+        )}
+
         {/* Card secreto — anel pulsante quando é minha vez */}
-        {myAssignment && (
+        {game.modeId !== 'top10-duvido' && myAssignment && (
           <div
             style={{
               borderRadius: 'var(--radius-card)',

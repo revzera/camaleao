@@ -153,6 +153,9 @@ export async function getPublicGameState(gameId: string) {
     id: game.id,
     phase: game.phase,
     modeId: game.modeId,
+    // O tema/categoria é público (precisa ser, senão ninguém sabe o que responder) —
+    // só os 10 itens da lista (top10Targets) são segredo e nunca saem daqui.
+    top10Title: (snap.top10Title as string | undefined) ?? null,
     turnOrder,
     currentTurnPlayerId:
       game.phase === 'clueGiving'
