@@ -433,11 +433,13 @@ export async function submitChallenge(gameId: string, challengerId: string) {
     return { phaseChanged: 'reveal' as const }
   }
 
-  // O turno já tinha avançado no submitAnswer; só corrige se quem duvidou (ou
-  // quem respondeu) era justamente o dono da vez atual e acabou de ser eliminado.
+  // Se quem duvidou era justamente quem estava na vez de responder, duvidar
+  // conta como a jogada dele — passa a vez pro próximo, em vez de deixar a vez
+  // "esperando" ele responder depois de já ter duvidado. Se for outra pessoa
+  // duvidando (fora de turno), não mexe em nada — o turno segue de quem já era.
   let currentTurn = snap.currentTurnPlayerId as string | null
-  if (currentTurn && (lives[currentTurn] ?? 0) <= 0) {
-    currentTurn = nextLivingTurnPlayer(turnOrder, currentTurn, lives)
+  if (currentTurn === challengerId) {
+    currentTurn = nextLivingTurnPlayer(turnOrder, challengerId, lives)
   }
 
   await prisma.game.update({
