@@ -52,6 +52,8 @@ export interface MatchTarget {
   id: string
   /** Nome canônico + aliases aceitos (sinônimo legítimo, ex.: "SP" / "São Paulo"). */
   names: string[]
+  /** Valor de exibição só pro reveal final (ex.: população, faturamento) — nunca usado no match. */
+  value?: string
 }
 
 /**

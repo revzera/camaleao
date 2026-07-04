@@ -55,6 +55,7 @@ export const top10DuvidoMode: GameMode = {
   setup(ctx: SetupContext): SetupResult {
     let title: string
     let targets: MatchTarget[]
+    let valueLabel: string | undefined
 
     if (ctx.contentSource === 'hostCustom') {
       const raw = String(ctx.config.customItems ?? '')
@@ -69,7 +70,12 @@ export const top10DuvidoMode: GameMode = {
       const category = (ctx.config.category as string) || undefined
       const list = getRandomTop10List(category)
       title = list.title
-      targets = list.items.map((item) => ({ id: item.name, names: [item.name, ...(item.aliases ?? [])] }))
+      valueLabel = list.valueLabel
+      targets = list.items.map((item) => ({
+        id: item.name,
+        names: [item.name, ...(item.aliases ?? [])],
+        value: item.value,
+      }))
     }
 
     // hostCustom: o host escolheu a lista, então ele vira dealer e não joga
@@ -94,6 +100,7 @@ export const top10DuvidoMode: GameMode = {
       assignments,
       meta: {
         top10Title: title,
+        top10ValueLabel: valueLabel ?? null,
         top10Targets: targets,
         answerTurnOrder,
         currentTurnPlayerId: answerTurnOrder[0] ?? null,

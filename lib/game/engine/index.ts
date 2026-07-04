@@ -475,9 +475,12 @@ async function resolveTop10Reveal(gameId: string) {
     })),
   })
 
+  const rawTargets = (snap.top10Targets as { id: string; names: string[]; value?: string }[]) ?? []
+
   const top10Reveal = {
     title: snap.top10Title as string,
-    targets: snap.top10Targets as { id: string; names: string[] }[],
+    valueLabel: (snap.top10ValueLabel as string | null) ?? null,
+    targets: rawTargets.map((t, i) => ({ rank: i + 1, id: t.id, names: t.names, value: t.value ?? null })),
     log: answers.map((a) => ({
       playerId: a.playerId,
       nick: a.player.nick,

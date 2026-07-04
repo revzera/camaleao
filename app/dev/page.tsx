@@ -94,10 +94,11 @@ function buildGameState(phase: Phase, modeId: ModeId, isMyTurn: boolean, myTurnD
 
   const top10Reveal = {
     title: 'cidades mais populosas do mundo',
+    valueLabel: 'população',
     targets: [
-      { id: 'Tóquio', names: ['Tóquio'] },
-      { id: 'Deli', names: ['Deli'] },
-      { id: 'Xangai', names: ['Xangai'] },
+      { rank: 1, id: 'Tóquio', names: ['Tóquio'], value: '37,4 milhões' },
+      { rank: 2, id: 'Deli', names: ['Deli'], value: '32,9 milhões' },
+      { rank: 3, id: 'Xangai', names: ['Xangai'], value: '29,2 milhões' },
     ],
     log: [
       { playerId: 'p4', nick: 'Diana', text: 'Tóquio', matchedItem: 'Tóquio', valid: true, challengedBy: 'p2', order: 0 },

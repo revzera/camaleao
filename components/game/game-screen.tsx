@@ -79,7 +79,8 @@ interface GameState {
     }
     top10Reveal?: {
       title: string
-      targets: { id: string; names: string[] }[]
+      valueLabel: string | null
+      targets: { rank: number; id: string; names: string[]; value: string | null }[]
       log: {
         playerId: string
         nick: string
@@ -1682,30 +1683,56 @@ function Top10RevealView({
         </p>
       </Card>
 
-      {/* Lista secreta revelada */}
+      {/* Lista secreta revelada — em ordem, do top 1 ao top 10, com o valor de cada item */}
       {reveal && (
         <Card padding={16} style={{ animation: 'reveal-pop 0.44s 0.13s cubic-bezier(0.2,0,0.1,1) both' }}>
           <Badge tone="neutral">A lista era: {reveal.title}</Badge>
-          <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: 7 }}>
-            {reveal.targets.map((t) => {
+          <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {[...reveal.targets].sort((a, b) => a.rank - b.rank).map((t) => {
               const foundBy = reveal.log.find((a) => a.matchedItem === t.id && a.valid)
+              const foundNick = foundBy ? players.find((p) => p.id === foundBy.playerId)?.nick : null
               return (
-                <span
+                <div
                   key={t.id}
                   style={{
-                    display: 'inline-flex', alignItems: 'center', gap: 5,
-                    fontSize: 12.5, fontWeight: 700, padding: '5px 10px', borderRadius: 99,
+                    display: 'flex', alignItems: 'center', gap: 10,
+                    padding: '8px 10px', borderRadius: 12,
                     border: '2px solid var(--color-ink)',
-                    background: foundBy ? 'var(--color-teal)' : 'var(--color-paper-2)',
-                    color: foundBy ? 'var(--color-paper)' : 'var(--color-ink-soft)',
+                    background: foundNick ? 'var(--color-teal)' : 'var(--color-paper-2)',
+                    color: foundNick ? 'var(--color-paper)' : 'var(--color-ink)',
                   }}
                 >
-                  {t.names[0]}
-                  {foundBy && ` — ${players.find((p) => p.id === foundBy.playerId)?.nick ?? ''}`}
-                </span>
+                  <span style={{
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    width: 24, height: 24, borderRadius: '50%', flexShrink: 0,
+                    fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 12,
+                    background: 'var(--color-paper)', color: 'var(--color-ink)',
+                    border: '2px solid var(--color-ink)',
+                  }}>
+                    {t.rank}
+                  </span>
+                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14.5, flex: 1 }}>
+                    {t.names[0]}
+                  </span>
+                  {t.value && (
+                    <span style={{ fontSize: 12.5, fontWeight: 700, opacity: 0.85, whiteSpace: 'nowrap' }}>
+                      {t.value}
+                    </span>
+                  )}
+                  {foundNick && (
+                    <span style={{ fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                      — {foundNick}
+                    </span>
+                  )}
+                </div>
               )
             })}
           </div>
+          {reveal.valueLabel && (
+            <p style={{ margin: '8px 2px 0', fontSize: 11, fontWeight: 600, color: 'var(--color-ink-faint)' }}>
+              Valor: {reveal.valueLabel}
+            </p>
+          )}
         </Card>
       )}
 
