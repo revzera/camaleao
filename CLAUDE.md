@@ -253,15 +253,18 @@ Três tipos (um modo pode aceitar mais de um; o host escolhe no lobby):
 ### Modo 2 — `hidden-name` ("Impostor Disfarçado")
 - Todos recebem um **nome** que *parece* do mesmo tipo. Ex.: 4 jogadores recebem "Messi",
   1 (o impostor) recebe "Lebron James".
-- **O impostor não sabe que é o impostor** — ele acha que é um jogador comum. O app entrega
-  o nome e pronto; **o jogo não faz perguntas neste modo.**
-- Os jogadores fazem perguntas **entre si** (criatividade própria, ao vivo) para descobrir
-  quem tem o nome destoante.
+- **O impostor não sabe que é o impostor** — ele acha que é um jogador comum. O app só
+  entrega o nome; não distribui pergunta nenhuma pro jogador responder.
+- Tem uma fase de **dicas** (`clueGiving`), reaproveitando a mesma máquina genérica do
+  `word-hint`: turno em ordem aleatória, N rodadas configuráveis pelo host, cada jogador diz
+  em voz alta (digitar é opcional) uma palavra relacionada ao **nome que recebeu** — sem
+  saber se é o comum ou o destoante. Isso é o que às vezes entrega o impostor sem querer.
+- Depois da fase de dicas, os jogadores continuam discutindo **entre si** (criatividade
+  própria, ao vivo) até a votação.
 - `contentSources`: `['library', 'hostCustom']` (a biblioteca guarda *conjuntos casados*:
   um termo comum + um termo destoante relacionado).
 - `dealerMode`: `'system'` (host pode jogar) ou `'host'` se usar `hostCustom`.
-- `phases`: `['setup', 'discussion', 'voting', 'reveal']` (sem `clueGiving`; sem perguntas
-  do sistema).
+- `phases`: `['setup', 'clueGiving', 'discussion', 'voting', 'reveal']`.
 - `supportedWinRules`: A, C, D (B opcional — definir com o usuário se o "acerto" faz
   sentido aqui antes de habilitar).
 

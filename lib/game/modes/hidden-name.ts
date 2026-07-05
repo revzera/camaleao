@@ -70,7 +70,11 @@ export const hiddenNameMode: GameMode = {
   supportedWinRules: ['IMPOSTOR_VOTED_LOSES', 'IMPOSTOR_NOT_VOTED_WINS', 'TIE_NO_ELIMINATION'],
   contentSources: ['library', 'hostCustom'],
   dealerMode: 'system',
-  phases: ['setup', 'discussion', 'voting', 'reveal'],
+  // clueGiving reaproveita a mesma máquina genérica do word-hint (turno em
+  // ordem aleatória, N rodadas configuráveis pelo host) — cada jogador diz uma
+  // palavra relacionada ao nome que recebeu, sem saber se é o comum ou o
+  // destoante.
+  phases: ['setup', 'clueGiving', 'discussion', 'voting', 'reveal'],
 
   setup(ctx: SetupContext): RoleAssignment[] {
     let commonTerm: string

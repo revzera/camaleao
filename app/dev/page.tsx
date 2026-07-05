@@ -20,7 +20,7 @@ type ModeId = 'word-hint' | 'hidden-name' | 'top10-duvido'
 type Role = 'civilian' | 'impostor'
 
 const PHASES_WORD_HINT: Phase[] = ['clueGiving', 'discussion', 'voting', 'impostorGuess', 'reveal']
-const PHASES_HIDDEN_NAME: Phase[] = ['discussion', 'voting', 'reveal']
+const PHASES_HIDDEN_NAME: Phase[] = ['clueGiving', 'discussion', 'voting', 'reveal']
 const PHASES_TOP10: Phase[] = ['answering', 'reveal']
 
 const PHASE_LABELS: Record<Phase, string> = {
