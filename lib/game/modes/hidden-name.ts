@@ -36,6 +36,8 @@ export const hiddenNameMode: GameMode = {
         { value: 'anime', label: 'Anime' },
         { value: 'tech', label: 'Tecnologia' },
         { value: 'brasil', label: 'Brasil' },
+        { value: 'games', label: 'Games' },
+        { value: 'geografia', label: 'Geografia' },
       ],
       defaultValue: '',
     },

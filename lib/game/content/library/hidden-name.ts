@@ -49,6 +49,74 @@ export const hiddenNameLibrary: HiddenNameSet[] = [
   { common: 'Xuxa',         outlier: 'Eliana',        theme: 'apresentadora do SBT',   category: 'brasil' },
   { common: 'Chico Buarque',outlier: 'Roberto Carlos',theme: 'compositor brasileiro',   category: 'brasil' },
   { common: 'Sílvio Santos',outlier: 'Faustão',       theme: 'apresentador do SBT',    category: 'brasil' },
+
+  // ── Ampliação ──────────────────────────────────────────────────────────────
+
+  // Esporte
+  { common: 'Serena Williams', outlier: 'Simone Biles',    theme: 'tenista',              category: 'esporte' },
+  { common: 'Usain Bolt',      outlier: 'Michael Phelps',  theme: 'velocista',            category: 'esporte' },
+  { common: 'Gabriel Medina',  outlier: 'Neymar',          theme: 'surfista',             category: 'esporte' },
+  { common: 'Anderson Silva',  outlier: 'Mike Tyson',      theme: 'lutador de MMA',       category: 'esporte' },
+  { common: 'Rebeca Andrade',  outlier: 'Marta',           theme: 'ginasta',              category: 'esporte' },
+
+  // Quadrinhos
+  { common: 'Homem de Ferro',  outlier: 'Batman',          theme: 'herói da Marvel',      category: 'quadrinhos' },
+  { common: 'Capitão América', outlier: 'Aquaman',         theme: 'herói da Marvel',      category: 'quadrinhos' },
+  { common: 'Hulk',            outlier: 'Flash',           theme: 'herói da Marvel',      category: 'quadrinhos' },
+  { common: 'Coringa',         outlier: 'Thanos',          theme: 'vilão da DC',          category: 'quadrinhos' },
+  { common: 'Deadpool',        outlier: 'Superman',        theme: 'herói da Marvel',      category: 'quadrinhos' },
+
+  // Cinema
+  { common: 'Woody',           outlier: 'Simba',           theme: 'personagem da Pixar',  category: 'cinema' },
+  { common: 'Neo',             outlier: 'John Wick',       theme: 'personagem de Matrix', category: 'cinema' },
+  { common: 'Jack Sparrow',    outlier: 'Indiana Jones',   theme: 'pirata do cinema',     category: 'cinema' },
+  { common: 'Rocky Balboa',    outlier: 'Rambo',           theme: 'boxeador do cinema',   category: 'cinema' },
+  { common: 'Gandalf',         outlier: 'Dumbledore',      theme: 'mago do Senhor dos Anéis', category: 'cinema' },
+  { common: 'Mulan',           outlier: 'Fiona',           theme: 'princesa da Disney',   category: 'cinema' },
+
+  // Séries
+  { common: 'Ross',            outlier: 'Sheldon',         theme: 'personagem de Friends', category: 'series' },
+  { common: 'Michael Scott',   outlier: 'Barney Stinson',  theme: 'personagem de The Office', category: 'series' },
+  { common: 'Dexter',          outlier: 'Sherlock',        theme: 'assassino de série',   category: 'series' },
+  { common: 'Daenerys',        outlier: 'Galadriel',       theme: 'rainha de Game of Thrones', category: 'series' },
+  { common: 'Joey',            outlier: 'Chandler',        theme: 'personagem de Friends', category: 'series' },
+
+  // Música
+  { common: 'Drake',           outlier: 'Eminem',          theme: 'rapper canadense',     category: 'musica' },
+  { common: 'Freddie Mercury', outlier: 'Mick Jagger',     theme: 'vocalista do Queen',   category: 'musica' },
+  { common: 'Bob Marley',      outlier: 'Jimi Hendrix',    theme: 'lenda do reggae',      category: 'musica' },
+  { common: 'Beyoncé',         outlier: 'Shakira',         theme: 'cantora americana',    category: 'musica' },
+  { common: 'Ludmilla',        outlier: 'Marília Mendonça',theme: 'cantora de funk',      category: 'musica' },
+
+  // Anime
+  { common: 'Goku',            outlier: 'Superman',        theme: 'personagem de Dragon Ball', category: 'anime' },
+  { common: 'Sasuke',          outlier: 'Vegeta',          theme: 'ninja de Naruto',      category: 'anime' },
+  { common: 'Zoro',            outlier: 'Inuyasha',        theme: 'espadachim de One Piece', category: 'anime' },
+  { common: 'Levi',            outlier: 'Kaneki',          theme: 'personagem de Attack on Titan', category: 'anime' },
+  { common: 'Saitama',         outlier: 'All Might',       theme: 'herói de One Punch Man', category: 'anime' },
+
+  // Tech / Negócios
+  { common: 'Bill Gates',      outlier: 'Steve Jobs',      theme: 'fundador da Microsoft', category: 'tech' },
+  { common: 'Jeff Bezos',      outlier: 'Elon Musk',       theme: 'dono da Amazon',       category: 'tech' },
+  { common: 'Mark Zuckerberg', outlier: 'Larry Page',      theme: 'dono do Facebook',     category: 'tech' },
+
+  // Brasil
+  { common: 'Tiago Leifert',   outlier: 'Galvão Bueno',    theme: 'apresentador do BBB',  category: 'brasil' },
+  { common: 'Gisele Bündchen', outlier: 'Xuxa',            theme: 'modelo brasileira',    category: 'brasil' },
+  { common: 'Renato Aragão',   outlier: 'Chaves',          theme: 'humorista dos Trapalhões', category: 'brasil' },
+  { common: 'Zico',            outlier: 'Pelé',            theme: 'ídolo do Flamengo',    category: 'brasil' },
+  { common: 'Ivete Sangalo',   outlier: 'Anitta',          theme: 'cantora de axé',       category: 'brasil' },
+
+  // Games
+  { common: 'Mario',           outlier: 'Sonic',           theme: 'mascote da Nintendo',  category: 'games' },
+  { common: 'Master Chief',    outlier: 'Kratos',          theme: 'personagem de Halo',   category: 'games' },
+  { common: 'Lara Croft',      outlier: 'Nathan Drake',    theme: 'exploradora de Tomb Raider', category: 'games' },
+  { common: 'Link',            outlier: 'Cloud',           theme: 'herói da Nintendo',    category: 'games' },
+
+  // Geografia
+  { common: 'Paris',           outlier: 'Roma',            theme: 'capital da França',    category: 'geografia' },
+  { common: 'Tóquio',          outlier: 'Pequim',          theme: 'capital do Japão',     category: 'geografia' },
+  { common: 'Cristo Redentor', outlier: 'Torre Eiffel',    theme: 'ponto turístico do Rio', category: 'geografia' },
 ]
 
 export const hiddenNameCategories = [...new Set(hiddenNameLibrary.map((e) => e.category))]
