@@ -1,5 +1,5 @@
 import type { GameMode, RoleAssignment, SetupContext, SetupResult, OutcomeContext } from '../types'
-import { getRandomTop10List, top10Categories } from '../content/library/top10'
+import { getRandomTop10List, getTop10ListById, top10Categories } from '../content/library/top10'
 import type { MatchTarget } from '../content/library/fuzzy-match'
 
 export const top10DuvidoMode: GameMode = {
@@ -67,8 +67,13 @@ export const top10DuvidoMode: GameMode = {
       title = 'lista do host'
       targets = items.map((name) => ({ id: name, names: [name] }))
     } else {
+      const listId = (ctx.config.listId as string) || undefined
       const category = (ctx.config.category as string) || undefined
-      const list = getRandomTop10List(category)
+      const excludedCategories = (ctx.config.excludedCategories as string[]) || undefined
+
+      const list = listId ? getTop10ListById(listId) : getRandomTop10List(category, excludedCategories)
+      if (!list) throw new Error('Lista não encontrada')
+
       title = list.title
       valueLabel = list.valueLabel
       targets = list.items.map((item) => ({

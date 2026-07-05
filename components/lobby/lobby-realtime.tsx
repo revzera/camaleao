@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Play, LogOut, Copy, Check, Users, VenetianMask,
@@ -35,6 +35,7 @@ const WIN_RULES: { id: WinRuleId; name: string; desc: string }[] = [
 ]
 
 type PickerKey = 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | null
+type Top10ListSummary = { id: string; title: string; category: string }
 
 interface Player {
   id: string
@@ -334,6 +335,19 @@ export function LobbyRealtime({
   const [startError, setStartError] = useState<string | null>(null)
   const [picker, setPicker] = useState<PickerKey>(null)
 
+  // top10-duvido: escolher lista específica ou aleatória por tema(s)
+  const [top10Lists, setTop10Lists] = useState<Top10ListSummary[]>([])
+  const [contentGranularity, setContentGranularity] = useState<'random' | 'specific'>('random')
+  const [selectedListId, setSelectedListId] = useState<string | null>(null)
+  const [excludedCategories, setExcludedCategories] = useState<string[]>([])
+
+  useEffect(() => {
+    fetch('/api/top10-lists')
+      .then((r) => r.json())
+      .then((data: Top10ListSummary[]) => setTop10Lists(Array.isArray(data) ? data : []))
+      .catch(() => null)
+  }, [])
+
   const refetch = useCallback(async () => {
     try {
       const res = await fetch(`/api/rooms/${roomCode}`)
@@ -379,28 +393,45 @@ export function LobbyRealtime({
     setImpostorCount(mode.defaultImpostors)
     setRounds(3)
     setLivesPerPlayer(mode.livesConfig?.defaultValue ?? 1)
+    setContentGranularity('random')
+    setSelectedListId(null)
+    setExcludedCategories([])
     const firstSupported = WIN_RULES.find((r) => mode.supportedWinRules.includes(r.id))
     if (firstSupported) setWinRule(firstSupported.id)
+  }
+
+  function toggleExcludedCategory(value: string) {
+    setExcludedCategories((prev) =>
+      prev.includes(value) ? prev.filter((c) => c !== value) : [...prev, value],
+    )
   }
 
   const hasCluePhase = selectedMode.phases.includes('Dicas')
   const usesImpostors = selectedMode.usesImpostors !== false
   const maxImpostors = Math.max(1, Math.floor((players.length - 1) / 2))
+  const isTop10 = selectedMode.id === 'top10-duvido'
+  const specificListValid =
+    !isTop10 || contentSource !== 'library' || contentGranularity !== 'specific' || !!selectedListId
   const customFieldsValid =
     contentSource === 'library' ||
     selectedMode.hostCustomFields.every((f) => (customFieldValues[f.key] ?? '').trim())
-  const canStart = players.length >= selectedMode.minPlayers && customFieldsValid
+  const canStart = players.length >= selectedMode.minPlayers && customFieldsValid && specificListValid
 
   async function handleStart() {
     setStarting(true)
     setStartError(null)
-    const modeFields: Record<string, string | number> = {}
+    const modeFields: Record<string, string | number | string[]> = {}
     if (contentSource === 'hostCustom') {
       for (const f of selectedMode.hostCustomFields) {
         modeFields[f.key] = (customFieldValues[f.key] ?? '').trim()
       }
     }
-    if (contentSource === 'library' && category) modeFields.category = category
+    if (contentSource === 'library' && isTop10 && contentGranularity === 'specific' && selectedListId) {
+      modeFields.listId = selectedListId
+    } else if (contentSource === 'library') {
+      if (category) modeFields.category = category
+      if (isTop10 && excludedCategories.length > 0) modeFields.excludedCategories = excludedCategories
+    }
     if (selectedMode.livesConfig) modeFields.livesPerPlayer = livesPerPlayer
     try {
       const body: Record<string, unknown> = { modeId: selectedMode.id, contentSource, ...modeFields }
@@ -422,7 +453,13 @@ export function LobbyRealtime({
 
   // Derived display values for SettingRows
   const ruleLabel = WIN_RULES.find((r) => r.id === winRule)?.name ?? '—'
-  const contentLabel = contentSource === 'library' ? 'Biblioteca' : 'Host digita'
+  const selectedListTitle = selectedListId ? top10Lists.find((l) => l.id === selectedListId)?.title : undefined
+  const contentLabel =
+    contentSource !== 'library'
+      ? 'Host digita'
+      : isTop10 && contentGranularity === 'specific'
+      ? (selectedListTitle ?? 'Escolher lista')
+      : 'Biblioteca'
   const impostorsLabel = `${impostorCount}`
   const roundsLabel = `${rounds}×`
   const livesLabel = `${livesPerPlayer}`
@@ -591,8 +628,44 @@ export function LobbyRealtime({
           />
         </div>
 
-        {/* Category picker (library + word-hint) */}
-        {contentSource === 'library' && selectedMode.categories && (
+        {/* top10-duvido: escolher lista específica vs. aleatória por tema */}
+        {contentSource === 'library' && isTop10 && (
+          <div style={{ marginTop: 18, display: 'flex', gap: 9 }}>
+            <button
+              type="button"
+              onClick={() => setContentGranularity('random')}
+              style={{
+                flex: 1, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5,
+                cursor: 'pointer', padding: '9px 10px', borderRadius: 11,
+                border: '2.5px solid var(--color-ink)',
+                background: contentGranularity === 'random' ? 'var(--color-ink)' : 'var(--color-paper)',
+                color: contentGranularity === 'random' ? 'var(--color-paper)' : 'var(--color-ink)',
+                boxShadow: contentGranularity === 'random' ? 'none' : '2px 2px 0 var(--color-ink)',
+                transform: contentGranularity === 'random' ? 'translate(2px, 2px)' : 'none',
+              }}
+            >
+              Por tema
+            </button>
+            <button
+              type="button"
+              onClick={() => setContentGranularity('specific')}
+              style={{
+                flex: 1, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5,
+                cursor: 'pointer', padding: '9px 10px', borderRadius: 11,
+                border: '2.5px solid var(--color-ink)',
+                background: contentGranularity === 'specific' ? 'var(--color-ink)' : 'var(--color-paper)',
+                color: contentGranularity === 'specific' ? 'var(--color-paper)' : 'var(--color-ink)',
+                boxShadow: contentGranularity === 'specific' ? 'none' : '2px 2px 0 var(--color-ink)',
+                transform: contentGranularity === 'specific' ? 'translate(2px, 2px)' : 'none',
+              }}
+            >
+              Lista específica
+            </button>
+          </div>
+        )}
+
+        {/* Category picker (library + word-hint, ou top10-duvido no modo "por tema") */}
+        {contentSource === 'library' && selectedMode.categories && (!isTop10 || contentGranularity === 'random') && (
           <div style={{ marginTop: 18 }}>
             <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'var(--color-ink-soft)', margin: '0 0 10px' }}>
               Categoria
@@ -618,6 +691,82 @@ export function LobbyRealtime({
                 </button>
               ))}
             </div>
+
+            {/* Excluir temas — só faz sentido quando "Aleatória" (sem categoria única escolhida) */}
+            {isTop10 && category === '' && (
+              <div style={{ marginTop: 16 }}>
+                <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'var(--color-ink-soft)', margin: '0 0 10px' }}>
+                  Evitar temas (opcional)
+                </p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 9 }}>
+                  {selectedMode.categories.filter((c) => c.value !== '').map((c) => {
+                    const excluded = excludedCategories.includes(c.value)
+                    return (
+                      <button
+                        key={c.value}
+                        type="button"
+                        onClick={() => toggleExcludedCategory(c.value)}
+                        style={{
+                          fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13,
+                          cursor: 'pointer', padding: '7px 12px', borderRadius: 11,
+                          border: '2.5px solid var(--color-ink)',
+                          background: excluded ? 'var(--color-paper-2)' : 'var(--color-teal)',
+                          color: excluded ? 'var(--color-ink-faint)' : 'var(--color-paper)',
+                          textDecoration: excluded ? 'line-through' : 'none',
+                          opacity: excluded ? 0.6 : 1,
+                          transition: 'all 0.12s',
+                        }}
+                      >
+                        {c.label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* top10-duvido: escolher uma lista específica, agrupada por tema */}
+        {contentSource === 'library' && isTop10 && contentGranularity === 'specific' && (
+          <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {selectedMode.categories?.filter((c) => c.value !== '').map((c) => {
+              const listsInCategory = top10Lists.filter((l) => l.category === c.value)
+              if (listsInCategory.length === 0) return null
+              return (
+                <div key={c.value}>
+                  <p style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-ink-faint)', margin: '0 0 7px' }}>
+                    {c.label}
+                  </p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {listsInCategory.map((l) => (
+                      <button
+                        key={l.id}
+                        type="button"
+                        onClick={() => setSelectedListId(l.id)}
+                        style={{
+                          display: 'flex', alignItems: 'center', gap: 8,
+                          width: '100%', textAlign: 'left', cursor: 'pointer',
+                          fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5,
+                          padding: '9px 12px', borderRadius: 11,
+                          border: '2.5px solid var(--color-ink)',
+                          background: selectedListId === l.id ? 'var(--color-marigold)' : 'var(--color-paper)',
+                          boxShadow: selectedListId === l.id ? 'none' : '2px 2px 0 var(--color-ink)',
+                          transform: selectedListId === l.id ? 'translate(2px, 2px)' : 'none',
+                          color: 'var(--color-ink)',
+                        }}
+                      >
+                        {selectedListId === l.id && <Check size={14} />}
+                        {l.title}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
+            {top10Lists.length === 0 && (
+              <p style={{ fontSize: 13, color: 'var(--color-ink-faint)', textAlign: 'center' }}>Carregando listas...</p>
+            )}
           </div>
         )}
 

@@ -29,6 +29,8 @@ const bodySchema = z.object({
   // top10-duvido
   customItems: z.string().optional(),
   livesPerPlayer: z.number().int().min(1).max(9).optional(),
+  listId: z.string().optional(),
+  excludedCategories: z.array(z.string()).optional(),
 })
 
 export async function POST(
@@ -57,6 +59,8 @@ export async function POST(
       outlierTerm: parsed.data.outlierTerm,
       customItems: parsed.data.customItems,
       livesPerPlayer: parsed.data.livesPerPlayer,
+      listId: parsed.data.listId,
+      excludedCategories: parsed.data.excludedCategories,
     })
 
     try {

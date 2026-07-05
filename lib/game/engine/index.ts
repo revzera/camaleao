@@ -23,6 +23,8 @@ export interface GameConfig {
   // top10-duvido
   customItems?: string
   livesPerPlayer?: number
+  listId?: string
+  excludedCategories?: string[]
 }
 
 // ─── Start ────────────────────────────────────────────────────────────────────

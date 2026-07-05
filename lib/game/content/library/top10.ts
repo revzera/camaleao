@@ -920,14 +920,26 @@ export const top10Library: Top10List[] = [
 
 export const top10Categories = [...new Set(top10Library.map((l) => l.category))]
 
-export function getRandomTop10List(category?: string): Top10List {
-  const pool = category
+export function getRandomTop10List(category?: string, excludedCategories?: string[]): Top10List {
+  let pool = category
     ? top10Library.filter((l) => l.category === category)
     : top10Library
-  if (pool.length === 0) throw new Error(`Categoria sem listas: ${category}`)
+  if (excludedCategories?.length) {
+    pool = pool.filter((l) => !excludedCategories.includes(l.category))
+  }
+  if (pool.length === 0) throw new Error('Nenhuma lista disponível com esses filtros')
   return pool[Math.floor(Math.random() * pool.length)]
 }
 
 export function getTop10ListById(id: string): Top10List | undefined {
   return top10Library.find((l) => l.id === id)
+}
+
+/**
+ * Metadados públicos (id/título/categoria), sem os itens da lista — seguros pra
+ * expor ao cliente (o host escolher uma lista específica não pode vazar o
+ * conteúdo dela). Nunca importar `top10Library` inteiro em código de cliente.
+ */
+export function getTop10ListSummaries(): { id: string; title: string; category: string }[] {
+  return top10Library.map((l) => ({ id: l.id, title: l.title, category: l.category }))
 }
