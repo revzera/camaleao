@@ -562,6 +562,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           <PhaseDiscussion
             clues={game.clues}
             players={game.players}
+            questions={game.modeId === 'word-hint' ? game.clueRoundQuestions : null}
+            uniquePlayerCount={new Set(game.turnOrder).size || game.players.length}
             isHost={isHost}
             loading={loading}
             onNext={nextPhase}
@@ -760,17 +762,19 @@ function ClueList({
 
   // word-hint repaginado: agrupa as respostas por rodada, com a pergunta
   // daquela rodada como cabeçalho — ajuda a reconstituir pistas no reveal.
+  // Rodada mais recente primeiro, pra ver as respostas da pergunta atual sem
+  // precisar rolar por baixo das rodadas anteriores.
   if (questions && questions.length > 0 && uniquePlayerCount) {
-    const rounds: Clue[][] = []
+    const rounds: { index: number; clues: Clue[] }[] = []
     for (let i = 0; i < clues.length; i += uniquePlayerCount) {
-      rounds.push(clues.slice(i, i + uniquePlayerCount))
+      rounds.push({ index: rounds.length, clues: clues.slice(i, i + uniquePlayerCount) })
     }
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {rounds.map((roundClues, i) => (
-          <div key={i}>
+        {[...rounds].reverse().map(({ index, clues: roundClues }) => (
+          <div key={index}>
             <div style={{ marginBottom: 6 }}>
-              <Badge tone="neutral">{questions[i] ?? `Rodada ${i + 1}`}</Badge>
+              <Badge tone="neutral">{questions[index] ?? `Rodada ${index + 1}`}</Badge>
             </div>
             {roundClues.map((c) => (
               <ClueRow key={`${c.playerId}-${c.order}`} clue={c} players={players} />
@@ -980,12 +984,16 @@ function PhaseClue({
 function PhaseDiscussion({
   clues,
   players,
+  questions,
+  uniquePlayerCount,
   isHost,
   loading,
   onNext,
 }: {
   clues: Clue[]
   players: Player[]
+  questions?: string[] | null
+  uniquePlayerCount?: number
   isHost: boolean
   loading: boolean
   onNext: () => void
@@ -1041,12 +1049,7 @@ function PhaseDiscussion({
 
       {clues.length > 0 && (
         <Card variant="sunken" padding={16}>
-          <div style={{ marginBottom: 6 }}>
-            <Badge tone="gold">As dicas</Badge>
-          </div>
-          {clues.map((c) => (
-            <ClueRow key={`${c.playerId}-${c.order}`} clue={c} players={players} />
-          ))}
+          <ClueList clues={clues} players={players} questions={questions} uniquePlayerCount={uniquePlayerCount} />
         </Card>
       )}
 
