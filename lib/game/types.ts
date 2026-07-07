@@ -1,4 +1,4 @@
-export type Role = 'civilian' | 'impostor'
+export type Role = 'civilian' | 'impostor' | 'player'
 
 export type ContentSourceType = 'library' | 'hostCustom' | 'systemPrompts'
 
@@ -12,6 +12,8 @@ export type Phase =
   | 'voting'
   | 'impostorGuess'
   | 'answering'
+  | 'teamAnswering'
+  | 'roundReveal'
   | 'reveal'
 
 export type WinRuleId =
@@ -65,13 +67,17 @@ export interface OutcomeContext {
 }
 
 export interface GameResult {
-  /** 'players'/'draw' são usados por modos sem impostor (ex.: top10-duvido). */
-  winner: 'civilian' | 'impostor' | 'players' | 'draw'
+  /** 'players'/'draw' são usados por modos sem impostor (ex.: top10-duvido). 'team'/'draw' são usados por modos em times (ex.: who-knows-you). */
+  winner: 'civilian' | 'impostor' | 'players' | 'team' | 'draw'
   impostorIds: string[]
   eliminatedId: string | null
   reason: string
   /** Vencedor(es) em modos sem impostor — winner: 'players' | 'draw'. */
   winnerPlayerIds?: string[]
+  /** Time vencedor em modos por time — winner: 'team' | 'draw' (null = empate). */
+  winnerTeamId?: string | null
+  /** Placar final por time — winner: 'team' | 'draw'. */
+  teamScores?: Record<string, number>
 }
 
 export interface GameMode {

@@ -23,6 +23,8 @@ export interface ModeMeta {
   usesImpostors?: boolean
   /** Modos sem impostor podem ter vidas configuráveis por jogador em vez disso. */
   livesConfig?: { min: number; max: number; defaultValue: number }
+  /** Modos em times fixos — times de tamanho fixo, host escolhe quantos. */
+  teamsConfig?: { min: number; max: number; defaultValue: number; playersPerTeam: number }
 }
 
 export const modesMeta: ModeMeta[] = [
@@ -118,6 +120,23 @@ export const modesMeta: ModeMeta[] = [
       { value: 'bebidas', label: 'Bebidas' },
       { value: 'tv', label: 'TV & Novelas' },
     ],
+  },
+  {
+    id: 'who-knows-you',
+    name: 'Quem te Conhece Melhor',
+    description: 'Times de 3. Quem te conhece de verdade?',
+    fullDescription:
+      'Jogadores divididos em times de 3. A cada rodada, uma pergunta (ex.: "quem do time é o mais inteligente?") — cada jogador responde citando um colega do próprio time. Se as respostas do time baterem, pontua. O host revela um time por vez, alternando a ordem a cada rodada. No final, o time com mais pontos vence.',
+    minPlayers: 6,
+    maxPlayers: 36,
+    defaultImpostors: 0,
+    tags: ['times', 'conhecimento'],
+    icon: '🧠',
+    phases: ['Respostas', 'Revelação', 'Reveal'],
+    hostCustomFields: [],
+    supportedWinRules: [],
+    usesImpostors: false,
+    teamsConfig: { min: 2, max: 12, defaultValue: 2, playersPerTeam: 3 },
   },
 ]
 

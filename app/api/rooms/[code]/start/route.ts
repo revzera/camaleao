@@ -18,7 +18,7 @@ const bodySchema = z.object({
     .optional(),
   contentSource: z.enum(['library', 'hostCustom']),
   impostorCount: z.number().int().min(1).max(8).optional(),
-  rounds: z.number().int().min(1).max(5).optional(),
+  rounds: z.number().int().min(1).max(20).optional(),
   category: z.string().optional(),
   // word-hint
   customWord: z.string().optional(),
@@ -31,6 +31,9 @@ const bodySchema = z.object({
   livesPerPlayer: z.number().int().min(1).max(9).optional(),
   listId: z.string().optional(),
   excludedCategories: z.array(z.string()).optional(),
+  // who-knows-you
+  teamsCount: z.number().int().min(2).max(12).optional(),
+  scoringMode: z.enum(['mamao', 'melhores-amigos']).optional(),
 })
 
 export async function POST(
@@ -61,6 +64,8 @@ export async function POST(
       livesPerPlayer: parsed.data.livesPerPlayer,
       listId: parsed.data.listId,
       excludedCategories: parsed.data.excludedCategories,
+      teamsCount: parsed.data.teamsCount,
+      scoringMode: parsed.data.scoringMode,
     })
 
     try {

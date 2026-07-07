@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, MapPin, Wifi } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,6 +17,7 @@ export default function LandingPage() {
   const [error, setError] = useState<string | null>(null)
   const [joinCode, setJoinCode] = useState('')
   const [tab, setTab] = useState<'create' | 'join'>('create')
+  const [sessionMode, setSessionMode] = useState<'local' | 'online'>('local')
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
@@ -27,7 +28,7 @@ export default function LandingPage() {
     const res = await fetch('/api/rooms', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nick: nick.trim(), color }),
+      body: JSON.stringify({ nick: nick.trim(), color, sessionMode }),
     })
 
     if (!res.ok) {
@@ -188,6 +189,35 @@ export default function LandingPage() {
                         transition: 'transform 0.12s, box-shadow 0.12s',
                       }}
                     />
+                  )
+                })}
+              </div>
+
+              {/* Sessão: presencial vs online — decide se os cards secretos
+                  vêm abertos e se há animações de reveal (dá pra trocar depois no lobby) */}
+              <div style={{ display: 'flex', gap: 9 }}>
+                {([['local', 'Presencial', MapPin], ['online', 'Online', Wifi]] as const).map(([m, label, Icon]) => {
+                  const on = sessionMode === m
+                  return (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setSessionMode(m)}
+                      style={{
+                        flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5,
+                        padding: '11px 8px', cursor: 'pointer',
+                        background: on ? 'var(--color-marigold)' : 'var(--color-paper)',
+                        border: '2.5px solid var(--color-ink)', borderRadius: 14,
+                        boxShadow: on ? '3px 3px 0 var(--color-ink)' : '2px 2px 0 var(--color-ink)',
+                        transform: on ? 'none' : 'translate(1px, 1px)',
+                        transition: 'all 0.12s',
+                      }}
+                    >
+                      <Icon size={18} color="var(--color-ink)" />
+                      <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13, color: 'var(--color-ink)' }}>
+                        {label}
+                      </span>
+                    </button>
                   )
                 })}
               </div>

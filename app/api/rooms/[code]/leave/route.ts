@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { getPlayerId } from '@/lib/session'
 import { prisma } from '@/lib/db/prisma'
 import { getRoomChannel } from '@/lib/realtime/server'
+import { getActiveGame, handlePlayerLeftGame } from '@/lib/game/engine'
 
 export async function POST(
   _req: NextRequest,
@@ -27,6 +28,18 @@ export async function POST(
     if (next) {
       await prisma.player.update({ where: { id: next.id }, data: { isHost: true } })
       await prisma.room.update({ where: { id: room.id }, data: { hostPlayerId: next.id } })
+    }
+  }
+
+  // Reconcilia turno/rodada ANTES de deletar (delete cascateia e apaga
+  // Assignment/Clue/Answer do jogador — depois disso a matemática de turno
+  // já leria dados incompletos, ver handlePlayerLeftGame).
+  if (room.status === 'IN_GAME') {
+    const activeGame = await getActiveGame(room.id)
+    if (activeGame) {
+      try {
+        await handlePlayerLeftGame(activeGame.id, playerId)
+      } catch { /* não trava a saída do jogador se isso falhar */ }
     }
   }
 

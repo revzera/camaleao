@@ -13,15 +13,19 @@ const PLAYERS = [
   { id: 'p2', nick: 'Bob', color: '#22c55e', isHost: false, connected: true },
   { id: 'p3', nick: 'Carlos', color: '#ef4444', isHost: false, connected: true },
   { id: 'p4', nick: 'Diana', color: '#a855f7', isHost: false, connected: true },
+  { id: 'p5', nick: 'Ellen', color: '#f59e0b', isHost: false, connected: true },
+  { id: 'p6', nick: 'Rafa', color: '#14b8a6', isHost: false, connected: true },
 ]
 
-type Phase = 'clueGiving' | 'discussion' | 'voting' | 'impostorGuess' | 'answering' | 'reveal'
-type ModeId = 'word-hint' | 'hidden-name' | 'top10-duvido'
+type Phase = 'clueGiving' | 'discussion' | 'voting' | 'impostorGuess' | 'answering' | 'teamAnswering' | 'roundReveal' | 'reveal'
+type ModeId = 'word-hint' | 'hidden-name' | 'top10-duvido' | 'who-knows-you'
 type Role = 'civilian' | 'impostor'
+type WkQuestionType = 'player' | 'free' | 'freeAboutMember'
 
 const PHASES_WORD_HINT: Phase[] = ['clueGiving', 'discussion', 'voting', 'impostorGuess', 'reveal']
 const PHASES_HIDDEN_NAME: Phase[] = ['clueGiving', 'discussion', 'voting', 'reveal']
 const PHASES_TOP10: Phase[] = ['answering', 'reveal']
+const PHASES_WHO_KNOWS: Phase[] = ['teamAnswering', 'roundReveal', 'reveal']
 
 const PHASE_LABELS: Record<Phase, string> = {
   clueGiving: 'Dicas',
@@ -29,7 +33,18 @@ const PHASE_LABELS: Record<Phase, string> = {
   voting: 'Votação',
   impostorGuess: 'Palpite',
   answering: 'Respostas',
+  teamAnswering: 'Respostas',
+  roundReveal: 'Revelação',
   reveal: 'Resultado',
+}
+
+// who-knows-you: times fixos de 3 — p1 (Você) no time 1
+const WK_TEAM_1 = ['p1', 'p2', 'p3']
+const WK_TEAM_2 = ['p4', 'p5', 'p6']
+const WK_QUESTIONS: Record<WkQuestionType, { id: string; text: string }> = {
+  player: { id: 'mais-inteligente', text: 'Quem do time é o mais inteligente?' },
+  free: { id: 'filme-assistir', text: 'Se o time fosse escolher um filme pra assistir juntos agora, qual seria?' },
+  freeAboutMember: { id: 'lugar-sumiu', text: 'Se {target} sumisse agora, qual o lugar mais provável dele(a) estar?' },
 }
 
 const MOCK_CLUES_DONE = [
@@ -38,7 +53,77 @@ const MOCK_CLUES_DONE = [
   { playerId: 'p4', nick: 'Diana', text: 'internacional', order: 2 },
 ]
 
-function buildGameState(phase: Phase, modeId: ModeId, isMyTurn: boolean, myTurnDone: boolean) {
+const playerById = new Map(PLAYERS.map((p) => [p.id, p]))
+
+function buildWhoKnowsFields(phase: Phase, questionType: WkQuestionType, answered: boolean, revealStep: number) {
+  const teams = {
+    'team-1': WK_TEAM_1.map((id) => ({ playerId: id, nick: playerById.get(id)!.nick, color: playerById.get(id)!.color })),
+    'team-2': WK_TEAM_2.map((id) => ({ playerId: id, nick: playerById.get(id)!.nick, color: playerById.get(id)!.color })),
+  }
+  const teamScores = { 'team-1': 10, 'team-2': 5 }
+  const q = WK_QUESTIONS[questionType]
+  const targetByTeam = questionType === 'freeAboutMember' ? { 'team-1': 'Carlos', 'team-2': 'Ellen' } : null
+
+  const answeredPlayerIds = answered
+    ? phase === 'teamAnswering'
+      ? ['p1', 'p2', 'p4', 'p5', 'p6'] // "você" já respondeu, esperando o resto do time
+      : ['p1', 'p2', 'p3', 'p4', 'p5', 'p6']
+    : ['p2', 'p4', 'p5', 'p6']
+
+  const revealOrder = ['team-1', 'team-2']
+  const teamResultsFull = [
+    {
+      teamId: 'team-1',
+      matchCount: 3,
+      pointsAwarded: 10,
+      playerAnswers: [
+        { playerId: 'p1', nick: 'Você', value: questionType === 'player' ? 'Carlos' : 'Livraria' },
+        { playerId: 'p2', nick: 'Bob', value: questionType === 'player' ? 'Carlos' : 'Livraria' },
+        { playerId: 'p3', nick: 'Carlos', value: questionType === 'player' ? 'Bob' : 'Uma livraria' },
+      ],
+    },
+    {
+      teamId: 'team-2',
+      matchCount: 2,
+      pointsAwarded: 5,
+      playerAnswers: [
+        { playerId: 'p4', nick: 'Diana', value: questionType === 'player' ? 'Ellen' : 'Academia' },
+        { playerId: 'p5', nick: 'Ellen', value: questionType === 'player' ? 'Rafa' : 'Praia' },
+        { playerId: 'p6', nick: 'Rafa', value: questionType === 'player' ? 'Ellen' : 'Academia' },
+      ],
+    },
+  ]
+  const currentRoundResult = {
+    questionId: q.id,
+    type: questionType,
+    text: targetByTeam ? q.text.replace('{target}', targetByTeam['team-1']) : q.text,
+    teamResults: teamResultsFull.map((tr, i) => (i < revealStep ? tr : { teamId: tr.teamId, matchCount: null, pointsAwarded: null, playerAnswers: null })),
+  }
+
+  return {
+    teams,
+    teamScores,
+    currentRound: 2,
+    roundCount: 5,
+    currentQuestion: { id: q.id, type: questionType, text: q.text, targetByTeam },
+    answeredPlayerIds,
+    revealOrder: phase === 'roundReveal' ? revealOrder : null,
+    revealStep: phase === 'roundReveal' ? revealStep : 0,
+    currentRoundResult: phase === 'roundReveal' ? currentRoundResult : null,
+    roundHistory: [],
+    departedPlayerIds: [],
+  }
+}
+
+function buildGameState(
+  phase: Phase,
+  modeId: ModeId,
+  isMyTurn: boolean,
+  myTurnDone: boolean,
+  wkQuestionType: WkQuestionType = 'player',
+  wkAnswered = false,
+  wkRevealStep = 0,
+) {
   const turnOrder = ['p2', 'p3', 'p4', 'p1']
 
   let clues = MOCK_CLUES_DONE
@@ -134,6 +219,15 @@ function buildGameState(phase: Phase, modeId: ModeId, isMyTurn: boolean, myTurnD
               reason: 'Último jogador de pé venceu',
               top10Reveal,
             }
+          : modeId === 'who-knows-you'
+          ? {
+              winner: 'team' as const,
+              impostorIds: [],
+              eliminatedId: null,
+              reason: 'team-1 venceu com 35 pontos',
+              winnerTeamId: 'team-1',
+              teamScores: { 'team-1': 35, 'team-2': 20 },
+            }
           : {
               winner: 'civilian' as const,
               impostorIds: ['p3'],
@@ -143,6 +237,21 @@ function buildGameState(phase: Phase, modeId: ModeId, isMyTurn: boolean, myTurnD
             }
         : null,
     players: PLAYERS,
+    ...(modeId === 'who-knows-you'
+      ? buildWhoKnowsFields(phase, wkQuestionType, wkAnswered, wkRevealStep)
+      : {
+          teams: null,
+          teamScores: null,
+          currentRound: null,
+          roundCount: null,
+          currentQuestion: null,
+          answeredPlayerIds: [],
+          revealOrder: null,
+          revealStep: 0,
+          currentRoundResult: null,
+          roundHistory: null,
+          departedPlayerIds: [],
+        }),
   }
 }
 
@@ -152,7 +261,7 @@ function buildAssignment(modeId: ModeId, role: Role) {
       ? { role: 'civilian' as const, isDealer: false, secret: { word: 'Sabrina Carpenter', label: 'palavra' } }
       : { role: 'impostor' as const, isDealer: false, secret: { hint: 'cantora pop', label: 'dica' } }
   }
-  if (modeId === 'top10-duvido') {
+  if (modeId === 'top10-duvido' || modeId === 'who-knows-you') {
     return { role: 'civilian' as const, isDealer: false, secret: {} }
   }
   // hidden-name
@@ -170,15 +279,22 @@ export default function DevPreviewPage() {
   const [isHost, setIsHost] = useState(true)
   const [isMyTurn, setIsMyTurn] = useState(false)
   const [myTurnDone, setMyTurnDone] = useState(false)
+  const [wkQuestionType, setWkQuestionType] = useState<WkQuestionType>('player')
+  const [wkAnswered, setWkAnswered] = useState(false)
+  const [wkRevealStep, setWkRevealStep] = useState(0)
+  const [sessionMode, setSessionMode] = useState<'local' | 'online'>('local')
 
   const availablePhases =
-    modeId === 'word-hint' ? PHASES_WORD_HINT : modeId === 'hidden-name' ? PHASES_HIDDEN_NAME : PHASES_TOP10
+    modeId === 'word-hint' ? PHASES_WORD_HINT
+    : modeId === 'hidden-name' ? PHASES_HIDDEN_NAME
+    : modeId === 'who-knows-you' ? PHASES_WHO_KNOWS
+    : PHASES_TOP10
   const safePhase = availablePhases.includes(phase) ? phase : availablePhases[0]
 
-  const gameState = buildGameState(safePhase, modeId, isMyTurn, myTurnDone)
+  const gameState = buildGameState(safePhase, modeId, isMyTurn, myTurnDone, wkQuestionType, wkAnswered, wkRevealStep)
   const assignment = buildAssignment(modeId, role)
 
-  const key = `${safePhase}-${modeId}-${role}-${isHost}-${isMyTurn}-${myTurnDone}`
+  const key = `${safePhase}-${modeId}-${role}-${isHost}-${isMyTurn}-${myTurnDone}-${wkQuestionType}-${wkAnswered}-${wkRevealStep}-${sessionMode}`
 
   return (
     <div style={{ display: 'flex', height: '100dvh', background: '#090909', fontFamily: 'system-ui, sans-serif' }}>
@@ -205,13 +321,16 @@ export default function DevPreviewPage() {
 
         {/* Modo */}
         <ControlGroup label="Modo">
-          {(['word-hint', 'hidden-name', 'top10-duvido'] as ModeId[]).map((m) => (
+          {(['word-hint', 'hidden-name', 'top10-duvido', 'who-knows-you'] as ModeId[]).map((m) => (
             <ControlBtn
               key={m}
               active={modeId === m}
-              onClick={() => { setModeId(m); setPhase(m === 'word-hint' ? phase : m === 'hidden-name' ? 'discussion' : 'answering') }}
+              onClick={() => {
+                setModeId(m)
+                setPhase(m === 'word-hint' ? phase : m === 'hidden-name' ? 'discussion' : m === 'who-knows-you' ? 'teamAnswering' : 'answering')
+              }}
             >
-              {m === 'word-hint' ? '🔤 Palavra & Dica' : m === 'hidden-name' ? '🎭 Impostor Disfarçado' : '🔟 Top 10 & Duvido'}
+              {m === 'word-hint' ? '🔤 Palavra & Dica' : m === 'hidden-name' ? '🎭 Impostor Disfarçado' : m === 'top10-duvido' ? '🔟 Top 10 & Duvido' : '🧠 Quem te Conhece Melhor'}
             </ControlBtn>
           ))}
         </ControlGroup>
@@ -225,15 +344,27 @@ export default function DevPreviewPage() {
           ))}
         </ControlGroup>
 
-        {/* Papel */}
-        <ControlGroup label="Seu papel">
-          <ControlBtn active={role === 'civilian'} onClick={() => setRole('civilian')}>
-            👤 Civil
+        {/* Sessão — local/online (afeta reveal do card e animações) */}
+        <ControlGroup label="Sessão">
+          <ControlBtn active={sessionMode === 'local'} onClick={() => setSessionMode('local')}>
+            📍 Presencial
           </ControlBtn>
-          <ControlBtn active={role === 'impostor'} onClick={() => setRole('impostor')}>
-            🎭 Impostor
+          <ControlBtn active={sessionMode === 'online'} onClick={() => setSessionMode('online')}>
+            💻 Online
           </ControlBtn>
         </ControlGroup>
+
+        {/* Papel */}
+        {modeId !== 'who-knows-you' && (
+          <ControlGroup label="Seu papel">
+            <ControlBtn active={role === 'civilian'} onClick={() => setRole('civilian')}>
+              👤 Civil
+            </ControlBtn>
+            <ControlBtn active={role === 'impostor'} onClick={() => setRole('impostor')}>
+              🎭 Impostor
+            </ControlBtn>
+          </ControlGroup>
+        )}
 
         {/* Host */}
         <ControlGroup label="Permissão">
@@ -252,6 +383,44 @@ export default function DevPreviewPage() {
             </ControlBtn>
             <ControlBtn active={myTurnDone && !isMyTurn} onClick={() => { setIsMyTurn(false); setMyTurnDone(true) }}>
               {safePhase === 'answering' ? 'Aguardando outro' : 'Já joguei'}
+            </ControlBtn>
+          </ControlGroup>
+        )}
+
+        {/* Opções específicas do who-knows-you */}
+        {modeId === 'who-knows-you' && safePhase === 'teamAnswering' && (
+          <>
+            <ControlGroup label="Tipo de pergunta">
+              <ControlBtn active={wkQuestionType === 'player'} onClick={() => setWkQuestionType('player')}>
+                Sobre um colega
+              </ControlBtn>
+              <ControlBtn active={wkQuestionType === 'free'} onClick={() => setWkQuestionType('free')}>
+                Sobre o time
+              </ControlBtn>
+              <ControlBtn active={wkQuestionType === 'freeAboutMember'} onClick={() => setWkQuestionType('freeAboutMember')}>
+                Sobre um alvo
+              </ControlBtn>
+            </ControlGroup>
+            <ControlGroup label="Seu status na rodada">
+              <ControlBtn active={!wkAnswered} onClick={() => setWkAnswered(false)}>
+                Ainda não respondi
+              </ControlBtn>
+              <ControlBtn active={wkAnswered} onClick={() => setWkAnswered(true)}>
+                Já respondi, esperando
+              </ControlBtn>
+            </ControlGroup>
+          </>
+        )}
+        {modeId === 'who-knows-you' && safePhase === 'roundReveal' && (
+          <ControlGroup label="Passo da revelação">
+            <ControlBtn active={wkRevealStep === 0} onClick={() => setWkRevealStep(0)}>
+              Nada revelado
+            </ControlBtn>
+            <ControlBtn active={wkRevealStep === 1} onClick={() => setWkRevealStep(1)}>
+              Time 1 revelado
+            </ControlBtn>
+            <ControlBtn active={wkRevealStep === 2} onClick={() => setWkRevealStep(2)}>
+              Ambos revelados
             </ControlBtn>
           </ControlGroup>
         )}
@@ -283,6 +452,7 @@ export default function DevPreviewPage() {
           initialState={gameState}
           currentPlayerId="p1"
           isHost={isHost}
+          sessionMode={sessionMode}
           _devAssignment={assignment}
         />
       </main>

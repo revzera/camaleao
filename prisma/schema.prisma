@@ -19,6 +19,9 @@ model Room {
   modeId       String?
   config       Json?
   hostPlayerId String?
+  /// 'local' (presencial) | 'online' (cada um em casa) — afeta se cards secretos
+  /// começam abertos e se há animações de reveal (ver §5-7 do plano).
+  sessionMode  String     @default("local")
   players      Player[]
   games        Game[]
   createdAt    DateTime   @default(now())

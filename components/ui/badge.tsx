@@ -5,6 +5,7 @@ type Tone = 'gold' | 'neutral' | 'impostor' | 'success' | 'info' | 'paper'
 interface BadgeProps {
   tone?: Tone
   children: ReactNode
+  style?: React.CSSProperties
 }
 
 const toneStyle: Record<Tone, React.CSSProperties> = {
@@ -16,7 +17,7 @@ const toneStyle: Record<Tone, React.CSSProperties> = {
   paper:    { background: 'var(--color-paper)',    color: 'var(--color-ink)' },
 }
 
-export function Badge({ tone = 'gold', children }: BadgeProps) {
+export function Badge({ tone = 'gold', children, style }: BadgeProps) {
   return (
     <span
       style={{
@@ -33,6 +34,7 @@ export function Badge({ tone = 'gold', children }: BadgeProps) {
         borderRadius: 'var(--radius-tag)',
         padding: '3px 9px',
         ...toneStyle[tone],
+        ...style,
       }}
     >
       {children}

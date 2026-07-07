@@ -50,6 +50,7 @@ export default async function RoomPage({ params }: PageProps) {
             currentPlayerId={currentPlayer.id}
             isHost={currentPlayer.isHost}
             inviteUrl={inviteUrl}
+            sessionMode={room.sessionMode as 'local' | 'online'}
           />
         )
       }
@@ -67,6 +68,7 @@ export default async function RoomPage({ params }: PageProps) {
       currentNick={currentPlayer.nick}
       isHost={currentPlayer.isHost}
       inviteUrl={inviteUrl}
+      initialSessionMode={room.sessionMode as 'local' | 'online'}
     />
   )
 }

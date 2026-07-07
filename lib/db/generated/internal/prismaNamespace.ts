@@ -974,6 +974,7 @@ export const RoomScalarFieldEnum = {
   modeId: 'modeId',
   config: 'config',
   hostPlayerId: 'hostPlayerId',
+  sessionMode: 'sessionMode',
   createdAt: 'createdAt'
 } as const
 

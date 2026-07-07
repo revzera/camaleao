@@ -15,6 +15,11 @@ import {
   Heart,
   HelpCircle,
   Settings,
+  Eye,
+  EyeOff,
+  Crown,
+  Info,
+  Lightbulb,
 } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import { useAblyEvent, useAblyPresenceSync } from '@/lib/realtime/client'
@@ -28,6 +33,9 @@ import { SecretCard } from '@/components/ui/secret-card'
 import { VoteOption } from '@/components/ui/vote-option'
 import { Sheet } from '@/components/ui/sheet'
 import { CopyButton } from '@/components/lobby/copy-button'
+import { PLAYER_COLORS } from '@/lib/game/content/player-colors'
+import { TourSheet, TourHelpButton, MODE_TOURS, hasSeenTour } from '@/components/game/tour-sheet'
+import { ImpostorFlash } from '@/components/game/impostor-flash'
 
 interface Player {
   id: string
@@ -92,8 +100,27 @@ interface GameState {
         order: number
       }[]
     }
+    winnerTeamId?: string | null
+    teamScores?: Record<string, number>
   } | null
   players: Player[]
+  // who-knows-you
+  teams: Record<string, { playerId: string; nick: string; color: string }[]> | null
+  teamScores: Record<string, number> | null
+  currentRound: number | null
+  roundCount: number | null
+  currentQuestion: { id: string; type: string; text: string; targetByTeam: Record<string, string> | null } | null
+  answeredPlayerIds: string[]
+  revealOrder: string[] | null
+  revealStep: number
+  currentRoundResult: {
+    questionId: string
+    type: string
+    text: string
+    teamResults: { teamId: string; matchCount: number | null; pointsAwarded: number | null; playerAnswers: { playerId: string; nick: string; value: string }[] | null }[]
+  } | null
+  roundHistory: unknown[] | null
+  departedPlayerIds: string[]
 }
 
 interface MyAssignment {
@@ -109,20 +136,51 @@ interface Props {
   currentPlayerId: string
   isHost: boolean
   inviteUrl?: string
+  sessionMode?: 'local' | 'online'
   _devAssignment?: MyAssignment
 }
 
-export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, isHost, inviteUrl, _devAssignment }: Props) {
+export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, isHost, inviteUrl, sessionMode = 'local', _devAssignment }: Props) {
   const router = useRouter()
   const [game, setGame] = useState<GameState>(initialState)
   const [myAssignment, setMyAssignment] = useState<MyAssignment | null>(_devAssignment ?? null)
   const [clueInput, setClueInput] = useState('')
   const [guessInput, setGuessInput] = useState('')
   const [answerInput, setAnswerInput] = useState('')
+  const [teamAnswerInput, setTeamAnswerInput] = useState('')
   const [votedFor, setVotedFor] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [confirmEndMatch, setConfirmEndMatch] = useState(false)
+  const [tourOpen, setTourOpen] = useState(false)
+  const tour = MODE_TOURS[game.modeId]
+
+  // Abre o tour automaticamente na primeira vez que este jogador encontra este
+  // modo. PRECISA ser useEffect (não o padrão de ajuste-durante-o-render usado
+  // no resto do arquivo): hasSeenTour lê localStorage, que não existe no
+  // servidor — calcular isso durante o render causaria mismatch de hidratação
+  // (SSR sempre vê "nunca visto", o navegador pode ver diferente).
+  const [tourCheckedForMode, setTourCheckedForMode] = useState<string | null>(null)
+  useEffect(() => {
+    if (game.modeId === tourCheckedForMode) return
+    const t = setTimeout(() => {
+      setTourCheckedForMode(game.modeId)
+      if (tour && !hasSeenTour(tour.modeId)) setTourOpen(true)
+    }, 0)
+    return () => clearTimeout(t)
+  }, [game.modeId, tour, tourCheckedForMode])
+
+  // Flash "Você é o Impostor" — só modo online + word-hint, uma vez por
+  // partida. Espera myAssignment carregar antes de decidir (evita disparar
+  // com valor ainda nulo e nunca mais checar de novo pra este jogo).
+  const [showImpostorFlash, setShowImpostorFlash] = useState(false)
+  const [flashCheckedForGame, setFlashCheckedForGame] = useState<string | null>(null)
+  if (myAssignment && gameId !== flashCheckedForGame) {
+    setFlashCheckedForGame(gameId)
+    if (sessionMode === 'online' && game.modeId === 'word-hint' && myAssignment.role === 'impostor') {
+      setShowImpostorFlash(true)
+    }
+  }
 
   const refetch = useCallback(async () => {
     if (_devAssignment) return
@@ -160,6 +218,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   useAblyEvent(`room:${roomCode}`, 'vote:cast', refetch)
   useAblyEvent(`room:${roomCode}`, 'answer:submitted', refetch)
   useAblyEvent(`room:${roomCode}`, 'answer:resolved', refetch)
+  useAblyEvent(`room:${roomCode}`, 'team-answer:submitted', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:left', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:joined', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:kicked', (msg) => {
@@ -231,6 +290,27 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     if (_devAssignment) return
     setLoading(true)
     await fetch(`/api/games/${gameId}/challenge`, { method: 'POST' })
+    setLoading(false)
+    refetch()
+  }
+
+  async function sendTeamAnswer(value: string) {
+    if (_devAssignment || !value.trim()) return
+    setLoading(true)
+    await fetch(`/api/games/${gameId}/team-answer`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value: value.trim() }),
+    })
+    setTeamAnswerInput('')
+    setLoading(false)
+    refetch()
+  }
+
+  async function sendAdvanceReveal() {
+    if (_devAssignment) return
+    setLoading(true)
+    await fetch(`/api/games/${gameId}/advance-reveal`, { method: 'POST' })
     setLoading(false)
     refetch()
   }
@@ -328,8 +408,10 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     voting:        'var(--color-tomato)',
     impostorGuess: 'var(--color-tomato)',
     answering:     'var(--color-marigold)',
+    teamAnswering: 'var(--color-indigo)',
+    roundReveal:   'var(--color-indigo)',
     reveal:
-      game.result?.winner === 'civilian' || game.result?.winner === 'players'
+      game.result?.winner === 'civilian' || game.result?.winner === 'players' || game.result?.winner === 'team'
         ? 'var(--color-teal)'
         : 'var(--color-tomato)',
   }
@@ -352,6 +434,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         action={
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {inviteUrl && <CopyButton value={inviteUrl} label="Link" />}
+            {tour && <TourHelpButton onClick={() => setTourOpen(true)} />}
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
@@ -411,8 +494,12 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           </Card>
         )}
 
-        {/* Card secreto — anel pulsante quando é minha vez */}
-        {game.modeId !== 'top10-duvido' && myAssignment && (
+        {/* Flash "Você é o Impostor" — só word-hint + sessão online (§6) */}
+        <ImpostorFlash show={showImpostorFlash} onDone={() => setShowImpostorFlash(false)} />
+
+        {/* Card secreto — anel pulsante quando é minha vez. top10-duvido e
+            who-knows-you não têm segredo pessoal (tema/pergunta são públicos). */}
+        {game.modeId !== 'top10-duvido' && game.modeId !== 'who-knows-you' && myAssignment && (
           <div
             style={{
               borderRadius: 'var(--radius-card)',
@@ -427,6 +514,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
               secret={myAssignment.secret}
               compact={game.phase === 'clueGiving'}
               defaultRevealed={false}
+              sessionMode={sessionMode}
             />
           </div>
         )}
@@ -471,6 +559,29 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           />
         )}
 
+        {/* ── Fase: teamAnswering (who-knows-you) ── */}
+        {game.phase === 'teamAnswering' && (
+          <PhaseTeamAnswering
+            game={game}
+            currentPlayerId={currentPlayerId}
+            teamAnswerInput={teamAnswerInput}
+            setTeamAnswerInput={setTeamAnswerInput}
+            onSend={sendTeamAnswer}
+            loading={loading}
+            sessionMode={sessionMode}
+          />
+        )}
+
+        {/* ── Fase: roundReveal (who-knows-you) ── */}
+        {game.phase === 'roundReveal' && (
+          <PhaseRoundReveal
+            game={game}
+            isHost={isHost}
+            onAdvance={sendAdvanceReveal}
+            loading={loading}
+          />
+        )}
+
         {/* ── Fase: voting ── */}
         {game.phase === 'voting' && (
           <PhaseVoting
@@ -502,6 +613,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             players={game.players}
             clues={game.clues}
             modeId={game.modeId}
+            teams={game.teams}
             isHost={isHost}
             onReset={resetGame}
             loading={loading}
@@ -547,6 +659,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           </p>
         )}
       </Sheet>
+
+      {tour && <TourSheet open={tourOpen} onClose={() => setTourOpen(false)} tour={tour} />}
     </div>
   )
 }
@@ -1193,6 +1307,413 @@ function PhaseAnswering({
   )
 }
 
+// who-knows-you: rótulo amigável + cor estável por time (não há "nome de time"
+// no modelo de dados, só um id como "team-1" — a cor vem da mesma paleta usada
+// pros avatares dos jogadores, indexada pela posição do time).
+function teamLabel(teamId: string): string {
+  const n = teamId.match(/\d+/)?.[0]
+  return n ? `Time ${n}` : teamId
+}
+function teamColor(teamId: string, teams: NonNullable<GameState['teams']>): string {
+  const idx = Object.keys(teams).indexOf(teamId)
+  return PLAYER_COLORS[idx % PLAYER_COLORS.length] ?? 'var(--color-indigo)'
+}
+
+const QUESTION_TAGS: Record<string, { label: string; tone: 'gold' | 'success' | 'impostor' }> = {
+  player: { label: 'Sobre um colega', tone: 'gold' },
+  free: { label: 'Sobre o time', tone: 'success' },
+  freeAboutMember: { label: 'Sobre um alvo', tone: 'impostor' },
+}
+
+function WhoKnowsRoundBadge({ game }: { game: GameState }) {
+  const tag = game.currentQuestion ? QUESTION_TAGS[game.currentQuestion.type] : undefined
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+      <Badge tone="neutral">Rodada {game.currentRound} de {game.roundCount}</Badge>
+      {tag && <Badge tone={tag.tone}>{tag.label}</Badge>}
+    </div>
+  )
+}
+
+function TeamScoresRow({ game }: { game: GameState }) {
+  const teams = game.teams ?? {}
+  const scores = game.teamScores ?? {}
+  return (
+    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+      {Object.keys(teams).map((teamId) => (
+        <div
+          key={teamId}
+          style={{
+            textAlign: 'center',
+            background: 'var(--color-paper)',
+            border: '2px solid var(--color-ink)',
+            borderRadius: 9,
+            padding: '3px 10px',
+            minWidth: 64,
+          }}
+        >
+          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 17, color: 'var(--color-ink)', lineHeight: 1 }}>
+            {scores[teamId] ?? 0}
+          </div>
+          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 9, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-ink-soft)' }}>
+            {teamLabel(teamId)}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function PhaseTeamAnswering({
+  game,
+  currentPlayerId,
+  teamAnswerInput,
+  setTeamAnswerInput,
+  onSend,
+  loading,
+  sessionMode,
+}: {
+  game: GameState
+  currentPlayerId: string
+  teamAnswerInput: string
+  setTeamAnswerInput: (v: string) => void
+  onSend: (value: string) => void
+  loading: boolean
+  sessionMode: 'local' | 'online'
+}) {
+  const teams = game.teams ?? {}
+  const myTeamId = Object.keys(teams).find((tId) => teams[tId].some((p) => p.playerId === currentPlayerId))
+  const teammates = (myTeamId ? teams[myTeamId] : [])
+    ?.filter((p) => p.playerId !== currentPlayerId && !game.departedPlayerIds.includes(p.playerId)) ?? []
+  const alreadyAnswered = game.answeredPlayerIds.includes(currentPlayerId)
+  const question = game.currentQuestion
+  const targetNick = question?.type === 'freeAboutMember' && myTeamId ? question.targetByTeam?.[myTeamId] : undefined
+  const questionText = targetNick ? question!.text.replace('{target}', targetNick) : (question?.text ?? '')
+
+  const everyone = Object.values(teams).flat().filter((p) => !game.departedPlayerIds.includes(p.playerId))
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <WhoKnowsRoundBadge game={game} />
+      <TeamScoresRow game={game} />
+
+      {alreadyAnswered ? (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 6, padding: '10px 0' }}>
+          <div
+            style={{
+              display: 'inline-flex', width: 60, height: 60, borderRadius: 16,
+              border: '2.5px solid var(--color-ink)', background: 'var(--color-marigold)',
+              alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-hard)',
+              transform: 'rotate(-5deg)', marginBottom: 6,
+            }}
+          >
+            <CircleCheckBig size={28} color="var(--color-ink)" />
+          </div>
+          <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 22, color: 'var(--color-ink)' }}>
+            Resposta enviada!
+          </h3>
+          <p style={{ margin: '0 0 8px', fontSize: 14, color: 'var(--color-ink-soft)', fontWeight: 500, maxWidth: 260, lineHeight: 1.4 }}>
+            Esperando todo mundo responder. A revelação começa quando fechar.
+          </p>
+          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5, color: 'var(--color-ink)' }}>
+            {game.answeredPlayerIds.length} de {everyone.length} responderam
+          </div>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginTop: 4 }}>
+            {everyone.map((p) => {
+              const done = game.answeredPlayerIds.includes(p.playerId)
+              return (
+                <span key={p.playerId} style={{ opacity: done ? 1 : 0.4 }}>
+                  <Avatar nick={p.nick} color={p.color} size={38} shadow={false} connected={done} />
+                </span>
+              )
+            })}
+          </div>
+        </div>
+      ) : (
+        <>
+          <Card
+            key={question?.id}
+            variant="sunken"
+            padding={16}
+            style={{
+              animation: sessionMode === 'online'
+                ? 'question-pop-online 0.45s cubic-bezier(0.2,0,0.1,1)'
+                : 'question-pop-local 0.2s ease-out',
+            }}
+          >
+            {targetNick && (
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, background: 'var(--color-paper)', border: '2px solid var(--color-paper-3)', borderRadius: 99, padding: '5px 12px', fontSize: 12.5, fontWeight: 600, color: 'var(--color-ink-soft)' }}>
+                  <Info size={14} color="var(--color-ink-soft)" /> {targetNick} também responde sobre si
+                </span>
+              </div>
+            )}
+            <p style={{ margin: 0, fontSize: 21, fontWeight: 800, color: 'var(--color-ink)', fontFamily: 'var(--font-display)', textAlign: 'center', lineHeight: 1.15 }}>
+              {questionText}
+            </p>
+          </Card>
+
+          {question?.type === 'player' ? (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              {teammates.map((p) => (
+                <button
+                  key={p.playerId}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => onSend(p.playerId)}
+                  style={{
+                    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 11,
+                    padding: '20px 10px', cursor: loading ? 'not-allowed' : 'pointer',
+                    background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
+                    borderRadius: 18, boxShadow: 'var(--shadow-hard-sm)',
+                  }}
+                >
+                  <Avatar nick={p.nick} color={p.color} size={56} />
+                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 17, color: 'var(--color-ink)' }}>{p.nick}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <Input
+                value={teamAnswerInput}
+                onChange={(e) => setTeamAnswerInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && onSend(teamAnswerInput)}
+                placeholder="Sua resposta..."
+                maxLength={100}
+                style={{ textAlign: 'center' }}
+                autoFocus
+              />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 9, background: 'var(--color-paper-2)', border: '2px solid var(--color-paper-3)', borderRadius: 12, padding: '11px 13px' }}>
+                <Lightbulb size={16} color="var(--color-ink-soft)" />
+                <span style={{ fontSize: 12.5, color: 'var(--color-ink-soft)', fontWeight: 500, lineHeight: 1.35 }}>
+                  Pensa no que os <strong>outros do time</strong> responderiam — não só na sua opinião.
+                </span>
+              </div>
+              <Button variant="primary" size="lg" fullWidth onClick={() => onSend(teamAnswerInput)} disabled={loading || !teamAnswerInput.trim()}>
+                Confirmar resposta
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+function PhaseRoundReveal({
+  game,
+  isHost,
+  onAdvance,
+  loading,
+}: {
+  game: GameState
+  isHost: boolean
+  onAdvance: () => void
+  loading: boolean
+}) {
+  const teams = game.teams ?? {}
+  const roundResult = game.currentRoundResult
+  const revealOrder = game.revealOrder ?? []
+  const revealStep = game.revealStep
+  const teamsCount = revealOrder.length
+  const isLastRound = (game.currentRound ?? 0) >= (game.roundCount ?? 0)
+
+  const nextLabel =
+    revealStep < teamsCount
+      ? `Revelar ${teamLabel(revealOrder[revealStep])}`
+      : isLastRound
+      ? 'Ver placar final'
+      : 'Próxima rodada'
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+        <Badge tone="neutral">Rodada {game.currentRound} de {game.roundCount}</Badge>
+        <Badge tone="info">Revelação</Badge>
+      </div>
+
+      <TeamScoresRow game={game} />
+
+      {roundResult && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <p style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: 'var(--color-ink-soft)', textAlign: 'center' }}>
+            {roundResult.text}
+          </p>
+          {roundResult.teamResults.map((tr, i) => (
+            <RevealTeamCard key={tr.teamId} teamResult={tr} teams={teams} order={i + 1} />
+          ))}
+        </div>
+      )}
+
+      {isHost ? (
+        <Button variant="accent" size="lg" fullWidth onClick={onAdvance} disabled={loading}>
+          {nextLabel} <Eye size={18} />
+        </Button>
+      ) : (
+        <Card variant="sunken" padding={13}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 9, justifyContent: 'center' }}>
+            <Clock size={16} color="var(--color-ink-soft)" />
+            <span style={{ fontWeight: 600, color: 'var(--color-ink-soft)', fontSize: 14 }}>
+              Esperando o host revelar
+            </span>
+          </div>
+        </Card>
+      )}
+    </div>
+  )
+}
+
+function RevealTeamCard({
+  teamResult,
+  teams,
+  order,
+}: {
+  teamResult: NonNullable<GameState['currentRoundResult']>['teamResults'][number]
+  teams: NonNullable<GameState['teams']>
+  order: number
+}) {
+  const members = teams[teamResult.teamId] ?? []
+  const revealed = teamResult.playerAnswers !== null
+  const color = teamColor(teamResult.teamId, teams)
+
+  return (
+    <div style={{ border: '2.5px solid var(--color-ink)', borderRadius: 18, overflow: 'hidden', boxShadow: 'var(--shadow-hard)', background: 'var(--color-paper)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 14px', background: color, borderBottom: revealed ? '2.5px solid var(--color-ink)' : 'none' }}>
+        <div style={{ display: 'flex' }}>
+          {members.map((m, i) => (
+            <span key={m.playerId} style={{ marginLeft: i ? -10 : 0 }}>
+              <Avatar nick={m.nick} color={m.color} size={30} shadow={false} />
+            </span>
+          ))}
+        </div>
+        <span style={{ flex: 1, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 16, color: 'var(--color-paper)' }}>
+          {teamLabel(teamResult.teamId)}
+        </span>
+        <Badge tone="paper">{order}º</Badge>
+      </div>
+
+      {!revealed ? (
+        <div style={{ padding: '20px 14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9, background: 'var(--color-paper-2)' }}>
+          <EyeOff size={17} color="var(--color-ink-soft)" />
+          <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--color-ink-soft)' }}>Aguardando revelação...</span>
+        </div>
+      ) : (
+        <div style={{ padding: '12px 14px', animation: 'reveal-pop 0.35s cubic-bezier(0.2,0,0.1,1)' }}>
+          {teamResult.playerAnswers!.map((pa, i) => (
+            <div key={pa.playerId} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0', borderBottom: i < teamResult.playerAnswers!.length - 1 ? '2px dashed var(--color-paper-3)' : 'none' }}>
+              <Avatar nick={pa.nick} color={members.find((m) => m.playerId === pa.playerId)?.color ?? '#999'} size={30} shadow={false} />
+              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13, color: 'var(--color-ink-soft)', width: 60, flexShrink: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {pa.nick}
+              </span>
+              <span style={{ flex: 1, fontSize: 15, fontWeight: 600, color: 'var(--color-ink)' }}>{pa.value}</span>
+            </div>
+          ))}
+          <div
+            style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 12,
+              padding: '10px 12px', borderRadius: 12, border: '2.5px solid var(--color-ink)',
+              background: (teamResult.pointsAwarded ?? 0) > 0 ? 'var(--color-marigold)' : 'var(--color-paper-2)',
+            }}
+          >
+            <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5, color: 'var(--color-ink)' }}>
+              {(teamResult.pointsAwarded ?? 0) > 0 ? <CircleCheckBig size={17} /> : <TriangleAlert size={17} />}
+              {teamResult.matchCount} de {members.length} bateram
+            </span>
+            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 19, color: 'var(--color-ink)' }}>
+              +{teamResult.pointsAwarded}
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function WhoKnowsYouRevealView({
+  result,
+  teams,
+  isHost,
+  onReset,
+  loading,
+}: {
+  result: NonNullable<GameState['result']>
+  teams: GameState['teams']
+  isHost: boolean
+  onReset: () => void
+  loading: boolean
+}) {
+  const teamScores = result.teamScores ?? {}
+  const isDraw = result.winner === 'draw'
+  const ranked = Object.entries(teamScores).sort(([, a], [, b]) => b - a)
+
+  useEffect(() => {
+    if (isDraw) return
+    const burst = (opts: Parameters<typeof confetti>[0]) => confetti({ disableForReducedMotion: true, ...opts })
+    burst({ particleCount: 90, spread: 65, origin: { y: 0.55 }, colors: ['#1E8F76', '#F4B53F', '#F6EDDC', '#3A47A6'] })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <div style={{ textAlign: 'center' }}>
+        <Badge tone={isDraw ? 'neutral' : 'info'}>{isDraw ? 'Empate!' : 'Fim de jogo'}</Badge>
+        <h2 style={{ margin: '12px 0 0', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 30, letterSpacing: '-0.03em', color: 'var(--color-ink)' }}>
+          {isDraw ? 'Ninguém levou' : `${teamLabel(result.winnerTeamId ?? '')} venceu!`}
+        </h2>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {ranked.map(([teamId, score], idx) => {
+          const members = teams?.[teamId] ?? []
+          const lead = !isDraw && teamId === result.winnerTeamId
+          return (
+            <div
+              key={teamId}
+              style={{
+                border: '2.5px solid var(--color-ink)', borderRadius: 18,
+                boxShadow: lead ? 'var(--shadow-hard-lg)' : 'var(--shadow-hard)',
+                background: lead ? 'var(--color-marigold)' : 'var(--color-paper)', padding: 15,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 24, color: 'var(--color-ink)', width: 26 }}>{idx + 1}</span>
+                <div style={{ flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 18, color: 'var(--color-ink)' }}>{teamLabel(teamId)}</span>
+                    {lead && <Crown size={17} color="var(--color-ink)" />}
+                  </div>
+                  <div style={{ display: 'flex', marginTop: 7 }}>
+                    {members.map((m, i) => (
+                      <span key={m.playerId} style={{ marginLeft: i ? -9 : 0 }}>
+                        <Avatar nick={m.nick} color={m.color} size={30} shadow={false} />
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 28, color: 'var(--color-ink)', lineHeight: 1 }}>{score}</div>
+                  <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-ink-soft)' }}>pontos</div>
+                </div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      <p style={{ textAlign: 'center', fontSize: 13, color: 'var(--color-ink-soft)', fontWeight: 500, margin: 0 }}>
+        Empate é resultado válido — sem desempate.
+      </p>
+
+      {isHost && (
+        <Button variant="accent" size="lg" fullWidth onClick={onReset} disabled={loading}>
+          <RotateCcw size={17} /> Voltar pro lobby
+        </Button>
+      )}
+    </div>
+  )
+}
+
 function PhaseGuess({
   isImpostor,
   guessInput,
@@ -1323,6 +1844,7 @@ function PhaseReveal(props: {
   players: Player[]
   clues: Clue[]
   modeId: string
+  teams: GameState['teams']
   isHost: boolean
   onReset: () => void
   loading: boolean
@@ -1332,6 +1854,17 @@ function PhaseReveal(props: {
       <Top10RevealView
         result={props.result}
         players={props.players}
+        isHost={props.isHost}
+        onReset={props.onReset}
+        loading={props.loading}
+      />
+    )
+  }
+  if (props.modeId === 'who-knows-you') {
+    return (
+      <WhoKnowsYouRevealView
+        result={props.result}
+        teams={props.teams}
         isHost={props.isHost}
         onReset={props.onReset}
         loading={props.loading}
@@ -1682,7 +2215,7 @@ function Top10RevealView({
       {reveal && (
         <Card padding={16} style={{ animation: 'reveal-pop 0.44s 0.13s cubic-bezier(0.2,0,0.1,1) both' }}>
           <Badge tone="neutral">A lista era: {reveal.title}</Badge>
-          <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 320, overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}>
             {[...reveal.targets].sort((a, b) => a.rank - b.rank).map((t) => {
               const foundBy = reveal.log.find((a) => a.matchedItem === t.id && a.valid)
               const foundNick = foundBy ? players.find((p) => p.id === foundBy.playerId)?.nick : null
@@ -1735,7 +2268,7 @@ function Top10RevealView({
       {reveal && reveal.log.length > 0 && (
         <Card variant="sunken" padding={14}>
           <Badge tone="neutral">Quem disse o quê</Badge>
-          <div style={{ marginTop: 8 }}>
+          <div style={{ marginTop: 8, maxHeight: 260, overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}>
             {reveal.log.map((a) => {
               const nick = players.find((p) => p.id === a.playerId)?.nick ?? ''
               const challenger = a.challengedBy ? players.find((p) => p.id === a.challengedBy)?.nick : null
@@ -1774,6 +2307,8 @@ function phaseLabel(phase: string): string {
     voting:        'Votação',
     impostorGuess: 'Palpite',
     answering:     'Respostas',
+    teamAnswering: 'Respostas',
+    roundReveal:   'Revelação',
     reveal:        'Resultado',
   }
   return labels[phase] ?? phase
@@ -1786,6 +2321,8 @@ function phaseTitleShort(phase: string): string {
     voting:        'Votação',
     impostorGuess: 'Última chance',
     answering:     'Top 10 & Duvido',
+    teamAnswering: 'Quem te Conhece Melhor',
+    roundReveal:   'Revelação',
     reveal:        'Resultado',
   }
   return labels[phase] ?? phase

@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect } from 'react'
 import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
@@ -9,9 +10,23 @@ interface SheetProps {
   title: ReactNode
   children: ReactNode
   maxHeight?: string
+  /** Área fixa abaixo do conteúdo rolável — ex.: botão "Pronto". Sempre visível,
+   *  nunca precisa rolar até o fim da lista pra alcançar (ver feedback do modo 3). */
+  footer?: ReactNode
 }
 
-export function Sheet({ open, onClose, title, children, maxHeight = '72%' }: SheetProps) {
+export function Sheet({ open, onClose, title, children, maxHeight = '72%', footer }: SheetProps) {
+  // Trava o scroll do fundo enquanto o sheet está aberto — sem isso, no
+  // celular, o gesto de rolar podia mover a página de trás em vez do sheet.
+  useEffect(() => {
+    if (!open) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prevOverflow
+    }
+  }, [open])
+
   return (
     <>
       {/* Backdrop */}
@@ -39,6 +54,7 @@ export function Sheet({ open, onClose, title, children, maxHeight = '72%' }: She
           display: 'flex', flexDirection: 'column',
           transform: open ? 'translateY(0)' : 'translateY(101%)',
           transition: 'transform 0.3s cubic-bezier(0.2,0,0.1,1)',
+          overscrollBehavior: 'contain',
         }}
       >
         {/* Handle */}
@@ -64,10 +80,16 @@ export function Sheet({ open, onClose, title, children, maxHeight = '72%' }: She
             <X size={17} />
           </button>
         </div>
-        {/* Body */}
-        <div style={{ overflowY: 'auto', padding: '4px 18px 20px' }}>
+        {/* Body — rolável, isolado do resto da página */}
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: '4px 18px 20px', WebkitOverflowScrolling: 'touch' }}>
           {children}
         </div>
+        {/* Footer — fora da área rolável, sempre visível */}
+        {footer && (
+          <div style={{ flexShrink: 0, padding: '10px 18px 18px', borderTop: '2px solid var(--color-paper-3)' }}>
+            {footer}
+          </div>
+        )}
       </div>
     </>
   )

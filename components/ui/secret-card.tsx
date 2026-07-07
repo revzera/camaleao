@@ -10,6 +10,9 @@ interface SecretCardProps {
   secret: Record<string, unknown>
   compact?: boolean
   defaultRevealed?: boolean
+  /** 'online': cada jogador está sozinho na própria tela — não há risco de
+   *  vazar a cor/conteúdo do card pra quem está do lado, então já vem aberto. */
+  sessionMode?: 'local' | 'online'
 }
 
 export function SecretCard({
@@ -18,8 +21,9 @@ export function SecretCard({
   secret,
   compact = false,
   defaultRevealed = false,
+  sessionMode = 'local',
 }: SecretCardProps) {
-  const [revealed, setRevealed] = useState(defaultRevealed)
+  const [revealed, setRevealed] = useState(sessionMode === 'online' ? true : defaultRevealed)
 
   // No hidden-name o impostor não sabe que é o impostor — card idêntico ao dos civis
   const maskedRole = modeId === 'hidden-name' ? 'civilian' : role

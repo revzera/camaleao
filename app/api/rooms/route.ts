@@ -10,6 +10,7 @@ import { PLAYER_COLORS } from '@/lib/game/content/player-colors'
 const bodySchema = z.object({
   nick: z.string().min(1).max(32).trim(),
   color: z.string().refine((c) => PLAYER_COLORS.includes(c), { message: 'Cor inválida' }).optional(),
+  sessionMode: z.enum(['local', 'online']).default('local'),
 })
 
 export async function POST(req: NextRequest) {
@@ -19,12 +20,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Nick inválido' }, { status: 400 })
   }
 
-  const { nick, color = PLAYER_COLORS[Math.floor(Math.random() * PLAYER_COLORS.length)] } = parsed.data
+  const { nick, color = PLAYER_COLORS[Math.floor(Math.random() * PLAYER_COLORS.length)], sessionMode } = parsed.data
 
   const code = await generateUniqueRoomCode()
 
   const room = await prisma.room.create({
-    data: { code, status: 'LOBBY' },
+    data: { code, status: 'LOBBY', sessionMode },
   })
 
   const player = await prisma.player.create({

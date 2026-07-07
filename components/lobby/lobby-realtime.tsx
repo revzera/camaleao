@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Avatar } from '@/components/ui/avatar'
 import { modesMeta, type ModeMeta } from '@/lib/game/modes/meta'
 import type { WinRuleId } from '@/lib/game/types'
-import { Lightbulb, Sparkles } from 'lucide-react'
+import { Lightbulb, Sparkles, CircleCheckBig, TriangleAlert, Wifi, MapPin } from 'lucide-react'
 
 // ── icons per mode id ────────────────────────────────────────────
 import type { LucideIcon } from 'lucide-react'
@@ -34,7 +34,12 @@ const WIN_RULES: { id: WinRuleId; name: string; desc: string }[] = [
   { id: 'TIE_NO_ELIMINATION',              name: 'Empate',         desc: 'Empate na votação → ninguém sai, revota.' },
 ]
 
-type PickerKey = 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | null
+type PickerKey = 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'teams' | 'scoring' | 'session' | null
+
+const SCORING_MODES = [
+  { id: 'mamao', name: 'Mamão com açúcar', desc: '2 de 3 respostas iguais = 5 pts. As 3 iguais = 10 pts.' },
+  { id: 'melhores-amigos', name: 'Melhores amigos', desc: 'Só pontua (10 pts) se os 3 acertarem juntos.' },
+] as const
 type Top10ListSummary = { id: string; title: string; category: string }
 
 interface Player {
@@ -55,7 +60,13 @@ interface LobbyRealtimeProps {
   currentNick: string
   isHost: boolean
   inviteUrl?: string
+  initialSessionMode?: 'local' | 'online'
 }
+
+const SESSION_MODES = [
+  { id: 'local', name: 'Presencial', desc: 'Todo mundo no mesmo lugar — cards ficam ocultos até tocar (evita vazar pela luz da tela).' },
+  { id: 'online', name: 'Online', desc: 'Cada um na sua casa — cards já vêm abertos, com animações de revelação.' },
+] as const
 
 // ── sub-components ───────────────────────────────────────────────
 
@@ -264,12 +275,16 @@ function StepperRow({
   min: number
   max: number
 }) {
-  const btnStyle: React.CSSProperties = {
+  const atMin = value <= min
+  const atMax = value >= max
+  const btnStyle = (disabled: boolean): React.CSSProperties => ({
     width: 34, height: 34, borderRadius: 10,
     border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
-    boxShadow: '2px 2px 0 var(--color-ink)',
-    display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
-  }
+    boxShadow: disabled ? 'none' : '2px 2px 0 var(--color-ink)',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    cursor: disabled ? 'not-allowed' : 'pointer',
+    opacity: disabled ? 0.35 : 1,
+  })
   return (
     <div style={{
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -280,10 +295,10 @@ function StepperRow({
         {value}
       </span>
       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-        <button type="button" onClick={() => onChange(Math.max(min, value - 1))} style={btnStyle} aria-label="Menos">
+        <button type="button" disabled={atMin} onClick={() => onChange(Math.max(min, value - 1))} style={btnStyle(atMin)} aria-label="Menos">
           <Minus size={15} />
         </button>
-        <button type="button" onClick={() => onChange(Math.min(max, value + 1))} style={btnStyle} aria-label="Mais">
+        <button type="button" disabled={atMax} onClick={() => onChange(Math.min(max, value + 1))} style={btnStyle(atMax)} aria-label="Mais">
           <Plus size={15} />
         </button>
       </div>
@@ -319,10 +334,13 @@ export function LobbyRealtime({
   currentNick,
   isHost,
   inviteUrl,
+  initialSessionMode = 'local',
 }: LobbyRealtimeProps) {
   const router = useRouter()
   const [players, setPlayers] = useState(initialPlayers)
   const [stats, setStats] = useState<RoomStats>(initialStats)
+  const [sessionMode, setSessionMode] = useState<'local' | 'online'>(initialSessionMode)
+  const [changingSessionMode, setChangingSessionMode] = useState(false)
   const [selectedMode, setSelectedMode] = useState<ModeMeta>(modesMeta[0])
   const [contentSource, setContentSource] = useState<'library' | 'hostCustom'>('library')
   const [winRule, setWinRule] = useState<WinRuleId>('IMPOSTOR_VOTED_LOSES')
@@ -330,6 +348,8 @@ export function LobbyRealtime({
   const [impostorCount, setImpostorCount] = useState(modesMeta[0].defaultImpostors)
   const [rounds, setRounds] = useState(3)
   const [livesPerPlayer, setLivesPerPlayer] = useState(modesMeta[0].livesConfig?.defaultValue ?? 1)
+  const [teamsCount, setTeamsCount] = useState(modesMeta[0].teamsConfig?.defaultValue ?? 2)
+  const [scoringMode, setScoringMode] = useState<'mamao' | 'melhores-amigos'>('mamao')
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({})
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
@@ -355,12 +375,30 @@ export function LobbyRealtime({
       const data = await res.json()
       setPlayers(data.players)
       setStats(data.stats ?? {})
+      if (data.sessionMode) setSessionMode(data.sessionMode)
     } catch { /* ignora */ }
   }, [roomCode])
+
+  async function handleSessionModeChange(mode: 'local' | 'online') {
+    setChangingSessionMode(true)
+    try {
+      const res = await fetch(`/api/rooms/${roomCode}/session-mode`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionMode: mode }),
+      })
+      if (res.ok) setSessionMode(mode)
+    } finally {
+      setChangingSessionMode(false)
+    }
+  }
 
   useAblyPresenceSync(`room:${roomCode}`, roomCode, currentPlayerId, currentNick, false, refetch)
   useAblyEvent(`room:${roomCode}`, 'player:joined', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:left', refetch)
+  useAblyEvent(`room:${roomCode}`, 'room:settings-updated', (msg) => {
+    if (msg.data?.sessionMode) setSessionMode(msg.data.sessionMode)
+  })
   useAblyEvent(`room:${roomCode}`, 'player:kicked', (msg) => {
     if (msg.data?.playerId === currentPlayerId) router.push('/')
     else refetch()
@@ -391,8 +429,10 @@ export function LobbyRealtime({
     setContentSource('library')
     setCategory('')
     setImpostorCount(mode.defaultImpostors)
-    setRounds(3)
+    setRounds(mode.teamsConfig ? 10 : 3)
     setLivesPerPlayer(mode.livesConfig?.defaultValue ?? 1)
+    setTeamsCount(mode.teamsConfig?.defaultValue ?? 2)
+    setScoringMode('mamao')
     setContentGranularity('random')
     setSelectedListId(null)
     setExcludedCategories([])
@@ -407,6 +447,7 @@ export function LobbyRealtime({
   }
 
   const hasCluePhase = selectedMode.phases.includes('Dicas')
+  const showRounds = hasCluePhase || !!selectedMode.teamsConfig
   const usesImpostors = selectedMode.usesImpostors !== false
   const maxImpostors = Math.max(1, Math.floor((players.length - 1) / 2))
   const isTop10 = selectedMode.id === 'top10-duvido'
@@ -415,7 +456,8 @@ export function LobbyRealtime({
   const customFieldsValid =
     contentSource === 'library' ||
     selectedMode.hostCustomFields.every((f) => (customFieldValues[f.key] ?? '').trim())
-  const canStart = players.length >= selectedMode.minPlayers && customFieldsValid && specificListValid
+  const teamsValid = !selectedMode.teamsConfig || players.length === teamsCount * selectedMode.teamsConfig.playersPerTeam
+  const canStart = players.length >= selectedMode.minPlayers && customFieldsValid && specificListValid && teamsValid
 
   async function handleStart() {
     setStarting(true)
@@ -433,6 +475,7 @@ export function LobbyRealtime({
       if (isTop10 && excludedCategories.length > 0) modeFields.excludedCategories = excludedCategories
     }
     if (selectedMode.livesConfig) modeFields.livesPerPlayer = livesPerPlayer
+    if (selectedMode.teamsConfig) { modeFields.teamsCount = teamsCount; modeFields.scoringMode = scoringMode; modeFields.rounds = rounds }
     try {
       const body: Record<string, unknown> = { modeId: selectedMode.id, contentSource, ...modeFields }
       if (usesImpostors) { body.impostorCount = impostorCount; body.rounds = rounds }
@@ -463,6 +506,8 @@ export function LobbyRealtime({
   const impostorsLabel = `${impostorCount}`
   const roundsLabel = `${rounds}×`
   const livesLabel = `${livesPerPlayer}`
+  const teamsLabel = `${teamsCount}`
+  const scoringLabel = SCORING_MODES.find((s) => s.id === scoringMode)?.name ?? '—'
 
   // Win rules available for current mode
   const availableRules = WIN_RULES.filter((r) => selectedMode.supportedWinRules.includes(r.id))
@@ -509,6 +554,26 @@ export function LobbyRealtime({
           stats={stats}
         />
 
+        {/* Sessão local/online — decide se os cards secretos já vêm abertos e
+            se há animações de reveal (ver CLAUDE.md/plano de sessão). */}
+        <div style={{ marginTop: 16 }}>
+          {isHost ? (
+            <SettingRow
+              icon={sessionMode === 'online' ? Wifi : MapPin}
+              label="Sessão"
+              value={SESSION_MODES.find((s) => s.id === sessionMode)?.name ?? '—'}
+              onClick={() => setPicker('session')}
+            />
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '10px 14px', background: 'var(--color-paper-2)', border: '2px solid var(--color-paper-3)', borderRadius: 14 }}>
+              {sessionMode === 'online' ? <Wifi size={16} color="var(--color-ink-soft)" /> : <MapPin size={16} color="var(--color-ink-soft)" />}
+              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-ink-soft)' }}>
+                Sessão {SESSION_MODES.find((s) => s.id === sessionMode)?.name.toLowerCase()}
+              </span>
+            </div>
+          )}
+        </div>
+
         {isHost ? (
           <>
             {/* Mode carousel */}
@@ -529,8 +594,10 @@ export function LobbyRealtime({
                 {availableRules.length > 0 && (
                   <SettingRow icon={VenetianMask} label="Regra"      value={ruleLabel}      onClick={() => setPicker('rule')} />
                 )}
-                <SettingRow icon={LinkIcon}     label="Conteúdo"   value={contentLabel}   onClick={() => setPicker('content')} />
-                {hasCluePhase && (
+                {!selectedMode.teamsConfig && (
+                  <SettingRow icon={LinkIcon}     label="Conteúdo"   value={contentLabel}   onClick={() => setPicker('content')} />
+                )}
+                {showRounds && (
                   <SettingRow icon={Repeat2}   label="Rodadas"    value={roundsLabel}    onClick={() => setPicker('rounds')} />
                 )}
                 {usesImpostors && (
@@ -539,7 +606,34 @@ export function LobbyRealtime({
                 {selectedMode.livesConfig && (
                   <SettingRow icon={Users}        label="Vidas"      value={livesLabel}     onClick={() => setPicker('lives')} />
                 )}
+                {selectedMode.teamsConfig && (
+                  <SettingRow icon={Users}        label="Times"      value={teamsLabel}     onClick={() => setPicker('teams')} />
+                )}
+                {selectedMode.teamsConfig && (
+                  <SettingRow icon={VenetianMask} label="Pontuação"  value={scoringLabel}   onClick={() => setPicker('scoring')} />
+                )}
               </div>
+              {selectedMode.teamsConfig && (
+                <div style={{
+                  display: 'flex', alignItems: 'center', gap: 8, marginTop: 10,
+                  padding: '9px 12px', borderRadius: 11,
+                  border: `2px solid ${teamsValid ? 'var(--color-teal)' : 'var(--color-tomato)'}`,
+                  background: teamsValid ? 'rgba(30,143,118,0.1)' : 'rgba(225,75,51,0.1)',
+                }}>
+                  {teamsValid ? <CircleCheckBig size={16} color="var(--color-teal)" /> : <TriangleAlert size={16} color="var(--color-tomato)" />}
+                  <span style={{ fontSize: 13, fontWeight: 600, color: teamsValid ? 'var(--color-teal)' : 'var(--color-tomato)' }}>
+                    {teamsValid ? (
+                      'Números batem — pronto pra iniciar'
+                    ) : (() => {
+                      const need = teamsCount * selectedMode.teamsConfig!.playersPerTeam
+                      const diff = need - players.length
+                      return diff > 0
+                        ? `Faltam ${diff} jogadores pra formar ${teamsCount} times`
+                        : `Sobram ${Math.abs(diff)} jogadores pra formar ${teamsCount} times`
+                    })()}
+                  </span>
+                </div>
+              )}
             </div>
           </>
         ) : (
@@ -580,6 +674,8 @@ export function LobbyRealtime({
                 ? 'Iniciando...'
                 : players.length < selectedMode.minPlayers
                 ? `Aguardando jogadores (mín. ${selectedMode.minPlayers})`
+                : !teamsValid
+                ? `Times de ${selectedMode.teamsConfig?.playersPerTeam}: são necessários ${teamsCount * (selectedMode.teamsConfig?.playersPerTeam ?? 3)} jogadores (há ${players.length})`
                 : 'Começar o jogo'}
               {!starting && canStart && <Play size={18} />}
             </Button>
@@ -612,7 +708,13 @@ export function LobbyRealtime({
       </Sheet>
 
       {/* ── Content sheet ── */}
-      <Sheet open={picker === 'content'} onClose={() => setPicker(null)} title="Conteúdo" maxHeight="85%">
+      <Sheet
+        open={picker === 'content'}
+        onClose={() => setPicker(null)}
+        title="Conteúdo"
+        maxHeight="85%"
+        footer={<Button variant="primary" size="lg" fullWidth onClick={() => setPicker(null)}>Pronto</Button>}
+      >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
           <PickerRow
             name="Biblioteca"
@@ -799,41 +901,54 @@ export function LobbyRealtime({
             ))}
           </div>
         )}
-
-        <div style={{ marginTop: 18 }}>
-          <Button variant="primary" size="lg" fullWidth onClick={() => setPicker(null)}>Pronto</Button>
-        </div>
       </Sheet>
 
       {/* ── Rounds sheet ── */}
-      {hasCluePhase && (
-        <Sheet open={picker === 'rounds'} onClose={() => setPicker(null)} title="Rodadas de dicas" maxHeight="44%">
+      {showRounds && (
+        <Sheet
+          open={picker === 'rounds'}
+          onClose={() => setPicker(null)}
+          title={selectedMode.teamsConfig ? 'Perguntas' : 'Rodadas de dicas'}
+          maxHeight="44%"
+          footer={<Button variant="primary" size="lg" fullWidth onClick={() => setPicker(null)}>Pronto</Button>}
+        >
           <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--color-ink-soft)', fontWeight: 500, margin: '0 0 16px', lineHeight: 1.4 }}>
-            Quantas rodadas de dicas por jogador? (1 a 5)
+            {selectedMode.teamsConfig
+              ? 'Quantas perguntas terá a partida? (1 a 20)'
+              : 'Quantas rodadas de dicas por jogador? (1 a 5)'}
           </p>
-          <StepperRow value={rounds} onChange={setRounds} min={1} max={5} />
-          <div style={{ marginTop: 18 }}>
-            <Button variant="primary" size="lg" fullWidth onClick={() => setPicker(null)}>Pronto</Button>
-          </div>
+          <StepperRow value={rounds} onChange={setRounds} min={1} max={selectedMode.teamsConfig ? 20 : 5} />
         </Sheet>
       )}
 
       {/* ── Impostors sheet ── */}
       {usesImpostors && (
-        <Sheet open={picker === 'impostors'} onClose={() => setPicker(null)} title="Impostores" maxHeight="44%">
-          <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--color-ink-soft)', fontWeight: 500, margin: '0 0 16px', lineHeight: 1.4 }}>
-            Quantos impostores nesta partida? (máx. depende do nº de jogadores)
+        <Sheet
+          open={picker === 'impostors'}
+          onClose={() => setPicker(null)}
+          title="Impostores"
+          maxHeight="44%"
+          footer={<Button variant="primary" size="lg" fullWidth onClick={() => setPicker(null)}>Pronto</Button>}
+        >
+          <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--color-ink-soft)', fontWeight: 500, margin: '0 0 8px', lineHeight: 1.4 }}>
+            Quantos impostores nesta partida?
           </p>
           <StepperRow value={impostorCount} onChange={setImpostorCount} min={1} max={maxImpostors} />
-          <div style={{ marginTop: 18 }}>
-            <Button variant="primary" size="lg" fullWidth onClick={() => setPicker(null)}>Pronto</Button>
-          </div>
+          <p style={{ fontSize: 12.5, color: 'var(--color-ink-faint)', fontWeight: 600, margin: '10px 0 0', textAlign: 'center' }}>
+            Máx. {maxImpostors} com {players.length} jogador{players.length === 1 ? '' : 'es'} na sala
+          </p>
         </Sheet>
       )}
 
       {/* ── Lives sheet ── */}
       {selectedMode.livesConfig && (
-        <Sheet open={picker === 'lives'} onClose={() => setPicker(null)} title="Vidas" maxHeight="44%">
+        <Sheet
+          open={picker === 'lives'}
+          onClose={() => setPicker(null)}
+          title="Vidas"
+          maxHeight="44%"
+          footer={<Button variant="primary" size="lg" fullWidth onClick={() => setPicker(null)}>Pronto</Button>}
+        >
           <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--color-ink-soft)', fontWeight: 500, margin: '0 0 16px', lineHeight: 1.4 }}>
             Quantas vidas cada jogador tem antes de ser eliminado?
           </p>
@@ -843,11 +958,66 @@ export function LobbyRealtime({
             min={selectedMode.livesConfig.min}
             max={selectedMode.livesConfig.max}
           />
-          <div style={{ marginTop: 18 }}>
-            <Button variant="primary" size="lg" fullWidth onClick={() => setPicker(null)}>Pronto</Button>
+        </Sheet>
+      )}
+
+      {/* ── Teams sheet ── */}
+      {selectedMode.teamsConfig && (
+        <Sheet
+          open={picker === 'teams'}
+          onClose={() => setPicker(null)}
+          title="Times"
+          maxHeight="44%"
+          footer={<Button variant="primary" size="lg" fullWidth onClick={() => setPicker(null)}>Pronto</Button>}
+        >
+          <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--color-ink-soft)', fontWeight: 500, margin: '0 0 16px', lineHeight: 1.4 }}>
+            Quantos times de {selectedMode.teamsConfig.playersPerTeam}? (total: {teamsCount * selectedMode.teamsConfig.playersPerTeam} jogadores)
+          </p>
+          <StepperRow
+            value={teamsCount}
+            onChange={setTeamsCount}
+            min={selectedMode.teamsConfig.min}
+            max={selectedMode.teamsConfig.max}
+          />
+        </Sheet>
+      )}
+
+      {/* ── Scoring sheet ── */}
+      {selectedMode.teamsConfig && (
+        <Sheet open={picker === 'scoring'} onClose={() => setPicker(null)} title="Pontuação">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {SCORING_MODES.map((s) => (
+              <PickerRow
+                key={s.id}
+                name={s.name}
+                desc={s.desc}
+                on={scoringMode === s.id}
+                onClick={() => { setScoringMode(s.id); setPicker(null) }}
+              />
+            ))}
           </div>
         </Sheet>
       )}
+
+      {/* ── Session mode sheet ── */}
+      <Sheet open={picker === 'session'} onClose={() => setPicker(null)} title="Sessão">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+          {SESSION_MODES.map((s) => (
+            <PickerRow
+              key={s.id}
+              name={s.name}
+              desc={s.desc}
+              on={sessionMode === s.id}
+              onClick={() => { setPicker(null); handleSessionModeChange(s.id) }}
+            />
+          ))}
+        </div>
+        {changingSessionMode && (
+          <p style={{ textAlign: 'center', fontSize: 12.5, color: 'var(--color-ink-faint)', fontWeight: 600, margin: '10px 0 0' }}>
+            Salvando...
+          </p>
+        )}
+      </Sheet>
     </div>
   )
 }

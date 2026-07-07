@@ -30,6 +30,7 @@ export type RoomMinAggregateOutputType = {
   status: $Enums.RoomStatus | null
   modeId: string | null
   hostPlayerId: string | null
+  sessionMode: string | null
   createdAt: Date | null
 }
 
@@ -39,6 +40,7 @@ export type RoomMaxAggregateOutputType = {
   status: $Enums.RoomStatus | null
   modeId: string | null
   hostPlayerId: string | null
+  sessionMode: string | null
   createdAt: Date | null
 }
 
@@ -49,6 +51,7 @@ export type RoomCountAggregateOutputType = {
   modeId: number
   config: number
   hostPlayerId: number
+  sessionMode: number
   createdAt: number
   _all: number
 }
@@ -60,6 +63,7 @@ export type RoomMinAggregateInputType = {
   status?: true
   modeId?: true
   hostPlayerId?: true
+  sessionMode?: true
   createdAt?: true
 }
 
@@ -69,6 +73,7 @@ export type RoomMaxAggregateInputType = {
   status?: true
   modeId?: true
   hostPlayerId?: true
+  sessionMode?: true
   createdAt?: true
 }
 
@@ -79,6 +84,7 @@ export type RoomCountAggregateInputType = {
   modeId?: true
   config?: true
   hostPlayerId?: true
+  sessionMode?: true
   createdAt?: true
   _all?: true
 }
@@ -162,6 +168,7 @@ export type RoomGroupByOutputType = {
   modeId: string | null
   config: runtime.JsonValue | null
   hostPlayerId: string | null
+  sessionMode: string
   createdAt: Date
   _count: RoomCountAggregateOutputType | null
   _min: RoomMinAggregateOutputType | null
@@ -193,6 +200,7 @@ export type RoomWhereInput = {
   modeId?: Prisma.StringNullableFilter<"Room"> | string | null
   config?: Prisma.JsonNullableFilter<"Room">
   hostPlayerId?: Prisma.StringNullableFilter<"Room"> | string | null
+  sessionMode?: Prisma.StringFilter<"Room"> | string
   createdAt?: Prisma.DateTimeFilter<"Room"> | Date | string
   players?: Prisma.PlayerListRelationFilter
   games?: Prisma.GameListRelationFilter
@@ -205,6 +213,7 @@ export type RoomOrderByWithRelationInput = {
   modeId?: Prisma.SortOrderInput | Prisma.SortOrder
   config?: Prisma.SortOrderInput | Prisma.SortOrder
   hostPlayerId?: Prisma.SortOrderInput | Prisma.SortOrder
+  sessionMode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   players?: Prisma.PlayerOrderByRelationAggregateInput
   games?: Prisma.GameOrderByRelationAggregateInput
@@ -220,6 +229,7 @@ export type RoomWhereUniqueInput = Prisma.AtLeast<{
   modeId?: Prisma.StringNullableFilter<"Room"> | string | null
   config?: Prisma.JsonNullableFilter<"Room">
   hostPlayerId?: Prisma.StringNullableFilter<"Room"> | string | null
+  sessionMode?: Prisma.StringFilter<"Room"> | string
   createdAt?: Prisma.DateTimeFilter<"Room"> | Date | string
   players?: Prisma.PlayerListRelationFilter
   games?: Prisma.GameListRelationFilter
@@ -232,6 +242,7 @@ export type RoomOrderByWithAggregationInput = {
   modeId?: Prisma.SortOrderInput | Prisma.SortOrder
   config?: Prisma.SortOrderInput | Prisma.SortOrder
   hostPlayerId?: Prisma.SortOrderInput | Prisma.SortOrder
+  sessionMode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.RoomCountOrderByAggregateInput
   _max?: Prisma.RoomMaxOrderByAggregateInput
@@ -248,6 +259,7 @@ export type RoomScalarWhereWithAggregatesInput = {
   modeId?: Prisma.StringNullableWithAggregatesFilter<"Room"> | string | null
   config?: Prisma.JsonNullableWithAggregatesFilter<"Room">
   hostPlayerId?: Prisma.StringNullableWithAggregatesFilter<"Room"> | string | null
+  sessionMode?: Prisma.StringWithAggregatesFilter<"Room"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Room"> | Date | string
 }
 
@@ -258,6 +270,7 @@ export type RoomCreateInput = {
   modeId?: string | null
   config?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   hostPlayerId?: string | null
+  sessionMode?: string
   createdAt?: Date | string
   players?: Prisma.PlayerCreateNestedManyWithoutRoomInput
   games?: Prisma.GameCreateNestedManyWithoutRoomInput
@@ -270,6 +283,7 @@ export type RoomUncheckedCreateInput = {
   modeId?: string | null
   config?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   hostPlayerId?: string | null
+  sessionMode?: string
   createdAt?: Date | string
   players?: Prisma.PlayerUncheckedCreateNestedManyWithoutRoomInput
   games?: Prisma.GameUncheckedCreateNestedManyWithoutRoomInput
@@ -282,6 +296,7 @@ export type RoomUpdateInput = {
   modeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   config?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   hostPlayerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sessionMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   players?: Prisma.PlayerUpdateManyWithoutRoomNestedInput
   games?: Prisma.GameUpdateManyWithoutRoomNestedInput
@@ -294,6 +309,7 @@ export type RoomUncheckedUpdateInput = {
   modeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   config?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   hostPlayerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sessionMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   players?: Prisma.PlayerUncheckedUpdateManyWithoutRoomNestedInput
   games?: Prisma.GameUncheckedUpdateManyWithoutRoomNestedInput
@@ -306,6 +322,7 @@ export type RoomCreateManyInput = {
   modeId?: string | null
   config?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   hostPlayerId?: string | null
+  sessionMode?: string
   createdAt?: Date | string
 }
 
@@ -316,6 +333,7 @@ export type RoomUpdateManyMutationInput = {
   modeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   config?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   hostPlayerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sessionMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -326,6 +344,7 @@ export type RoomUncheckedUpdateManyInput = {
   modeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   config?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   hostPlayerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sessionMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -336,6 +355,7 @@ export type RoomCountOrderByAggregateInput = {
   modeId?: Prisma.SortOrder
   config?: Prisma.SortOrder
   hostPlayerId?: Prisma.SortOrder
+  sessionMode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -345,6 +365,7 @@ export type RoomMaxOrderByAggregateInput = {
   status?: Prisma.SortOrder
   modeId?: Prisma.SortOrder
   hostPlayerId?: Prisma.SortOrder
+  sessionMode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -354,6 +375,7 @@ export type RoomMinOrderByAggregateInput = {
   status?: Prisma.SortOrder
   modeId?: Prisma.SortOrder
   hostPlayerId?: Prisma.SortOrder
+  sessionMode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -413,6 +435,7 @@ export type RoomCreateWithoutPlayersInput = {
   modeId?: string | null
   config?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   hostPlayerId?: string | null
+  sessionMode?: string
   createdAt?: Date | string
   games?: Prisma.GameCreateNestedManyWithoutRoomInput
 }
@@ -424,6 +447,7 @@ export type RoomUncheckedCreateWithoutPlayersInput = {
   modeId?: string | null
   config?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   hostPlayerId?: string | null
+  sessionMode?: string
   createdAt?: Date | string
   games?: Prisma.GameUncheckedCreateNestedManyWithoutRoomInput
 }
@@ -451,6 +475,7 @@ export type RoomUpdateWithoutPlayersInput = {
   modeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   config?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   hostPlayerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sessionMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   games?: Prisma.GameUpdateManyWithoutRoomNestedInput
 }
@@ -462,6 +487,7 @@ export type RoomUncheckedUpdateWithoutPlayersInput = {
   modeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   config?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   hostPlayerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sessionMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   games?: Prisma.GameUncheckedUpdateManyWithoutRoomNestedInput
 }
@@ -473,6 +499,7 @@ export type RoomCreateWithoutGamesInput = {
   modeId?: string | null
   config?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   hostPlayerId?: string | null
+  sessionMode?: string
   createdAt?: Date | string
   players?: Prisma.PlayerCreateNestedManyWithoutRoomInput
 }
@@ -484,6 +511,7 @@ export type RoomUncheckedCreateWithoutGamesInput = {
   modeId?: string | null
   config?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   hostPlayerId?: string | null
+  sessionMode?: string
   createdAt?: Date | string
   players?: Prisma.PlayerUncheckedCreateNestedManyWithoutRoomInput
 }
@@ -511,6 +539,7 @@ export type RoomUpdateWithoutGamesInput = {
   modeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   config?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   hostPlayerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sessionMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   players?: Prisma.PlayerUpdateManyWithoutRoomNestedInput
 }
@@ -522,6 +551,7 @@ export type RoomUncheckedUpdateWithoutGamesInput = {
   modeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   config?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   hostPlayerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sessionMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   players?: Prisma.PlayerUncheckedUpdateManyWithoutRoomNestedInput
 }
@@ -573,6 +603,7 @@ export type RoomSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   modeId?: boolean
   config?: boolean
   hostPlayerId?: boolean
+  sessionMode?: boolean
   createdAt?: boolean
   players?: boolean | Prisma.Room$playersArgs<ExtArgs>
   games?: boolean | Prisma.Room$gamesArgs<ExtArgs>
@@ -586,6 +617,7 @@ export type RoomSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   modeId?: boolean
   config?: boolean
   hostPlayerId?: boolean
+  sessionMode?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["room"]>
 
@@ -596,6 +628,7 @@ export type RoomSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   modeId?: boolean
   config?: boolean
   hostPlayerId?: boolean
+  sessionMode?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["room"]>
 
@@ -606,10 +639,11 @@ export type RoomSelectScalar = {
   modeId?: boolean
   config?: boolean
   hostPlayerId?: boolean
+  sessionMode?: boolean
   createdAt?: boolean
 }
 
-export type RoomOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "status" | "modeId" | "config" | "hostPlayerId" | "createdAt", ExtArgs["result"]["room"]>
+export type RoomOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "status" | "modeId" | "config" | "hostPlayerId" | "sessionMode" | "createdAt", ExtArgs["result"]["room"]>
 export type RoomInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   players?: boolean | Prisma.Room$playersArgs<ExtArgs>
   games?: boolean | Prisma.Room$gamesArgs<ExtArgs>
@@ -631,6 +665,11 @@ export type $RoomPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     modeId: string | null
     config: runtime.JsonValue | null
     hostPlayerId: string | null
+    /**
+     * 'local' (presencial) | 'online' (cada um em casa) — afeta se cards secretos
+     * começam abertos e se há animações de reveal (ver §5-7 do plano).
+     */
+    sessionMode: string
     createdAt: Date
   }, ExtArgs["result"]["room"]>
   composites: {}
@@ -1063,6 +1102,7 @@ export interface RoomFieldRefs {
   readonly modeId: Prisma.FieldRef<"Room", 'String'>
   readonly config: Prisma.FieldRef<"Room", 'Json'>
   readonly hostPlayerId: Prisma.FieldRef<"Room", 'String'>
+  readonly sessionMode: Prisma.FieldRef<"Room", 'String'>
   readonly createdAt: Prisma.FieldRef<"Room", 'DateTime'>
 }
     

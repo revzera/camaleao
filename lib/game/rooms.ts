@@ -31,6 +31,7 @@ export async function getRoomPublicState(code: string) {
       modeId: true,
       config: true,
       hostPlayerId: true,
+      sessionMode: true,
       players: {
         select: {
           id: true,
