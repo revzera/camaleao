@@ -75,6 +75,8 @@ interface GameState {
   votedPlayerIds: string[]
   eligibleVoters: number
   votingExpiresAt: number | null
+  turnExpiresAt: number | null
+  answerTimeSec: number | null
   livesByPlayer: Record<string, number> | null
   pendingAnswer: { playerId: string; text: string } | null
   answers: Top10Answer[]
@@ -797,7 +799,75 @@ function ClueList({
   )
 }
 
-function TurnReel({ game }: { game: GameState }) {
+// Anel circular ao redor do avatar do jogador atual, esgotando conforme o
+// tempo passa. Client-driven, igual o timer da votação — quando zera, se for
+// o host, dispara onTimeout() (pula o turno) uma única vez por deadline.
+function TurnTimerRing({
+  expiresAt,
+  totalSec,
+  isHost,
+  onTimeout,
+}: {
+  expiresAt: number
+  totalSec: number
+  isHost: boolean
+  onTimeout: () => void
+}) {
+  const SIZE = 44
+  const STROKE = 3
+  const RADIUS = (SIZE - STROKE) / 2
+  const CIRC = 2 * Math.PI * RADIUS
+
+  const getSecsLeft = useCallback(
+    () => Math.max(0, (expiresAt - Date.now()) / 1000),
+    [expiresAt],
+  )
+  const [secsLeft, setSecsLeft] = useState(getSecsLeft)
+  const timedOutRef = useRef(false)
+  const onTimeoutRef = useRef(onTimeout)
+  useEffect(() => { onTimeoutRef.current = onTimeout }, [onTimeout])
+
+  useEffect(() => {
+    timedOutRef.current = false
+    setTimeout(() => setSecsLeft(getSecsLeft()), 0)
+    const id = setInterval(() => {
+      const left = getSecsLeft()
+      setSecsLeft(left)
+      if (left <= 0 && isHost && !timedOutRef.current) {
+        timedOutRef.current = true
+        onTimeoutRef.current()
+      }
+    }, 200)
+    return () => clearInterval(id)
+  }, [expiresAt, getSecsLeft, isHost])
+
+  const pct = totalSec > 0 ? Math.max(0, Math.min(1, secsLeft / totalSec)) : 0
+  const urgent = secsLeft <= 10
+
+  return (
+    <svg
+      width={SIZE}
+      height={SIZE}
+      style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%) rotate(-90deg)', pointerEvents: 'none' }}
+    >
+      <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} fill="none" stroke="var(--color-paper-3)" strokeWidth={STROKE} />
+      <circle
+        cx={SIZE / 2}
+        cy={SIZE / 2}
+        r={RADIUS}
+        fill="none"
+        stroke={urgent ? 'var(--color-tomato)' : 'var(--color-marigold)'}
+        strokeWidth={STROKE}
+        strokeLinecap="round"
+        strokeDasharray={CIRC}
+        strokeDashoffset={CIRC * (1 - pct)}
+        style={{ transition: 'stroke-dashoffset 0.2s linear, stroke 0.3s' }}
+      />
+    </svg>
+  )
+}
+
+function TurnReel({ game, isHost, onTimeout }: { game: GameState; isHost: boolean; onTimeout: () => void }) {
   // Jogadores únicos na ordem da primeira rodada (sem duplicatas)
   const seen = new Set<string>()
   const uniqueOrdered = game.turnOrder
@@ -851,6 +921,7 @@ function TurnReel({ game }: { game: GameState }) {
             >
               <div
                 style={{
+                  position: 'relative',
                   borderRadius: '50%',
                   border: isCurrent ? '3px solid var(--color-ink)' : '2px solid transparent',
                   boxShadow: isCurrent ? '0 0 0 2px var(--color-marigold)' : 'none',
@@ -859,6 +930,14 @@ function TurnReel({ game }: { game: GameState }) {
                 }}
               >
                 <Avatar nick={p.nick} color={p.color} size={38} shadow={false} />
+                {isCurrent && game.turnExpiresAt && game.answerTimeSec && (
+                  <TurnTimerRing
+                    expiresAt={game.turnExpiresAt}
+                    totalSec={game.answerTimeSec}
+                    isHost={isHost}
+                    onTimeout={onTimeout}
+                  />
+                )}
               </div>
               <span
                 style={{
@@ -930,7 +1009,7 @@ function PhaseClue({
         </Card>
       )}
 
-      <TurnReel game={game} />
+      <TurnReel game={game} isHost={isHost} onTimeout={onSkip} />
 
       {isMyTurn && !alreadyClued ? (
         <div>

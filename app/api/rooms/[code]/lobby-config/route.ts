@@ -19,6 +19,7 @@ const bodySchema = z.object({
   teamsCount: z.number().int().min(2).max(12).optional(),
   scoringMode: z.enum(['mamao', 'melhores-amigos']).optional(),
   contentRating: z.enum(['family', 'roupa-suja']).optional(),
+  answerTimeSec: z.number().int().min(0).max(120).optional(),
   customFieldValues: z.record(z.string(), z.string()).optional(),
 })
 

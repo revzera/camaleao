@@ -30,6 +30,8 @@ export interface GameConfig {
   teamsCount?: number
   scoringMode?: string
   contentRating?: string
+  /** word-hint: segundos por resposta na fase de perguntas (0 = sem limite). */
+  answerTimeSec?: number
 }
 
 // ─── Start ────────────────────────────────────────────────────────────────────
@@ -79,6 +81,11 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
   // Primeira fase real (pula 'setup' que é interno)
   const firstPhase = mode.phases.filter((p) => p !== 'setup')[0] ?? 'discussion'
   const votingExpiresAt = firstPhase === 'voting' ? Date.now() + 30_000 : undefined
+  // word-hint: timer por turno na fase de perguntas (0/indefinido = sem limite).
+  const turnExpiresAt =
+    firstPhase === 'clueGiving' && typeof config.answerTimeSec === 'number' && config.answerTimeSec > 0
+      ? Date.now() + config.answerTimeSec * 1000
+      : undefined
 
   const game = await prisma.$transaction(async (tx) => {
     const g = await tx.game.create({
@@ -86,7 +93,12 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
         roomId: room.id,
         modeId: config.modeId,
         phase: firstPhase,
-        configSnap: j({ ...config, turnOrder, ...(votingExpiresAt ? { votingExpiresAt } : {}), ...setupMeta }),
+        configSnap: j({
+          ...config, turnOrder,
+          ...(votingExpiresAt ? { votingExpiresAt } : {}),
+          ...(turnExpiresAt ? { turnExpiresAt } : {}),
+          ...setupMeta,
+        }),
       },
     })
 
@@ -246,6 +258,8 @@ export async function getPublicGameState(gameId: string) {
     votedPlayerIds: votes.map((v) => v.voterId),
     eligibleVoters,
     votingExpiresAt: (snap.votingExpiresAt as number | undefined) ?? null,
+    turnExpiresAt: (snap.turnExpiresAt as number | undefined) ?? null,
+    answerTimeSec: (snap.answerTimeSec as number | undefined) ?? null,
     livesByPlayer: (snap.livesByPlayer as Record<string, number> | undefined) ?? null,
     pendingAnswer: pendingAnswerSnap
       ? { playerId: pendingAnswerSnap.playerId, text: pendingAnswerSnap.text }
@@ -307,6 +321,11 @@ export async function handlePlayerLeftGame(gameId: string, departedPlayerId: str
     const suffix = turnOrder.slice(currentIndex).filter((id) => id !== departedPlayerId)
     const newTurnOrder = [...prefix, ...suffix]
 
+    // word-hint: reinicia o timer, já que quem estava na vez pode ter mudado.
+    const answerTimeSec = snap.answerTimeSec as number | undefined
+    const turnExpiresAt =
+      typeof answerTimeSec === 'number' && answerTimeSec > 0 ? Date.now() + answerTimeSec * 1000 : undefined
+
     if (currentIndex >= newTurnOrder.length) {
       await prisma.game.update({
         where: { id: gameId },
@@ -315,7 +334,7 @@ export async function handlePlayerLeftGame(gameId: string, departedPlayerId: str
     } else {
       await prisma.game.update({
         where: { id: gameId },
-        data: { configSnap: j({ ...snap, turnOrder: newTurnOrder }) },
+        data: { configSnap: j({ ...snap, turnOrder: newTurnOrder, ...(turnExpiresAt ? { turnExpiresAt } : {}) }) },
       })
     }
     return
@@ -424,6 +443,15 @@ export async function submitClue(gameId: string, playerId: string, text: string)
     return { clue, phaseChanged: 'discussion' as const }
   }
 
+  // word-hint: reinicia o timer do próximo turno.
+  const answerTimeSec = snap.answerTimeSec as number | undefined
+  if (typeof answerTimeSec === 'number' && answerTimeSec > 0) {
+    await prisma.game.update({
+      where: { id: gameId },
+      data: { configSnap: j({ ...snap, turnExpiresAt: Date.now() + answerTimeSec * 1000 }) },
+    })
+  }
+
   return { clue, phaseChanged: null }
 }
 
@@ -498,6 +526,16 @@ export async function skipTurn(gameId: string, hostPlayerId: string) {
     await prisma.game.update({ where: { id: gameId }, data: { phase: 'discussion' } })
     return { phaseChanged: 'discussion' as const }
   }
+
+  // word-hint: reinicia o timer do próximo turno.
+  const answerTimeSec = snap.answerTimeSec as number | undefined
+  if (typeof answerTimeSec === 'number' && answerTimeSec > 0) {
+    await prisma.game.update({
+      where: { id: gameId },
+      data: { configSnap: j({ ...snap, turnExpiresAt: Date.now() + answerTimeSec * 1000 }) },
+    })
+  }
+
   return { phaseChanged: null }
 }
 

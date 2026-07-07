@@ -207,6 +207,8 @@ function buildGameState(
     votedPlayerIds: phase === 'voting' ? ['p2', 'p4'] : [],
     eligibleVoters: 4,
     votingExpiresAt: phase === 'voting' ? Date.now() + 30_000 : null,
+    turnExpiresAt: modeId === 'word-hint' && phase === 'clueGiving' ? Date.now() + 45_000 : null,
+    answerTimeSec: modeId === 'word-hint' ? 45 : null,
     livesByPlayer,
     pendingAnswer,
     answers: modeId === 'top10-duvido' ? mockAnswers : [],

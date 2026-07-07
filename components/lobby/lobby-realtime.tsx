@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Avatar } from '@/components/ui/avatar'
 import { modesMeta, type ModeMeta } from '@/lib/game/modes/meta'
 import type { WinRuleId } from '@/lib/game/types'
-import { Lightbulb, Sparkles, CircleCheckBig, TriangleAlert, Wifi, MapPin, Image as ImageIcon, HeartHandshake } from 'lucide-react'
+import { Lightbulb, Sparkles, CircleCheckBig, TriangleAlert, Wifi, MapPin, Image as ImageIcon, HeartHandshake, Clock } from 'lucide-react'
 import { CamaleaoBackground } from '@/components/ui/background'
 import { BackgroundSwatchPicker } from '@/components/ui/background-picker'
 import { useBackgroundVariant } from '@/lib/hooks/use-background-variant'
@@ -38,7 +38,7 @@ const WIN_RULES: { id: WinRuleId; name: string; desc: string }[] = [
   { id: 'TIE_NO_ELIMINATION',              name: 'Empate',         desc: 'Empate na votação → ninguém sai, revota.' },
 ]
 
-type PickerKey = 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'background' | null
+type PickerKey = 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'background' | 'answerTime' | null
 
 const SCORING_MODES = [
   { id: 'mamao', name: 'Mamão com açúcar', desc: '2 de 3 respostas iguais = 5 pts. As 3 iguais = 10 pts.' },
@@ -48,6 +48,14 @@ const SCORING_MODES = [
 const CONTENT_RATINGS = [
   { id: 'family', name: 'Family friendly', desc: 'Só perguntas leves, sem climão.' },
   { id: 'roupa-suja', name: 'Roupa suja', desc: 'Perguntas ácidas e pesadas entram na mistura.' },
+] as const
+
+const ANSWER_TIME_OPTIONS = [
+  { id: 30, name: '30s', desc: 'Rápido, sem tempo pra pensar demais.' },
+  { id: 45, name: '45s', desc: 'O padrão — dá pra pensar sem travar o jogo.' },
+  { id: 60, name: '60s', desc: 'Mais folga pra respostas mais elaboradas.' },
+  { id: 90, name: '90s', desc: 'Bem tranquilo, pra grupos mais lentos no digitar.' },
+  { id: 0, name: 'Sem limite', desc: 'Ninguém é pulado automaticamente — o host pula na mão se quiser.' },
 ] as const
 type Top10ListSummary = { id: string; title: string; category: string }
 
@@ -384,6 +392,7 @@ export function LobbyRealtime({
   const [contentRating, setContentRating] = useState<'family' | 'roupa-suja'>(
     (cfg.contentRating as 'family' | 'roupa-suja') ?? 'family',
   )
+  const [answerTimeSec, setAnswerTimeSec] = useState((cfg.answerTimeSec as number) ?? 45)
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({})
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
@@ -455,6 +464,7 @@ export function LobbyRealtime({
     if (typeof d.teamsCount === 'number') setTeamsCount(d.teamsCount)
     if (d.scoringMode === 'mamao' || d.scoringMode === 'melhores-amigos') setScoringMode(d.scoringMode)
     if (d.contentRating === 'family' || d.contentRating === 'roupa-suja') setContentRating(d.contentRating)
+    if (typeof d.answerTimeSec === 'number') setAnswerTimeSec(d.answerTimeSec)
     if (d.customFieldValues && typeof d.customFieldValues === 'object') {
       setCustomFieldValues(d.customFieldValues as Record<string, string>)
     }
@@ -467,7 +477,7 @@ export function LobbyRealtime({
     const payload = {
       modeId: selectedMode.id, winRule, contentSource, category, contentGranularity,
       selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer,
-      teamsCount, scoringMode, contentRating, customFieldValues,
+      teamsCount, scoringMode, contentRating, answerTimeSec, customFieldValues,
     }
     const t = setTimeout(() => {
       fetch(`/api/rooms/${roomCode}/lobby-config`, {
@@ -480,7 +490,7 @@ export function LobbyRealtime({
   }, [
     isHost, roomCode, selectedMode, winRule, contentSource, category, contentGranularity,
     selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer,
-    teamsCount, scoringMode, contentRating, customFieldValues,
+    teamsCount, scoringMode, contentRating, answerTimeSec, customFieldValues,
   ])
   useAblyEvent(`room:${roomCode}`, 'player:kicked', (msg) => {
     if (msg.data?.playerId === currentPlayerId) router.push('/')
@@ -559,6 +569,7 @@ export function LobbyRealtime({
     }
     if (selectedMode.livesConfig) modeFields.livesPerPlayer = livesPerPlayer
     if (selectedMode.teamsConfig) { modeFields.teamsCount = teamsCount; modeFields.scoringMode = scoringMode; modeFields.rounds = rounds; modeFields.contentRating = contentRating }
+    if (selectedMode.id === 'word-hint') modeFields.answerTimeSec = answerTimeSec
     try {
       const body: Record<string, unknown> = { modeId: selectedMode.id, contentSource, ...modeFields }
       if (usesImpostors) { body.impostorCount = impostorCount; body.rounds = rounds }
@@ -592,6 +603,7 @@ export function LobbyRealtime({
   const teamsLabel = `${teamsCount}`
   const scoringLabel = SCORING_MODES.find((s) => s.id === scoringMode)?.name ?? '—'
   const contentRatingLabel = CONTENT_RATINGS.find((c) => c.id === contentRating)?.name ?? '—'
+  const answerTimeLabel = ANSWER_TIME_OPTIONS.find((t) => t.id === answerTimeSec)?.name ?? '—'
 
   // Win rules available for current mode
   const availableRules = WIN_RULES.filter((r) => selectedMode.supportedWinRules.includes(r.id))
@@ -711,6 +723,9 @@ export function LobbyRealtime({
             )}
             {selectedMode.teamsConfig && (
               <SettingRow icon={VenetianMask} label="Conteúdo"   value={contentRatingLabel} onClick={() => setPicker('contentRating')} disabled={!isHost} />
+            )}
+            {selectedMode.id === 'word-hint' && (
+              <SettingRow icon={Clock}        label="Tempo por resposta" value={answerTimeLabel} onClick={() => setPicker('answerTime')} disabled={!isHost} />
             )}
           </div>
           {selectedMode.teamsConfig && (
@@ -1112,6 +1127,23 @@ export function LobbyRealtime({
                 desc={c.desc}
                 on={contentRating === c.id}
                 onClick={() => { setContentRating(c.id); setPicker(null) }}
+              />
+            ))}
+          </div>
+        </Sheet>
+      )}
+
+      {/* ── Answer time sheet ── */}
+      {selectedMode.id === 'word-hint' && (
+        <Sheet open={picker === 'answerTime'} onClose={() => setPicker(null)} title="Tempo por resposta">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {ANSWER_TIME_OPTIONS.map((t) => (
+              <PickerRow
+                key={t.id}
+                name={t.name}
+                desc={t.desc}
+                on={answerTimeSec === t.id}
+                onClick={() => { setAnswerTimeSec(t.id); setPicker(null) }}
               />
             ))}
           </div>

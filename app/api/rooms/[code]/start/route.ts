@@ -36,6 +36,7 @@ const bodySchema = z.object({
   teamsCount: z.number().int().min(2).max(12).optional(),
   scoringMode: z.enum(['mamao', 'melhores-amigos']).optional(),
   contentRating: z.enum(['family', 'roupa-suja']).optional(),
+  answerTimeSec: z.number().int().min(0).max(120).optional(),
 })
 
 export async function POST(
@@ -70,6 +71,7 @@ export async function POST(
       teamsCount: parsed.data.teamsCount,
       scoringMode: parsed.data.scoringMode,
       contentRating: parsed.data.contentRating,
+      answerTimeSec: parsed.data.answerTimeSec,
     })
 
     try {
