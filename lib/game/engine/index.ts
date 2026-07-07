@@ -566,15 +566,16 @@ export async function submitAnswer(gameId: string, playerId: string, text: strin
   }
 
   if (valid) {
-    // Só bloqueia reivindicação de um item já CONFIRMADO publicamente (duvidado
-    // e revelado verdadeiro) quando o texto em si é diferente (ex.: "Nova
-    // Delhi" vs "Deli" — mesmo item oculto, grafias diferentes). Uma
-    // reivindicação nunca duvidada continua secreta — ninguém pode saber que
-    // aquele item já "foi usado" por outra grafia, então não é justo invalidar.
-    const alreadyConfirmed = await prisma.answer.findFirst({
-      where: { gameId, matchedItem, valid: true, challengedBy: { not: null } },
+    // A lista só tem 1 unidade de cada item — se outra resposta válida já
+    // reivindicou esse mesmo item antes (mesmo com grafia diferente, ex.:
+    // "Aurora" vs "Bela Adormecida"), essa aqui é repetida e inválida, igual
+    // repetir o texto literal. Não importa se a reivindicação anterior já foi
+    // duvidada ou não — não vaza nada (valid/matchedItem continuam ocultos até
+    // alguém duvidar desta resposta específica).
+    const alreadyClaimed = await prisma.answer.findFirst({
+      where: { gameId, matchedItem, valid: true },
     })
-    if (alreadyConfirmed) valid = false
+    if (alreadyClaimed) valid = false
   }
 
   const order = await prisma.answer.count({ where: { gameId } })

@@ -44,12 +44,32 @@ export const whoKnowsYouLibrary: WhoKnowsQuestion[] = [
   { id: 'alibi-perfeito', type: 'player', intensity: 'acida', text: 'Quem é capaz de inventar um álibi perfeito na hora?' },
   { id: 'sumiria-do-zap', type: 'player', intensity: 'leve', text: 'Quem tem mais chance de sumir do grupo do zap sem dar satisfação?' },
 
+  // tipo player — 2ª ampliação
+  { id: 'desculpa-emprestada', type: 'player', intensity: 'acida', text: 'Quem já usou uma desculpa emprestada de outro amigo pra sair de uma cilada?' },
+  { id: 'ignorou-perigo', type: 'player', intensity: 'dark', text: 'Quem já deixou de avisar um perigo pra não estragar a própria diversão?' },
+  { id: 'likes-escondidos', type: 'player', intensity: 'adult', text: 'Quem tem mais likes escondidos que não deveria estar dando?' },
+  { id: 'fingiu-nao-ver-call', type: 'player', intensity: 'leve', text: 'Quem já fingiu não ver a chamada de vídeo de propósito?' },
+  { id: 'colou-na-prova', type: 'player', intensity: 'acida', text: 'Quem provavelmente já colou numa prova e nunca contou pra ninguém?' },
+  { id: 'sumiu-da-mudanca', type: 'player', intensity: 'leve', text: 'Quem é o primeiro a sumir quando alguém pede ajuda numa mudança?' },
+  { id: 'fingiria-causa', type: 'player', intensity: 'acida', text: 'Quem provavelmente fingiria interesse numa causa só pra postar sobre?' },
+  { id: 'economiza-escondido', type: 'player', intensity: 'acida', text: 'Quem tem mais cara de estar economizando escondido pra fugir de uma promessa?' },
+  { id: 'bloqueou-reconciliou', type: 'player', intensity: 'dark', text: 'Quem já bloqueou alguém e reconciliou fingindo que nunca bloqueou?' },
+  { id: 'espiou-celular', type: 'player', intensity: 'dark', text: 'Quem certamente já espiou o celular de alguém sem pedir?' },
+
   // tipo free — sobre o time como bloco, resposta curta
   { id: 'filme-assistir', type: 'free', intensity: 'leve', text: 'Se o time fosse escolher um filme pra assistir juntos agora, qual seria?' },
   { id: 'comida-pedida', type: 'free', intensity: 'leve', text: 'Se o time pedisse comida agora, o que vocês pediriam?' },
   { id: 'app-mais-usado', type: 'free', intensity: 'leve', text: 'Qual é o aplicativo que o time mais usa no celular?' },
   { id: 'destino-viagem', type: 'free', intensity: 'leve', text: 'Se o time ganhasse uma viagem, pra onde vocês iriam?' },
   { id: 'musica-festa', type: 'free', intensity: 'leve', text: 'Qual música tocaria na festa perfeita do time?' },
+  { id: 'zap-secreto', type: 'free', intensity: 'leve', text: 'Se o time tivesse um grupo de zap secreto, qual seria o nome?' },
+  { id: 'banido-de-onde', type: 'free', intensity: 'leve', text: 'Se o time fosse banido de algum lugar, qual seria?' },
+  { id: 'hino-do-time', type: 'free', intensity: 'leve', text: 'Qual seria o hino oficial do time?' },
+  { id: 'podcast-do-time', type: 'free', intensity: 'leve', text: 'Se o time abrisse um podcast, sobre o que falaria?' },
+  { id: 'desculpa-coletiva', type: 'free', intensity: 'leve', text: 'Qual seria a desculpa coletiva do time pra chegar atrasado numa festa?' },
+  { id: 'trofeu-do-time', type: 'free', intensity: 'leve', text: 'Se o time ganhasse um troféu, seria de quê?' },
+  { id: 'apelido-gangue', type: 'free', intensity: 'leve', text: 'Qual seria o apelido do time se vocês fossem uma gangue?' },
+  { id: 'bandeira-do-time', type: 'free', intensity: 'leve', text: 'Se o time tivesse que escolher uma bandeira, o que ela teria estampado?' },
 
   // tipo freeAboutMember — sobre um colega sorteado, ele também responde sobre si mesmo
   { id: 'lugar-sumiu', type: 'freeAboutMember', intensity: 'leve', text: 'Se {target} sumisse agora, qual o lugar mais provável dele(a) estar?' },
@@ -57,6 +77,14 @@ export const whoKnowsYouLibrary: WhoKnowsQuestion[] = [
   { id: 'presente-aniversario', type: 'freeAboutMember', intensity: 'leve', text: 'O que {target} pediria de presente de aniversário?' },
   { id: 'emprego-sonho', type: 'freeAboutMember', intensity: 'leve', text: 'Qual seria o primeiro emprego dos sonhos de {target}?' },
   { id: 'materia-odiava', type: 'freeAboutMember', intensity: 'leve', text: 'Qual matéria da escola {target} mais odiava?' },
+  { id: 'crime-sobrevivencia', type: 'freeAboutMember', intensity: 'acida', text: 'Qual seria o crime que {target} cometeria se precisasse sobreviver?' },
+  { id: 'app-vergonha', type: 'freeAboutMember', intensity: 'leve', text: 'Que aplicativo {target} provavelmente teria vergonha de admitir que usa?' },
+  { id: 'superpoder-inutil', type: 'freeAboutMember', intensity: 'leve', text: 'Qual seria o superpoder mais inútil de {target}?' },
+  { id: 'motivo-prisao', type: 'freeAboutMember', intensity: 'acida', text: 'Se {target} fosse preso, qual seria o motivo mais provável?' },
+  { id: 'primeira-coisa-loteria', type: 'freeAboutMember', intensity: 'leve', text: 'Qual seria a primeira coisa que {target} faria se ganhasse na loteria?' },
+  { id: 'mentira-pros-pais', type: 'freeAboutMember', intensity: 'acida', text: 'Que mentira {target} provavelmente já contou pros pais?' },
+  { id: 'horario-estranho-msg', type: 'freeAboutMember', intensity: 'leve', text: 'Qual seria o horário mais estranho pra {target} mandar mensagem?' },
+  { id: 'podcast-do-target', type: 'freeAboutMember', intensity: 'leve', text: 'Se {target} tivesse um podcast, sobre o que ele(a) falaria sem parar?' },
 ]
 
 export function drawQuestions(count: number, allowedIntensities?: WhoKnowsIntensity[]): WhoKnowsQuestion[] {

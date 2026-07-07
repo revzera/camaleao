@@ -1344,7 +1344,7 @@ export const top10Library: Top10List[] = [
   },
   {
     id: "duplas-sertanejas-classicas",
-    title: "duplas sertanejas clássicas",
+    title: "duplas sertanejas mais populares",
     category: "musica",
     valueLabel: "popularidade",
     source: "https://www.revistabula.com/31496-as-15-maiores-duplas-sertanejas-de-todos-os-tempos/",
@@ -1544,7 +1544,7 @@ export const top10Library: Top10List[] = [
   },
   {
     id: "personagens-turma-monica",
-    title: "personagens da Turma da Mônica",
+    title: "personagens mais populares da Turma da Mônica",
     category: "tv",
     valueLabel: "popularidade",
     source: "https://pt.wikipedia.org/wiki/Turma_da_M%C3%B4nica",
@@ -1664,7 +1664,7 @@ export const top10Library: Top10List[] = [
   },
   {
     id: "pratos-tipicos-brasil",
-    title: "pratos típicos brasileiros",
+    title: "pratos típicos brasileiros mais populares",
     category: "comida",
     valueLabel: "popularidade",
     source: "https://www.tasteatlas.com/50-most-popular-dishes-in-brazil",
@@ -1684,7 +1684,7 @@ export const top10Library: Top10List[] = [
   },
   {
     id: "comidas-juninas",
-    title: "comidas de festa junina",
+    title: "comidas mais populares da festa junina",
     category: "comida",
     valueLabel: "popularidade",
     source: "https://pt.wikipedia.org/wiki/Festa_junina",
@@ -1704,7 +1704,7 @@ export const top10Library: Top10List[] = [
   },
   {
     id: "frutas-brasileiras",
-    title: "frutas típicas do Brasil",
+    title: "frutas brasileiras mais populares",
     category: "comida",
     valueLabel: "popularidade",
     source: "https://pt.wikipedia.org/wiki/Fruticultura_no_Brasil",
@@ -1724,7 +1724,7 @@ export const top10Library: Top10List[] = [
   },
   {
     id: "bebidas-tipicas-brasil",
-    title: "bebidas típicas brasileiras",
+    title: "bebidas típicas brasileiras mais populares",
     category: "bebidas",
     valueLabel: "popularidade",
     source: "https://www.uol.com.br/nossa/listas/bebidas-tipicas-do-brasil.htm",
@@ -2024,7 +2024,7 @@ export const top10Library: Top10List[] = [
   },
   {
     id: "personagens-harry-potter",
-    title: "personagens de Harry Potter",
+    title: "personagens mais populares de Harry Potter",
     category: "cinema",
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_Harry_Potter_characters",
@@ -2044,7 +2044,7 @@ export const top10Library: Top10List[] = [
   },
   {
     id: "personagens-vingadores",
-    title: "personagens dos Vingadores",
+    title: "personagens mais populares dos Vingadores",
     category: "cinema",
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/Avengers_(comics)",
@@ -2064,7 +2064,7 @@ export const top10Library: Top10List[] = [
   },
   {
     id: "filmes-star-wars",
-    title: "filmes de Star Wars",
+    title: "filmes de Star Wars mais populares",
     category: "cinema",
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_Star_Wars_films",
@@ -2084,7 +2084,7 @@ export const top10Library: Top10List[] = [
   },
   {
     id: "personagens-friends",
-    title: "personagens de Friends",
+    title: "personagens mais populares de Friends",
     category: "series",
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_Friends_and_Joey_characters",
@@ -2104,7 +2104,7 @@ export const top10Library: Top10List[] = [
   },
   {
     id: "personagens-got",
-    title: "personagens de Game of Thrones",
+    title: "personagens mais populares de Game of Thrones",
     category: "series",
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_Game_of_Thrones_characters",
@@ -2164,7 +2164,7 @@ export const top10Library: Top10List[] = [
   },
   {
     id: "princesas-disney",
-    title: "princesas da Disney",
+    title: "princesas da Disney mais populares",
     category: "cinema",
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/Disney_Princess",
@@ -2204,7 +2204,7 @@ export const top10Library: Top10List[] = [
   },
   {
     id: "personagens-dragon-ball",
-    title: "personagens de Dragon Ball",
+    title: "personagens mais populares de Dragon Ball",
     category: "anime",
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_Dragon_Ball_characters",
@@ -2224,7 +2224,7 @@ export const top10Library: Top10List[] = [
   },
   {
     id: "personagens-naruto",
-    title: "personagens de Naruto",
+    title: "personagens mais populares de Naruto",
     category: "anime",
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_Naruto_characters",
@@ -2244,7 +2244,7 @@ export const top10Library: Top10List[] = [
   },
   {
     id: "personagens-one-piece",
-    title: "personagens de One Piece",
+    title: "personagens mais populares de One Piece",
     category: "anime",
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_One_Piece_characters",
@@ -2284,7 +2284,7 @@ export const top10Library: Top10List[] = [
   },
   {
     id: "personagens-simpsons",
-    title: "personagens dos Simpsons",
+    title: "personagens mais populares dos Simpsons",
     category: "series",
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_The_Simpsons_characters",
@@ -2304,7 +2304,7 @@ export const top10Library: Top10List[] = [
   },
   {
     id: "personagens-stranger-things",
-    title: "personagens de Stranger Things",
+    title: "personagens mais populares de Stranger Things",
     category: "series",
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_Stranger_Things_characters",
@@ -2364,7 +2364,7 @@ export const top10Library: Top10List[] = [
   },
   {
     id: "tipos-massa",
-    title: "tipos de massa (macarrão)",
+    title: "tipos de massa (macarrão) mais populares",
     category: "comida",
     valueLabel: "popularidade",
     source: "https://www.tudogostoso.com.br/materias/tipos-de-macarrao",
@@ -2944,7 +2944,7 @@ export const top10Library: Top10List[] = [
   },
   {
     id: "marcas-carro-luxo",
-    title: "marcas de carro de luxo",
+    title: "marcas de carro de luxo mais populares",
     category: "carros",
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/Luxury_vehicle",
@@ -3244,7 +3244,7 @@ export const top10Library: Top10List[] = [
   },
   {
     id: "personagens-mario",
-    title: "personagens do universo Mario",
+    title: "personagens mais populares do universo Mario",
     category: "games",
     valueLabel: "popularidade",
     source: "https://www.mariowiki.com/List_of_characters",
@@ -3304,7 +3304,7 @@ export const top10Library: Top10List[] = [
   },
   {
     id: "personagens-chaves",
-    title: "personagens de Chaves",
+    title: "personagens mais populares de Chaves",
     category: "tv",
     valueLabel: "popularidade",
     source: "https://pt.wikipedia.org/wiki/Chaves",
