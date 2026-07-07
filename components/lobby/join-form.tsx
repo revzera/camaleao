@@ -7,6 +7,9 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Avatar } from '@/components/ui/avatar'
+import { CamaleaoBackground } from '@/components/ui/background'
+import { BackgroundSwatchPicker } from '@/components/ui/background-picker'
+import { useBackgroundVariant } from '@/lib/hooks/use-background-variant'
 
 function firstFreeColor(takenColors: string[]): string {
   return PLAYER_COLORS.find((c) => !takenColors.includes(c)) ?? PLAYER_COLORS[0]
@@ -18,6 +21,7 @@ export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; tak
   const [color, setColor] = useState(() => firstFreeColor(takenColors))
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [bgVariant, setBgVariant] = useBackgroundVariant()
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -44,6 +48,8 @@ export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; tak
   return (
     <main
       style={{
+        position: 'relative',
+        zIndex: 0,
         minHeight: '100dvh',
         background: 'var(--color-paper)',
         display: 'flex',
@@ -53,7 +59,8 @@ export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; tak
         padding: '24px 20px',
       }}
     >
-      <div style={{ width: '100%', maxWidth: 360 }}>
+      <CamaleaoBackground variant={bgVariant} />
+      <div style={{ width: '100%', maxWidth: 360, position: 'relative' }}>
 
         {/* Title */}
         <div style={{ textAlign: 'center', marginBottom: 22 }}>
@@ -149,6 +156,14 @@ export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; tak
                 )
               })}
             </div>
+          </div>
+
+          {/* Background picker */}
+          <div>
+            <div style={{ textAlign: 'center', marginBottom: 14 }}>
+              <Badge tone="neutral">Escolha o fundo</Badge>
+            </div>
+            <BackgroundSwatchPicker value={bgVariant} onChange={setBgVariant} />
           </div>
 
           {error && (

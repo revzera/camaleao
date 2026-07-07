@@ -23,6 +23,7 @@ const bodySchema = z.object({
   // word-hint
   customWord: z.string().optional(),
   customHint: z.string().optional(),
+  customQuestions: z.string().optional(),
   // hidden-name
   commonTerm: z.string().optional(),
   outlierTerm: z.string().optional(),
@@ -34,6 +35,7 @@ const bodySchema = z.object({
   // who-knows-you
   teamsCount: z.number().int().min(2).max(12).optional(),
   scoringMode: z.enum(['mamao', 'melhores-amigos']).optional(),
+  contentRating: z.enum(['family', 'roupa-suja']).optional(),
 })
 
 export async function POST(
@@ -58,6 +60,7 @@ export async function POST(
       category: parsed.data.category,
       customWord: parsed.data.customWord,
       customHint: parsed.data.customHint,
+      customQuestions: parsed.data.customQuestions,
       commonTerm: parsed.data.commonTerm,
       outlierTerm: parsed.data.outlierTerm,
       customItems: parsed.data.customItems,
@@ -66,6 +69,7 @@ export async function POST(
       excludedCategories: parsed.data.excludedCategories,
       teamsCount: parsed.data.teamsCount,
       scoringMode: parsed.data.scoringMode,
+      contentRating: parsed.data.contentRating,
     })
 
     try {

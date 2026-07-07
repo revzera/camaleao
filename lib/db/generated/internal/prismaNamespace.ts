@@ -387,6 +387,7 @@ export const ModelName = {
   Room: 'Room',
   Player: 'Player',
   Game: 'Game',
+  FlaggedContent: 'FlaggedContent',
   Assignment: 'Assignment',
   Vote: 'Vote',
   Clue: 'Clue',
@@ -406,7 +407,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "room" | "player" | "game" | "assignment" | "vote" | "clue" | "answer"
+    modelProps: "room" | "player" | "game" | "flaggedContent" | "assignment" | "vote" | "clue" | "answer"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -629,6 +630,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.GameCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.GameCountAggregateOutputType> | number
+        }
+      }
+    }
+    FlaggedContent: {
+      payload: Prisma.$FlaggedContentPayload<ExtArgs>
+      fields: Prisma.FlaggedContentFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FlaggedContentFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlaggedContentPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FlaggedContentFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlaggedContentPayload>
+        }
+        findFirst: {
+          args: Prisma.FlaggedContentFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlaggedContentPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FlaggedContentFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlaggedContentPayload>
+        }
+        findMany: {
+          args: Prisma.FlaggedContentFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlaggedContentPayload>[]
+        }
+        create: {
+          args: Prisma.FlaggedContentCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlaggedContentPayload>
+        }
+        createMany: {
+          args: Prisma.FlaggedContentCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FlaggedContentCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlaggedContentPayload>[]
+        }
+        delete: {
+          args: Prisma.FlaggedContentDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlaggedContentPayload>
+        }
+        update: {
+          args: Prisma.FlaggedContentUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlaggedContentPayload>
+        }
+        deleteMany: {
+          args: Prisma.FlaggedContentDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FlaggedContentUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FlaggedContentUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlaggedContentPayload>[]
+        }
+        upsert: {
+          args: Prisma.FlaggedContentUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FlaggedContentPayload>
+        }
+        aggregate: {
+          args: Prisma.FlaggedContentAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFlaggedContent>
+        }
+        groupBy: {
+          args: Prisma.FlaggedContentGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FlaggedContentGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FlaggedContentCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FlaggedContentCountAggregateOutputType> | number
         }
       }
     }
@@ -1009,6 +1084,18 @@ export const GameScalarFieldEnum = {
 export type GameScalarFieldEnum = (typeof GameScalarFieldEnum)[keyof typeof GameScalarFieldEnum]
 
 
+export const FlaggedContentScalarFieldEnum = {
+  id: 'id',
+  gameId: 'gameId',
+  playerId: 'playerId',
+  modeId: 'modeId',
+  payload: 'payload',
+  createdAt: 'createdAt'
+} as const
+
+export type FlaggedContentScalarFieldEnum = (typeof FlaggedContentScalarFieldEnum)[keyof typeof FlaggedContentScalarFieldEnum]
+
+
 export const AssignmentScalarFieldEnum = {
   id: 'id',
   gameId: 'gameId',
@@ -1314,6 +1401,7 @@ export type GlobalOmitConfig = {
   room?: Prisma.RoomOmit
   player?: Prisma.PlayerOmit
   game?: Prisma.GameOmit
+  flaggedContent?: Prisma.FlaggedContentOmit
   assignment?: Prisma.AssignmentOmit
   vote?: Prisma.VoteOmit
   clue?: Prisma.ClueOmit

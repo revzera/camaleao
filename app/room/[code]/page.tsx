@@ -69,6 +69,8 @@ export default async function RoomPage({ params }: PageProps) {
       isHost={currentPlayer.isHost}
       inviteUrl={inviteUrl}
       initialSessionMode={room.sessionMode as 'local' | 'online'}
+      initialModeId={room.modeId}
+      initialConfig={room.config as Record<string, unknown> | null}
     />
   )
 }

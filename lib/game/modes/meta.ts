@@ -15,6 +15,8 @@ export interface ModeMeta {
   defaultImpostors: number
   tags: string[]
   icon: string
+  /** Cor de destaque no carrossel de modos — nome de um token --color-X do design system. */
+  color: 'tomato' | 'marigold' | 'teal' | 'indigo'
   phases: string[]
   hostCustomFields: HostCustomField[]
   supportedWinRules: string[]
@@ -31,18 +33,25 @@ export const modesMeta: ModeMeta[] = [
   {
     id: 'word-hint',
     name: 'Palavra & Dica',
-    description: 'Civis recebem a palavra. O impostor, só uma dica.',
+    description: 'Civis recebem o lugar. O impostor, só uma dica.',
     fullDescription:
-      'Cada civil recebe a palavra secreta (ex: "Capoeira"). O impostor recebe apenas uma dica/categoria (ex: "arte marcial brasileira"). Na fase de dicas, cada jogador diz uma palavra relacionada em voz alta. Depois discutem e votam em quem acham que é o impostor.',
+      'Cada civil recebe um lugar secreto (ex: "Batcaverna"). O impostor recebe apenas uma dica sobre ele (ex: "esconderijo de operações secretas"). A cada rodada, o servidor sorteia uma pergunta coringa (ex: "o que você levaria no bolso?") e todo mundo responde por escrito, incluindo o impostor — que tenta se virar com base nas respostas dos outros. A ordem de quem responde primeiro gira a cada rodada. Depois discutem e votam em quem acham que é o impostor.',
     minPlayers: 3,
     maxPlayers: 12,
     defaultImpostors: 1,
     tags: ['popular', 'rápido'],
     icon: '🔤',
-    phases: ['Dicas', 'Discussão', 'Votação', 'Reveal'],
+    color: 'marigold',
+    phases: ['Perguntas', 'Discussão', 'Votação', 'Reveal'],
     hostCustomFields: [
-      { key: 'customWord', label: 'Palavra secreta (civis verão)', placeholder: 'ex: Sabrina Carpenter' },
-      { key: 'customHint', label: 'Dica (impostor verá)', placeholder: 'ex: artista pop' },
+      { key: 'customWord', label: 'Lugar secreto (civis verão)', placeholder: 'ex: Batcaverna' },
+      { key: 'customHint', label: 'Dica (impostor verá)', placeholder: 'ex: esconderijo de operações secretas' },
+      {
+        key: 'customQuestions',
+        label: 'Perguntas coringa (uma por linha, opcional)',
+        placeholder: 'O que você levaria no bolso?\nQue animal encontraria aí?\n...',
+        multiline: true,
+      },
     ],
     supportedWinRules: [
       'IMPOSTOR_VOTED_LOSES',
@@ -51,13 +60,7 @@ export const modesMeta: ModeMeta[] = [
       'TIE_NO_ELIMINATION',
     ],
     categories: [
-      { value: '', label: 'Aleatória' },
-      { value: 'personalidade', label: 'Personalidade' },
       { value: 'lugar', label: 'Lugar' },
-      { value: 'objeto', label: 'Objeto' },
-      { value: 'animal', label: 'Animal' },
-      { value: 'comida', label: 'Comida' },
-      { value: 'esporte', label: 'Esporte' },
     ],
   },
   {
@@ -71,6 +74,7 @@ export const modesMeta: ModeMeta[] = [
     defaultImpostors: 1,
     tags: ['farofa', 'blefe'],
     icon: '🎭',
+    color: 'tomato',
     phases: ['Dicas', 'Discussão', 'Votação', 'Reveal'],
     hostCustomFields: [
       { key: 'commonTerm', label: 'Termo comum (civis receberão)', placeholder: 'ex: Messi' },
@@ -93,6 +97,7 @@ export const modesMeta: ModeMeta[] = [
     defaultImpostors: 0,
     tags: ['blefe', 'raciocínio'],
     icon: '🔟',
+    color: 'indigo',
     phases: ['Respostas', 'Reveal'],
     hostCustomFields: [
       { key: 'customItems', label: 'Os 10 itens da lista (um por linha)', placeholder: 'Item 1\nItem 2\n...', multiline: true },
@@ -123,7 +128,7 @@ export const modesMeta: ModeMeta[] = [
   },
   {
     id: 'who-knows-you',
-    name: 'Quem te Conhece Melhor',
+    name: 'Bronexão',
     description: 'Times de 3. Quem te conhece de verdade?',
     fullDescription:
       'Jogadores divididos em times de 3. A cada rodada, uma pergunta (ex.: "quem do time é o mais inteligente?") — cada jogador responde citando um colega do próprio time. Se as respostas do time baterem, pontua. O host revela um time por vez, alternando a ordem a cada rodada. No final, o time com mais pontos vence.',
@@ -132,6 +137,7 @@ export const modesMeta: ModeMeta[] = [
     defaultImpostors: 0,
     tags: ['times', 'conhecimento'],
     icon: '🧠',
+    color: 'teal',
     phases: ['Respostas', 'Revelação', 'Reveal'],
     hostCustomFields: [],
     supportedWinRules: [],

@@ -1,14 +1,16 @@
-import type { GameMode, RoleAssignment, SetupContext, OutcomeContext } from '../types'
+import type { GameMode, SetupContext, SetupResult, OutcomeContext } from '../types'
 import { getRandomEntry } from '../content/library/word-hint'
+import { drawQuestions } from '../content/library/word-hint-questions'
 import { resolveWinRule } from '../win-rules'
 
 export const wordHintMode: GameMode = {
   id: 'word-hint',
   name: 'Palavra & Dica',
-  description: 'Civis recebem a palavra secreta. O impostor recebe só uma dica.',
+  description: 'Civis recebem o lugar secreto. O impostor recebe só uma dica.',
   minPlayers: 3,
   maxPlayers: 12,
   defaultImpostors: 1,
+  rotateTurnOrderPerRound: true,
 
   configSchema: [
     {
@@ -26,26 +28,24 @@ export const wordHintMode: GameMode = {
       key: 'category',
       label: 'Categoria',
       type: 'select',
-      options: [
-        { value: '', label: 'Aleatória' },
-        { value: 'personalidade', label: 'Personalidade' },
-        { value: 'lugar', label: 'Lugar' },
-        { value: 'objeto', label: 'Objeto' },
-        { value: 'animal', label: 'Animal' },
-        { value: 'comida', label: 'Comida' },
-        { value: 'esporte', label: 'Esporte' },
-      ],
-      defaultValue: '',
+      options: [{ value: 'lugar', label: 'Lugar' }],
+      defaultValue: 'lugar',
     },
     {
       key: 'customWord',
-      label: 'Palavra secreta',
+      label: 'Lugar secreto',
       type: 'text',
       required: false,
     },
     {
       key: 'customHint',
       label: 'Dica para o impostor',
+      type: 'text',
+      required: false,
+    },
+    {
+      key: 'customQuestions',
+      label: 'Perguntas personalizadas (uma por linha, opcional)',
       type: 'text',
       required: false,
     },
@@ -74,16 +74,16 @@ export const wordHintMode: GameMode = {
   dealerMode: 'system',
   phases: ['setup', 'clueGiving', 'discussion', 'voting', 'reveal'],
 
-  setup(ctx: SetupContext): RoleAssignment[] {
+  setup(ctx: SetupContext): SetupResult {
     let word: string
     let hint: string
 
     if (ctx.contentSource === 'hostCustom') {
       word = String(ctx.config.customWord ?? '').trim()
       hint = String(ctx.config.customHint ?? '').trim()
-      if (!word || !hint) throw new Error('Palavra e dica são obrigatórias no modo hostCustom')
+      if (!word || !hint) throw new Error('Lugar e dica são obrigatórios no modo hostCustom')
     } else {
-      const category = (ctx.config.category as string) || undefined
+      const category = (ctx.config.category as string) || 'lugar'
       const entry = getRandomEntry(category)
       word = entry.word
       hint = entry.hint
@@ -97,12 +97,29 @@ export const wordHintMode: GameMode = {
     const shuffled = [...ctx.players].sort(() => Math.random() - 0.5)
     const impostorIds = new Set(shuffled.slice(0, count).map((p) => p.id))
 
-    return ctx.players.map((p) => ({
-      playerId: p.id,
-      role: impostorIds.has(p.id) ? 'impostor' : 'civilian',
-      isDealer: false,
-      secret: impostorIds.has(p.id) ? { hint, label: 'dica' } : { word, label: 'palavra' },
-    }))
+    // Perguntas coringa da rodada: uma por rodada (host pode digitar as suas;
+    // completa com a biblioteca se faltar alguma pra bater com o nº de rodadas).
+    const rounds = Math.max(1, Number(ctx.config.rounds ?? 3))
+    const customQuestionsRaw = String(ctx.config.customQuestions ?? '')
+    const customQuestions = customQuestionsRaw
+      .split('\n')
+      .map((q) => q.trim())
+      .filter(Boolean)
+      .slice(0, rounds)
+    const roundQuestions =
+      customQuestions.length >= rounds
+        ? customQuestions
+        : [...customQuestions, ...drawQuestions(rounds - customQuestions.length)]
+
+    return {
+      assignments: ctx.players.map((p) => ({
+        playerId: p.id,
+        role: impostorIds.has(p.id) ? 'impostor' : 'civilian',
+        isDealer: false,
+        secret: impostorIds.has(p.id) ? { hint, label: 'dica' } : { word, label: 'palavra' },
+      })),
+      meta: { roundQuestions },
+    }
   },
 
   resolveOutcome(ctx: OutcomeContext) {

@@ -174,7 +174,7 @@
   100% { opacity: 0; transform: translateY(-8px); }
 }
 
-/* Quem te Conhece Melhor: entrada da pergunta a cada rodada nova */
+/* Bronexão: entrada da pergunta a cada rodada nova */
 @keyframes question-pop-online {
   0%   { transform: scale(0.85) translateY(18px); opacity: 0; }
   60%  { transform: scale(1.03) translateY(-4px); opacity: 1; }

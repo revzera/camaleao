@@ -226,10 +226,10 @@ export const MODE_TOURS: Record<string, ModeTour> = {
     icon: VenetianMask,
     accentTone: 'impostor',
     steps: [
-      { icon: VenetianMask, tag: 'O jogo', title: 'Ache o impostor', body: 'Todos recebem a mesma palavra secreta — menos um. Descubram quem está blefando.', art: 'twocards' },
-      { icon: Eye, tag: 'Seu card', title: 'Palavra ou dica', body: 'Civis veem a palavra. O impostor vê só uma dica vaga e precisa fingir que sabe.', art: 'twocards' },
-      { icon: Megaphone, tag: 'As dicas', title: 'Um de cada vez', body: 'Em turnos, cada um dá uma dica sobre a palavra — sem entregar de graça pro impostor.', art: 'turns' },
-      { icon: Vote, tag: 'A decisão', title: 'Votem e revelem', body: 'Discutam, votem em quem acham que é o impostor, e descubram se acertaram.', art: 'vote' },
+      { icon: VenetianMask, tag: 'O jogo', title: 'Ache o impostor', body: 'Todos recebem o mesmo lugar secreto — menos um. Descubram quem está blefando.', art: 'twocards' },
+      { icon: Eye, tag: 'Seu card', title: 'Lugar ou dica', body: 'Civis veem o lugar. O impostor vê só uma dica vaga e precisa fingir que sabe.', art: 'twocards' },
+      { icon: Megaphone, tag: 'As perguntas', title: 'Todo mundo responde', body: 'A cada rodada, uma pergunta coringa pra todos (ex.: "o que você levaria no bolso?"). Quem começa gira a cada rodada.', art: 'turns' },
+      { icon: Vote, tag: 'A decisão', title: 'Votem e revelem', body: 'Discutam as respostas, votem em quem acham que é o impostor, e descubram se acertaram.', art: 'vote' },
     ],
   },
   'hidden-name': {
@@ -247,7 +247,7 @@ export const MODE_TOURS: Record<string, ModeTour> = {
   },
   'who-knows-you': {
     modeId: 'who-knows-you',
-    modeName: 'Quem te Conhece Melhor',
+    modeName: 'Bronexão',
     icon: UsersRound,
     accentTone: 'info',
     steps: [

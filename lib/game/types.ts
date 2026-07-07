@@ -92,6 +92,8 @@ export interface GameMode {
   contentSources: ContentSourceType[]
   dealerMode: DealerMode
   phases: Phase[]
+  /** Gira a ordem de turnos a cada rodada (rodada N começa pelo jogador no índice N), em vez de repetir a mesma ordem. */
+  rotateTurnOrderPerRound?: boolean
   setup(ctx: SetupContext): RoleAssignment[] | SetupResult
   resolveOutcome(ctx: OutcomeContext): GameResult
 }

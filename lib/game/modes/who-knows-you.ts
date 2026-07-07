@@ -1,9 +1,9 @@
 import type { GameMode, RoleAssignment, SetupContext, SetupResult, OutcomeContext } from '../types'
-import { drawQuestions } from '../content/library/who-knows-you'
+import { drawQuestions, type WhoKnowsIntensity } from '../content/library/who-knows-you'
 
 export const whoKnowsYouMode: GameMode = {
   id: 'who-knows-you',
-  name: 'Quem te Conhece Melhor',
+  name: 'Bronexão',
   description: 'Times de 3. Responda sobre seus colegas e vejam se combinam.',
   minPlayers: 6,
   maxPlayers: 36,
@@ -26,6 +26,17 @@ export const whoKnowsYouMode: GameMode = {
         { value: 'melhores-amigos', label: 'Melhores amigos (só 3 de 3 = 10 pts)' },
       ],
       defaultValue: 'mamao',
+      required: true,
+    },
+    {
+      key: 'contentRating',
+      label: 'Conteúdo das perguntas',
+      type: 'select',
+      options: [
+        { value: 'family', label: 'Family friendly (só perguntas leves)' },
+        { value: 'roupa-suja', label: 'Roupa suja (perguntas ácidas e pesadas também)' },
+      ],
+      defaultValue: 'family',
       required: true,
     },
   ],
@@ -64,8 +75,11 @@ export const whoKnowsYouMode: GameMode = {
 
     const roundCount = Math.max(1, Number(ctx.config.rounds ?? 10))
     const scoringMode = (ctx.config.scoringMode as string) === 'melhores-amigos' ? 'melhores-amigos' : 'mamao'
+    const contentRating = (ctx.config.contentRating as string) === 'roupa-suja' ? 'roupa-suja' : 'family'
+    const allowedIntensities: WhoKnowsIntensity[] =
+      contentRating === 'roupa-suja' ? ['leve', 'acida', 'dark', 'adult'] : ['leve']
 
-    const drawn = drawQuestions(roundCount)
+    const drawn = drawQuestions(roundCount, allowedIntensities)
     const roundQuestions = drawn.map((q) => {
       if (q.type !== 'freeAboutMember') return { ...q }
       const targetByTeam: Record<string, string> = {}

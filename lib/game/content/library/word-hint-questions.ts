@@ -1,0 +1,73 @@
+// Perguntas coringa do modo Palavra & Dica repaginado: fazem sentido pra
+// qualquer lugar da biblioteca (real ou fictício), sem pressupor nada
+// específico (perigo, tecnologia, armas, turismo) que só caiba em alguns.
+export const wordHintQuestions: string[] = [
+  'O que você levaria no seu bolso?',
+  'Que animal você encontraria nesse lugar?',
+  'O que te daria mais medo nesse lugar?',
+  'Com o que você ganharia dinheiro nesse lugar?',
+  'Qual meio de locomoção você usaria nesse lugar?',
+  'Que tipo de roupa você usaria nesse lugar?',
+  'O que você compraria nesse lugar?',
+  'Uma ferramenta que você adoraria achar escondida por aí',
+  'Uma comida que você certamente comeria nesse lugar',
+  'Um esporte/atividade física que você praticaria nesse lugar',
+  'Qual objeto teria em maior quantidade?',
+  'O que aconteceria se todas as luzes apagassem?',
+  'Se alguém trabalhasse nesse lugar, qual seria a profissão?',
+  'O que definitivamente não faria sentido encontrar aí?',
+  'O que você faria pra se preparar antes de entrar?',
+  'O que faria alguém ser expulso desse lugar?',
+  'Se pudesse levar uma coisa pra te ajudar lá, o que levaria?',
+  'O que seria considerado um grande luxo aí?',
+  'Se faltasse energia, o que pararia de funcionar?',
+  'Se você abrisse um negócio aí, qual seria?',
+  'O que você faria logo ao chegar?',
+  'O que você esperaria ouvir nesse lugar?',
+  'O que normalmente seria servido aí?',
+  'Que cheiro você sentiria assim que entrasse?',
+  'Quem você imagina que seria o "chefe" desse lugar?',
+  'O que nunca poderia faltar aí?',
+  'O que as pessoas fariam fila pra conseguir aí?',
+  'O que você fingiria saber fazer pra não parecer perdido aí?',
+  'O que estaria estranhamente fora de lugar ali?',
+  'Quem certamente não seria bem-vindo aí?',
+  'Que desculpa você daria pra sair mais cedo de lá?',
+  'Se rolasse um sorteio aí, qual seria o prêmio?',
+  'O que faria todo mundo virar a cabeça pra olhar?',
+  'O que estaria tocando no som ambiente de lá?',
+  'Que barulho seria mais comum de ouvir aí?',
+  'O que estaria pendurado na parede desse lugar?',
+  'Que cor predominaria por ali?',
+  'O que você levaria como lembrança de lá?',
+  'O que todo mundo ali teria em comum?',
+  'Que regra você teria que seguir sem perguntar por quê?',
+  'Sobre o que seria estranho fazer pergunta ali?',
+  'Quem seria a pessoa mais famosa/reconhecida daquele lugar?',
+  'O que você fotografaria primeiro?',
+  'Que horário seria o mais movimentado por lá?',
+  'O que você teria que pedir permissão pra fazer?',
+  'Do que as pessoas mais reclamariam ali?',
+  'Que objeto ninguém saberia explicar por que está ali?',
+  'O que você não tocaria de jeito nenhum?',
+  'Que tipo de música tocaria por ali (se tocasse alguma)?',
+  'O que seria considerado falta de educação fazer ali?',
+  'O que você teria que devolver antes de sair?',
+  'Que profissão seria impossível de exercer ali?',
+  'O que você contaria pros seus amigos depois de visitar?',
+  'Se esse lugar tivesse um uniforme, como ele seria?',
+  'O que estaria escrito numa placa na entrada?',
+  'O que você trocaria por um souvenir de lá?',
+  'Que gíria ou expressão seria comum ouvir ali?',
+  'O que estaria sempre em falta por ali?',
+  'Quem definitivamente se sentiria em casa naquele lugar?',
+  'O que você teria vergonha de fazer se te vissem ali?',
+]
+
+export function drawQuestions(count: number): string[] {
+  if (count > wordHintQuestions.length) {
+    throw new Error(`Não há perguntas suficientes: pedidas ${count}, disponíveis ${wordHintQuestions.length}`)
+  }
+  const shuffled = [...wordHintQuestions].sort(() => Math.random() - 0.5)
+  return shuffled.slice(0, count)
+}

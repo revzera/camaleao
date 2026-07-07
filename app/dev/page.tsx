@@ -200,6 +200,8 @@ function buildGameState(
     turnOrder,
     currentTurnPlayerId: phase === 'answering' ? answeringCurrentTurn : currentTurnPlayerId,
     top10Title: modeId === 'top10-duvido' ? 'cidades mais populosas do mundo' : null,
+    currentClueQuestion: modeId === 'word-hint' ? 'O que você levaria no seu bolso?' : null,
+    clueRoundQuestions: modeId === 'word-hint' ? ['O que você levaria no seu bolso?', 'Que animal você encontraria nesse lugar?', 'O que te daria mais medo nesse lugar?'] : null,
     clues,
     voteCount: phase === 'voting' ? 2 : 0,
     votedPlayerIds: phase === 'voting' ? ['p2', 'p4'] : [],
@@ -330,7 +332,7 @@ export default function DevPreviewPage() {
                 setPhase(m === 'word-hint' ? phase : m === 'hidden-name' ? 'discussion' : m === 'who-knows-you' ? 'teamAnswering' : 'answering')
               }}
             >
-              {m === 'word-hint' ? '🔤 Palavra & Dica' : m === 'hidden-name' ? '🎭 Impostor Disfarçado' : m === 'top10-duvido' ? '🔟 Top 10 & Duvido' : '🧠 Quem te Conhece Melhor'}
+              {m === 'word-hint' ? '🔤 Palavra & Dica' : m === 'hidden-name' ? '🎭 Impostor Disfarçado' : m === 'top10-duvido' ? '🔟 Top 10 & Duvido' : '🧠 Bronexão'}
             </ControlBtn>
           ))}
         </ControlGroup>

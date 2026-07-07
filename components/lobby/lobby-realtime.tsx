@@ -15,7 +15,11 @@ import { Input } from '@/components/ui/input'
 import { Avatar } from '@/components/ui/avatar'
 import { modesMeta, type ModeMeta } from '@/lib/game/modes/meta'
 import type { WinRuleId } from '@/lib/game/types'
-import { Lightbulb, Sparkles, CircleCheckBig, TriangleAlert, Wifi, MapPin } from 'lucide-react'
+import { Lightbulb, Sparkles, CircleCheckBig, TriangleAlert, Wifi, MapPin, Image as ImageIcon, HeartHandshake } from 'lucide-react'
+import { CamaleaoBackground } from '@/components/ui/background'
+import { BackgroundSwatchPicker } from '@/components/ui/background-picker'
+import { useBackgroundVariant } from '@/lib/hooks/use-background-variant'
+import { TourSheet, MODE_TOURS } from '@/components/game/tour-sheet'
 
 // ── icons per mode id ────────────────────────────────────────────
 import type { LucideIcon } from 'lucide-react'
@@ -23,7 +27,7 @@ const MODE_ICONS: Record<string, LucideIcon> = {
   'word-hint':     Lightbulb,
   'hidden-name':   VenetianMask,
   'top10-duvido':  Sparkles,
-  'theme':         Sparkles,
+  'who-knows-you': HeartHandshake,
 }
 
 // ── win rule catalogue ───────────────────────────────────────────
@@ -34,11 +38,16 @@ const WIN_RULES: { id: WinRuleId; name: string; desc: string }[] = [
   { id: 'TIE_NO_ELIMINATION',              name: 'Empate',         desc: 'Empate na votação → ninguém sai, revota.' },
 ]
 
-type PickerKey = 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'teams' | 'scoring' | 'session' | null
+type PickerKey = 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'background' | null
 
 const SCORING_MODES = [
   { id: 'mamao', name: 'Mamão com açúcar', desc: '2 de 3 respostas iguais = 5 pts. As 3 iguais = 10 pts.' },
   { id: 'melhores-amigos', name: 'Melhores amigos', desc: 'Só pontua (10 pts) se os 3 acertarem juntos.' },
+] as const
+
+const CONTENT_RATINGS = [
+  { id: 'family', name: 'Family friendly', desc: 'Só perguntas leves, sem climão.' },
+  { id: 'roupa-suja', name: 'Roupa suja', desc: 'Perguntas ácidas e pesadas entram na mistura.' },
 ] as const
 type Top10ListSummary = { id: string; title: string; category: string }
 
@@ -61,6 +70,8 @@ interface LobbyRealtimeProps {
   isHost: boolean
   inviteUrl?: string
   initialSessionMode?: 'local' | 'online'
+  initialModeId?: string | null
+  initialConfig?: Record<string, unknown> | null
 }
 
 const SESSION_MODES = [
@@ -173,22 +184,25 @@ function SettingRow({
   label,
   value,
   onClick,
+  disabled = false,
 }: {
   icon: LucideIcon
   label: string
   value: string
   onClick: () => void
+  disabled?: boolean
 }) {
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={disabled ? undefined : onClick}
+      disabled={disabled}
       style={{
         display: 'flex', alignItems: 'center', gap: 13,
-        width: '100%', textAlign: 'left', cursor: 'pointer',
+        width: '100%', textAlign: 'left', cursor: disabled ? 'default' : 'pointer',
         background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
         borderRadius: 15, boxShadow: '2px 2px 0 var(--color-ink)',
-        padding: '12px 14px',
+        padding: '12px 14px', opacity: disabled ? 0.7 : 1,
       }}
     >
       <span style={{
@@ -209,9 +223,11 @@ function SettingRow({
         }}>
           {value}
         </span>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-ink-soft)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points="9 18 15 12 9 6" />
-        </svg>
+        {!disabled && (
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-ink-soft)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        )}
       </span>
     </button>
   )
@@ -269,14 +285,16 @@ function StepperRow({
   onChange,
   min,
   max,
+  disabled = false,
 }: {
   value: number
   onChange: (v: number) => void
   min: number
   max: number
+  disabled?: boolean
 }) {
-  const atMin = value <= min
-  const atMax = value >= max
+  const atMin = disabled || value <= min
+  const atMax = disabled || value >= max
   const btnStyle = (disabled: boolean): React.CSSProperties => ({
     width: 34, height: 34, borderRadius: 10,
     border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
@@ -335,21 +353,37 @@ export function LobbyRealtime({
   isHost,
   inviteUrl,
   initialSessionMode = 'local',
+  initialModeId,
+  initialConfig,
 }: LobbyRealtimeProps) {
   const router = useRouter()
+  const cfg = initialConfig ?? {}
+  const initialMode = modesMeta.find((m) => m.id === initialModeId) ?? modesMeta[0]
   const [players, setPlayers] = useState(initialPlayers)
   const [stats, setStats] = useState<RoomStats>(initialStats)
   const [sessionMode, setSessionMode] = useState<'local' | 'online'>(initialSessionMode)
+  const [bgVariant, setBgVariant] = useBackgroundVariant()
+  const [tourModeId, setTourModeId] = useState<string | null>(null)
+  const [tourOpen, setTourOpen] = useState(false)
   const [changingSessionMode, setChangingSessionMode] = useState(false)
-  const [selectedMode, setSelectedMode] = useState<ModeMeta>(modesMeta[0])
-  const [contentSource, setContentSource] = useState<'library' | 'hostCustom'>('library')
-  const [winRule, setWinRule] = useState<WinRuleId>('IMPOSTOR_VOTED_LOSES')
-  const [category, setCategory] = useState('')
-  const [impostorCount, setImpostorCount] = useState(modesMeta[0].defaultImpostors)
-  const [rounds, setRounds] = useState(3)
-  const [livesPerPlayer, setLivesPerPlayer] = useState(modesMeta[0].livesConfig?.defaultValue ?? 1)
-  const [teamsCount, setTeamsCount] = useState(modesMeta[0].teamsConfig?.defaultValue ?? 2)
-  const [scoringMode, setScoringMode] = useState<'mamao' | 'melhores-amigos'>('mamao')
+  const [selectedMode, setSelectedMode] = useState<ModeMeta>(initialMode)
+  const [contentSource, setContentSource] = useState<'library' | 'hostCustom'>(
+    (cfg.contentSource as 'library' | 'hostCustom') ?? 'library',
+  )
+  const [winRule, setWinRule] = useState<WinRuleId>((cfg.winRule as WinRuleId) ?? 'IMPOSTOR_VOTED_LOSES')
+  const [category, setCategory] = useState((cfg.category as string) ?? '')
+  const [impostorCount, setImpostorCount] = useState((cfg.impostorCount as number) ?? initialMode.defaultImpostors)
+  const [rounds, setRounds] = useState((cfg.rounds as number) ?? 3)
+  const [livesPerPlayer, setLivesPerPlayer] = useState(
+    (cfg.livesPerPlayer as number) ?? initialMode.livesConfig?.defaultValue ?? 1,
+  )
+  const [teamsCount, setTeamsCount] = useState((cfg.teamsCount as number) ?? initialMode.teamsConfig?.defaultValue ?? 2)
+  const [scoringMode, setScoringMode] = useState<'mamao' | 'melhores-amigos'>(
+    (cfg.scoringMode as 'mamao' | 'melhores-amigos') ?? 'mamao',
+  )
+  const [contentRating, setContentRating] = useState<'family' | 'roupa-suja'>(
+    (cfg.contentRating as 'family' | 'roupa-suja') ?? 'family',
+  )
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({})
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
@@ -357,9 +391,11 @@ export function LobbyRealtime({
 
   // top10-duvido: escolher lista específica ou aleatória por tema(s)
   const [top10Lists, setTop10Lists] = useState<Top10ListSummary[]>([])
-  const [contentGranularity, setContentGranularity] = useState<'random' | 'specific'>('random')
-  const [selectedListId, setSelectedListId] = useState<string | null>(null)
-  const [excludedCategories, setExcludedCategories] = useState<string[]>([])
+  const [contentGranularity, setContentGranularity] = useState<'random' | 'specific'>(
+    (cfg.contentGranularity as 'random' | 'specific') ?? 'random',
+  )
+  const [selectedListId, setSelectedListId] = useState<string | null>((cfg.selectedListId as string) ?? null)
+  const [excludedCategories, setExcludedCategories] = useState<string[]>((cfg.excludedCategories as string[]) ?? [])
 
   useEffect(() => {
     fetch('/api/top10-lists')
@@ -399,6 +435,53 @@ export function LobbyRealtime({
   useAblyEvent(`room:${roomCode}`, 'room:settings-updated', (msg) => {
     if (msg.data?.sessionMode) setSessionMode(msg.data.sessionMode)
   })
+  // Rascunho de configuração do modo — o host publica a cada mudança (debounced,
+  // ver efeito abaixo); os demais jogadores só espelham, nunca editam.
+  useAblyEvent(`room:${roomCode}`, 'lobby:config-updated', (msg) => {
+    if (isHost) return
+    const d = msg.data as Record<string, unknown> | null
+    if (!d) return
+    const mode = modesMeta.find((m) => m.id === d.modeId)
+    if (mode) setSelectedMode(mode)
+    if (typeof d.winRule === 'string') setWinRule(d.winRule as WinRuleId)
+    if (d.contentSource === 'library' || d.contentSource === 'hostCustom') setContentSource(d.contentSource)
+    if (typeof d.category === 'string') setCategory(d.category)
+    if (d.contentGranularity === 'random' || d.contentGranularity === 'specific') setContentGranularity(d.contentGranularity)
+    if (typeof d.selectedListId === 'string' || d.selectedListId === null) setSelectedListId(d.selectedListId as string | null)
+    if (Array.isArray(d.excludedCategories)) setExcludedCategories(d.excludedCategories as string[])
+    if (typeof d.rounds === 'number') setRounds(d.rounds)
+    if (typeof d.impostorCount === 'number') setImpostorCount(d.impostorCount)
+    if (typeof d.livesPerPlayer === 'number') setLivesPerPlayer(d.livesPerPlayer)
+    if (typeof d.teamsCount === 'number') setTeamsCount(d.teamsCount)
+    if (d.scoringMode === 'mamao' || d.scoringMode === 'melhores-amigos') setScoringMode(d.scoringMode)
+    if (d.contentRating === 'family' || d.contentRating === 'roupa-suja') setContentRating(d.contentRating)
+    if (d.customFieldValues && typeof d.customFieldValues === 'object') {
+      setCustomFieldValues(d.customFieldValues as Record<string, string>)
+    }
+  })
+
+  // Host publica o rascunho de configuração (debounced) sempre que muda algo,
+  // pra quem não é host ver em tempo real o que está sendo ajustado.
+  useEffect(() => {
+    if (!isHost) return
+    const payload = {
+      modeId: selectedMode.id, winRule, contentSource, category, contentGranularity,
+      selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer,
+      teamsCount, scoringMode, contentRating, customFieldValues,
+    }
+    const t = setTimeout(() => {
+      fetch(`/api/rooms/${roomCode}/lobby-config`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }).catch(() => {})
+    }, 250)
+    return () => clearTimeout(t)
+  }, [
+    isHost, roomCode, selectedMode, winRule, contentSource, category, contentGranularity,
+    selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer,
+    teamsCount, scoringMode, contentRating, customFieldValues,
+  ])
   useAblyEvent(`room:${roomCode}`, 'player:kicked', (msg) => {
     if (msg.data?.playerId === currentPlayerId) router.push('/')
     else refetch()
@@ -475,7 +558,7 @@ export function LobbyRealtime({
       if (isTop10 && excludedCategories.length > 0) modeFields.excludedCategories = excludedCategories
     }
     if (selectedMode.livesConfig) modeFields.livesPerPlayer = livesPerPlayer
-    if (selectedMode.teamsConfig) { modeFields.teamsCount = teamsCount; modeFields.scoringMode = scoringMode; modeFields.rounds = rounds }
+    if (selectedMode.teamsConfig) { modeFields.teamsCount = teamsCount; modeFields.scoringMode = scoringMode; modeFields.rounds = rounds; modeFields.contentRating = contentRating }
     try {
       const body: Record<string, unknown> = { modeId: selectedMode.id, contentSource, ...modeFields }
       if (usesImpostors) { body.impostorCount = impostorCount; body.rounds = rounds }
@@ -508,12 +591,14 @@ export function LobbyRealtime({
   const livesLabel = `${livesPerPlayer}`
   const teamsLabel = `${teamsCount}`
   const scoringLabel = SCORING_MODES.find((s) => s.id === scoringMode)?.name ?? '—'
+  const contentRatingLabel = CONTENT_RATINGS.find((c) => c.id === contentRating)?.name ?? '—'
 
   // Win rules available for current mode
   const availableRules = WIN_RULES.filter((r) => selectedMode.supportedWinRules.includes(r.id))
 
   return (
-    <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--color-paper)' }}>
+    <div style={{ position: 'relative', zIndex: 0, minHeight: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--color-paper)' }}>
+      <CamaleaoBackground variant={bgVariant} />
 
       {/* ── Header band (tomato) ── */}
       <div style={{
@@ -537,7 +622,35 @@ export function LobbyRealtime({
             {roomCode}
           </div>
         </div>
-        {inviteUrl && <CopyBtn value={inviteUrl} />}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {inviteUrl && <CopyBtn value={inviteUrl} />}
+          <button
+            type="button"
+            onClick={() => setPicker('background')}
+            aria-label="Fundo"
+            style={{
+              width: 36, height: 36, borderRadius: 11, flexShrink: 0,
+              border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
+              boxShadow: '2px 2px 0 var(--color-ink)',
+              cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}
+          >
+            <ImageIcon size={17} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setPicker('session')}
+            aria-label="Sessão"
+            style={{
+              width: 36, height: 36, borderRadius: 11, flexShrink: 0,
+              border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
+              boxShadow: '2px 2px 0 var(--color-ink)',
+              cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}
+          >
+            {sessionMode === 'online' ? <Wifi size={17} /> : <MapPin size={17} />}
+          </button>
+        </div>
       </div>
 
       {/* ── Scrollable content ── */}
@@ -554,97 +667,84 @@ export function LobbyRealtime({
           stats={stats}
         />
 
-        {/* Sessão local/online — decide se os cards secretos já vêm abertos e
-            se há animações de reveal (ver CLAUDE.md/plano de sessão). */}
-        <div style={{ marginTop: 16 }}>
-          {isHost ? (
-            <SettingRow
-              icon={sessionMode === 'online' ? Wifi : MapPin}
-              label="Sessão"
-              value={SESSION_MODES.find((s) => s.id === sessionMode)?.name ?? '—'}
-              onClick={() => setPicker('session')}
-            />
-          ) : (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '10px 14px', background: 'var(--color-paper-2)', border: '2px solid var(--color-paper-3)', borderRadius: 14 }}>
-              {sessionMode === 'online' ? <Wifi size={16} color="var(--color-ink-soft)" /> : <MapPin size={16} color="var(--color-ink-soft)" />}
-              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-ink-soft)' }}>
-                Sessão {SESSION_MODES.find((s) => s.id === sessionMode)?.name.toLowerCase()}
+        {/* Mode carousel — visível pra todos; só o host pode trocar */}
+        <div style={{ marginTop: 24 }}>
+          <SectionLabel right={isHost ? 'arraste →' : undefined}>Modo de jogo</SectionLabel>
+          <ModeCarousel
+            modes={modesMeta}
+            selectedId={selectedMode.id}
+            onSelect={handleSelectMode}
+            onInfoClick={(mode) => { setTourModeId(mode.id); setTourOpen(true) }}
+            icons={MODE_ICONS}
+            disabled={!isHost}
+          />
+          <p style={{ fontSize: 12, color: 'var(--color-ink-faint)', fontWeight: 600, margin: '8px 0 0' }}>
+            Toque no ícone do modo pra ver como jogar.
+          </p>
+        </div>
+
+        {/* Setting rows inline — mesma tela pro host e pros demais, só que
+            os não-host não conseguem abrir os sheets pra alterar. */}
+        <div style={{ marginTop: 20 }}>
+          <SectionLabel>Ajustes da partida</SectionLabel>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {availableRules.length > 0 && (
+              <SettingRow icon={VenetianMask} label="Regra"      value={ruleLabel}      onClick={() => setPicker('rule')} disabled={!isHost} />
+            )}
+            {!selectedMode.teamsConfig && (
+              <SettingRow icon={LinkIcon}     label="Conteúdo"   value={contentLabel}   onClick={() => setPicker('content')} disabled={!isHost} />
+            )}
+            {showRounds && (
+              <SettingRow icon={Repeat2}   label="Rodadas"    value={roundsLabel}    onClick={() => setPicker('rounds')} disabled={!isHost} />
+            )}
+            {usesImpostors && (
+              <SettingRow icon={Users}        label="Impostores" value={impostorsLabel} onClick={() => setPicker('impostors')} disabled={!isHost} />
+            )}
+            {selectedMode.livesConfig && (
+              <SettingRow icon={Users}        label="Vidas"      value={livesLabel}     onClick={() => setPicker('lives')} disabled={!isHost} />
+            )}
+            {selectedMode.teamsConfig && (
+              <SettingRow icon={Users}        label="Times"      value={teamsLabel}     onClick={() => setPicker('teams')} disabled={!isHost} />
+            )}
+            {selectedMode.teamsConfig && (
+              <SettingRow icon={VenetianMask} label="Pontuação"  value={scoringLabel}   onClick={() => setPicker('scoring')} disabled={!isHost} />
+            )}
+            {selectedMode.teamsConfig && (
+              <SettingRow icon={VenetianMask} label="Conteúdo"   value={contentRatingLabel} onClick={() => setPicker('contentRating')} disabled={!isHost} />
+            )}
+          </div>
+          {selectedMode.teamsConfig && (
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 8, marginTop: 10,
+              padding: '9px 12px', borderRadius: 11,
+              border: `2px solid ${teamsValid ? 'var(--color-teal)' : 'var(--color-tomato)'}`,
+              background: teamsValid ? 'rgba(30,143,118,0.1)' : 'rgba(225,75,51,0.1)',
+            }}>
+              {teamsValid ? <CircleCheckBig size={16} color="var(--color-teal)" /> : <TriangleAlert size={16} color="var(--color-tomato)" />}
+              <span style={{ fontSize: 13, fontWeight: 600, color: teamsValid ? 'var(--color-teal)' : 'var(--color-tomato)' }}>
+                {teamsValid ? (
+                  'Números batem — pronto pra iniciar'
+                ) : (() => {
+                  const need = teamsCount * selectedMode.teamsConfig!.playersPerTeam
+                  const diff = need - players.length
+                  return diff > 0
+                    ? `Faltam ${diff} jogadores pra formar ${teamsCount} times`
+                    : `Sobram ${Math.abs(diff)} jogadores pra formar ${teamsCount} times`
+                })()}
               </span>
             </div>
           )}
         </div>
 
-        {isHost ? (
-          <>
-            {/* Mode carousel */}
-            <div style={{ marginTop: 24 }}>
-              <SectionLabel right="arraste →">Modo de jogo</SectionLabel>
-              <ModeCarousel
-                modes={modesMeta}
-                selectedId={selectedMode.id}
-                onSelect={handleSelectMode}
-                icons={MODE_ICONS}
-              />
-            </div>
-
-            {/* Setting rows inline */}
-            <div style={{ marginTop: 20 }}>
-              <SectionLabel>Ajustes da partida</SectionLabel>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-                {availableRules.length > 0 && (
-                  <SettingRow icon={VenetianMask} label="Regra"      value={ruleLabel}      onClick={() => setPicker('rule')} />
-                )}
-                {!selectedMode.teamsConfig && (
-                  <SettingRow icon={LinkIcon}     label="Conteúdo"   value={contentLabel}   onClick={() => setPicker('content')} />
-                )}
-                {showRounds && (
-                  <SettingRow icon={Repeat2}   label="Rodadas"    value={roundsLabel}    onClick={() => setPicker('rounds')} />
-                )}
-                {usesImpostors && (
-                  <SettingRow icon={Users}        label="Impostores" value={impostorsLabel} onClick={() => setPicker('impostors')} />
-                )}
-                {selectedMode.livesConfig && (
-                  <SettingRow icon={Users}        label="Vidas"      value={livesLabel}     onClick={() => setPicker('lives')} />
-                )}
-                {selectedMode.teamsConfig && (
-                  <SettingRow icon={Users}        label="Times"      value={teamsLabel}     onClick={() => setPicker('teams')} />
-                )}
-                {selectedMode.teamsConfig && (
-                  <SettingRow icon={VenetianMask} label="Pontuação"  value={scoringLabel}   onClick={() => setPicker('scoring')} />
-                )}
-              </div>
-              {selectedMode.teamsConfig && (
-                <div style={{
-                  display: 'flex', alignItems: 'center', gap: 8, marginTop: 10,
-                  padding: '9px 12px', borderRadius: 11,
-                  border: `2px solid ${teamsValid ? 'var(--color-teal)' : 'var(--color-tomato)'}`,
-                  background: teamsValid ? 'rgba(30,143,118,0.1)' : 'rgba(225,75,51,0.1)',
-                }}>
-                  {teamsValid ? <CircleCheckBig size={16} color="var(--color-teal)" /> : <TriangleAlert size={16} color="var(--color-tomato)" />}
-                  <span style={{ fontSize: 13, fontWeight: 600, color: teamsValid ? 'var(--color-teal)' : 'var(--color-tomato)' }}>
-                    {teamsValid ? (
-                      'Números batem — pronto pra iniciar'
-                    ) : (() => {
-                      const need = teamsCount * selectedMode.teamsConfig!.playersPerTeam
-                      const diff = need - players.length
-                      return diff > 0
-                        ? `Faltam ${diff} jogadores pra formar ${teamsCount} times`
-                        : `Sobram ${Math.abs(diff)} jogadores pra formar ${teamsCount} times`
-                    })()}
-                  </span>
-                </div>
-              )}
-            </div>
-          </>
-        ) : (
+        {!isHost && (
           <div style={{
-            marginTop: 24, textAlign: 'center',
+            marginTop: 16, textAlign: 'center',
             background: 'var(--color-paper-2)',
             border: '2.5px solid var(--color-ink)',
-            borderRadius: 18, padding: '20px 16px',
+            borderRadius: 18, padding: '14px 16px',
             boxShadow: '3px 3px 0 var(--color-ink)',
           }}>
-            <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-ink-soft)', margin: 0 }}>
+            <p style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--color-ink-soft)', margin: 0 }}>
               Aguardando o host iniciar a partida...
             </p>
           </div>
@@ -653,7 +753,7 @@ export function LobbyRealtime({
       </div>{/* /scrollable */}
 
       {/* ── Footer ── */}
-      <div style={{ flexShrink: 0, borderTop: '2px solid var(--color-paper-3)' }}>
+      <div style={{ position: 'relative', flexShrink: 0, borderTop: '2px solid var(--color-paper-3)', background: 'var(--color-paper)' }}>
       <div style={{ maxWidth: 430, margin: '0 auto', padding: '12px 18px 18px' }}>
         {isHost && (
           <>
@@ -908,16 +1008,18 @@ export function LobbyRealtime({
         <Sheet
           open={picker === 'rounds'}
           onClose={() => setPicker(null)}
-          title={selectedMode.teamsConfig ? 'Perguntas' : 'Rodadas de dicas'}
+          title={selectedMode.teamsConfig || selectedMode.id === 'word-hint' ? 'Perguntas' : 'Rodadas de dicas'}
           maxHeight="44%"
           footer={<Button variant="primary" size="lg" fullWidth onClick={() => setPicker(null)}>Pronto</Button>}
         >
           <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--color-ink-soft)', fontWeight: 500, margin: '0 0 16px', lineHeight: 1.4 }}>
             {selectedMode.teamsConfig
               ? 'Quantas perguntas terá a partida? (1 a 20)'
+              : selectedMode.id === 'word-hint'
+              ? 'Quantas rodadas de perguntas coringa? (1 a 20)'
               : 'Quantas rodadas de dicas por jogador? (1 a 5)'}
           </p>
-          <StepperRow value={rounds} onChange={setRounds} min={1} max={selectedMode.teamsConfig ? 20 : 5} />
+          <StepperRow value={rounds} onChange={setRounds} min={1} max={selectedMode.teamsConfig || selectedMode.id === 'word-hint' ? 20 : 5} />
         </Sheet>
       )}
 
@@ -999,6 +1101,33 @@ export function LobbyRealtime({
         </Sheet>
       )}
 
+      {/* ── Content rating sheet ── */}
+      {selectedMode.teamsConfig && (
+        <Sheet open={picker === 'contentRating'} onClose={() => setPicker(null)} title="Conteúdo">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {CONTENT_RATINGS.map((c) => (
+              <PickerRow
+                key={c.id}
+                name={c.name}
+                desc={c.desc}
+                on={contentRating === c.id}
+                onClick={() => { setContentRating(c.id); setPicker(null) }}
+              />
+            ))}
+          </div>
+        </Sheet>
+      )}
+
+      {/* ── Background sheet ── */}
+      <Sheet open={picker === 'background'} onClose={() => setPicker(null)} title="Fundo">
+        <BackgroundSwatchPicker value={bgVariant} onChange={(v) => { setBgVariant(v); setPicker(null) }} />
+      </Sheet>
+
+      {/* ── Tour "como jogar" do modo — aberto pelo selo no card do carrossel ── */}
+      {tourModeId && MODE_TOURS[tourModeId] && (
+        <TourSheet open={tourOpen} onClose={() => setTourOpen(false)} tour={MODE_TOURS[tourModeId]} />
+      )}
+
       {/* ── Session mode sheet ── */}
       <Sheet open={picker === 'session'} onClose={() => setPicker(null)} title="Sessão">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
@@ -1008,10 +1137,15 @@ export function LobbyRealtime({
               name={s.name}
               desc={s.desc}
               on={sessionMode === s.id}
-              onClick={() => { setPicker(null); handleSessionModeChange(s.id) }}
+              onClick={isHost ? () => { setPicker(null); handleSessionModeChange(s.id) } : () => {}}
             />
           ))}
         </div>
+        {!isHost && (
+          <p style={{ textAlign: 'center', fontSize: 12.5, color: 'var(--color-ink-faint)', fontWeight: 600, margin: '10px 0 0' }}>
+            Só o host pode mudar a sessão.
+          </p>
+        )}
         {changingSessionMode && (
           <p style={{ textAlign: 'center', fontSize: 12.5, color: 'var(--color-ink-faint)', fontWeight: 600, margin: '10px 0 0' }}>
             Salvando...

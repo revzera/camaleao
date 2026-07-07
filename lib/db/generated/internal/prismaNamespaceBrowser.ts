@@ -54,6 +54,7 @@ export const ModelName = {
   Room: 'Room',
   Player: 'Player',
   Game: 'Game',
+  FlaggedContent: 'FlaggedContent',
   Assignment: 'Assignment',
   Vote: 'Vote',
   Clue: 'Clue',
@@ -116,6 +117,18 @@ export const GameScalarFieldEnum = {
 } as const
 
 export type GameScalarFieldEnum = (typeof GameScalarFieldEnum)[keyof typeof GameScalarFieldEnum]
+
+
+export const FlaggedContentScalarFieldEnum = {
+  id: 'id',
+  gameId: 'gameId',
+  playerId: 'playerId',
+  modeId: 'modeId',
+  payload: 'payload',
+  createdAt: 'createdAt'
+} as const
+
+export type FlaggedContentScalarFieldEnum = (typeof FlaggedContentScalarFieldEnum)[keyof typeof FlaggedContentScalarFieldEnum]
 
 
 export const AssignmentScalarFieldEnum = {

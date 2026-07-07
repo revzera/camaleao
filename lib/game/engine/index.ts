@@ -17,6 +17,7 @@ export interface GameConfig {
   // word-hint
   customWord?: string
   customHint?: string
+  customQuestions?: string
   // hidden-name
   commonTerm?: string
   outlierTerm?: string
@@ -28,6 +29,7 @@ export interface GameConfig {
   // who-knows-you
   teamsCount?: number
   scoringMode?: string
+  contentRating?: string
 }
 
 // ─── Start ────────────────────────────────────────────────────────────────────
@@ -56,7 +58,9 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
   const assignments = Array.isArray(setupResult) ? setupResult : setupResult.assignments
   const setupMeta = Array.isArray(setupResult) ? {} : (setupResult.meta ?? {})
 
-  // Ordem dos turnos: todos os não-dealers, embaralhados, repetidos N rodadas
+  // Ordem dos turnos: todos os não-dealers, embaralhados, repetidos N rodadas.
+  // Modos com rotateTurnOrderPerRound (ex.: word-hint repaginado) giram quem
+  // começa a cada rodada, em vez de repetir sempre a mesma ordem.
   const rounds = typeof config.rounds === 'number' && config.rounds >= 1 ? config.rounds : 3
   const singleRound = room.players
     .filter((p) => {
@@ -65,7 +69,12 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
     })
     .map((p) => p.id)
     .sort(() => Math.random() - 0.5)
-  const turnOrder = Array.from({ length: rounds }, () => singleRound).flat()
+  const turnOrder = mode.rotateTurnOrderPerRound
+    ? Array.from({ length: rounds }, (_, r) => {
+        const offset = singleRound.length > 0 ? r % singleRound.length : 0
+        return [...singleRound.slice(offset), ...singleRound.slice(0, offset)]
+      }).flat()
+    : Array.from({ length: rounds }, () => singleRound).flat()
 
   // Primeira fase real (pula 'setup' que é interno)
   const firstPhase = mode.phases.filter((p) => p !== 'setup')[0] ?? 'discussion'
@@ -133,6 +142,14 @@ export async function getPublicGameState(gameId: string) {
 
   const snap = game.configSnap as Record<string, unknown>
   const turnOrder = (snap.turnOrder as string[]) ?? []
+
+  // word-hint repaginado: 1 pergunta coringa por rodada, todo mundo responde
+  // (a resposta é o próprio Clue). Rodada atual = quantas voltas completas de
+  // turnOrder já rolaram, igual ao cálculo de "de quem é a vez" acima.
+  const clueRoundQuestions = (snap.roundQuestions as string[] | undefined) ?? null
+  const clueUniquePlayerCount = new Set(turnOrder).size || 1
+  const currentClueRoundIndex = Math.floor(game.clues.length / clueUniquePlayerCount)
+  const currentClueQuestion = clueRoundQuestions ? (clueRoundQuestions[currentClueRoundIndex] ?? null) : null
 
   const votes = await prisma.vote.findMany({ where: { gameId }, select: { voterId: true } })
   const voteCount = votes.length
@@ -210,6 +227,8 @@ export async function getPublicGameState(gameId: string) {
     // O tema/categoria é público (precisa ser, senão ninguém sabe o que responder) —
     // só os 10 itens da lista (top10Targets) são segredo e nunca saem daqui.
     top10Title: (snap.top10Title as string | undefined) ?? null,
+    currentClueQuestion,
+    clueRoundQuestions: clueRoundQuestions,
     turnOrder,
     currentTurnPlayerId:
       game.phase === 'clueGiving'

@@ -68,6 +68,8 @@ interface GameState {
   turnOrder: string[]
   currentTurnPlayerId: string | null
   top10Title: string | null
+  currentClueQuestion: string | null
+  clueRoundQuestions: string[] | null
   clues: Clue[]
   voteCount: number
   votedPlayerIds: string[]
@@ -152,6 +154,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const [loading, setLoading] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [confirmEndMatch, setConfirmEndMatch] = useState(false)
+  const [flagStatus, setFlagStatus] = useState<'idle' | 'sending' | 'done'>('idle')
   const [tourOpen, setTourOpen] = useState(false)
   const tour = MODE_TOURS[game.modeId]
 
@@ -363,6 +366,25 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     router.push('/')
   }
 
+  // Marca o conteúdo que este jogador está vendo agora (palavra/dica/pergunta)
+  // pra revisão de qualidade depois — não interrompe a partida, só guarda o
+  // payload silenciosamente (ver o próprio segredo, sem revelar nada novo).
+  async function handleFlagContent() {
+    if (_devAssignment || flagStatus !== 'idle') return
+    setFlagStatus('sending')
+    try {
+      const payload = { ...myAssignment?.secret, role: myAssignment?.role, phase: game.phase }
+      const res = await fetch(`/api/games/${gameId}/flag-content`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ payload }),
+      })
+      setFlagStatus(res.ok ? 'done' : 'idle')
+    } catch {
+      setFlagStatus('idle')
+    }
+  }
+
   const isMyTurn = game.currentTurnPlayerId === currentPlayerId
 
   // alreadyClued verifica só a rodada atual (não o histórico total)
@@ -428,8 +450,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
       }}
     >
       <GameHeader
-        eyebrow={`${roomCode} · ${phaseLabel(game.phase)}`}
-        title={phaseTitleShort(game.phase)}
+        eyebrow={`${roomCode} · ${phaseLabel(game.phase, game.modeId)}`}
+        title={phaseTitleShort(game.phase, game.modeId)}
         color={headerColor}
         action={
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -614,6 +636,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             clues={game.clues}
             modeId={game.modeId}
             teams={game.teams}
+            turnOrder={game.turnOrder}
+            clueRoundQuestions={game.clueRoundQuestions}
             isHost={isHost}
             onReset={resetGame}
             loading={loading}
@@ -631,10 +655,27 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
       {/* Opções — engrenagem no header */}
       <Sheet
         open={settingsOpen}
-        onClose={() => { setSettingsOpen(false); setConfirmEndMatch(false) }}
+        onClose={() => { setSettingsOpen(false); setConfirmEndMatch(false); setFlagStatus('idle') }}
         title="Opções"
         maxHeight="44%"
       >
+        {myAssignment && (
+          <div style={{ marginBottom: 14, paddingBottom: 14, borderBottom: '2px dashed var(--color-paper-3)' }}>
+            <Button
+              variant="secondary"
+              size="lg"
+              fullWidth
+              onClick={handleFlagContent}
+              disabled={flagStatus !== 'idle'}
+            >
+              <TriangleAlert size={17} />
+              {flagStatus === 'done' ? 'Marcado! Revisamos depois' : 'Marcar conteúdo pra revisão'}
+            </Button>
+            <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--color-ink-faint)', fontWeight: 600, textAlign: 'center' }}>
+              Achou a palavra/dica/pergunta confusa ou fácil demais? Marca aqui sem parar o jogo — dá pra revisar depois.
+            </p>
+          </div>
+        )}
         {isHost ? (
           confirmEndMatch ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -704,8 +745,42 @@ function ClueRow({ clue, players }: { clue: Clue; players: Player[] }) {
   )
 }
 
-function ClueList({ clues, players }: { clues: Clue[]; players: Player[] }) {
+function ClueList({
+  clues,
+  players,
+  questions,
+  uniquePlayerCount,
+}: {
+  clues: Clue[]
+  players: Player[]
+  questions?: string[] | null
+  uniquePlayerCount?: number
+}) {
   if (clues.length === 0) return null
+
+  // word-hint repaginado: agrupa as respostas por rodada, com a pergunta
+  // daquela rodada como cabeçalho — ajuda a reconstituir pistas no reveal.
+  if (questions && questions.length > 0 && uniquePlayerCount) {
+    const rounds: Clue[][] = []
+    for (let i = 0; i < clues.length; i += uniquePlayerCount) {
+      rounds.push(clues.slice(i, i + uniquePlayerCount))
+    }
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        {rounds.map((roundClues, i) => (
+          <div key={i}>
+            <div style={{ marginBottom: 6 }}>
+              <Badge tone="neutral">{questions[i] ?? `Rodada ${i + 1}`}</Badge>
+            </div>
+            {roundClues.map((c) => (
+              <ClueRow key={`${c.playerId}-${c.order}`} clue={c} players={players} />
+            ))}
+          </div>
+        ))}
+      </div>
+    )
+  }
+
   return (
     <div>
       <div style={{ marginBottom: 6 }}>
@@ -832,12 +907,24 @@ function PhaseClue({
   isHost: boolean
 }) {
   const turnNick = game.players.find((p) => p.id === game.currentTurnPlayerId)?.nick ?? ''
+  const isQuestionMode = game.modeId === 'word-hint'
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Badge tone="gold">Fase · Dicas</Badge>
+        <Badge tone="gold">{isQuestionMode ? 'Fase · Perguntas' : 'Fase · Dicas'}</Badge>
       </div>
+
+      {isQuestionMode && game.currentClueQuestion && (
+        <Card variant="sunken" padding={15}>
+          <p style={{ margin: 0, fontSize: 12, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-ink-faint)' }}>
+            Pergunta da rodada
+          </p>
+          <p style={{ margin: '6px 0 0', fontSize: 17, fontWeight: 700, color: 'var(--color-ink)', lineHeight: 1.3 }}>
+            {game.currentClueQuestion}
+          </p>
+        </Card>
+      )}
 
       <TurnReel game={game} />
 
@@ -851,8 +938,8 @@ function PhaseClue({
               value={clueInput}
               onChange={(e) => setClueInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && onSend()}
-              placeholder="Sua dica..."
-              maxLength={50}
+              placeholder={isQuestionMode ? 'Sua resposta...' : 'Sua dica...'}
+              maxLength={isQuestionMode ? 140 : 50}
               style={{ flex: 1 }}
               autoFocus
             />
@@ -866,13 +953,20 @@ function PhaseClue({
           <div style={{ display: 'flex', alignItems: 'center', gap: 9, justifyContent: 'center' }}>
             <Clock size={16} color="var(--color-ink-soft)" />
             <span style={{ fontWeight: 600, color: 'var(--color-ink-soft)', fontSize: 14 }}>
-              {alreadyClued ? 'Dica enviada!' : `Esperando ${turnNick} dar a dica`}
+              {alreadyClued
+                ? (isQuestionMode ? 'Resposta enviada!' : 'Dica enviada!')
+                : `Esperando ${turnNick} ${isQuestionMode ? 'responder' : 'dar a dica'}`}
             </span>
           </div>
         </Card>
       )}
 
-      <ClueList clues={game.clues} players={game.players} />
+      <ClueList
+        clues={game.clues}
+        players={game.players}
+        questions={isQuestionMode ? game.clueRoundQuestions : null}
+        uniquePlayerCount={new Set(game.turnOrder).size || game.players.length}
+      />
 
       {isHost && game.currentTurnPlayerId && !isMyTurn && (
         <Button variant="ghost" size="sm" fullWidth onClick={onSkip} disabled={loading}>
@@ -1845,6 +1939,8 @@ function PhaseReveal(props: {
   clues: Clue[]
   modeId: string
   teams: GameState['teams']
+  turnOrder: string[]
+  clueRoundQuestions: string[] | null
   isHost: boolean
   onReset: () => void
   loading: boolean
@@ -1879,6 +1975,8 @@ function ImpostorRevealView({
   players,
   clues,
   modeId,
+  turnOrder,
+  clueRoundQuestions,
   isHost,
   onReset,
   loading,
@@ -1887,6 +1985,8 @@ function ImpostorRevealView({
   players: Player[]
   clues: Clue[]
   modeId: string
+  turnOrder: string[]
+  clueRoundQuestions: string[] | null
   isHost: boolean
   onReset: () => void
   loading: boolean
@@ -2141,7 +2241,12 @@ function ImpostorRevealView({
 
       {/* Clue recap */}
       {clues.length > 0 && (
-        <ClueList clues={clues} players={players} />
+        <ClueList
+          clues={clues}
+          players={players}
+          questions={modeId === 'word-hint' ? clueRoundQuestions : null}
+          uniquePlayerCount={new Set(turnOrder).size || players.length}
+        />
       )}
 
       {isHost && (
@@ -2300,9 +2405,9 @@ function Top10RevealView({
 
 // ── Helpers ───────────────────────────────────────────────────
 
-function phaseLabel(phase: string): string {
+function phaseLabel(phase: string, modeId?: string): string {
+  if (phase === 'clueGiving') return modeId === 'word-hint' ? 'Perguntas' : 'Dicas'
   const labels: Record<string, string> = {
-    clueGiving:    'Dicas',
     discussion:    'Discussão',
     voting:        'Votação',
     impostorGuess: 'Palpite',
@@ -2314,14 +2419,14 @@ function phaseLabel(phase: string): string {
   return labels[phase] ?? phase
 }
 
-function phaseTitleShort(phase: string): string {
+function phaseTitleShort(phase: string, modeId?: string): string {
+  if (phase === 'clueGiving') return modeId === 'word-hint' ? 'Fase de perguntas' : 'Fase de dicas'
   const labels: Record<string, string> = {
-    clueGiving:    'Fase de dicas',
     discussion:    'Discussão',
     voting:        'Votação',
     impostorGuess: 'Última chance',
     answering:     'Top 10 & Duvido',
-    teamAnswering: 'Quem te Conhece Melhor',
+    teamAnswering: 'Bronexão',
     roundReveal:   'Revelação',
     reveal:        'Resultado',
   }

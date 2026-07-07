@@ -1,44 +1,71 @@
 export type WhoKnowsQuestionType = 'player' | 'free' | 'freeAboutMember'
 
+/** Intensidade da pergunta: leve (divertida, sem risco), acida (cutuca defeito/mania),
+ * dark (deslealdade, confiança, mexe de verdade) ou adult (pegação, ciúme, traição afetiva). */
+export type WhoKnowsIntensity = 'leve' | 'acida' | 'dark' | 'adult'
+
 export interface WhoKnowsQuestion {
   id: string
   type: WhoKnowsQuestionType
+  intensity: WhoKnowsIntensity
   /** Para freeAboutMember, usa "{target}" como placeholder do nick do colega-alvo. */
   text: string
 }
 
 export const whoKnowsYouLibrary: WhoKnowsQuestion[] = [
   // tipo player — sobre um colega do time, sempre falando "o time" (nunca cita nomes)
-  { id: 'mais-inteligente', type: 'player', text: 'Quem do time é o mais inteligente?' },
-  { id: 'venceria-xadrez', type: 'player', text: 'Quem do time venceria uma partida de xadrez contra o resto?' },
-  { id: 'melhor-de-cama', type: 'player', text: 'Quem do time parece ser o melhor de cama?' },
-  { id: 'piores-notas', type: 'player', text: 'Quem do time tinha as piores notas na escola?' },
-  { id: 'ultimo-interclasse', type: 'player', text: 'Quem do time seria o último escolhido num time de interclasse?' },
-  { id: 'mais-preguicoso', type: 'player', text: 'Quem do time é o mais preguiçoso?' },
-  { id: 'mais-vaidoso', type: 'player', text: 'Quem do time é o mais vaidoso?' },
-  { id: 'sobreviveria-zumbi', type: 'player', text: 'Quem do time sobreviveria mais tempo num apocalipse zumbi?' },
-  { id: 'mais-exagera', type: 'player', text: 'Quem do time mais exagera/mente nas histórias?' },
-  { id: 'ultimo-ilha', type: 'player', text: 'Se o time fosse pra uma ilha deserta, quem vocês levariam por último?' },
+  { id: 'mais-inteligente', type: 'player', intensity: 'leve', text: 'Quem do time é o mais inteligente?' },
+  { id: 'venceria-xadrez', type: 'player', intensity: 'leve', text: 'Quem do time venceria uma partida de xadrez contra o resto?' },
+  { id: 'melhor-de-cama', type: 'player', intensity: 'adult', text: 'Quem do time parece ser o melhor de cama?' },
+  { id: 'piores-notas', type: 'player', intensity: 'leve', text: 'Quem do time tinha as piores notas na escola?' },
+  { id: 'ultimo-interclasse', type: 'player', intensity: 'leve', text: 'Quem do time seria o último escolhido num time de interclasse?' },
+  { id: 'mais-preguicoso', type: 'player', intensity: 'leve', text: 'Quem do time é o mais preguiçoso?' },
+  { id: 'mais-vaidoso', type: 'player', intensity: 'leve', text: 'Quem do time é o mais vaidoso?' },
+  { id: 'sobreviveria-zumbi', type: 'player', intensity: 'leve', text: 'Quem do time sobreviveria mais tempo num apocalipse zumbi?' },
+  { id: 'mais-exagera', type: 'player', intensity: 'acida', text: 'Quem do time mais exagera/mente nas histórias?' },
+  { id: 'ultimo-ilha', type: 'player', intensity: 'leve', text: 'Se o time fosse pra uma ilha deserta, quem vocês levariam por último?' },
+
+  // tipo player — importadas/reescritas do lote "ácido" (situação concreta > traço genérico)
+  { id: 'pior-gosto-musical', type: 'player', intensity: 'leve', text: 'Quem tem o gosto musical mais duvidoso da história do grupo?' },
+  { id: 'corpo-mole', type: 'player', intensity: 'acida', text: 'Quem enrola até a última hora pra não ter que ajudar em nada?' },
+  { id: 'enfeita-historia', type: 'player', intensity: 'acida', text: 'Quem enfeita tanto uma história que ninguém mais sabe separar o real do inventado?' },
+  { id: 'rico-trapaceando', type: 'player', intensity: 'acida', text: 'Quem tem cara de quem vai ficar rico passando a perna nos outros?' },
+  { id: 'amigo-por-interesse', type: 'player', intensity: 'dark', text: 'Quem já puxou papo com segunda intenção só pra conseguir alguma coisa?' },
+  { id: 'traiu-sem-ser-pego', type: 'player', intensity: 'dark', text: 'Quem tem mais cara de quem já traiu e nunca foi pego?' },
+  { id: 'judas-do-grupo', type: 'player', intensity: 'dark', text: 'Quem é o Judas oficial do grupo, aquele que entrega todo mundo?' },
+  { id: 'ilegalidade-escondida', type: 'player', intensity: 'dark', text: 'Quem provavelmente já aprontou uma ilegalidade e levou pro túmulo?' },
+  { id: 'ficou-escondido', type: 'player', intensity: 'adult', text: 'Quem já ficou com alguém do grupo escondido e nunca contou pra ninguém?' },
+  { id: 'venderia-o-grupo', type: 'player', intensity: 'dark', text: 'Quem venderia todo mundo aqui por uma vantagem boba?' },
+  { id: 'mentiu-pra-sumir', type: 'player', intensity: 'acida', text: 'Quem provavelmente já mentiu pra sair de um compromisso chato?' },
+  { id: 'sumiria-da-conta', type: 'player', intensity: 'acida', text: 'Quem seria o primeiro a sumir quando a conta chegasse cara demais?' },
+  { id: 'aproveitou-bebado', type: 'player', intensity: 'adult', text: 'Quem já se aproveitou de alguém bêbado pra tirar vantagem?' },
+  { id: 'fala-pelas-costas', type: 'player', intensity: 'dark', text: 'Quem já falou mal de alguém do grupo pelas costas e sorriu na cara depois?' },
+  { id: 'ficou-com-crush-alheio', type: 'player', intensity: 'adult', text: 'Quem provavelmente já ficou com o crush de alguém do grupo sem avisar?' },
+  { id: 'alibi-perfeito', type: 'player', intensity: 'acida', text: 'Quem é capaz de inventar um álibi perfeito na hora?' },
+  { id: 'sumiria-do-zap', type: 'player', intensity: 'leve', text: 'Quem tem mais chance de sumir do grupo do zap sem dar satisfação?' },
 
   // tipo free — sobre o time como bloco, resposta curta
-  { id: 'filme-assistir', type: 'free', text: 'Se o time fosse escolher um filme pra assistir juntos agora, qual seria?' },
-  { id: 'comida-pedida', type: 'free', text: 'Se o time pedisse comida agora, o que vocês pediriam?' },
-  { id: 'app-mais-usado', type: 'free', text: 'Qual é o aplicativo que o time mais usa no celular?' },
-  { id: 'destino-viagem', type: 'free', text: 'Se o time ganhasse uma viagem, pra onde vocês iriam?' },
-  { id: 'musica-festa', type: 'free', text: 'Qual música tocaria na festa perfeita do time?' },
+  { id: 'filme-assistir', type: 'free', intensity: 'leve', text: 'Se o time fosse escolher um filme pra assistir juntos agora, qual seria?' },
+  { id: 'comida-pedida', type: 'free', intensity: 'leve', text: 'Se o time pedisse comida agora, o que vocês pediriam?' },
+  { id: 'app-mais-usado', type: 'free', intensity: 'leve', text: 'Qual é o aplicativo que o time mais usa no celular?' },
+  { id: 'destino-viagem', type: 'free', intensity: 'leve', text: 'Se o time ganhasse uma viagem, pra onde vocês iriam?' },
+  { id: 'musica-festa', type: 'free', intensity: 'leve', text: 'Qual música tocaria na festa perfeita do time?' },
 
   // tipo freeAboutMember — sobre um colega sorteado, ele também responde sobre si mesmo
-  { id: 'lugar-sumiu', type: 'freeAboutMember', text: 'Se {target} sumisse agora, qual o lugar mais provável dele(a) estar?' },
-  { id: 'desculpa-atraso', type: 'freeAboutMember', text: 'Qual seria a desculpa de {target} pra chegar atrasado?' },
-  { id: 'presente-aniversario', type: 'freeAboutMember', text: 'O que {target} pediria de presente de aniversário?' },
-  { id: 'emprego-sonho', type: 'freeAboutMember', text: 'Qual seria o primeiro emprego dos sonhos de {target}?' },
-  { id: 'materia-odiava', type: 'freeAboutMember', text: 'Qual matéria da escola {target} mais odiava?' },
+  { id: 'lugar-sumiu', type: 'freeAboutMember', intensity: 'leve', text: 'Se {target} sumisse agora, qual o lugar mais provável dele(a) estar?' },
+  { id: 'desculpa-atraso', type: 'freeAboutMember', intensity: 'leve', text: 'Qual seria a desculpa de {target} pra chegar atrasado?' },
+  { id: 'presente-aniversario', type: 'freeAboutMember', intensity: 'leve', text: 'O que {target} pediria de presente de aniversário?' },
+  { id: 'emprego-sonho', type: 'freeAboutMember', intensity: 'leve', text: 'Qual seria o primeiro emprego dos sonhos de {target}?' },
+  { id: 'materia-odiava', type: 'freeAboutMember', intensity: 'leve', text: 'Qual matéria da escola {target} mais odiava?' },
 ]
 
-export function drawQuestions(count: number): WhoKnowsQuestion[] {
-  if (count > whoKnowsYouLibrary.length) {
-    throw new Error(`Não há perguntas suficientes: pedidas ${count}, disponíveis ${whoKnowsYouLibrary.length}`)
+export function drawQuestions(count: number, allowedIntensities?: WhoKnowsIntensity[]): WhoKnowsQuestion[] {
+  const pool = allowedIntensities
+    ? whoKnowsYouLibrary.filter((q) => allowedIntensities.includes(q.intensity))
+    : whoKnowsYouLibrary
+  if (count > pool.length) {
+    throw new Error(`Não há perguntas suficientes: pedidas ${count}, disponíveis ${pool.length}`)
   }
-  const shuffled = [...whoKnowsYouLibrary].sort(() => Math.random() - 0.5)
+  const shuffled = [...pool].sort(() => Math.random() - 0.5)
   return shuffled.slice(0, count)
 }

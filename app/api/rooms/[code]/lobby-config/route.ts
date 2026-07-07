@@ -1,0 +1,59 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+import { getPlayerId } from '@/lib/session'
+import { prisma } from '@/lib/db/prisma'
+import { Prisma } from '@/lib/db/generated/client'
+import { getRoomChannel } from '@/lib/realtime/server'
+
+const bodySchema = z.object({
+  modeId: z.string().min(1),
+  winRule: z.string().optional(),
+  contentSource: z.enum(['library', 'hostCustom']).optional(),
+  category: z.string().optional(),
+  contentGranularity: z.enum(['random', 'specific']).optional(),
+  selectedListId: z.string().nullable().optional(),
+  excludedCategories: z.array(z.string()).optional(),
+  rounds: z.number().int().min(1).max(20).optional(),
+  impostorCount: z.number().int().min(0).max(8).optional(),
+  livesPerPlayer: z.number().int().min(1).max(9).optional(),
+  teamsCount: z.number().int().min(2).max(12).optional(),
+  scoringMode: z.enum(['mamao', 'melhores-amigos']).optional(),
+  contentRating: z.enum(['family', 'roupa-suja']).optional(),
+  customFieldValues: z.record(z.string(), z.string()).optional(),
+})
+
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ code: string }> },
+) {
+  const { code } = await params
+  const playerId = await getPlayerId()
+  if (!playerId) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 })
+
+  const body = await req.json().catch(() => null)
+  const parsed = bodySchema.safeParse(body)
+  if (!parsed.success) {
+    console.error('[lobby-config] validação falhou', JSON.stringify(body), JSON.stringify(parsed.error.issues))
+    return NextResponse.json({ error: 'Config inválida' }, { status: 400 })
+  }
+
+  const room = await prisma.room.findUnique({ where: { code: code.toUpperCase() } })
+  if (!room) return NextResponse.json({ error: 'Sala não encontrada' }, { status: 404 })
+  if (room.hostPlayerId !== playerId) {
+    return NextResponse.json({ error: 'Apenas o host pode alterar a configuração' }, { status: 403 })
+  }
+  if (room.status !== 'LOBBY') {
+    return NextResponse.json({ error: 'Jogo já em andamento' }, { status: 400 })
+  }
+
+  await prisma.room.update({
+    where: { id: room.id },
+    data: { modeId: parsed.data.modeId, config: parsed.data as unknown as Prisma.InputJsonValue },
+  })
+
+  try {
+    await getRoomChannel(code.toUpperCase()).publish('lobby:config-updated', parsed.data)
+  } catch { /* Ably indisponível */ }
+
+  return NextResponse.json({ ok: true })
+}

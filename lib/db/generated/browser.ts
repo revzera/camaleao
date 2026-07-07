@@ -33,6 +33,11 @@ export type Player = Prisma.PlayerModel
  */
 export type Game = Prisma.GameModel
 /**
+ * Model FlaggedContent
+ * 
+ */
+export type FlaggedContent = Prisma.FlaggedContentModel
+/**
  * Model Assignment
  * 
  */

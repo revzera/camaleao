@@ -41,6 +41,7 @@ model Player {
   votesGiven    Vote[]       @relation("VoteVoter")
   votesReceived Vote[]       @relation("VoteTarget")
   answers       Answer[]
+  flags         FlaggedContent[]
   joinedAt      DateTime     @default(now())
 
   @@index([roomId])
@@ -58,10 +59,27 @@ model Game {
   votes       Vote[]
   clues       Clue[]
   answers     Answer[]
+  flags       FlaggedContent[]
   startedAt   DateTime     @default(now())
   endedAt     DateTime?
 
   @@index([roomId])
+}
+
+// Conteúdo (palavra/dica/pergunta) marcado por um jogador durante a partida
+// pra revisão posterior — não interrompe o jogo, só guarda o que o jogador
+// estava vendo na hora pra o host revisar a qualidade do item depois.
+model FlaggedContent {
+  id        String   @id @default(cuid())
+  gameId    String
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  playerId  String
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  modeId    String
+  payload   Json
+  createdAt DateTime @default(now())
+
+  @@index([gameId])
 }
 
 model Assignment {
