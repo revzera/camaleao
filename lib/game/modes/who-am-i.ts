@@ -51,7 +51,7 @@ async function submitCharacterWrite(ctx: ModeActionContext): Promise<{ phaseChan
   const allAssignments = await prisma.assignment.findMany({ where: { gameId: ctx.gameId } })
   const allDone = allAssignments.every((a) => (a.secret as Record<string, unknown>).character)
   if (allDone) {
-    await prisma.game.update({ where: { id: ctx.gameId }, data: { phase: 'discussion' } })
+    await ctx.updatePhase('discussion')
     return { phaseChanged: 'discussion' }
   }
   return { phaseChanged: null }
@@ -106,7 +106,7 @@ async function submitCharacterVote(ctx: ModeActionContext): Promise<{ phaseChang
 
   if (nextQueue.length === 0) {
     await ctx.updateSnap({ assignQueue: nextQueue, pendingVotes: {} })
-    await prisma.game.update({ where: { id: ctx.gameId }, data: { phase: 'discussion' } })
+    await ctx.updatePhase('discussion')
     return { phaseChanged: 'discussion' }
   }
 
@@ -160,7 +160,10 @@ async function getWhoAmIState(ctx: ModeActionContext) {
     isCurrentTarget,
     currentTargetNick: targetId ? nickOf.get(targetId) ?? '' : null,
     candidateOptions: isCurrentTarget || !targetId ? null : candidateOptions,
-    alreadyVoted: !!pendingVotes[ctx.playerId],
+    // Bug corrigido: candidateIndex 0 (primeiro card) é falsy em JS — usar
+    // !!pendingVotes[playerId] fazia quem votasse no 1º card ver "alreadyVoted:
+    // false" pra sempre, achando que o voto não computou.
+    alreadyVoted: ctx.playerId in pendingVotes,
     votedCount: Object.keys(pendingVotes).length,
     totalVoters: Math.max(0, totalAssignments - 1),
   }
@@ -193,7 +196,7 @@ async function getOthersCharacters(ctx: ModeActionContext) {
   }
 }
 
-async function submitCharacterGuess(ctx: ModeActionContext): Promise<{ correct: boolean; alreadySolved: boolean; attempts?: number }> {
+async function submitCharacterGuess(ctx: ModeActionContext): Promise<{ correct: boolean; alreadySolved: boolean; attempts?: number; phaseChanged?: 'reveal' }> {
   if (ctx.phase !== 'discussion') throw new Error('Não é hora de palpitar')
   const guess = String(ctx.args.guess ?? '')
 
@@ -218,6 +221,17 @@ async function submitCharacterGuess(ctx: ModeActionContext): Promise<{ correct: 
   guesses[ctx.playerId] = mine
 
   await ctx.updateSnap({ guesses })
+
+  // Todo mundo descobriu o próprio personagem: acaba a brincadeira sozinha,
+  // sem esperar o host apertar "encerrar" — não tem mais graça continuar.
+  if (correct) {
+    const totalAssignments = (await ctx.listAssignments()).length
+    const solvedCount = Object.values(guesses).filter((g) => g.solved).length
+    if (totalAssignments > 0 && solvedCount >= totalAssignments) {
+      await resolveReveal(ctx)
+      return { correct, alreadySolved: false, attempts: mine.attempts, phaseChanged: 'reveal' }
+    }
+  }
 
   return { correct, alreadySolved: false, attempts: mine.attempts }
 }

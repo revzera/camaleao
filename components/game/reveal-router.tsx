@@ -12,6 +12,8 @@ export function PhaseReveal(props: {
   clues: Clue[]
   modeId: string
   teams: GameState['teams']
+  teamNames: GameState['teamNames']
+  roundHistory: GameState['roundHistory']
   turnOrder: string[]
   clueRoundQuestions: string[] | null
   currentPlayerId: string
@@ -46,6 +48,8 @@ export function PhaseReveal(props: {
       <WhoKnowsYouRevealView
         result={props.result}
         teams={props.teams}
+        teamNames={props.teamNames}
+        roundHistory={props.roundHistory}
         currentPlayerId={props.currentPlayerId}
         isHost={props.isHost}
         onReset={props.onReset}

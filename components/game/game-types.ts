@@ -67,12 +67,14 @@ export interface GameState {
     }
     winnerTeamId?: string | null
     teamScores?: Record<string, number>
+    voteLog?: { voterId: string; targetId: string }[]
     // who-am-i
     characters?: { playerId: string; nick: string; color: string; character: string | null; image: string | null; note: string; solved?: boolean; solvedOrder?: number | null }[]
   } | null
   players: Player[]
   // who-knows-you
   teams: Record<string, { playerId: string; nick: string; color: string }[]> | null
+  teamNames: Record<string, string> | null
   teamScores: Record<string, number> | null
   currentRound: number | null
   roundCount: number | null
@@ -86,7 +88,12 @@ export interface GameState {
     text: string
     teamResults: { teamId: string; questionText: string; matchCount: number | null; pointsAwarded: number | null; playerAnswers: { playerId: string; nick: string; value: string }[] | null }[]
   } | null
-  roundHistory: unknown[] | null
+  roundHistory: {
+    questionId: string
+    type: string
+    text: string
+    teamResults: { teamId: string; questionText: string; matchCount: number | null; pointsAwarded: number | null; playerAnswers: { playerId: string; nick: string; value: string }[] | null }[]
+  }[] | null
   departedPlayerIds: string[]
 }
 

@@ -1,14 +1,15 @@
 export function phaseLabel(phase: string, modeId?: string): string {
   if (phase === 'clueGiving') return modeId === 'word-hint' ? 'Perguntas' : 'Dicas'
   const labels: Record<string, string> = {
-    teamAssign:    'Times',
-    discussion:    'Discussão',
-    voting:        'Votação',
-    impostorGuess: 'Palpite',
-    answering:     'Respostas',
-    teamAnswering: 'Respostas',
-    roundReveal:   'Revelação',
-    reveal:        'Resultado',
+    teamAssign:      'Times',
+    characterAssign: 'Personagens',
+    discussion:      'Discussão',
+    voting:          'Votação',
+    impostorGuess:   'Palpite',
+    answering:       'Respostas',
+    teamAnswering:   'Respostas',
+    roundReveal:     'Revelação',
+    reveal:          'Resultado',
   }
   return labels[phase] ?? phase
 }
@@ -16,14 +17,15 @@ export function phaseLabel(phase: string, modeId?: string): string {
 export function phaseTitleShort(phase: string, modeId?: string): string {
   if (phase === 'clueGiving') return modeId === 'word-hint' ? 'Fase de perguntas' : 'Fase de dicas'
   const labels: Record<string, string> = {
-    teamAssign:    'Montar times',
-    discussion:    'Discussão',
-    voting:        'Votação',
-    impostorGuess: 'Última chance',
-    answering:     'Top 10 & Duvido',
-    teamAnswering: 'Bronexão',
-    roundReveal:   'Revelação',
-    reveal:        'Resultado',
+    teamAssign:      'Montar times',
+    characterAssign: 'Votar personagens',
+    discussion:      'Discussão',
+    voting:          'Votação',
+    impostorGuess:   'Última chance',
+    answering:       'Top 10 & Duvido',
+    teamAnswering:   'Bronexão',
+    roundReveal:     'Revelação',
+    reveal:          'Resultado',
   }
   return labels[phase] ?? phase
 }

@@ -109,6 +109,7 @@ function buildWhoKnowsFields(phase: Phase, questionType: WkQuestionType, answere
 
   return {
     teams,
+    teamNames: null,
     teamScores,
     currentRound: round,
     roundCount: 5,
@@ -246,6 +247,12 @@ function buildGameState(
               eliminatedId: 'p3',
               reason: 'Carlos foi o mais votado e era o impostor.',
               revealSecrets,
+              voteLog: [
+                { voterId: 'p1', targetId: 'p3' },
+                { voterId: 'p2', targetId: 'p3' },
+                { voterId: 'p4', targetId: 'p3' },
+                { voterId: 'p3', targetId: 'p1' },
+              ],
             }
         : null,
     players: PLAYERS,
@@ -253,6 +260,7 @@ function buildGameState(
       ? buildWhoKnowsFields(phase, wkQuestionType, wkAnswered, wkRevealStep, wkRound)
       : {
           teams: null,
+          teamNames: null,
           teamScores: null,
           currentRound: null,
           roundCount: null,
@@ -343,7 +351,7 @@ export default function DevPreviewPage() {
                 setPhase(m === 'word-hint' ? phase : m === 'hidden-name' ? 'discussion' : m === 'who-knows-you' ? 'teamAnswering' : 'answering')
               }}
             >
-              {m === 'word-hint' ? '🔤 Palavra & Dica' : m === 'hidden-name' ? '🎭 Impostor Disfarçado' : m === 'top10-duvido' ? '🔟 Top 10 & Duvido' : '🧠 Bronexão'}
+              {m === 'word-hint' ? '🦎 Camaleão' : m === 'hidden-name' ? '🎭 Impostor Disfarçado' : m === 'top10-duvido' ? '🔟 Top 10 & Duvido' : '🧠 Bronexão'}
             </ControlBtn>
           ))}
         </ControlGroup>

@@ -5,7 +5,7 @@ import { resolveWinRule } from '../win-rules'
 
 export const wordHintMode: GameMode = {
   id: 'word-hint',
-  name: 'Palavra & Dica',
+  name: 'Camaleão',
   description: 'Civis recebem o lugar secreto. O impostor recebe só uma dica.',
   minPlayers: 3,
   maxPlayers: 12,

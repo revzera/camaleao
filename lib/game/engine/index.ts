@@ -12,7 +12,9 @@ const j = (v: unknown) => v as unknown as Prisma.InputJsonValue
  * operações genéricas (configSnap, Assignment, encerramento) — arquivos de
  * modo nunca fazem isso direto, só através daqui.
  */
-function buildRuntimeHelpers(gameId: string, snap: Record<string, unknown>): ModeRuntimeHelpers {
+type PrismaClientOrTx = typeof prisma | Prisma.TransactionClient
+
+function buildRuntimeHelpers(gameId: string, snap: Record<string, unknown>, client: PrismaClientOrTx = prisma): ModeRuntimeHelpers {
   const listAssignments = async (): Promise<RoleAssignment[]> => {
     const rows = await prisma.assignment.findMany({ where: { gameId } })
     return rows.map((a) => ({
@@ -26,7 +28,10 @@ function buildRuntimeHelpers(gameId: string, snap: Record<string, unknown>): Mod
   return {
     snap,
     async updateSnap(patch) {
-      await prisma.game.update({ where: { id: gameId }, data: { configSnap: j({ ...snap, ...patch }) } })
+      await client.game.update({ where: { id: gameId }, data: { configSnap: j({ ...snap, ...patch }) } })
+    },
+    async updatePhase(phase) {
+      await client.game.update({ where: { id: gameId }, data: { phase } })
     },
     async findAssignment(playerId) {
       const a = await prisma.assignment.findUnique({ where: { gameId_playerId: { gameId, playerId } } })
@@ -341,6 +346,7 @@ export async function getPublicGameState(gameId: string) {
     players: game.room.players,
     // who-knows-you
     teams,
+    teamNames: (snap.teamNames as Record<string, string> | undefined) ?? null,
     teamScores: (snap.teamScores as Record<string, number> | undefined) ?? null,
     currentRound: teamMembers ? currentRoundIndex + 1 : null,
     roundCount: (snap.roundCount as number | undefined) ?? null,
@@ -349,7 +355,12 @@ export async function getPublicGameState(gameId: string) {
     revealOrder,
     revealStep,
     currentRoundResult,
-    roundHistory: (snap.roundHistory as unknown[] | undefined) ?? null,
+    roundHistory: (snap.roundHistory as {
+      questionId: string
+      type: string
+      text: string
+      teamResults: { teamId: string; questionText: string; matchCount: number | null; pointsAwarded: number | null; playerAnswers: { playerId: string; nick: string; value: string }[] | null }[]
+    }[] | undefined) ?? null,
     departedPlayerIds: (snap.departedPlayerIds as string[] | undefined) ?? [],
   }
 }
@@ -685,21 +696,41 @@ export async function switchTeam(gameId: string, playerId: string, teamId: strin
   await action({ gameId, playerId, phase: game.phase, args: { teamId }, ...helpers })
 }
 
+export async function renameTeam(gameId: string, playerId: string, teamId: string, name: string) {
+  const game = await prisma.game.findUnique({ where: { id: gameId } })
+  if (!game) throw new Error('Jogo não encontrado')
+  const mode = getMode(game.modeId)
+  const action = mode.actions?.renameTeam
+  if (!action) throw new Error('Ação não suportada por este modo')
+  const snap = game.configSnap as Record<string, unknown>
+  const helpers = buildRuntimeHelpers(gameId, snap)
+  await action({ gameId, playerId, phase: game.phase, args: { teamId, name }, ...helpers })
+}
+
 // ─── Quem Sou Eu ──────────────────────────────────────────────────────────────
 // Lógica real mora em lib/game/modes/who-am-i.ts (mode.actions) — ver
 // ADR-004. Aqui só busca o jogo, monta os helpers e despacha.
 
+// Distribuição de personagens tem estado compartilhado sensível a corrida
+// (pendingVotes/usedCharacters em configSnap, lido-modificado-escrito por
+// jogador): sem lock, dois votos quase simultâneos podem ler o mesmo snap
+// "velho" e o segundo escrever por cima do primeiro (voto some) ou disparar
+// dois sorteios de candidatos (personagem repetido). SELECT ... FOR UPDATE
+// serializa os dispatches desta partida — só desta partida, não trava outras.
 function dispatchWhoAmI(actionName: string) {
   return async (gameId: string, playerId: string, arg?: unknown) => {
-    const game = await prisma.game.findUnique({ where: { id: gameId } })
-    if (!game) throw new Error('Jogo não encontrado')
-    const mode = getMode(game.modeId)
-    const action = mode.actions?.[actionName]
-    if (!action) throw new Error('Ação não suportada por este modo')
-    const snap = game.configSnap as Record<string, unknown>
-    const helpers = buildRuntimeHelpers(gameId, snap)
-    const args = arg === undefined ? {} : (typeof arg === 'object' && arg !== null ? arg as Record<string, unknown> : { value: arg })
-    return action({ gameId, playerId, phase: game.phase, args, ...helpers })
+    return prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Game" WHERE id = ${gameId} FOR UPDATE`
+      const game = await tx.game.findUnique({ where: { id: gameId } })
+      if (!game) throw new Error('Jogo não encontrado')
+      const mode = getMode(game.modeId)
+      const action = mode.actions?.[actionName]
+      if (!action) throw new Error('Ação não suportada por este modo')
+      const snap = game.configSnap as Record<string, unknown>
+      const helpers = buildRuntimeHelpers(gameId, snap, tx)
+      const args = arg === undefined ? {} : (typeof arg === 'object' && arg !== null ? arg as Record<string, unknown> : { value: arg })
+      return action({ gameId, playerId, phase: game.phase, args, ...helpers })
+    })
   }
 }
 
@@ -721,7 +752,7 @@ export async function getOthersCharacters(gameId: string, playerId: string) {
 }
 
 export async function submitCharacterGuess(gameId: string, playerId: string, guess: string) {
-  return dispatchWhoAmI('submitCharacterGuess')(gameId, playerId, { guess }) as Promise<{ correct: boolean; alreadySolved: boolean; attempts?: number }>
+  return dispatchWhoAmI('submitCharacterGuess')(gameId, playerId, { guess }) as Promise<{ correct: boolean; alreadySolved: boolean; attempts?: number; phaseChanged?: 'reveal' }>
 }
 
 export async function getGuessStatus(gameId: string, playerId: string) {
@@ -823,9 +854,11 @@ async function revealGame(gameId: string): Promise<'reveal' | 'voting'> {
     impostor: impostorAssignmentFull?.secret as Record<string, unknown> | undefined,
   }
 
+  const voteLog = game.votes.map((v) => ({ voterId: v.voterId, targetId: v.targetId }))
+
   await prisma.game.update({
     where: { id: gameId },
-    data: { phase: 'reveal', result: j({ ...result, revealSecrets }), endedAt: new Date() },
+    data: { phase: 'reveal', result: j({ ...result, revealSecrets, voteLog }), endedAt: new Date() },
   })
 
   return 'reveal'

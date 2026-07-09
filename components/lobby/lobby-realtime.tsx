@@ -869,7 +869,7 @@ export function LobbyRealtime({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
           <PickerRow
             name={isWhoAmI ? 'Sistema + votação' : 'Biblioteca'}
-            desc={isWhoAmI ? 'O app sugere 3 personagens por vez e o grupo vota em qual vai pra cada um.' : 'Sorteado da biblioteca do app.'}
+            desc={isWhoAmI ? 'Saem 3 personagens por vez e o grupo vota em qual vai pra cada um.' : 'Sorteado da biblioteca.'}
             on={contentSource === 'library'}
             onClick={() => setContentSource('library')}
           />

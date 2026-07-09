@@ -80,6 +80,8 @@ export interface GameResult {
   winnerTeamId?: string | null
   /** Placar final por time — winner: 'team' | 'draw'. */
   teamScores?: Record<string, number>
+  /** Quem votou em quem na votação final — só populado em modos com fase 'voting'. */
+  voteLog?: { voterId: string; targetId: string }[]
 }
 
 /**
@@ -98,6 +100,10 @@ export interface ModeRuntimeHelpers {
   snap: Record<string, unknown>
   /** Mescla o patch no configSnap atual e persiste. */
   updateSnap(patch: Record<string, unknown>): Promise<void>
+  /** Muda a fase da partida. Junto com updateSnap, roda dentro da mesma
+   *  transação/lock do dispatch (quando o modo usa um dispatcher
+   *  transacional) — nunca chamar `prisma.game.update` direto pra isso. */
+  updatePhase(phase: string): Promise<void>
   /** Busca o Assignment de um jogador nesta partida, ou null. */
   findAssignment(playerId: string): Promise<RoleAssignment | null>
   /** Lista todos os Assignments desta partida. */

@@ -42,6 +42,22 @@ export function ImpostorRevealView({
   const civilianSecret = result.revealSecrets?.civilian as Record<string, unknown> | undefined
   const impostorSecret = result.revealSecrets?.impostor as Record<string, unknown> | undefined
 
+  // Agrupa por quem recebeu voto — cada "alvo" vira um card com quem votou
+  // nele. Mais visual que um log linha-a-linha, e deixa claro de cara quem
+  // quase foi pego (ou passou batido).
+  const votersByTarget = new Map<string, Player[]>()
+  for (const v of result.voteLog ?? []) {
+    const voter = players.find((p) => p.id === v.voterId)
+    if (!voter) continue
+    const list = votersByTarget.get(v.targetId) ?? []
+    list.push(voter)
+    votersByTarget.set(v.targetId, list)
+  }
+  const voteRows = [...votersByTarget.entries()]
+    .map(([targetId, voters]) => ({ target: players.find((p) => p.id === targetId), voters }))
+    .filter((r): r is { target: Player; voters: Player[] } => !!r.target)
+    .sort((a, b) => b.voters.length - a.voters.length)
+
   // Confetti on reveal
   useEffect(() => {
     const burst = (opts: Parameters<typeof confetti>[0]) =>
@@ -275,6 +291,59 @@ export function ImpostorRevealView({
                 {String(impostorSecret.name ?? '')}
               </p>
             </Card>
+          </div>
+        </div>
+      )}
+
+      {/* Quem votou em quem — agrupado por alvo, não em log */}
+      {voteRows.length > 0 && (
+        <div>
+          <div style={{ marginBottom: 10 }}>
+            <Badge tone="neutral">Como foi a votação</Badge>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {voteRows.map(({ target, voters }) => {
+              const isImpostor = result.impostorIds.includes(target.id)
+              return (
+                <Card
+                  key={target.id}
+                  padding={12}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 12,
+                    border: isImpostor ? '2.5px solid var(--color-tomato)' : undefined,
+                  }}
+                >
+                  <div style={{ position: 'relative', flexShrink: 0 }}>
+                    <Avatar nick={target.nick} color={target.color} size={44} />
+                    <span
+                      style={{
+                        position: 'absolute', bottom: -6, right: -6, minWidth: 20, height: 20, padding: '0 4px',
+                        borderRadius: 99, background: isImpostor ? 'var(--color-tomato)' : 'var(--color-ink)',
+                        border: '2px solid var(--color-paper)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 11, color: 'var(--color-paper)',
+                      }}
+                    >
+                      {voters.length}
+                    </span>
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15, color: 'var(--color-ink)' }}>
+                      {target.nick}
+                    </p>
+                    <p style={{ margin: '2px 0 0', fontSize: 12, fontWeight: 600, color: 'var(--color-ink-soft)' }}>
+                      levou {voters.length} {voters.length === 1 ? 'voto' : 'votos'}
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex' }}>
+                    {voters.map((v, i) => (
+                      <span key={v.id} style={{ marginLeft: i ? -10 : 0 }} title={v.nick}>
+                        <Avatar nick={v.nick} color={v.color} size={28} shadow={false} />
+                      </span>
+                    ))}
+                  </div>
+                </Card>
+              )
+            })}
           </div>
         </div>
       )}

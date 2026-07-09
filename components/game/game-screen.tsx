@@ -130,6 +130,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   useAblyEvent(`room:${roomCode}`, 'answer:resolved', refetch)
   useAblyEvent(`room:${roomCode}`, 'team-answer:submitted', refetch)
   useAblyEvent(`room:${roomCode}`, 'team:switched', refetch)
+  useAblyEvent(`room:${roomCode}`, 'team:renamed', refetch)
   useAblyEvent(`room:${roomCode}`, 'character:assigned', refetch)
   useAblyEvent(`room:${roomCode}`, 'character:vote-cast', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:left', refetch)
@@ -215,6 +216,18 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ teamId }),
+    })
+    setLoading(false)
+    refetch()
+  }
+
+  async function sendRenameTeam(teamId: string, name: string) {
+    if (_devAssignment) return
+    setLoading(true)
+    await fetch(`/api/games/${gameId}/rename-team`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ teamId, name }),
     })
     setLoading(false)
     refetch()
@@ -452,8 +465,10 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
 
         {/* Card secreto — anel pulsante quando é minha vez. top10-duvido e
             who-knows-you não têm segredo pessoal (tema/pergunta são públicos).
-            who-am-i é o oposto: NUNCA mostra o próprio segredo (ver painel dedicado). */}
-        {game.modeId !== 'top10-duvido' && game.modeId !== 'who-knows-you' && game.modeId !== 'who-am-i' && myAssignment && (
+            who-am-i é o oposto: NUNCA mostra o próprio segredo (ver painel dedicado).
+            Na fase reveal não faz mais sentido ("toque pra ver seu card") — o
+            próprio reveal já mostra os segredos e quem era o impostor. */}
+        {game.modeId !== 'top10-duvido' && game.modeId !== 'who-knows-you' && game.modeId !== 'who-am-i' && game.phase !== 'reveal' && myAssignment && (
           <div
             style={{
               borderRadius: 'var(--radius-card)',
@@ -555,6 +570,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             sessionMode={sessionMode}
             isHost={isHost}
             onSkipPending={skipTeamAnswerPending}
+            onRenameTeam={sendRenameTeam}
           />
         )}
 
@@ -605,6 +621,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             clues={game.clues}
             modeId={game.modeId}
             teams={game.teams}
+            teamNames={game.teamNames}
+            roundHistory={game.roundHistory}
             turnOrder={game.turnOrder}
             clueRoundQuestions={game.clueRoundQuestions}
             currentPlayerId={currentPlayerId}

@@ -28,7 +28,7 @@ export function PhaseRoundReveal({
 
   const nextLabel =
     revealStep < teamsCount
-      ? `Revelar ${teamLabel(revealOrder[revealStep])}`
+      ? `Revelar ${teamLabel(revealOrder[revealStep], game.teamNames)}`
       : isLastRound
       ? 'Ver placar final'
       : 'Próxima rodada'
@@ -45,7 +45,7 @@ export function PhaseRoundReveal({
       {roundResult && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {roundResult.teamResults.map((tr, i) => (
-            <RevealTeamCard key={tr.teamId} teamResult={tr} teams={teams} order={i + 1} />
+            <RevealTeamCard key={tr.teamId} teamResult={tr} teams={teams} teamNames={game.teamNames} order={i + 1} />
           ))}
         </div>
       )}
@@ -71,10 +71,12 @@ export function PhaseRoundReveal({
 function RevealTeamCard({
   teamResult,
   teams,
+  teamNames,
   order,
 }: {
   teamResult: NonNullable<GameState['currentRoundResult']>['teamResults'][number]
   teams: NonNullable<GameState['teams']>
+  teamNames: GameState['teamNames']
   order: number
 }) {
   const members = teams[teamResult.teamId] ?? []
@@ -92,7 +94,7 @@ function RevealTeamCard({
           ))}
         </div>
         <span style={{ flex: 1, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 16, color: 'var(--color-paper)' }}>
-          {teamLabel(teamResult.teamId)}
+          {teamLabel(teamResult.teamId, teamNames)}
         </span>
         <Badge tone="paper">{order}º</Badge>
       </div>

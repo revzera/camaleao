@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { CircleCheckBig, Info, Lightbulb, Users } from 'lucide-react'
+import { CircleCheckBig, Info, Users, Pencil, Check as CheckIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,7 +13,9 @@ import type { GameState } from '@/components/game/game-types'
 // who-knows-you: rótulo amigável + cor estável por time (não há "nome de time"
 // no modelo de dados, só um id como "team-1" — a cor vem da mesma paleta usada
 // pros avatares dos jogadores, indexada pela posição do time).
-export function teamLabel(teamId: string): string {
+export function teamLabel(teamId: string, teamNames?: Record<string, string> | null): string {
+  const custom = teamNames?.[teamId]
+  if (custom) return custom
   const n = teamId.match(/\d+/)?.[0]
   return n ? `Time ${n}` : teamId
 }
@@ -59,7 +61,7 @@ export function TeamScoresRow({ game }: { game: GameState }) {
             {scores[teamId] ?? 0}
           </div>
           <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 9, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-ink-soft)' }}>
-            {teamLabel(teamId)}
+            {teamLabel(teamId, game.teamNames)}
           </div>
         </div>
       ))}
@@ -77,6 +79,7 @@ export function PhaseTeamAnswering({
   sessionMode,
   isHost,
   onSkipPending,
+  onRenameTeam,
 }: {
   game: GameState
   currentPlayerId: string
@@ -87,6 +90,7 @@ export function PhaseTeamAnswering({
   sessionMode: 'local' | 'online'
   isHost: boolean
   onSkipPending: () => void
+  onRenameTeam: (teamId: string, name: string) => void
 }) {
   const teams = game.teams ?? {}
   const myTeamId = Object.keys(teams).find((tId) => teams[tId].some((p) => p.playerId === currentPlayerId))
@@ -105,6 +109,18 @@ export function PhaseTeamAnswering({
   // Mostra quem é o time uma vez, logo na primeira rodada — dispensável,
   // depois disso o jogador já sabe e o placar/times aparecem em toda tela.
   const [showTeamIntro, setShowTeamIntro] = useState(game.currentRound === 1)
+  const [renaming, setRenaming] = useState(false)
+  const [nameInput, setNameInput] = useState('')
+
+  function startRenaming() {
+    setNameInput(myTeamId ? teamLabel(myTeamId, game.teamNames) : '')
+    setRenaming(true)
+  }
+  function confirmRename() {
+    const name = nameInput.trim()
+    if (name && myTeamId) onRenameTeam(myTeamId, name)
+    setRenaming(false)
+  }
 
   if (showTeamIntro && teammates.length > 0) {
     return (
@@ -123,6 +139,36 @@ export function PhaseTeamAnswering({
           <h2 style={{ margin: '14px 0 0', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 26, letterSpacing: '-0.03em', color: 'var(--color-ink)' }}>
             Seu time
           </h2>
+          {renaming ? (
+            <div style={{ display: 'flex', gap: 7, alignItems: 'center', marginTop: 10 }}>
+              <Input
+                value={nameInput}
+                onChange={(e) => setNameInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && confirmRename()}
+                placeholder={myTeamId ? teamLabel(myTeamId, game.teamNames) : ''}
+                maxLength={24}
+                autoFocus
+                style={{ textAlign: 'center', fontSize: 15 }}
+              />
+              <Button variant="primary" size="sm" onClick={confirmRename} disabled={!nameInput.trim()}>
+                <CheckIcon size={15} />
+              </Button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={startRenaming}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 8, cursor: 'pointer',
+                background: 'transparent', border: 'none', padding: '4px 8px', borderRadius: 8,
+              }}
+            >
+              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 16, color: 'var(--color-ink)' }}>
+                {myTeamId ? teamLabel(myTeamId, game.teamNames) : ''}
+              </span>
+              <Pencil size={13} color="var(--color-ink-soft)" />
+            </button>
+          )}
           <p style={{ margin: '8px auto 0', maxWidth: 280, fontSize: 14, fontWeight: 500, color: 'var(--color-ink-soft)', lineHeight: 1.4 }}>
             Vocês vão responder junto — quanto mais parecido, mais ponto.
           </p>
@@ -211,7 +257,7 @@ export function PhaseTeamAnswering({
           </Card>
 
           {question?.type === 'player' ? (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
               {teammates.map((p) => (
                 <button
                   key={p.playerId}
@@ -220,6 +266,7 @@ export function PhaseTeamAnswering({
                   onClick={() => onSend(p.playerId)}
                   style={{
                     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 11,
+                    flex: '0 1 calc(50% - 6px)', minWidth: 130,
                     padding: '20px 10px', cursor: loading ? 'not-allowed' : 'pointer',
                     background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
                     borderRadius: 18, boxShadow: 'var(--shadow-hard-sm)',
@@ -241,12 +288,6 @@ export function PhaseTeamAnswering({
                 style={{ textAlign: 'center' }}
                 autoFocus
               />
-              <div style={{ display: 'flex', alignItems: 'center', gap: 9, background: 'var(--color-paper-2)', border: '2px solid var(--color-paper-3)', borderRadius: 12, padding: '11px 13px' }}>
-                <Lightbulb size={16} color="var(--color-ink-soft)" />
-                <span style={{ fontSize: 12.5, color: 'var(--color-ink-soft)', fontWeight: 500, lineHeight: 1.35 }}>
-                  Pensa no que os <strong>outros do time</strong> responderiam — não só na sua opinião.
-                </span>
-              </div>
               <Button variant="primary" size="lg" fullWidth onClick={() => onSend(teamAnswerInput)} disabled={loading || !teamAnswerInput.trim()}>
                 Confirmar resposta
               </Button>

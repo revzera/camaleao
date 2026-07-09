@@ -272,7 +272,7 @@ function StepArt({ kind }: { kind: string }) {
 export const MODE_TOURS: Record<string, ModeTour> = {
   'word-hint': {
     modeId: 'word-hint',
-    modeName: 'Palavra & Dica',
+    modeName: 'Camaleão',
     icon: VenetianMask,
     accentTone: 'impostor',
     steps: [
@@ -302,8 +302,8 @@ export const MODE_TOURS: Record<string, ModeTour> = {
     accentTone: 'info',
     steps: [
       { icon: UsersRound, tag: 'O objetivo', title: 'Pensem igual', body: 'Vocês jogam em times fixos de 2 ou 3. A cada pergunta, quanto mais parecidas as respostas do time, mais pontos.', art: 'avatars3' },
-      { icon: Layers, tag: 'As perguntas', title: 'Três tipos', body: 'Toda rodada cai um destes tipos. O app avisa qual é com uma etiqueta colorida no topo.', art: 'qtypes' },
-      { icon: Scale, tag: 'Pontuação', title: 'O app julga sozinho', body: 'Nada de voto nem juiz. O servidor compara as respostas do time e distribui os pontos.', art: 'scoring' },
+      { icon: Layers, tag: 'As perguntas', title: 'Três tipos', body: 'Toda rodada cai um destes tipos, marcado por uma etiqueta colorida no topo.', art: 'qtypes' },
+      { icon: Scale, tag: 'Pontuação', title: 'Ninguém julga, o placar decide', body: 'Nada de voto nem discussão sobre quem bateu. As respostas do time são comparadas e os pontos saem na hora.', art: 'scoring' },
       { icon: Eye, tag: 'A virada', title: 'Revelação encenada', body: 'Quando todos responderem, o host revela um time por vez — dá tempo da galera rir. Quem começa alterna a cada rodada.', art: 'revealAB' },
     ],
   },
@@ -327,8 +327,8 @@ export const MODE_TOURS: Record<string, ModeTour> = {
     accentStyle: PLUM,
     steps: [
       { icon: Drama, tag: 'O objetivo', title: 'Um personagem secreto', body: 'Você recebe um personagem que só os outros veem — nunca você. O jogo é descobrir quem você é fazendo perguntas de sim/não em voz alta.', art: 'secret' },
-      { icon: ListChecks, tag: 'Como recebe', title: 'Duas formas de distribuir', body: 'O host escolhe: os próprios jogadores escrevem o personagem de um colega, ou o app sugere 3 opções e o grupo vota.', art: 'methods' },
-      { icon: Volume2, tag: 'As perguntas', title: 'Tudo em voz alta', body: 'Pergunte pros seus colegas — sim ou não. O app não participa, não arbitra e não registra nada disso.', art: 'ask' },
+      { icon: ListChecks, tag: 'Como recebe', title: 'Duas formas de distribuir', body: 'O host escolhe: os próprios jogadores escrevem o personagem de um colega, ou saem 3 opções pra votação do grupo.', art: 'methods' },
+      { icon: Volume2, tag: 'As perguntas', title: 'Tudo em voz alta', body: 'Pergunte pros seus colegas — sim ou não. É tudo ao vivo, sem registro e sem ninguém arbitrando.', art: 'ask' },
       { icon: NotebookPen, tag: 'Suas pistas', title: 'Anotações privadas', body: 'Vá anotando o que descobrir sobre você mesmo. Só você vê — nem os outros jogadores, nem o servidor.', art: 'notes' },
       { icon: Eye, tag: 'O final', title: 'Revelação sem placar', body: 'O host encerra quando achar que rendeu o suficiente. No final, todo mundo vê quem era quem — e suas próprias anotações também.', art: 'whoreveal' },
     ],

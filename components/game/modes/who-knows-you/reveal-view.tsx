@@ -12,6 +12,8 @@ import { teamLabel } from '@/components/game/modes/who-knows-you/phase-team-answ
 export function WhoKnowsYouRevealView({
   result,
   teams,
+  teamNames,
+  roundHistory,
   currentPlayerId,
   isHost,
   onReset,
@@ -19,6 +21,8 @@ export function WhoKnowsYouRevealView({
 }: {
   result: NonNullable<GameState['result']>
   teams: GameState['teams']
+  teamNames: GameState['teamNames']
+  roundHistory: GameState['roundHistory']
   currentPlayerId: string
   isHost: boolean
   onReset: () => void
@@ -45,7 +49,7 @@ export function WhoKnowsYouRevealView({
       <div style={{ textAlign: 'center' }}>
         <Badge tone={isDraw ? 'neutral' : 'info'}>{isDraw ? 'Empate!' : 'Fim de jogo'}</Badge>
         <h2 style={{ margin: '12px 0 0', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 30, letterSpacing: '-0.03em', color: 'var(--color-ink)' }}>
-          {isDraw ? 'Ninguém levou' : `${teamLabel(result.winnerTeamId ?? '')} venceu!`}
+          {isDraw ? 'Ninguém levou' : `${teamLabel(result.winnerTeamId ?? '', teamNames)} venceu!`}
         </h2>
         {/* Deixa explícito pro jogador se foi ele que ganhou ou perdeu — o
             placar sozinho exige comparar números, isso aqui não. */}
@@ -88,7 +92,7 @@ export function WhoKnowsYouRevealView({
                 <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 24, color: 'var(--color-ink)', width: 26 }}>{idx + 1}</span>
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 18, color: 'var(--color-ink)' }}>{teamLabel(teamId)}</span>
+                    <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 18, color: 'var(--color-ink)' }}>{teamLabel(teamId, teamNames)}</span>
                     {lead && <Crown size={17} color="var(--color-ink)" />}
                   </div>
                   <div style={{ display: 'flex', marginTop: 7 }}>
@@ -112,6 +116,47 @@ export function WhoKnowsYouRevealView({
       <p style={{ textAlign: 'center', fontSize: 13, color: 'var(--color-ink-soft)', fontWeight: 500, margin: 0 }}>
         Empate é resultado válido — sem desempate.
       </p>
+
+      {roundHistory && roundHistory.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-ink-soft)', textAlign: 'center' }}>
+            Log da partida
+          </span>
+          {roundHistory.map((round, idx) => (
+            <div
+              key={round.questionId}
+              style={{ border: '2px solid var(--color-ink)', borderRadius: 16, boxShadow: 'var(--shadow-hard-sm)', background: 'var(--color-paper)', overflow: 'hidden' }}
+            >
+              <div style={{ padding: '9px 13px', background: 'var(--color-paper-2)', borderBottom: '2px solid var(--color-ink)' }}>
+                <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 11, color: 'var(--color-ink-soft)' }}>Rodada {idx + 1}</span>
+              </div>
+              <div style={{ padding: '10px 13px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {round.teamResults.map((tr) => (
+                  <div key={tr.teamId}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 }}>
+                      <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 13.5, color: 'var(--color-ink)' }}>{teamLabel(tr.teamId, teamNames)}</span>
+                      {tr.pointsAwarded !== null && (
+                        <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 13, color: 'var(--color-ink-soft)' }}>+{tr.pointsAwarded}</span>
+                      )}
+                    </div>
+                    <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 600, color: 'var(--color-ink-soft)', lineHeight: 1.3 }}>
+                      {tr.questionText}
+                    </p>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                      {(tr.playerAnswers ?? []).map((a) => (
+                        <div key={a.playerId} style={{ display: 'flex', gap: 8, fontSize: 13 }}>
+                          <span style={{ fontWeight: 700, color: 'var(--color-ink)', minWidth: 70 }}>{a.nick}</span>
+                          <span style={{ color: 'var(--color-ink-soft)' }}>{a.value || '—'}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {isHost && (
         <Button variant="accent" size="lg" fullWidth onClick={onReset} disabled={loading}>

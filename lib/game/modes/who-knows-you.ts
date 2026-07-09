@@ -149,6 +149,24 @@ async function switchTeam(ctx: ModeActionContext): Promise<void> {
   await ctx.updateSnap({ teamMembers })
 }
 
+/** Qualquer jogador do time pode renomear a própria equipe — não é só coisa
+ * do host. Vale a qualquer momento da partida (menos depois do reveal, que
+ * já não faz mais diferença) — mesmo padrão frouxo do switchTeam: o app
+ * confia no grupo pra se autogerenciar em vez de travar em regra. */
+async function renameTeam(ctx: ModeActionContext): Promise<void> {
+  if (ctx.phase === 'reveal') throw new Error('A partida já terminou')
+  const teamId = String(ctx.args.teamId ?? '')
+  const name = String(ctx.args.name ?? '').trim().slice(0, 24)
+  if (!name) throw new Error('Nome do time não pode ser vazio')
+
+  const teamMembers = (ctx.snap.teamMembers as Record<string, string[]>) ?? {}
+  if (!teamMembers[teamId]) throw new Error('Time inválido')
+  if (!teamMembers[teamId].includes(ctx.playerId)) throw new Error('Você não é desse time')
+
+  const teamNames = { ...((ctx.snap.teamNames as Record<string, string>) ?? {}), [teamId]: name }
+  await ctx.updateSnap({ teamNames })
+}
+
 /** Host encerra a montagem de times e começa a partida de verdade. Recalcula
  * o alvo das perguntas "freeAboutMember" com a composição FINAL dos times —
  * elas foram sorteadas em setup() com o time inicial, que pode ter mudado
@@ -508,6 +526,6 @@ export const whoKnowsYouMode: GameMode = {
     }
   },
 
-  actions: { submitTeamAnswer, advanceReveal, skipPendingAnswers, switchTeam, confirmTeams },
+  actions: { submitTeamAnswer, advanceReveal, skipPendingAnswers, switchTeam, confirmTeams, renameTeam },
   onPlayerLeft,
 }

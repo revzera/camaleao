@@ -222,7 +222,7 @@ export function PhaseCharacterAssign({ gameId, roomCode }: { gameId: string; roo
       <p style={{ fontSize: 13, color: 'var(--color-ink-soft)', fontWeight: 500, textAlign: 'center', margin: 0 }}>
         {state.currentTargetNick} não vê essas opções. Escolham juntos qual combina mais.
       </p>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 11 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 11 }}>
         {(state.candidateOptions ?? []).map((c, i) => {
           const on = selectedIndex === i
           return (
@@ -233,6 +233,7 @@ export function PhaseCharacterAssign({ gameId, roomCode }: { gameId: string; roo
               onClick={() => setSelectedIndex(i)}
               style={{
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 9, textAlign: 'center',
+                flex: '0 1 calc(50% - 6px)', minWidth: 130,
                 cursor: loading ? 'default' : 'pointer',
                 background: on ? 'var(--color-plum)' : 'var(--color-paper)', color: on ? 'var(--color-paper)' : 'var(--color-ink)',
                 border: '2.5px solid var(--color-ink)', borderRadius: 16,
@@ -472,8 +473,18 @@ export function WhoAmIMainScreen({
                 <EyeOff size={22} color="var(--color-ink-faint)" />
               </div>
             )}
-            <span style={{ position: 'absolute', top: 7, right: 7 }}>
-              <Avatar nick={o.nick} color={o.color} size={26} shadow={false} />
+            <span style={{
+              position: 'absolute', top: 7, right: 7, display: 'flex', alignItems: 'center', gap: 5,
+              background: 'var(--color-paper)', border: '2px solid var(--color-ink)', borderRadius: 99,
+              padding: '2px 8px 2px 2px', maxWidth: 'calc(100% - 14px)',
+            }}>
+              <Avatar nick={o.nick} color={o.color} size={22} shadow={false} />
+              <span style={{
+                fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 11, color: 'var(--color-ink)',
+                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+              }}>
+                {o.nick}
+              </span>
             </span>
           </div>
         ))}

@@ -108,7 +108,7 @@ export default function LandingPage() {
 
         {/* Hero */}
         <div style={{ marginBottom: 32 }}>
-          <Badge tone="impostor">Jogo de impostor</Badge>
+          <Badge tone="impostor">Jogos de festa</Badge>
           <h1
             style={{
               margin: '14px 0 0',
@@ -132,7 +132,7 @@ export default function LandingPage() {
               maxWidth: 300,
             }}
           >
-            Junta a galera, distribui os segredos e descobre quem está mentindo.
+            Junta a galera e escolhe o jogo: impostor, blefe, times... sempre tem um segredo rolando.
           </p>
         </div>
 

@@ -40,6 +40,11 @@ export async function POST(
             color: player.color,
             correct: result.correct,
           })
+          // Todo mundo acertou o próprio personagem: o jogo encerrou sozinho
+          // (ver submitCharacterGuess) — avisa a sala pra ir direto pro gabarito.
+          if (result.phaseChanged) {
+            await getRoomChannel(roomCode).publish('phase:changed', { phase: result.phaseChanged, gameId })
+          }
         } catch { /* Ably indisponível */ }
       }
     }

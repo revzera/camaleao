@@ -39,7 +39,7 @@ export interface ModeMeta {
 export const modesMeta: ModeMeta[] = [
   {
     id: 'word-hint',
-    name: 'Palavra & Dica',
+    name: 'Camaleão',
     description: 'Civis recebem o lugar. O impostor, só uma dica.',
     fullDescription:
       'Cada civil recebe um lugar secreto (ex: "Batcaverna"). O impostor recebe apenas uma dica sobre ele (ex: "esconderijo de operações secretas"). A cada rodada, o servidor sorteia uma pergunta coringa (ex: "o que você levaria no bolso?") e todo mundo responde por escrito, incluindo o impostor — que tenta se virar com base nas respostas dos outros. A ordem de quem responde primeiro gira a cada rodada. Depois discutem e votam em quem acham que é o impostor.',
