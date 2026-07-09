@@ -2,8 +2,7 @@ import { prisma } from '@/lib/db/prisma'
 import { Prisma } from '@/lib/db/generated/client'
 import { getMode } from '../modes'
 import { resolveWinRule, topVoted } from '../win-rules'
-import { fuzzyMatch, type MatchTarget } from '../content/library/fuzzy-match'
-import { drawCandidates, type WhoAmICharacter } from '../content/library/who-am-i'
+import { fuzzyMatch } from '../content/library/fuzzy-match'
 import type { SetupContext, WinRuleId, ContentSourceType, RoleAssignment, ModeRuntimeHelpers } from '../types'
 
 const j = (v: unknown) => v as unknown as Prisma.InputJsonValue
@@ -459,140 +458,6 @@ export async function handlePlayerLeftGame(gameId: string, departedPlayerId: str
     return
   }
 
-  // who-am-i: distribuição de personagens — evita travar pra sempre esperando
-  // alguém que já saiu.
-  if (game.phase === 'characterAssign') {
-    const assignMethod = snap.assignMethod as string | undefined
-
-    if (assignMethod === 'write') {
-      const writerOf = { ...((snap.writerOf as Record<string, string> | undefined) ?? {}) }
-      const involved = departedPlayerId in writerOf || Object.values(writerOf).includes(departedPlayerId)
-      if (!involved) return
-
-      // Alguém tinha departedPlayerId como escritor — preenche com um
-      // personagem aleatório da biblioteca pra não travar o alvo pra sempre.
-      const targetIdOfDeparted = Object.keys(writerOf).find((t) => writerOf[t] === departedPlayerId)
-      if (targetIdOfDeparted) {
-        const targetAssignment = await prisma.assignment.findUnique({
-          where: { gameId_playerId: { gameId, playerId: targetIdOfDeparted } },
-        })
-        const already = targetAssignment ? !!(targetAssignment.secret as Record<string, unknown>).character : true
-        if (!already) {
-          const fallback = drawCandidates(1)[0]
-          await prisma.assignment.update({
-            where: { gameId_playerId: { gameId, playerId: targetIdOfDeparted } },
-            data: { secret: j({ character: fallback.name, image: fallback.image }) },
-          })
-        }
-      }
-      // O que o próprio departedPlayerId ia receber não importa mais.
-      delete writerOf[departedPlayerId]
-
-      const allAssignments = await prisma.assignment.findMany({ where: { gameId } })
-      const remaining = allAssignments.filter((a) => a.playerId !== departedPlayerId)
-      const allDone = remaining.length > 0 && remaining.every((a) => (a.secret as Record<string, unknown>).character)
-      await prisma.game.update({
-        where: { id: gameId },
-        data: { phase: allDone ? 'discussion' : game.phase, configSnap: j({ ...snap, writerOf }) },
-      })
-      return
-    }
-
-    if (assignMethod === 'vote') {
-      const assignQueue = (snap.assignQueue as string[] | undefined) ?? []
-      if (!assignQueue.includes(departedPlayerId)) {
-        // Não estava mais na fila (já tinha personagem) — só limpa o voto pendente dele, se houver.
-        const pendingVotes = { ...((snap.pendingVotes as Record<string, number> | undefined) ?? {}) }
-        if (departedPlayerId in pendingVotes) {
-          delete pendingVotes[departedPlayerId]
-          await prisma.game.update({ where: { id: gameId }, data: { configSnap: j({ ...snap, pendingVotes }) } })
-        }
-        return
-      }
-
-      const usedCharacters = (snap.usedCharacters as string[] | undefined) ?? []
-      const wasCurrentTarget = assignQueue[0] === departedPlayerId
-      const newQueue = assignQueue.filter((id) => id !== departedPlayerId)
-
-      if (wasCurrentTarget) {
-        // O alvo da vez saiu — descarta os votos dessa rodada e pula pro próximo.
-        if (newQueue.length === 0) {
-          await prisma.game.update({
-            where: { id: gameId },
-            data: { phase: 'discussion', configSnap: j({ ...snap, assignQueue: newQueue, pendingVotes: {} }) },
-          })
-          return
-        }
-        const nextCandidates = drawCandidates(3, usedCharacters)
-        await prisma.game.update({
-          where: { id: gameId },
-          data: {
-            configSnap: j({
-              ...snap,
-              assignQueue: newQueue,
-              candidateOptions: nextCandidates,
-              usedCharacters: [...usedCharacters, ...nextCandidates.map((c) => c.name)],
-              pendingVotes: {},
-            }),
-          },
-        })
-        return
-      }
-
-      // Não era o alvo — só remove da fila (ele não recebe mais personagem) e
-      // do voto pendente; se com isso os elegíveis restantes já votaram todos,
-      // apura a rodada na hora.
-      const pendingVotes = { ...((snap.pendingVotes as Record<string, number> | undefined) ?? {}) }
-      delete pendingVotes[departedPlayerId]
-
-      const totalPlayers = await prisma.assignment.count({ where: { gameId } })
-      const eligibleVoters = totalPlayers - 1 - 1 // total menos quem saiu menos o alvo atual
-      if (Object.keys(pendingVotes).length < eligibleVoters || eligibleVoters <= 0) {
-        await prisma.game.update({
-          where: { id: gameId },
-          data: { configSnap: j({ ...snap, assignQueue: newQueue, pendingVotes }) },
-        })
-        return
-      }
-
-      const candidateOptions = (snap.candidateOptions as WhoAmICharacter[]) ?? []
-      const tally = new Map<number, number>()
-      for (const idx of Object.values(pendingVotes)) tally.set(idx, (tally.get(idx) ?? 0) + 1)
-      const maxVotes = Math.max(...tally.values())
-      const winners = [...tally.entries()].filter(([, count]) => count === maxVotes).map(([idx]) => idx)
-      const winningIndex = winners[Math.floor(Math.random() * winners.length)]
-      const winningCharacter = candidateOptions[winningIndex]
-      const currentTargetId = newQueue[0]
-
-      await prisma.assignment.update({
-        where: { gameId_playerId: { gameId, playerId: currentTargetId } },
-        data: { secret: j({ character: winningCharacter.name, image: winningCharacter.image }) },
-      })
-
-      const nextQueue = newQueue.slice(1)
-      if (nextQueue.length === 0) {
-        await prisma.game.update({
-          where: { id: gameId },
-          data: { phase: 'discussion', configSnap: j({ ...snap, assignQueue: nextQueue, pendingVotes: {} }) },
-        })
-        return
-      }
-      const nextCandidates = drawCandidates(3, usedCharacters)
-      await prisma.game.update({
-        where: { id: gameId },
-        data: {
-          configSnap: j({
-            ...snap,
-            assignQueue: nextQueue,
-            candidateOptions: nextCandidates,
-            usedCharacters: [...usedCharacters, ...nextCandidates.map((c) => c.name)],
-            pendingVotes: {},
-          }),
-        },
-      })
-      return
-    }
-  }
 }
 
 // ─── Dica ─────────────────────────────────────────────────────────────────────
@@ -652,9 +517,14 @@ export async function advancePhase(gameId: string, hostPlayerId: string) {
   if (game.room.hostPlayerId !== hostPlayerId) throw new Error('Apenas o host pode avançar a fase')
 
   // who-am-i: sem votação — discussion vai direto pro reveal, com apuração
-  // própria (mode.resolveOutcome), não a genérica de impostor.
+  // própria (mode.actions.resolveReveal), não a genérica de impostor.
   if (game.modeId === 'who-am-i' && game.phase === 'discussion') {
-    await resolveWhoAmIReveal(gameId)
+    const mode = getMode(game.modeId)
+    const action = mode.actions?.resolveReveal
+    if (!action) throw new Error('Ação não suportada por este modo')
+    const snap = game.configSnap as Record<string, unknown>
+    const helpers = buildRuntimeHelpers(gameId, snap)
+    await action({ gameId, playerId: hostPlayerId, phase: game.phase, args: {}, ...helpers })
     return 'reveal'
   }
 
@@ -1018,294 +888,46 @@ async function resolveWhoKnowsYouReveal(gameId: string) {
 }
 
 // ─── Quem Sou Eu ──────────────────────────────────────────────────────────────
+// Lógica real mora em lib/game/modes/who-am-i.ts (mode.actions) — ver
+// ADR-004. Aqui só busca o jogo, monta os helpers e despacha.
 
-/**
- * Método "jogadores escrevem": writerId escreve o personagem de quem lhe
- * coube no ciclo sorteado no setup(). Quando todo mundo tiver personagem,
- * avança pra discussion.
- */
+function dispatchWhoAmI(actionName: string) {
+  return async (gameId: string, playerId: string, arg?: unknown) => {
+    const game = await prisma.game.findUnique({ where: { id: gameId } })
+    if (!game) throw new Error('Jogo não encontrado')
+    const mode = getMode(game.modeId)
+    const action = mode.actions?.[actionName]
+    if (!action) throw new Error('Ação não suportada por este modo')
+    const snap = game.configSnap as Record<string, unknown>
+    const helpers = buildRuntimeHelpers(gameId, snap)
+    const args = arg === undefined ? {} : (typeof arg === 'object' && arg !== null ? arg as Record<string, unknown> : { value: arg })
+    return action({ gameId, playerId, phase: game.phase, args, ...helpers })
+  }
+}
+
 export async function submitCharacterWrite(gameId: string, writerId: string, character: string) {
-  const game = await prisma.game.findUnique({ where: { id: gameId } })
-  if (!game) throw new Error('Jogo não encontrado')
-  if (game.phase !== 'characterAssign') throw new Error('Não é fase de distribuição')
-
-  const snap = game.configSnap as Record<string, unknown>
-  const writerOf = (snap.writerOf as Record<string, string>) ?? {}
-  const targetId = Object.keys(writerOf).find((target) => writerOf[target] === writerId)
-  if (!targetId) throw new Error('Você não tem ninguém pra escrever agora')
-
-  const targetAssignment = await prisma.assignment.findUnique({
-    where: { gameId_playerId: { gameId, playerId: targetId } },
-  })
-  if (!targetAssignment) throw new Error('Jogador alvo não encontrado')
-  if ((targetAssignment.secret as Record<string, unknown>).character) {
-    throw new Error('Esse personagem já foi escrito')
-  }
-
-  const text = character.trim()
-  if (!text) throw new Error('Escreva um personagem')
-
-  await prisma.assignment.update({
-    where: { gameId_playerId: { gameId, playerId: targetId } },
-    data: { secret: j({ character: text, image: null }) },
-  })
-
-  const allAssignments = await prisma.assignment.findMany({ where: { gameId } })
-  const allDone = allAssignments.every((a) => (a.secret as Record<string, unknown>).character)
-  if (allDone) {
-    await prisma.game.update({ where: { id: gameId }, data: { phase: 'discussion' } })
-    return { phaseChanged: 'discussion' as const }
-  }
-  return { phaseChanged: null }
+  return dispatchWhoAmI('submitCharacterWrite')(gameId, writerId, { character }) as Promise<{ phaseChanged: 'discussion' | null }>
 }
 
-/**
- * Método "sistema + votação": todos exceto o alvo da vez (assignQueue[0])
- * votam numa das 3 opções sugeridas. Empate é resolvido por sorteio. Quando
- * a fila esvazia, avança pra discussion.
- */
 export async function submitCharacterVote(gameId: string, voterId: string, candidateIndex: number) {
-  const game = await prisma.game.findUnique({ where: { id: gameId } })
-  if (!game) throw new Error('Jogo não encontrado')
-  if (game.phase !== 'characterAssign') throw new Error('Não é fase de distribuição')
-
-  // Sem isso, alguém de fora do jogo podia injetar um voto usando um
-  // playerId qualquer, contando pra eligibleVoters e forçando a resolução.
-  const voterAssignment = await prisma.assignment.findUnique({
-    where: { gameId_playerId: { gameId, playerId: voterId } },
-  })
-  if (!voterAssignment) throw new Error('Você não participa desta partida')
-
-  const snap = game.configSnap as Record<string, unknown>
-  const assignQueue = (snap.assignQueue as string[]) ?? []
-  const targetId = assignQueue[0]
-  if (!targetId) throw new Error('Distribuição já concluída')
-  if (voterId === targetId) throw new Error('Você não pode votar no seu próprio personagem')
-
-  const candidateOptions = (snap.candidateOptions as WhoAmICharacter[]) ?? []
-  if (candidateIndex < 0 || candidateIndex >= candidateOptions.length) throw new Error('Opção inválida')
-
-  const pendingVotes = { ...((snap.pendingVotes as Record<string, number>) ?? {}), [voterId]: candidateIndex }
-
-  const totalPlayers = await prisma.assignment.count({ where: { gameId } })
-  const eligibleVoters = totalPlayers - 1
-  if (Object.keys(pendingVotes).length < eligibleVoters) {
-    await prisma.game.update({ where: { id: gameId }, data: { configSnap: j({ ...snap, pendingVotes }) } })
-    return { phaseChanged: null }
-  }
-
-  const tally = new Map<number, number>()
-  for (const idx of Object.values(pendingVotes)) tally.set(idx, (tally.get(idx) ?? 0) + 1)
-  const maxVotes = Math.max(...tally.values())
-  const winners = [...tally.entries()].filter(([, count]) => count === maxVotes).map(([idx]) => idx)
-  const winningIndex = winners[Math.floor(Math.random() * winners.length)]
-  const winningCharacter = candidateOptions[winningIndex]
-
-  await prisma.assignment.update({
-    where: { gameId_playerId: { gameId, playerId: targetId } },
-    data: { secret: j({ character: winningCharacter.name, image: winningCharacter.image }) },
-  })
-
-  const usedCharacters = (snap.usedCharacters as string[]) ?? []
-  const nextQueue = assignQueue.slice(1)
-
-  if (nextQueue.length === 0) {
-    await prisma.game.update({
-      where: { id: gameId },
-      data: { phase: 'discussion', configSnap: j({ ...snap, assignQueue: nextQueue, pendingVotes: {} }) },
-    })
-    return { phaseChanged: 'discussion' as const }
-  }
-
-  const nextCandidates = drawCandidates(3, usedCharacters)
-  await prisma.game.update({
-    where: { id: gameId },
-    data: {
-      configSnap: j({
-        ...snap,
-        assignQueue: nextQueue,
-        candidateOptions: nextCandidates,
-        usedCharacters: [...usedCharacters, ...nextCandidates.map((c) => c.name)],
-        pendingVotes: {},
-      }),
-    },
-  })
-  return { phaseChanged: null }
+  return dispatchWhoAmI('submitCharacterVote')(gameId, voterId, { candidateIndex }) as Promise<{ phaseChanged: 'discussion' | null }>
 }
 
-/** Estado da distribuição de personagens, com visibilidade correta por jogador
- * (nunca revela candidatos pro próprio alvo, nem o mapa completo de quem
- * escreve pra quem). */
 export async function getWhoAmIState(gameId: string, playerId: string) {
-  const game = await prisma.game.findUnique({
-    where: { id: gameId },
-    include: { room: { include: { players: { select: { id: true, nick: true } } } } },
-  })
-  if (!game) throw new Error('Jogo não encontrado')
-
-  const snap = game.configSnap as Record<string, unknown>
-  const nickOf = new Map(game.room.players.map((p) => [p.id, p.nick]))
-  const assignMethod = (snap.assignMethod as string) ?? 'vote'
-
-  if (assignMethod === 'write') {
-    const writerOf = (snap.writerOf as Record<string, string>) ?? {}
-    const myTargetId = Object.keys(writerOf).find((target) => writerOf[target] === playerId) ?? null
-    let myWriteTarget: { playerId: string; nick: string } | null = null
-    if (myTargetId) {
-      const targetAssignment = await prisma.assignment.findUnique({
-        where: { gameId_playerId: { gameId, playerId: myTargetId } },
-      })
-      const already = targetAssignment ? !!(targetAssignment.secret as Record<string, unknown>).character : true
-      if (!already) myWriteTarget = { playerId: myTargetId, nick: nickOf.get(myTargetId) ?? '' }
-    }
-    const allAssignments = await prisma.assignment.findMany({ where: { gameId } })
-    const pendingWriterCount = allAssignments.filter((a) => !(a.secret as Record<string, unknown>).character).length
-    return {
-      assignMethod: 'write' as const,
-      myWriteTarget,
-      pendingWriterCount,
-      totalToAssign: allAssignments.length,
-    }
-  }
-
-  const assignQueue = (snap.assignQueue as string[]) ?? []
-  const targetId = assignQueue[0] ?? null
-  const isCurrentTarget = targetId === playerId
-  const candidateOptions = (snap.candidateOptions as WhoAmICharacter[]) ?? []
-  const pendingVotes = (snap.pendingVotes as Record<string, number>) ?? {}
-  return {
-    assignMethod: 'vote' as const,
-    isCurrentTarget,
-    currentTargetNick: targetId ? nickOf.get(targetId) ?? '' : null,
-    candidateOptions: isCurrentTarget || !targetId ? null : candidateOptions,
-    alreadyVoted: !!pendingVotes[playerId],
-    votedCount: Object.keys(pendingVotes).length,
-    totalVoters: Math.max(0, (await prisma.assignment.count({ where: { gameId } })) - 1),
-  }
+  return dispatchWhoAmI('getWhoAmIState')(gameId, playerId)
 }
 
-/** Personagens já atribuídos aos OUTROS jogadores — nunca inclui o do próprio
- * chamador (ver §5 do CLAUDE.md: cada um só vê o segredo dos outros aqui,
- * nunca o próprio). */
 export async function getOthersCharacters(gameId: string, playerId: string) {
-  const game = await prisma.game.findUnique({ where: { id: gameId } })
-  if (!game) throw new Error('Jogo não encontrado')
-  const snap = game.configSnap as Record<string, unknown>
-  const guesses = (snap.guesses as Record<string, WhoAmIGuessRecord> | undefined) ?? {}
-
-  const assignments = await prisma.assignment.findMany({
-    where: { gameId, playerId: { not: playerId } },
-    include: { player: { select: { nick: true, color: true } } },
-  })
-  return assignments
-    .map((a) => {
-      const secret = a.secret as Record<string, unknown>
-      return {
-        playerId: a.playerId,
-        nick: a.player.nick,
-        color: a.player.color,
-        character: secret.character as string | null,
-        image: (secret.image as string | null | undefined) ?? null,
-        solved: !!guesses[a.playerId]?.solved,
-      }
-    })
-    .filter((a): a is { playerId: string; nick: string; color: string; character: string; image: string | null; solved: boolean } => !!a.character)
+  const result = await dispatchWhoAmI('getOthersCharacters')(gameId, playerId) as { others: unknown[] }
+  return result.others
 }
-
-// ─── Palpite "Acho que sei!" (who-am-i) ───────────────────────────────────────
-
-interface WhoAmIGuessRecord { attempts: number; solved: boolean; solvedOrder: number | null }
 
 export async function submitCharacterGuess(gameId: string, playerId: string, guess: string) {
-  const game = await prisma.game.findUnique({ where: { id: gameId } })
-  if (!game) throw new Error('Jogo não encontrado')
-  if (game.modeId !== 'who-am-i') throw new Error('Modo não suporta palpite')
-  if (game.phase !== 'discussion') throw new Error('Não é hora de palpitar')
-
-  const assignment = await prisma.assignment.findUnique({
-    where: { gameId_playerId: { gameId, playerId } },
-  })
-  const character = assignment ? ((assignment.secret as Record<string, unknown>).character as string | null) : null
-  if (!character) throw new Error('Seu personagem ainda não foi definido')
-
-  const snap = game.configSnap as Record<string, unknown>
-  const guesses = { ...(snap.guesses as Record<string, WhoAmIGuessRecord> | undefined) }
-  const mine: WhoAmIGuessRecord = guesses[playerId] ?? { attempts: 0, solved: false, solvedOrder: null }
-
-  if (mine.solved) return { correct: true, alreadySolved: true }
-
-  const target: MatchTarget = { id: character, names: [character] }
-  const matched = fuzzyMatch(guess, [target])
-  const correct = matched === character
-
-  mine.attempts += 1
-  if (correct) {
-    const solvedCountSoFar = Object.values(guesses).filter((g) => g.solved).length
-    mine.solved = true
-    mine.solvedOrder = solvedCountSoFar + 1
-  }
-  guesses[playerId] = mine
-
-  await prisma.game.update({
-    where: { id: gameId },
-    data: { configSnap: j({ ...snap, guesses }) },
-  })
-
-  return { correct, alreadySolved: false, attempts: mine.attempts }
+  return dispatchWhoAmI('submitCharacterGuess')(gameId, playerId, { guess }) as Promise<{ correct: boolean; alreadySolved: boolean; attempts?: number }>
 }
 
 export async function getGuessStatus(gameId: string, playerId: string) {
-  const game = await prisma.game.findUnique({ where: { id: gameId } })
-  if (!game) throw new Error('Jogo não encontrado')
-  const snap = game.configSnap as Record<string, unknown>
-  const guesses = (snap.guesses as Record<string, WhoAmIGuessRecord> | undefined) ?? {}
-  const mine = guesses[playerId] ?? { attempts: 0, solved: false, solvedOrder: null }
-  const solvedCount = Object.values(guesses).filter((g) => g.solved).length
-  return { ...mine, solvedCount }
-}
-
-async function resolveWhoAmIReveal(gameId: string) {
-  const game = await prisma.game.findUnique({
-    where: { id: gameId },
-    include: { assignments: { include: { player: { select: { nick: true, color: true } } } }, notes: true },
-  })
-  if (!game) throw new Error('Jogo não encontrado')
-
-  const mode = getMode(game.modeId)
-  const result = mode.resolveOutcome({
-    assignments: game.assignments.map((a) => ({
-      playerId: a.playerId,
-      role: a.role as 'civilian' | 'impostor' | 'player',
-      isDealer: a.isDealer,
-      secret: a.secret as Record<string, unknown>,
-    })),
-    votes: [],
-    winRuleId: 'IMPOSTOR_VOTED_LOSES', // não usado por este modo
-    config: game.configSnap as Record<string, unknown>,
-  })
-
-  const noteByPlayer = new Map(game.notes.map((n) => [n.playerId, n.text]))
-  const snap = game.configSnap as Record<string, unknown>
-  const guesses = (snap.guesses as Record<string, WhoAmIGuessRecord> | undefined) ?? {}
-  const characters = game.assignments.map((a) => {
-    const secret = a.secret as Record<string, unknown>
-    const guess = guesses[a.playerId]
-    return {
-      playerId: a.playerId,
-      nick: a.player.nick,
-      color: a.player.color,
-      character: secret.character as string | null,
-      image: (secret.image as string | null | undefined) ?? null,
-      note: noteByPlayer.get(a.playerId) ?? '',
-      solved: guess?.solved ?? false,
-      solvedOrder: guess?.solvedOrder ?? null,
-    }
-  })
-
-  await prisma.game.update({
-    where: { id: gameId },
-    data: { phase: 'reveal', result: j({ ...result, characters }), endedAt: new Date() },
-  })
+  return dispatchWhoAmI('getGuessStatus')(gameId, playerId)
 }
 
 // ─── Palpite do impostor (regra B) ────────────────────────────────────────────
