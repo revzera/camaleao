@@ -2,7 +2,6 @@ import { prisma } from '@/lib/db/prisma'
 import { Prisma } from '@/lib/db/generated/client'
 import { getMode } from '../modes'
 import { resolveWinRule, topVoted } from '../win-rules'
-import { fuzzyMatch } from '../content/library/fuzzy-match'
 import type { SetupContext, WinRuleId, ContentSourceType, RoleAssignment, ModeRuntimeHelpers } from '../types'
 
 const j = (v: unknown) => v as unknown as Prisma.InputJsonValue
@@ -424,40 +423,6 @@ export async function handlePlayerLeftGame(gameId: string, departedPlayerId: str
     }
   }
 
-  // who-knows-you: rodada em time — exclui quem saiu do "todo mundo respondeu"
-  // e do cálculo de match/pontos (o time é avaliado só por quem ainda está na sala)
-  if (game.phase === 'teamAnswering') {
-    const teamMembers = (snap.teamMembers as Record<string, string[]> | undefined) ?? null
-    if (!teamMembers) return
-    const allPlayerIds = Object.values(teamMembers).flat()
-    if (!allPlayerIds.includes(departedPlayerId)) return
-
-    const departed = new Set([...((snap.departedPlayerIds as string[] | undefined) ?? []), departedPlayerId])
-    const pending = (snap.pendingRoundAnswers as Record<string, string> | undefined) ?? {}
-    const activePlayerIds = allPlayerIds.filter((id) => !departed.has(id))
-    const roundComplete = activePlayerIds.every((id) => pending[id] !== undefined)
-
-    if (!roundComplete) {
-      await prisma.game.update({
-        where: { id: gameId },
-        data: { configSnap: j({ ...snap, departedPlayerIds: [...departed] }) },
-      })
-      return
-    }
-
-    const roundQuestions = (snap.roundQuestions as { id: string; type: string; text: string }[] | undefined) ?? []
-    const currentRoundIndex = (snap.currentRoundIndex as number | undefined) ?? 0
-    const question = roundQuestions[currentRoundIndex]
-    if (!question) return
-
-    const nextSnap = await closeWhoKnowsRound(snap, teamMembers, question, pending, departed)
-    await prisma.game.update({
-      where: { id: gameId },
-      data: { phase: 'roundReveal', configSnap: j(nextSnap) },
-    })
-    return
-  }
-
 }
 
 // ─── Dica ─────────────────────────────────────────────────────────────────────
@@ -651,152 +616,19 @@ export async function submitChallenge(gameId: string, challengerId: string) {
 }
 
 // ─── who-knows-you: resposta em time + revelação encenada ────────────────────
-
-function rotateArray<T>(arr: T[], startIndex: number): T[] {
-  const n = arr.length
-  if (n === 0) return arr
-  const s = ((startIndex % n) + n) % n
-  return [...arr.slice(s), ...arr.slice(0, s)]
-}
-
-function computeMatchCount(type: string, values: string[]): number {
-  if (values.length === 0) return 0
-  if (type === 'player') {
-    const counts = new Map<string, number>()
-    for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1)
-    return Math.max(...counts.values())
-  }
-  // free / freeAboutMember: agrupa por fuzzy match par-a-par (union-find)
-  const n = values.length
-  const parent = Array.from({ length: n }, (_, i) => i)
-  const find = (x: number): number => (parent[x] === x ? x : (parent[x] = find(parent[x])))
-  const union = (a: number, b: number) => {
-    const ra = find(a)
-    const rb = find(b)
-    if (ra !== rb) parent[ra] = rb
-  }
-  for (let i = 0; i < n; i++) {
-    for (let k = i + 1; k < n; k++) {
-      const matched = fuzzyMatch(values[i], [{ id: 'x', names: [values[k]] }])
-      if (matched) union(i, k)
-    }
-  }
-  const groupSizes = new Map<number, number>()
-  for (let i = 0; i < n; i++) {
-    const r = find(i)
-    groupSizes.set(r, (groupSizes.get(r) ?? 0) + 1)
-  }
-  return Math.max(...groupSizes.values())
-}
-
-function pointsFor(scoringMode: string, matchCount: number, teamSize: number): number {
-  if (scoringMode === 'melhores-amigos') return matchCount === teamSize ? 10 : 0
-  if (matchCount === teamSize) return 10
-  if (matchCount >= 2) return 5
-  return 0
-}
-
-/**
- * Fecha a rodada corrente: calcula match/pontos por time, mas mantém oculto
- * até a revelação (host revela time a time). Jogadores em `departed` são
- * excluídos do cálculo — sua ausência não trava a rodada nem conta contra
- * o time (o time é avaliado só pelos membros que ainda estão na sala).
- */
-async function closeWhoKnowsRound(
-  snap: Record<string, unknown>,
-  teamMembers: Record<string, string[]>,
-  question: { id: string; type: string; text: string },
-  pending: Record<string, string>,
-  departed: Set<string>,
-) {
-  const activePlayerIds = Object.values(teamMembers).flat().filter((id) => !departed.has(id))
-  const playerRows = await prisma.player.findMany({
-    where: { id: { in: activePlayerIds } },
-    select: { id: true, nick: true },
-  })
-  const nickById = new Map(playerRows.map((p) => [p.id, p.nick]))
-  const scoringMode = (snap.scoringMode as string) ?? 'mamao'
-
-  const teamResults = Object.entries(teamMembers).map(([tId, members]) => {
-    const activeMembers = members.filter((id) => !departed.has(id))
-    const values = activeMembers.map((id) => pending[id]).filter((v): v is string => v !== undefined)
-    const matchCount = computeMatchCount(question.type, values)
-    const pointsAwarded = activeMembers.length > 0 ? pointsFor(scoringMode, matchCount, activeMembers.length) : 0
-    return {
-      teamId: tId,
-      playerAnswers: activeMembers.map((id) => ({ playerId: id, nick: nickById.get(id) ?? '', value: pending[id] ?? '' })),
-      matchCount,
-      pointsAwarded,
-    }
-  })
-
-  const teamIds = Object.keys(teamMembers)
-  const revealStartIndex = (snap.revealStartIndex as number) ?? 0
-  const revealOrder = rotateArray(teamIds, revealStartIndex)
-
-  return {
-    ...snap,
-    pendingRoundAnswers: {},
-    departedPlayerIds: [...departed],
-    currentRoundResult: { questionId: question.id, type: question.type, text: question.text, teamResults },
-    revealOrder,
-    revealStep: 0,
-  }
-}
+// Lógica real mora em lib/game/modes/who-knows-you.ts (mode.actions) — ver
+// ADR-004. Aqui só busca o jogo (e, no advanceReveal, confere o host), monta
+// os helpers e despacha.
 
 export async function submitTeamAnswer(gameId: string, playerId: string, value: string) {
   const game = await prisma.game.findUnique({ where: { id: gameId } })
   if (!game) throw new Error('Jogo não encontrado')
-  if (game.phase !== 'teamAnswering') throw new Error('Não é fase de respostas')
-
+  const mode = getMode(game.modeId)
+  const action = mode.actions?.submitTeamAnswer
+  if (!action) throw new Error('Ação não suportada por este modo')
   const snap = game.configSnap as Record<string, unknown>
-  const teamMembers = (snap.teamMembers as Record<string, string[]>) ?? {}
-  const roundQuestions = (snap.roundQuestions as { id: string; type: string; text: string; targetByTeam?: Record<string, string> }[]) ?? []
-  const currentRoundIndex = (snap.currentRoundIndex as number) ?? 0
-  const question = roundQuestions[currentRoundIndex]
-  if (!question) throw new Error('Rodada inválida')
-
-  const assignment = await prisma.assignment.findUnique({
-    where: { gameId_playerId: { gameId, playerId } },
-  })
-  if (!assignment) throw new Error('Jogador não participa deste jogo')
-  const teamId = (assignment.secret as Record<string, unknown>).teamId as string
-  const myTeam = teamMembers[teamId] ?? []
-
-  const pending = { ...((snap.pendingRoundAnswers as Record<string, string>) ?? {}) }
-  if (pending[playerId] !== undefined) throw new Error('Você já respondeu esta rodada')
-
-  let cleanValue: string
-  if (question.type === 'player') {
-    if (!myTeam.includes(value)) throw new Error('Escolha um colega do seu time')
-    if (value === playerId) throw new Error('Você não pode escolher a si mesmo')
-    cleanValue = value
-  } else {
-    cleanValue = value.trim()
-    if (!cleanValue) throw new Error('A resposta não pode ser vazia')
-  }
-
-  pending[playerId] = cleanValue
-
-  const departed = new Set((snap.departedPlayerIds as string[] | undefined) ?? [])
-  const activePlayerIds = Object.values(teamMembers).flat().filter((id) => !departed.has(id))
-  const roundComplete = activePlayerIds.every((id) => pending[id] !== undefined)
-
-  if (!roundComplete) {
-    await prisma.game.update({
-      where: { id: gameId },
-      data: { configSnap: j({ ...snap, pendingRoundAnswers: pending }) },
-    })
-    return { phaseChanged: null }
-  }
-
-  const nextSnap = await closeWhoKnowsRound(snap, teamMembers, question, pending, departed)
-  await prisma.game.update({
-    where: { id: gameId },
-    data: { phase: 'roundReveal', configSnap: j(nextSnap) },
-  })
-
-  return { phaseChanged: 'roundReveal' as const }
+  const helpers = buildRuntimeHelpers(gameId, snap)
+  return action({ gameId, playerId, phase: game.phase, args: { value }, ...helpers }) as Promise<{ phaseChanged: 'roundReveal' | null }>
 }
 
 export async function advanceReveal(gameId: string, hostPlayerId: string) {
@@ -806,85 +638,12 @@ export async function advanceReveal(gameId: string, hostPlayerId: string) {
   })
   if (!game) throw new Error('Jogo não encontrado')
   if (game.room.hostPlayerId !== hostPlayerId) throw new Error('Apenas o host pode revelar')
-  if (game.phase !== 'roundReveal') throw new Error('Não é fase de revelação')
-
-  const snap = game.configSnap as Record<string, unknown>
-  const teamsCount = (snap.teamsCount as number) ?? 2
-  const revealStep = (snap.revealStep as number) ?? 0
-
-  if (revealStep < teamsCount) {
-    await prisma.game.update({
-      where: { id: gameId },
-      data: { configSnap: j({ ...snap, revealStep: revealStep + 1 }) },
-    })
-    return { phaseChanged: null }
-  }
-
-  // Todos os times desta rodada já revelados: fecha a rodada e soma o placar.
-  const currentRoundResult = snap.currentRoundResult as {
-    questionId: string
-    type: string
-    text: string
-    teamResults: { teamId: string; matchCount: number; pointsAwarded: number }[]
-  }
-  const teamScores = { ...((snap.teamScores as Record<string, number>) ?? {}) }
-  for (const tr of currentRoundResult.teamResults) {
-    teamScores[tr.teamId] = (teamScores[tr.teamId] ?? 0) + tr.pointsAwarded
-  }
-
-  const roundHistory = [...((snap.roundHistory as unknown[]) ?? []), currentRoundResult]
-  const currentRoundIndex = ((snap.currentRoundIndex as number) ?? 0) + 1
-  const revealStartIndex = (((snap.revealStartIndex as number) ?? 0) + 1) % teamsCount
-  const roundCount = (snap.roundCount as number) ?? 0
-
-  const nextSnap = {
-    ...snap,
-    teamScores,
-    roundHistory,
-    currentRoundIndex,
-    revealStartIndex,
-    currentRoundResult: null,
-    revealOrder: null,
-    revealStep: 0,
-  }
-
-  if (currentRoundIndex >= roundCount) {
-    await prisma.game.update({ where: { id: gameId }, data: { configSnap: j(nextSnap) } })
-    await resolveWhoKnowsYouReveal(gameId)
-    return { phaseChanged: 'reveal' as const }
-  }
-
-  await prisma.game.update({
-    where: { id: gameId },
-    data: { phase: 'teamAnswering', configSnap: j(nextSnap) },
-  })
-  return { phaseChanged: 'teamAnswering' as const }
-}
-
-async function resolveWhoKnowsYouReveal(gameId: string) {
-  const game = await prisma.game.findUnique({ where: { id: gameId }, include: { assignments: true } })
-  if (!game) throw new Error('Jogo não encontrado')
-
-  const snap = game.configSnap as Record<string, unknown>
   const mode = getMode(game.modeId)
-  const result = mode.resolveOutcome({
-    assignments: game.assignments.map((a) => ({
-      playerId: a.playerId,
-      role: a.role as 'civilian' | 'impostor' | 'player',
-      isDealer: a.isDealer,
-      secret: a.secret as Record<string, unknown>,
-    })),
-    votes: [],
-    winRuleId: 'IMPOSTOR_VOTED_LOSES', // não usado por este modo
-    config: snap,
-  })
-
-  await prisma.game.update({
-    where: { id: gameId },
-    data: { phase: 'reveal', result: j(result), endedAt: new Date() },
-  })
-
-  return result
+  const action = mode.actions?.advanceReveal
+  if (!action) throw new Error('Ação não suportada por este modo')
+  const snap = game.configSnap as Record<string, unknown>
+  const helpers = buildRuntimeHelpers(gameId, snap)
+  return action({ gameId, playerId: hostPlayerId, phase: game.phase, args: {}, ...helpers }) as Promise<{ phaseChanged: 'roundReveal' | 'teamAnswering' | 'reveal' | null }>
 }
 
 // ─── Quem Sou Eu ──────────────────────────────────────────────────────────────
