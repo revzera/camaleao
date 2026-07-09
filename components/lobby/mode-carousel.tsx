@@ -50,6 +50,7 @@ function ModeCard({
       aria-disabled={disabled}
       data-mode-id={mode.id}
       onKeyDown={onKeyDown}
+      onClick={disabled ? undefined : onSelect}
       style={{
         position: 'relative', overflow: 'hidden',
         flex: '0 0 auto', width: 208, textAlign: 'left',
@@ -140,17 +141,22 @@ export function ModeCarousel({ modes, selectedId, onSelect, icons, disabled = fa
   const drag = useRef({ active: false, startX: 0, startScrollLeft: 0, moved: false })
   const [dragging, setDragging] = useState(false)
 
-  // Arraste com mouse/touch/caneta pra rolar o carrossel — Pointer Events
-  // cobre os três de forma unificada. touchAction: 'pan-y' libera o scroll
-  // vertical nativo da página e só assume o eixo horizontal.
+  // Arraste manual (scrollLeft via JS) só pra MOUSE — é o único jeito de dar
+  // "clica e arrasta" num <div> com overflow-x, já que touch não precisa
+  // disso: o navegador já rola horizontalmente sozinho, nativo, com inércia/
+  // momentum de verdade. Interceptar touch aqui (como a versão anterior
+  // fazia) trocava esse scroll suave por atualização síncrona via JS a cada
+  // pointermove — exatamente o que deixava o carrossel travado no celular.
   //
-  // A seleção do card NÃO usa o click nativo: setPointerCapture no container
-  // faz o navegador re-endereçar o evento click pra ele (não pro card), então
-  // o onClick do card nunca dispara. Em vez disso decidimos no pointerup,
-  // usando elementFromPoint pra achar o card sob o dedo/cursor.
+  // Pro mouse, a seleção do card NÃO usa o click nativo: setPointerCapture
+  // no container faz o navegador re-endereçar o evento click pra ele (não
+  // pro card), então o onClick do card nunca dispara — decidimos no
+  // pointerup, usando elementFromPoint pra achar o card sob o cursor. No
+  // touch, é o oposto: nunca capturamos o ponteiro, então o onClick nativo
+  // do card dispara normalmente no tap.
   function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
     const el = scrollRef.current
-    if (!el || (e.pointerType === 'mouse' && e.button !== 0)) return
+    if (!el || e.pointerType !== 'mouse' || e.button !== 0) return
     drag.current = { active: true, startX: e.clientX, startScrollLeft: el.scrollLeft, moved: false }
     setDragging(true)
     el.setPointerCapture(e.pointerId)
@@ -190,7 +196,11 @@ export function ModeCarousel({ modes, selectedId, onSelect, icons, disabled = fa
       style={{
         display: 'flex', gap: 12, overflowX: 'auto', margin: '0 -18px', padding: '2px 18px 8px',
         WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none',
-        touchAction: 'pan-y', cursor: disabled ? 'default' : dragging ? 'grabbing' : 'grab',
+        // Sem touchAction customizado: deixa o navegador decidir os dois eixos
+        // nativamente (horizontal rola o carrossel, vertical passa pra
+        // página) — é o comportamento padrão de um <div> com overflow-x,
+        // sem precisar de nenhum hack.
+        cursor: disabled ? 'default' : dragging ? 'grabbing' : 'grab',
         userSelect: dragging ? 'none' : undefined,
       }}
     >
