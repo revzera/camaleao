@@ -1,0 +1,204 @@
+'use client'
+
+import { CircleCheckBig, Info, Lightbulb } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Card } from '@/components/ui/card'
+import { Avatar } from '@/components/ui/avatar'
+import { PLAYER_COLORS } from '@/lib/game/content/player-colors'
+import type { GameState } from '@/components/game/game-types'
+
+// who-knows-you: rótulo amigável + cor estável por time (não há "nome de time"
+// no modelo de dados, só um id como "team-1" — a cor vem da mesma paleta usada
+// pros avatares dos jogadores, indexada pela posição do time).
+export function teamLabel(teamId: string): string {
+  const n = teamId.match(/\d+/)?.[0]
+  return n ? `Time ${n}` : teamId
+}
+export function teamColor(teamId: string, teams: NonNullable<GameState['teams']>): string {
+  const idx = Object.keys(teams).indexOf(teamId)
+  return PLAYER_COLORS[idx % PLAYER_COLORS.length] ?? 'var(--color-indigo)'
+}
+
+const QUESTION_TAGS: Record<string, { label: string; tone: 'gold' | 'success' | 'impostor' }> = {
+  player: { label: 'Sobre um colega', tone: 'gold' },
+  free: { label: 'Sobre o time', tone: 'success' },
+  freeAboutMember: { label: 'Sobre um alvo', tone: 'impostor' },
+}
+
+export function WhoKnowsRoundBadge({ game }: { game: GameState }) {
+  const tag = game.currentQuestion ? QUESTION_TAGS[game.currentQuestion.type] : undefined
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+      <Badge tone="neutral">Rodada {game.currentRound} de {game.roundCount}</Badge>
+      {tag && <Badge tone={tag.tone}>{tag.label}</Badge>}
+    </div>
+  )
+}
+
+export function TeamScoresRow({ game }: { game: GameState }) {
+  const teams = game.teams ?? {}
+  const scores = game.teamScores ?? {}
+  return (
+    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+      {Object.keys(teams).map((teamId) => (
+        <div
+          key={teamId}
+          style={{
+            textAlign: 'center',
+            background: 'var(--color-paper)',
+            border: '2px solid var(--color-ink)',
+            borderRadius: 9,
+            padding: '3px 10px',
+            minWidth: 64,
+          }}
+        >
+          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 17, color: 'var(--color-ink)', lineHeight: 1 }}>
+            {scores[teamId] ?? 0}
+          </div>
+          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 9, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-ink-soft)' }}>
+            {teamLabel(teamId)}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function PhaseTeamAnswering({
+  game,
+  currentPlayerId,
+  teamAnswerInput,
+  setTeamAnswerInput,
+  onSend,
+  loading,
+  sessionMode,
+}: {
+  game: GameState
+  currentPlayerId: string
+  teamAnswerInput: string
+  setTeamAnswerInput: (v: string) => void
+  onSend: (value: string) => void
+  loading: boolean
+  sessionMode: 'local' | 'online'
+}) {
+  const teams = game.teams ?? {}
+  const myTeamId = Object.keys(teams).find((tId) => teams[tId].some((p) => p.playerId === currentPlayerId))
+  const teammates = (myTeamId ? teams[myTeamId] : [])
+    ?.filter((p) => p.playerId !== currentPlayerId && !game.departedPlayerIds.includes(p.playerId)) ?? []
+  const alreadyAnswered = game.answeredPlayerIds.includes(currentPlayerId)
+  const question = game.currentQuestion
+  const targetNick = question?.type === 'freeAboutMember' && myTeamId ? question.targetByTeam?.[myTeamId] : undefined
+  const questionText = targetNick ? question!.text.replace('{target}', targetNick) : (question?.text ?? '')
+
+  const everyone = Object.values(teams).flat().filter((p) => !game.departedPlayerIds.includes(p.playerId))
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <WhoKnowsRoundBadge game={game} />
+      <TeamScoresRow game={game} />
+
+      {alreadyAnswered ? (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 6, padding: '10px 0' }}>
+          <div
+            style={{
+              display: 'inline-flex', width: 60, height: 60, borderRadius: 16,
+              border: '2.5px solid var(--color-ink)', background: 'var(--color-marigold)',
+              alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-hard)',
+              transform: 'rotate(-5deg)', marginBottom: 6,
+            }}
+          >
+            <CircleCheckBig size={28} color="var(--color-ink)" />
+          </div>
+          <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 22, color: 'var(--color-ink)' }}>
+            Resposta enviada!
+          </h3>
+          <p style={{ margin: '0 0 8px', fontSize: 14, color: 'var(--color-ink-soft)', fontWeight: 500, maxWidth: 260, lineHeight: 1.4 }}>
+            Esperando todo mundo responder. A revelação começa quando fechar.
+          </p>
+          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5, color: 'var(--color-ink)' }}>
+            {game.answeredPlayerIds.length} de {everyone.length} responderam
+          </div>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginTop: 4 }}>
+            {everyone.map((p) => {
+              const done = game.answeredPlayerIds.includes(p.playerId)
+              return (
+                <span key={p.playerId} style={{ opacity: done ? 1 : 0.4 }}>
+                  <Avatar nick={p.nick} color={p.color} size={38} shadow={false} connected={done} />
+                </span>
+              )
+            })}
+          </div>
+        </div>
+      ) : (
+        <>
+          <Card
+            key={question?.id}
+            variant="sunken"
+            padding={16}
+            style={{
+              animation: sessionMode === 'online'
+                ? 'question-pop-online 0.45s cubic-bezier(0.2,0,0.1,1)'
+                : 'question-pop-local 0.2s ease-out',
+            }}
+          >
+            {targetNick && (
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, background: 'var(--color-paper)', border: '2px solid var(--color-paper-3)', borderRadius: 99, padding: '5px 12px', fontSize: 12.5, fontWeight: 600, color: 'var(--color-ink-soft)' }}>
+                  <Info size={14} color="var(--color-ink-soft)" /> {targetNick} também responde sobre si
+                </span>
+              </div>
+            )}
+            <p style={{ margin: 0, fontSize: 21, fontWeight: 800, color: 'var(--color-ink)', fontFamily: 'var(--font-display)', textAlign: 'center', lineHeight: 1.15 }}>
+              {questionText}
+            </p>
+          </Card>
+
+          {question?.type === 'player' ? (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              {teammates.map((p) => (
+                <button
+                  key={p.playerId}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => onSend(p.playerId)}
+                  style={{
+                    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 11,
+                    padding: '20px 10px', cursor: loading ? 'not-allowed' : 'pointer',
+                    background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
+                    borderRadius: 18, boxShadow: 'var(--shadow-hard-sm)',
+                  }}
+                >
+                  <Avatar nick={p.nick} color={p.color} size={56} />
+                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 17, color: 'var(--color-ink)' }}>{p.nick}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <Input
+                value={teamAnswerInput}
+                onChange={(e) => setTeamAnswerInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && onSend(teamAnswerInput)}
+                placeholder="Sua resposta..."
+                maxLength={100}
+                style={{ textAlign: 'center' }}
+                autoFocus
+              />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 9, background: 'var(--color-paper-2)', border: '2px solid var(--color-paper-3)', borderRadius: 12, padding: '11px 13px' }}>
+                <Lightbulb size={16} color="var(--color-ink-soft)" />
+                <span style={{ fontSize: 12.5, color: 'var(--color-ink-soft)', fontWeight: 500, lineHeight: 1.35 }}>
+                  Pensa no que os <strong>outros do time</strong> responderiam — não só na sua opinião.
+                </span>
+              </div>
+              <Button variant="primary" size="lg" fullWidth onClick={() => onSend(teamAnswerInput)} disabled={loading || !teamAnswerInput.trim()}>
+                Confirmar resposta
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
