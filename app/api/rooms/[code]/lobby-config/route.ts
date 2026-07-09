@@ -21,7 +21,7 @@ const bodySchema = z.object({
   scoringMode: z.enum(['mamao', 'melhores-amigos']).optional(),
   contentRating: z.enum(['family', 'roupa-suja']).optional(),
   answerTimeSec: z.number().int().min(0).max(120).optional(),
-  customFieldValues: z.record(z.string(), z.string()).optional(),
+  customFieldValues: z.record(z.string().max(60), z.string().max(2000)).optional(),
 })
 
 export async function POST(
@@ -35,7 +35,6 @@ export async function POST(
   const body = await req.json().catch(() => null)
   const parsed = bodySchema.safeParse(body)
   if (!parsed.success) {
-    console.error('[lobby-config] validação falhou', JSON.stringify(body), JSON.stringify(parsed.error.issues))
     return NextResponse.json({ error: 'Config inválida' }, { status: 400 })
   }
 
@@ -53,8 +52,13 @@ export async function POST(
     data: { modeId: parsed.data.modeId, config: parsed.data as unknown as Prisma.InputJsonValue },
   })
 
+  // customFieldValues carrega o conteúdo secreto do modo hostCustom (palavra,
+  // dica, termos) que o host está digitando — NUNCA pode ir pro canal Ably
+  // público (ver §5 do CLAUDE.md). Os demais jogadores só espelham o resto
+  // do rascunho de configuração.
+  const { customFieldValues: _omit, ...publicConfig } = parsed.data
   try {
-    await getRoomChannel(code.toUpperCase()).publish('lobby:config-updated', parsed.data)
+    await getRoomChannel(code.toUpperCase()).publish('lobby:config-updated', publicConfig)
   } catch { /* Ably indisponível */ }
 
   return NextResponse.json({ ok: true })

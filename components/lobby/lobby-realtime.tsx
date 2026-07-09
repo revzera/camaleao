@@ -489,9 +489,10 @@ export function LobbyRealtime({
     if (d.scoringMode === 'mamao' || d.scoringMode === 'melhores-amigos') setScoringMode(d.scoringMode)
     if (d.contentRating === 'family' || d.contentRating === 'roupa-suja') setContentRating(d.contentRating)
     if (typeof d.answerTimeSec === 'number') setAnswerTimeSec(d.answerTimeSec)
-    if (d.customFieldValues && typeof d.customFieldValues === 'object') {
-      setCustomFieldValues(d.customFieldValues as Record<string, string>)
-    }
+    // customFieldValues (palavra/dica/termos custom) NUNCA vem nesse evento —
+    // é o conteúdo secreto do modo hostCustom, filtrado no servidor antes de
+    // publicar (ver §5 do CLAUDE.md). Cada jogador só vê o próprio quando o
+    // jogo já começou, via /me.
   })
 
   // Host publica o rascunho de configuração (debounced) sempre que muda algo,

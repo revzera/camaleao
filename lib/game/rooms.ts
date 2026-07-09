@@ -21,7 +21,14 @@ export async function generateUniqueRoomCode(maxAttempts = 10): Promise<string> 
   throw new Error('Não foi possível gerar um código único de sala')
 }
 
-export async function getRoomPublicState(code: string) {
+/**
+ * Estado público da sala. `viewerPlayerId` decide se o rascunho de conteúdo
+ * secreto do host (customFieldValues — palavra/dica/termos do modo
+ * hostCustom) volta na resposta: só o próprio host pode ver o que ele mesmo
+ * está digitando. Ver §5 do CLAUDE.md — o vazamento aqui era o mesmo
+ * conteúdo que também não pode ir pro canal Ably (ver lobby-config/route.ts).
+ */
+export async function getRoomPublicState(code: string, viewerPlayerId?: string | null) {
   const room = await prisma.room.findUnique({
     where: { code: code.toUpperCase() },
     select: {
@@ -48,5 +55,12 @@ export async function getRoomPublicState(code: string) {
   if (!room) return null
 
   const stats = await getRoomStats(room.id)
-  return { ...room, stats }
+
+  let config = room.config
+  if (viewerPlayerId !== room.hostPlayerId && config && typeof config === 'object' && !Array.isArray(config)) {
+    const { customFieldValues: _omit, ...rest } = config as Record<string, unknown>
+    config = rest as typeof room.config
+  }
+
+  return { ...room, config, stats }
 }

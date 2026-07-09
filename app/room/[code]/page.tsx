@@ -15,10 +15,8 @@ export default async function RoomPage({ params }: PageProps) {
   const { code } = await params
   const roomCode = code.toUpperCase()
 
-  const [room, playerId] = await Promise.all([
-    getRoomPublicState(roomCode),
-    getPlayerId(),
-  ])
+  const playerId = await getPlayerId()
+  const room = await getRoomPublicState(roomCode, playerId)
 
   if (!room) notFound()
 

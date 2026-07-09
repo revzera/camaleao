@@ -21,14 +21,14 @@ const bodySchema = z.object({
   rounds: z.number().int().min(1).max(20).optional(),
   category: z.string().optional(),
   // word-hint
-  customWord: z.string().optional(),
-  customHint: z.string().optional(),
-  customQuestions: z.string().optional(),
+  customWord: z.string().max(60).optional(),
+  customHint: z.string().max(200).optional(),
+  customQuestions: z.string().max(2000).optional(),
   // hidden-name
-  commonTerm: z.string().optional(),
-  outlierTerm: z.string().optional(),
+  commonTerm: z.string().max(60).optional(),
+  outlierTerm: z.string().max(60).optional(),
   // top10-duvido
-  customItems: z.string().optional(),
+  customItems: z.string().max(2000).optional(),
   livesPerPlayer: z.number().int().min(1).max(9).optional(),
   listId: z.string().optional(),
   excludedCategories: z.array(z.string()).optional(),
