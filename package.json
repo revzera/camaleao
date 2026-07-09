@@ -4,6 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 8000",
+    "dev:webpack": "next dev -p 8000 --webpack",
+    "dev:safe": "powershell -ExecutionPolicy Bypass -File scripts/dev-guard.ps1",
+    "dev:safe:webpack": "powershell -ExecutionPolicy Bypass -File scripts/dev-guard.ps1 -Script dev:webpack",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
