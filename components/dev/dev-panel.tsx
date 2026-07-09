@@ -62,10 +62,17 @@ export function DevPanel() {
   const [open, setOpen] = useState(false)
   const [tab, setTab] = useState<'events' | 'routes'>('events')
   const [events, setEvents] = useState<AblyEvent[]>([])
-  const eventsRef = useRef(events)
-  eventsRef.current = events
   const pathname = usePathname()
   const unsubRef = useRef<(() => void) | null>(null)
+
+  // Ferramenta de debug de desktop — em tela de toque (celular testando via
+  // LAN) ela só atrapalha: o botão flutuante fixo pode ficar em cima de
+  // controles reais do jogo. Não existe no build de produção mesmo (ver
+  // guard NODE_ENV mais abaixo), isso é só pra não vazar em dev via mobile.
+  const [isTouch, setIsTouch] = useState(false)
+  useEffect(() => {
+    setTimeout(() => setIsTouch(window.matchMedia('(pointer: coarse)').matches), 0)
+  }, [])
 
   // IDs de contexto extraídos da URL e dos eventos
   const roomCode = pathname?.match(/\/room\/([A-Z0-9]+)/i)?.[1]?.toUpperCase()
@@ -73,12 +80,15 @@ export function DevPanel() {
 
   // Extrai gameId do evento game:started
   useEffect(() => {
-    for (const e of events) {
-      if (e.name === 'game:started') {
-        const d = e.data as { gameId?: string } | null
-        if (d?.gameId) { setActiveGameId(d.gameId); break }
+    const t = setTimeout(() => {
+      for (const e of events) {
+        if (e.name === 'game:started') {
+          const d = e.data as { gameId?: string } | null
+          if (d?.gameId) { setActiveGameId(d.gameId); break }
+        }
       }
-    }
+    }, 0)
+    return () => clearTimeout(t)
   }, [events])
 
   // Estado da aba Rotas
@@ -105,7 +115,7 @@ export function DevPanel() {
     const handler = (msg: import('ably').InboundMessage) =>
       addEvent(msg.name ?? '(sem nome)', msg.data)
     channel.subscribe(handler)
-    addEvent('⚡ conectado', { channel: `room:${roomCode}` })
+    setTimeout(() => addEvent('⚡ conectado', { channel: `room:${roomCode}` }), 0)
     unsubRef.current = () => channel.unsubscribe(handler)
     return () => { unsubRef.current?.(); unsubRef.current = null }
   }, [roomCode, addEvent])
@@ -148,6 +158,7 @@ export function DevPanel() {
   }
 
   if (process.env.NODE_ENV === 'production') return null
+  if (isTouch) return null
 
   return (
     <>
