@@ -5,6 +5,9 @@ import type {
 import { drawQuestions, type WhoKnowsIntensity } from '../content/library/who-knows-you'
 import { fuzzyMatch } from '../content/library/fuzzy-match'
 import { prisma } from '@/lib/db/prisma'
+import { Prisma } from '@/lib/db/generated/client'
+
+const j = (v: unknown) => v as unknown as Prisma.InputJsonValue
 
 // Player.nick não faz parte dos helpers genéricos do engine (mesmo motivo do
 // who-am-i: ModeRuntimeHelpers só cobre o shape RoleAssignment, sem join com
@@ -118,6 +121,56 @@ async function closeWhoKnowsRound(
     revealOrder,
     revealStep: 0,
   }
+}
+
+/** Qualquer jogador pode se mover livremente entre times enquanto a fase
+ * teamAssign estiver aberta — os times do sorteio inicial são só um ponto de
+ * partida, não uma trava. Sem checagem de tamanho: o placar já é calculado
+ * por time-membro-ativo em tempo real (ver closeWhoKnowsRound), então um
+ * time desbalanceado não quebra a pontuação, só é um pouco menos justo — os
+ * próprios jogadores decidem se topam. */
+async function switchTeam(ctx: ModeActionContext): Promise<void> {
+  if (ctx.phase !== 'teamAssign') throw new Error('Só dá pra trocar de time antes da partida começar')
+  const targetTeamId = String(ctx.args.teamId ?? '')
+
+  const teamMembers = { ...((ctx.snap.teamMembers as Record<string, string[]>) ?? {}) }
+  if (!teamMembers[targetTeamId]) throw new Error('Time inválido')
+  if (teamMembers[targetTeamId].includes(ctx.playerId)) return
+
+  for (const teamId of Object.keys(teamMembers)) {
+    teamMembers[teamId] = teamMembers[teamId].filter((id) => id !== ctx.playerId)
+  }
+  teamMembers[targetTeamId] = [...teamMembers[targetTeamId], ctx.playerId]
+
+  await prisma.assignment.update({
+    where: { gameId_playerId: { gameId: ctx.gameId, playerId: ctx.playerId } },
+    data: { secret: j({ teamId: targetTeamId }) },
+  })
+  await ctx.updateSnap({ teamMembers })
+}
+
+/** Host encerra a montagem de times e começa a partida de verdade. Recalcula
+ * o alvo das perguntas "freeAboutMember" com a composição FINAL dos times —
+ * elas foram sorteadas em setup() com o time inicial, que pode ter mudado
+ * depois de trocas em teamAssign. Autorização de host já foi conferida pelo
+ * engine antes de despachar aqui. */
+async function confirmTeams(ctx: ModeActionContext): Promise<void> {
+  if (ctx.phase !== 'teamAssign') throw new Error('Não é fase de montar times')
+  const teamMembers = (ctx.snap.teamMembers as Record<string, string[]>) ?? {}
+  const roundQuestions = (ctx.snap.roundQuestions as { id: string; type: string; text: string; targetByTeam?: Record<string, string> }[]) ?? []
+
+  const nextRoundQuestions = roundQuestions.map((q) => {
+    if (q.type !== 'freeAboutMember') return q
+    const targetByTeam: Record<string, string> = {}
+    for (const teamId of Object.keys(teamMembers)) {
+      const members = teamMembers[teamId]
+      if (members.length > 0) targetByTeam[teamId] = members[Math.floor(Math.random() * members.length)]
+    }
+    return { ...q, targetByTeam }
+  })
+
+  await ctx.updateSnap({ roundQuestions: nextRoundQuestions })
+  await prisma.game.update({ where: { id: ctx.gameId }, data: { phase: 'teamAnswering' } })
 }
 
 async function submitTeamAnswer(ctx: ModeActionContext): Promise<{ phaseChanged: 'roundReveal' | null }> {
@@ -254,6 +307,18 @@ async function advanceReveal(ctx: ModeActionContext): Promise<{ phaseChanged: 'r
 // who-knows-you: rodada em time — exclui quem saiu do "todo mundo respondeu"
 // e do cálculo de match/pontos (o time é avaliado só por quem ainda está na sala)
 async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
+  if (ctx.phase === 'teamAssign') {
+    const teamMembers = { ...((ctx.snap.teamMembers as Record<string, string[]> | undefined) ?? {}) }
+    let changed = false
+    for (const teamId of Object.keys(teamMembers)) {
+      if (teamMembers[teamId].includes(ctx.departedPlayerId)) {
+        teamMembers[teamId] = teamMembers[teamId].filter((id) => id !== ctx.departedPlayerId)
+        changed = true
+      }
+    }
+    if (changed) await ctx.updateSnap({ teamMembers })
+    return
+  }
   if (ctx.phase !== 'teamAnswering') return
   const { snap, departedPlayerId } = ctx
 
@@ -336,24 +401,32 @@ export const whoKnowsYouMode: GameMode = {
   supportedWinRules: [],
   contentSources: ['library'],
   dealerMode: 'none',
-  phases: ['setup', 'teamAnswering', 'roundReveal', 'reveal'],
+  phases: ['setup', 'teamAssign', 'teamAnswering', 'roundReveal', 'reveal'],
 
   setup(ctx: SetupContext): SetupResult {
     const teamsCount = Math.max(2, Number(ctx.config.teamsCount ?? 2))
-    const playersPerTeam = Math.max(2, Number(ctx.config.playersPerTeam ?? 3))
 
-    if (ctx.players.length !== teamsCount * playersPerTeam) {
+    // Times não precisam mais bater um múltiplo exato de playersPerTeam — só
+    // o mínimo de 2 por time pra fazer sentido jogar. Distribui o mais parelho
+    // possível (tamanhos diferem no máximo em 1); quem sobra escolhe o time
+    // manualmente na fase teamAssign antes de a partida começar de verdade.
+    if (ctx.players.length < teamsCount * 2) {
       throw new Error(
-        `Times de ${playersPerTeam}: são necessários exatamente ${teamsCount * playersPerTeam} jogadores para ${teamsCount} times (há ${ctx.players.length})`,
+        `Com ${teamsCount} times, são necessários pelo menos ${teamsCount * 2} jogadores (há ${ctx.players.length})`,
       )
     }
 
     const shuffled = [...ctx.players].sort(() => Math.random() - 0.5)
     const teamOfPlayer: Record<string, string> = {}
     const teamMembers: Record<string, string[]> = {}
+    const base = Math.floor(shuffled.length / teamsCount)
+    const remainder = shuffled.length % teamsCount
+    let cursor = 0
     for (let t = 0; t < teamsCount; t++) {
       const teamId = `team-${t + 1}`
-      const members = shuffled.slice(t * playersPerTeam, (t + 1) * playersPerTeam).map((p) => p.id)
+      const size = base + (t < remainder ? 1 : 0)
+      const members = shuffled.slice(cursor, cursor + size).map((p) => p.id)
+      cursor += size
       teamMembers[teamId] = members
       for (const id of members) teamOfPlayer[id] = teamId
     }
@@ -435,6 +508,6 @@ export const whoKnowsYouMode: GameMode = {
     }
   },
 
-  actions: { submitTeamAnswer, advanceReveal, skipPendingAnswers },
+  actions: { submitTeamAnswer, advanceReveal, skipPendingAnswers, switchTeam, confirmTeams },
   onPlayerLeft,
 }

@@ -576,7 +576,11 @@ export function LobbyRealtime({
   const customFieldsValid =
     contentSource === 'library' ||
     selectedMode.hostCustomFields.every((f) => (customFieldValues[f.key] ?? '').trim())
-  const teamsValid = !selectedMode.teamsConfig || players.length === teamsCount * playersPerTeam
+  // Não precisa mais bater um múltiplo exato de playersPerTeam — só o
+  // mínimo de 2 por time. O motor distribui o mais parelho possível e os
+  // jogadores ainda podem trocar de time manualmente antes de começar (fase
+  // teamAssign), então isso aqui só bloqueia o caso realmente inviável.
+  const teamsValid = !selectedMode.teamsConfig || players.length >= teamsCount * 2
   const canStart = players.length >= selectedMode.minPlayers && customFieldsValid && specificListValid && teamsValid
 
   async function handleStart() {
@@ -769,15 +773,15 @@ export function LobbyRealtime({
             }}>
               {teamsValid ? <CircleCheckBig size={16} color="var(--color-teal)" /> : <TriangleAlert size={16} color="var(--color-tomato)" />}
               <span style={{ fontSize: 13, fontWeight: 600, color: teamsValid ? 'var(--color-teal)' : 'var(--color-tomato)' }}>
-                {teamsValid ? (
-                  'Números batem — pronto pra iniciar'
-                ) : (() => {
-                  const need = teamsCount * playersPerTeam
-                  const diff = need - players.length
-                  return diff > 0
-                    ? `Faltam ${diff} jogadores pra formar ${teamsCount} times`
-                    : `Sobram ${Math.abs(diff)} jogadores pra formar ${teamsCount} times`
-                })()}
+                {teamsValid ? (() => {
+                  const base = Math.floor(players.length / teamsCount)
+                  const remainder = players.length % teamsCount
+                  return remainder === 0
+                    ? `${teamsCount} times de ${base} — pronto pra iniciar`
+                    : `${teamsCount} times de ${base} ou ${base + 1} — dá pra ajustar depois de sortear`
+                })() : (
+                  `Precisa de pelo menos ${teamsCount * 2} jogadores pra formar ${teamsCount} times`
+                )}
               </span>
             </div>
           )}
@@ -822,7 +826,7 @@ export function LobbyRealtime({
                 : players.length < selectedMode.minPlayers
                 ? `Aguardando jogadores (mín. ${selectedMode.minPlayers})`
                 : !teamsValid
-                ? `Times de ${playersPerTeam}: são necessários ${teamsCount * playersPerTeam} jogadores (há ${players.length})`
+                ? `Precisa de pelo menos ${teamsCount * 2} jogadores pra ${teamsCount} times (há ${players.length})`
                 : 'Começar o jogo'}
               {!starting && canStart && <Play size={18} />}
             </Button>
@@ -1120,7 +1124,8 @@ export function LobbyRealtime({
           footer={<Button variant="primary" size="lg" fullWidth onClick={() => setPicker(null)}>Pronto</Button>}
         >
           <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--color-ink-soft)', fontWeight: 500, margin: '0 0 16px', lineHeight: 1.4 }}>
-            Quantos times de {playersPerTeam}? (total: {teamsCount * playersPerTeam} jogadores)
+            Quantos times? Não precisa dividir certinho — o jogo distribui parelho
+            e todo mundo ainda pode trocar de time antes de começar.
           </p>
           <StepperRow
             value={teamsCount}

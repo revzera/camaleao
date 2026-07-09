@@ -493,6 +493,19 @@ export async function advancePhase(gameId: string, hostPlayerId: string) {
     return 'reveal'
   }
 
+  // who-knows-you: fechar a montagem de times precisa recalcular o alvo das
+  // perguntas "freeAboutMember" com a composição FINAL (pode ter mudado com
+  // trocas de time), não a genérica de transição de fase.
+  if (game.modeId === 'who-knows-you' && game.phase === 'teamAssign') {
+    const mode = getMode(game.modeId)
+    const action = mode.actions?.confirmTeams
+    if (!action) throw new Error('Ação não suportada por este modo')
+    const snap = game.configSnap as Record<string, unknown>
+    const helpers = buildRuntimeHelpers(gameId, snap)
+    await action({ gameId, playerId: hostPlayerId, phase: game.phase, args: {}, ...helpers })
+    return 'teamAnswering'
+  }
+
   const next = phaseFlow[game.phase]
   if (!next) throw new Error(`Não é possível avançar a partir de: ${game.phase}`)
 
@@ -659,6 +672,17 @@ export async function skipPendingAnswers(gameId: string, hostPlayerId: string) {
   const snap = game.configSnap as Record<string, unknown>
   const helpers = buildRuntimeHelpers(gameId, snap)
   return action({ gameId, playerId: hostPlayerId, phase: game.phase, args: {}, ...helpers }) as Promise<{ phaseChanged: 'roundReveal' | null }>
+}
+
+export async function switchTeam(gameId: string, playerId: string, teamId: string) {
+  const game = await prisma.game.findUnique({ where: { id: gameId } })
+  if (!game) throw new Error('Jogo não encontrado')
+  const mode = getMode(game.modeId)
+  const action = mode.actions?.switchTeam
+  if (!action) throw new Error('Ação não suportada por este modo')
+  const snap = game.configSnap as Record<string, unknown>
+  const helpers = buildRuntimeHelpers(gameId, snap)
+  await action({ gameId, playerId, phase: game.phase, args: { teamId }, ...helpers })
 }
 
 // ─── Quem Sou Eu ──────────────────────────────────────────────────────────────

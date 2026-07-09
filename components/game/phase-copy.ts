@@ -1,6 +1,7 @@
 export function phaseLabel(phase: string, modeId?: string): string {
   if (phase === 'clueGiving') return modeId === 'word-hint' ? 'Perguntas' : 'Dicas'
   const labels: Record<string, string> = {
+    teamAssign:    'Times',
     discussion:    'Discussão',
     voting:        'Votação',
     impostorGuess: 'Palpite',
@@ -15,6 +16,7 @@ export function phaseLabel(phase: string, modeId?: string): string {
 export function phaseTitleShort(phase: string, modeId?: string): string {
   if (phase === 'clueGiving') return modeId === 'word-hint' ? 'Fase de perguntas' : 'Fase de dicas'
   const labels: Record<string, string> = {
+    teamAssign:    'Montar times',
     discussion:    'Discussão',
     voting:        'Votação',
     impostorGuess: 'Última chance',

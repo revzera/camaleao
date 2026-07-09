@@ -9,6 +9,7 @@ export type Phase =
   | 'setup'
   | 'clueGiving'
   | 'characterAssign'
+  | 'teamAssign'
   | 'discussion'
   | 'voting'
   | 'impostorGuess'

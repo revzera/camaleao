@@ -25,6 +25,7 @@ import { PhaseReveal } from '@/components/game/reveal-router'
 import { PhaseVoting } from '@/components/game/shared/phase-voting'
 import { PhaseGuess } from '@/components/game/shared/phase-impostor-guess'
 import { PhaseAnswering } from '@/components/game/modes/top10-duvido/phase-answering'
+import { PhaseTeamAssign } from '@/components/game/modes/who-knows-you/phase-team-assign'
 import { PhaseTeamAnswering } from '@/components/game/modes/who-knows-you/phase-team-answering'
 import { PhaseRoundReveal } from '@/components/game/modes/who-knows-you/phase-round-reveal'
 import { PhaseClue } from '@/components/game/shared/phase-clue'
@@ -128,6 +129,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   useAblyEvent(`room:${roomCode}`, 'answer:submitted', refetch)
   useAblyEvent(`room:${roomCode}`, 'answer:resolved', refetch)
   useAblyEvent(`room:${roomCode}`, 'team-answer:submitted', refetch)
+  useAblyEvent(`room:${roomCode}`, 'team:switched', refetch)
   useAblyEvent(`room:${roomCode}`, 'character:assigned', refetch)
   useAblyEvent(`room:${roomCode}`, 'character:vote-cast', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:left', refetch)
@@ -202,6 +204,18 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     if (_devAssignment) return
     setLoading(true)
     await fetch(`/api/games/${gameId}/challenge`, { method: 'POST' })
+    setLoading(false)
+    refetch()
+  }
+
+  async function sendSwitchTeam(teamId: string) {
+    if (_devAssignment) return
+    setLoading(true)
+    await fetch(`/api/games/${gameId}/switch-team`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ teamId }),
+    })
     setLoading(false)
     refetch()
   }
@@ -514,6 +528,18 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             onSend={sendAnswer}
             onChallenge={sendChallenge}
             loading={loading}
+          />
+        )}
+
+        {/* ── Fase: teamAssign (who-knows-you) ── */}
+        {game.phase === 'teamAssign' && (
+          <PhaseTeamAssign
+            game={game}
+            currentPlayerId={currentPlayerId}
+            isHost={isHost}
+            loading={loading}
+            onSwitchTeam={sendSwitchTeam}
+            onConfirm={nextPhase}
           />
         )}
 

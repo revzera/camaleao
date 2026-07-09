@@ -17,7 +17,7 @@ const PLAYERS = [
   { id: 'p6', nick: 'Rafa', color: '#14b8a6', isHost: false, connected: true },
 ]
 
-type Phase = 'clueGiving' | 'discussion' | 'voting' | 'impostorGuess' | 'answering' | 'teamAnswering' | 'roundReveal' | 'reveal'
+type Phase = 'clueGiving' | 'discussion' | 'voting' | 'impostorGuess' | 'answering' | 'teamAssign' | 'teamAnswering' | 'roundReveal' | 'reveal'
 type ModeId = 'word-hint' | 'hidden-name' | 'top10-duvido' | 'who-knows-you'
 type Role = 'civilian' | 'impostor'
 type WkQuestionType = 'player' | 'free' | 'freeAboutMember'
@@ -25,7 +25,7 @@ type WkQuestionType = 'player' | 'free' | 'freeAboutMember'
 const PHASES_WORD_HINT: Phase[] = ['clueGiving', 'discussion', 'voting', 'impostorGuess', 'reveal']
 const PHASES_HIDDEN_NAME: Phase[] = ['clueGiving', 'discussion', 'voting', 'reveal']
 const PHASES_TOP10: Phase[] = ['answering', 'reveal']
-const PHASES_WHO_KNOWS: Phase[] = ['teamAnswering', 'roundReveal', 'reveal']
+const PHASES_WHO_KNOWS: Phase[] = ['teamAssign', 'teamAnswering', 'roundReveal', 'reveal']
 
 const PHASE_LABELS: Record<Phase, string> = {
   clueGiving: 'Dicas',
@@ -33,6 +33,7 @@ const PHASE_LABELS: Record<Phase, string> = {
   voting: 'Votação',
   impostorGuess: 'Palpite',
   answering: 'Respostas',
+  teamAssign: 'Montar times',
   teamAnswering: 'Respostas',
   roundReveal: 'Revelação',
   reveal: 'Resultado',
