@@ -6,7 +6,16 @@ const COOKIE_NAME = 'camelao-pid'
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 7 // 7 dias
 
 function secret(): string {
-  return process.env.AUTH_SECRET ?? 'dev-secret-change-me'
+  const value = process.env.AUTH_SECRET
+  if (value) return value
+  // Fallback só é aceitável fora de produção. Em produção, uma AUTH_SECRET
+  // ausente faria toda cookie de sessão ser assinada com uma string pública
+  // e conhecida (visível neste arquivo) — qualquer um poderia forjar a
+  // sessão de qualquer jogador, incluindo o host (start/reset/kick).
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('AUTH_SECRET não configurada em produção — recusando assinar cookie de sessão')
+  }
+  return 'dev-secret-change-me'
 }
 
 function sign(playerId: string): string {
