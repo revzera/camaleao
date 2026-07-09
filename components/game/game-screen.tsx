@@ -238,6 +238,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   useAblyEvent(`room:${roomCode}`, 'game:reset-to-lobby', () => router.refresh())
 
   const myNick = game.players.find((p) => p.id === currentPlayerId)?.nick ?? ''
+  const myColor = game.players.find((p) => p.id === currentPlayerId)?.color ?? 'var(--color-indigo)'
 
   const handleReconnect = useCallback(async () => {
     refetch()
@@ -579,6 +580,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             isHost={isHost}
             onAdvance={nextPhase}
             loading={loading}
+            myColor={myColor}
           />
         )}
         {game.phase === 'discussion' && game.modeId !== 'who-am-i' && (

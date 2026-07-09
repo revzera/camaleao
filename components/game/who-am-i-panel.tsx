@@ -263,8 +263,38 @@ export function PhaseCharacterAssign({ gameId, roomCode }: { gameId: string; roo
 // ── Fase discussion (tela principal, com grade de personagens + anotações) ──
 interface OtherCharacter { playerId: string; nick: string; color: string; character: string; image: string | null; solved: boolean }
 
-// Azul — sinaliza "já descobriu quem é" nos cards dos outros jogadores.
-const SOLVED_COLOR = 'var(--color-indigo)'
+// Toast de tentativa de palpite — fica visível um bom tempo (leitura
+// tranquila) e sai com fade, em vez de sumir seco quando o array é filtrado.
+function GuessToastItem({ nick, color, correct, onDone }: { nick: string; color: string; correct: boolean; onDone: () => void }) {
+  const [leaving, setLeaving] = useState(false)
+
+  useEffect(() => {
+    const t = setTimeout(() => setLeaving(true), 4200)
+    return () => clearTimeout(t)
+  }, [])
+
+  return (
+    <div
+      onAnimationEnd={() => { if (leaving) onDone() }}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px',
+        background: correct ? color : 'var(--color-paper)',
+        border: '2.5px solid var(--color-ink)', borderRadius: 14, boxShadow: 'var(--shadow-hard)',
+        animation: leaving
+          ? 'impostor-flash-out 0.5s ease forwards'
+          : 'impostor-flash-in 0.4s cubic-bezier(0.2,0,0.1,1) forwards',
+      }}
+    >
+      <Avatar nick={nick} color={color} size={30} shadow={false} />
+      <span style={{
+        fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5, lineHeight: 1.25,
+        color: correct ? 'var(--color-paper)' : 'var(--color-ink)',
+      }}>
+        {correct ? `${nick} descobriu quem é! 🎉` : `${nick} chutou e errou`}
+      </span>
+    </div>
+  )
+}
 
 export function WhoAmIMainScreen({
   gameId,
@@ -273,6 +303,7 @@ export function WhoAmIMainScreen({
   isHost,
   onAdvance,
   loading,
+  myColor,
 }: {
   gameId: string
   roomCode: string
@@ -280,6 +311,7 @@ export function WhoAmIMainScreen({
   isHost: boolean
   onAdvance: () => void
   loading: boolean
+  myColor: string
 }) {
   const [others, setOthers] = useState<OtherCharacter[]>([])
   const [note, setNote] = useState('')
@@ -322,7 +354,6 @@ export function WhoAmIMainScreen({
     if (!d?.nick) return
     const toastId = msg.id ?? `${d.playerId}-${Date.now()}`
     setGuessToasts((prev) => [...prev, { id: toastId, nick: d.nick!, color: d.color ?? 'var(--color-ink)', correct: !!d.correct }])
-    setTimeout(() => setGuessToasts((prev) => prev.filter((t) => t.id !== toastId)), 3200)
     if (d.correct) {
       refetchGuessStatus()
       refetchOthers()
@@ -382,20 +413,13 @@ export function WhoAmIMainScreen({
           display: 'flex', flexDirection: 'column', gap: 8, width: 'min(90vw, 340px)', pointerEvents: 'none',
         }}>
           {guessToasts.map((t) => (
-            <div key={t.id} style={{
-              display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px',
-              background: t.correct ? SOLVED_COLOR : 'var(--color-paper)',
-              border: '2.5px solid var(--color-ink)', borderRadius: 14, boxShadow: 'var(--shadow-hard)',
-              animation: 'impostor-flash-in 0.35s cubic-bezier(0.2,0,0.1,1) forwards',
-            }}>
-              <Avatar nick={t.nick} color={t.color} size={30} shadow={false} />
-              <span style={{
-                fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5, lineHeight: 1.25,
-                color: t.correct ? 'var(--color-paper)' : 'var(--color-ink)',
-              }}>
-                {t.correct ? `${t.nick} descobriu quem é! 🎉` : `${t.nick} chutou e errou`}
-              </span>
-            </div>
+            <GuessToastItem
+              key={t.id}
+              nick={t.nick}
+              color={t.color}
+              correct={t.correct}
+              onDone={() => setGuessToasts((prev) => prev.filter((x) => x.id !== t.id))}
+            />
           ))}
         </div>
       )}
@@ -417,7 +441,7 @@ export function WhoAmIMainScreen({
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         {others.map((o) => (
           <div key={o.playerId} style={{
-            position: 'relative', background: o.solved && revealed ? SOLVED_COLOR : 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
+            position: 'relative', background: o.solved && revealed ? o.color : 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
             borderRadius: 16, boxShadow: 'var(--shadow-hard-sm)', padding: 10,
             display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center',
           }}>
@@ -427,7 +451,7 @@ export function WhoAmIMainScreen({
                 background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1,
               }}>
-                <Check size={14} color={SOLVED_COLOR} strokeWidth={3} />
+                <Check size={14} color={o.color} strokeWidth={3} />
               </span>
             )}
             {revealed ? (
@@ -477,7 +501,7 @@ export function WhoAmIMainScreen({
       {guessStatus?.solved ? (
         <div style={{
           display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px',
-          background: SOLVED_COLOR, border: '2.5px solid var(--color-ink)', borderRadius: 14, boxShadow: 'var(--shadow-hard-sm)',
+          background: myColor, border: '2.5px solid var(--color-ink)', borderRadius: 14, boxShadow: 'var(--shadow-hard-sm)',
         }}>
           <Trophy size={20} color="var(--color-paper)" />
           <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 14.5, color: 'var(--color-paper)' }}>
