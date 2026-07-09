@@ -81,6 +81,53 @@ export interface GameResult {
   teamScores?: Record<string, number>
 }
 
+/**
+ * Helpers injetados pelo engine em toda chamada de `actions`/`onPlayerLeft` —
+ * é o único jeito de um modo mexer no estado da partida (configSnap,
+ * Assignment, encerramento). Nenhum arquivo de modo importa `prisma`
+ * diretamente pra essas operações genéricas (ver ADR-004): quem toca o banco
+ * pra isso é sempre o engine, por trás desses helpers. Cada modo ainda pode
+ * ter suas próprias tabelas dedicadas (ex.: Answer, só do top10-duvido) —
+ * nesse caso o arquivo do modo acessa `prisma` direto, mas só pra tabelas
+ * que só ele usa, o que não reintroduz o acoplamento que o ADR resolve.
+ */
+export interface ModeRuntimeHelpers {
+  /** Snapshot do configSnap no momento da chamada (já parseado, congelado —
+   *  não reflete updateSnap() feito na mesma chamada). */
+  snap: Record<string, unknown>
+  /** Mescla o patch no configSnap atual e persiste. */
+  updateSnap(patch: Record<string, unknown>): Promise<void>
+  /** Busca o Assignment de um jogador nesta partida, ou null. */
+  findAssignment(playerId: string): Promise<RoleAssignment | null>
+  /** Lista todos os Assignments desta partida. */
+  listAssignments(): Promise<RoleAssignment[]>
+  /**
+   * Encerra a partida: roda resolveOutcome() do próprio modo (usando o
+   * `config`, `votes`/`answers` passados), grava fase 'reveal' + result
+   * (mesclado com `extra`, ex.: log de revelação específico do modo) +
+   * endedAt. Retorna o GameResult resolvido.
+   */
+  finalizeReveal(input?: {
+    votes?: OutcomeContext['votes']
+    answers?: OutcomeContext['answers']
+    impostorGuess?: string
+    extra?: Record<string, unknown>
+  }): Promise<GameResult>
+}
+
+export interface ModeActionContext extends ModeRuntimeHelpers {
+  gameId: string
+  playerId: string
+  /** Args já validados via Zod na rota — cada action sabe o shape que espera. */
+  args: Record<string, unknown>
+}
+
+export interface ModePlayerLeftContext extends ModeRuntimeHelpers {
+  gameId: string
+  departedPlayerId: string
+  phase: string
+}
+
 export interface GameMode {
   id: string
   name: string
@@ -97,4 +144,17 @@ export interface GameMode {
   rotateTurnOrderPerRound?: boolean
   setup(ctx: SetupContext): RoleAssignment[] | SetupResult
   resolveOutcome(ctx: OutcomeContext): GameResult
+  /**
+   * Ações nomeadas específicas do modo (ex.: submitAnswer, submitChallenge).
+   * O engine despacha aqui em vez de ter a lógica de cada modo dentro de si
+   * mesmo — ver ADR-004. Nunca editar o engine pra adicionar uma ação nova:
+   * só adicionar aqui, no arquivo do próprio modo.
+   */
+  actions?: Record<string, (ctx: ModeActionContext) => Promise<unknown>>
+  /**
+   * Reconcilia o estado deste modo quando um jogador sai no meio da
+   * partida. Só é chamado quando a fase atual pertence a este modo (fases
+   * genéricas como clueGiving/impostorGuess continuam tratadas no engine).
+   */
+  onPlayerLeft?: (ctx: ModePlayerLeftContext) => Promise<void>
 }
