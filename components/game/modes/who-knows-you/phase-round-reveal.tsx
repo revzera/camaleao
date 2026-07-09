@@ -40,7 +40,7 @@ export function PhaseRoundReveal({
         <Badge tone="info">Revelação</Badge>
       </div>
 
-      <TeamScoresRow game={game} />
+      <TeamScoresRow game={game} showMembers />
 
       {roundResult && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

@@ -55,7 +55,7 @@ export function PhaseTeamAssign({
           const members = teams[teamId]
           const isMine = teamId === myTeamId
           return (
-            <Card key={teamId} padding={14} style={{ border: isMine ? `3px solid ${teamColor(teamId, teams)}` : undefined }}>
+            <Card key={teamId} padding={14} style={isMine ? { border: `3px solid ${teamColor(teamId, teams)}` } : undefined}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                 <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 16, color: 'var(--color-ink)' }}>
                   {teamLabel(teamId, game.teamNames)}

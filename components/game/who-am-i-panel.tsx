@@ -329,6 +329,7 @@ export function WhoAmIMainScreen({
   const [guessLoading, setGuessLoading] = useState(false)
   const [guessWrong, setGuessWrong] = useState(false)
   const [lastAttempts, setLastAttempts] = useState(0)
+  const [guessError, setGuessError] = useState<string | null>(null)
 
   // Toasts de tentativa de palpite (certo ou errado) — visíveis pra sala
   // inteira, pra desencorajar ficar chutando às escondidas até acertar.
@@ -365,6 +366,7 @@ export function WhoAmIMainScreen({
     if (!guessInput.trim()) return
     setGuessLoading(true)
     setGuessWrong(false)
+    setGuessError(null)
     try {
       const res = await fetch(`/api/games/${gameId}/character-guess`, {
         method: 'POST',
@@ -372,6 +374,15 @@ export function WhoAmIMainScreen({
         body: JSON.stringify({ guess: guessInput.trim() }),
       })
       const data = await res.json()
+      if (!res.ok) {
+        // Erro de verdade (ex.: personagem ainda não definido por causa de
+        // alguém que saiu no meio da votação) — não é "chutou errado", não
+        // mostrar "0 tentativas" como se fosse. Refetch pra ver se um
+        // segundo depois o backend já resolveu sozinho (ver who-am-i.ts).
+        setGuessError(data.error ?? 'Não deu pra registrar o palpite agora')
+        await refetchGuessStatus()
+        return
+      }
       if (data.correct) {
         setGuessInput('')
         setGuessOpen(false)
@@ -538,6 +549,11 @@ export function WhoAmIMainScreen({
           {guessWrong && (
             <span style={{ fontSize: 12, color: 'var(--color-tomato)', fontWeight: 700 }}>
               Não é isso. Tenta de novo! ({lastAttempts} tentativa{lastAttempts === 1 ? '' : 's'})
+            </span>
+          )}
+          {guessError && (
+            <span style={{ fontSize: 12, color: 'var(--color-tomato)', fontWeight: 700 }}>
+              {guessError} — espera um instante e tenta de novo.
             </span>
           )}
           <Button variant="primary" fullWidth onClick={submitGuess} disabled={guessLoading || !guessInput.trim()}>

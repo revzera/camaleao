@@ -82,7 +82,11 @@ async function submitCharacterVote(ctx: ModeActionContext): Promise<{ phaseChang
 
   const pendingVotes = { ...((ctx.snap.pendingVotes as Record<string, number>) ?? {}), [voterId]: candidateIndex }
 
-  const totalPlayers = (await ctx.listAssignments()).length
+  // Quem já saiu da sala nunca vai votar — sem excluir, o total de elegíveis
+  // fica alto demais pra sempre e a rodada trava esperando um voto que nunca
+  // vai chegar (ver onPlayerLeft, que é quem alimenta esta lista).
+  const departed = new Set((ctx.snap.departedPlayerIds as string[] | undefined) ?? [])
+  const totalPlayers = (await ctx.listAssignments()).filter((a) => !departed.has(a.playerId)).length
   const eligibleVoters = totalPlayers - 1
   if (Object.keys(pendingVotes).length < eligibleVoters) {
     await ctx.updateSnap({ pendingVotes })
@@ -154,7 +158,8 @@ async function getWhoAmIState(ctx: ModeActionContext) {
   const isCurrentTarget = targetId === ctx.playerId
   const candidateOptions = (ctx.snap.candidateOptions as WhoAmICharacter[]) ?? []
   const pendingVotes = (ctx.snap.pendingVotes as Record<string, number>) ?? {}
-  const totalAssignments = (await ctx.listAssignments()).length
+  const departed = new Set((ctx.snap.departedPlayerIds as string[] | undefined) ?? [])
+  const totalAssignments = (await ctx.listAssignments()).filter((a) => !departed.has(a.playerId)).length
   return {
     assignMethod: 'vote' as const,
     isCurrentTarget,
@@ -224,8 +229,11 @@ async function submitCharacterGuess(ctx: ModeActionContext): Promise<{ correct: 
 
   // Todo mundo descobriu o próprio personagem: acaba a brincadeira sozinha,
   // sem esperar o host apertar "encerrar" — não tem mais graça continuar.
+  // Quem já saiu da sala nunca vai palpitar, então não entra nessa conta
+  // (ver onPlayerLeft) — senão o auto-encerramento nunca dispara.
   if (correct) {
-    const totalAssignments = (await ctx.listAssignments()).length
+    const departed = new Set((ctx.snap.departedPlayerIds as string[] | undefined) ?? [])
+    const totalAssignments = (await ctx.listAssignments()).filter((a) => !departed.has(a.playerId)).length
     const solvedCount = Object.values(guesses).filter((g) => g.solved).length
     if (totalAssignments > 0 && solvedCount >= totalAssignments) {
       await resolveReveal(ctx)
@@ -277,6 +285,14 @@ async function resolveReveal(ctx: { gameId: string } & ModeRuntimeHelpers) {
 // who-am-i: distribuição de personagens — evita travar pra sempre esperando
 // alguém que já saiu.
 async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
+  if (ctx.phase === 'discussion') {
+    // Também guarda quem saiu durante os palpites — sem isso, o encerramento
+    // automático quando "todo mundo acerta" (submitCharacterGuess) esperaria
+    // pra sempre o palpite de alguém que já foi embora e nunca mais vai jogar.
+    const departedPlayerIds = [...new Set([...((ctx.snap.departedPlayerIds as string[] | undefined) ?? []), ctx.departedPlayerId])]
+    await ctx.updateSnap({ departedPlayerIds })
+    return
+  }
   if (ctx.phase !== 'characterAssign') return
   const { gameId, departedPlayerId, snap } = ctx
   const assignMethod = snap.assignMethod as string | undefined
@@ -314,14 +330,20 @@ async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
   }
 
   if (assignMethod === 'vote') {
+    // Lista acumulada de quem já saiu durante a votação — sem acumular (só
+    // considerando a saída atual), se DOIS jogadores saírem ao longo da
+    // partida o segundo cálculo de "quantos faltam votar" não sabe do
+    // primeiro, e a rodada trava esperando um voto de alguém que já foi
+    // embora há muito tempo. Ver também submitCharacterVote, que lê esta
+    // mesma lista pra saber quem excluir da contagem de elegíveis.
+    const departedPlayerIds = [...new Set([...((snap.departedPlayerIds as string[] | undefined) ?? []), departedPlayerId])]
+
     const assignQueue = (snap.assignQueue as string[] | undefined) ?? []
     if (!assignQueue.includes(departedPlayerId)) {
       // Não estava mais na fila (já tinha personagem) — só limpa o voto pendente dele, se houver.
       const pendingVotes = { ...((snap.pendingVotes as Record<string, number> | undefined) ?? {}) }
-      if (departedPlayerId in pendingVotes) {
-        delete pendingVotes[departedPlayerId]
-        await ctx.updateSnap({ pendingVotes })
-      }
+      if (departedPlayerId in pendingVotes) delete pendingVotes[departedPlayerId]
+      await ctx.updateSnap({ pendingVotes, departedPlayerIds })
       return
     }
 
@@ -332,7 +354,7 @@ async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
     if (wasCurrentTarget) {
       // O alvo da vez saiu — descarta os votos dessa rodada e pula pro próximo.
       if (newQueue.length === 0) {
-        await ctx.updateSnap({ assignQueue: newQueue, pendingVotes: {} })
+        await ctx.updateSnap({ assignQueue: newQueue, pendingVotes: {}, departedPlayerIds })
         await prisma.game.update({ where: { id: gameId }, data: { phase: 'discussion' } })
         return
       }
@@ -342,6 +364,7 @@ async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
         candidateOptions: nextCandidates,
         usedCharacters: [...usedCharacters, ...nextCandidates.map((c) => c.name)],
         pendingVotes: {},
+        departedPlayerIds,
       })
       return
     }
@@ -353,9 +376,9 @@ async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
     delete pendingVotes[departedPlayerId]
 
     const totalPlayers = await prisma.assignment.count({ where: { gameId } })
-    const eligibleVoters = totalPlayers - 1 - 1 // total menos quem saiu menos o alvo atual
+    const eligibleVoters = totalPlayers - departedPlayerIds.length - 1 // total menos todo mundo que já saiu menos o alvo atual
     if (Object.keys(pendingVotes).length < eligibleVoters || eligibleVoters <= 0) {
-      await ctx.updateSnap({ assignQueue: newQueue, pendingVotes })
+      await ctx.updateSnap({ assignQueue: newQueue, pendingVotes, departedPlayerIds })
       return
     }
 
@@ -375,7 +398,7 @@ async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
 
     const nextQueue = newQueue.slice(1)
     if (nextQueue.length === 0) {
-      await ctx.updateSnap({ assignQueue: nextQueue, pendingVotes: {} })
+      await ctx.updateSnap({ assignQueue: nextQueue, pendingVotes: {}, departedPlayerIds })
       await prisma.game.update({ where: { id: gameId }, data: { phase: 'discussion' } })
       return
     }
@@ -385,6 +408,7 @@ async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
       candidateOptions: nextCandidates,
       usedCharacters: [...usedCharacters, ...nextCandidates.map((c) => c.name)],
       pendingVotes: {},
+      departedPlayerIds,
     })
     return
   }

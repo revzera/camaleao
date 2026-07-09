@@ -5,6 +5,7 @@ import { Crown, RotateCcw } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Avatar } from '@/components/ui/avatar'
 import type { GameState } from '@/components/game/game-types'
 import { teamLabel } from '@/components/game/modes/who-knows-you/phase-team-answering'
@@ -117,45 +118,48 @@ export function WhoKnowsYouRevealView({
         Empate é resultado válido — sem desempate.
       </p>
 
+      {/* Log completo — mesmo molde do Top 10 & Duvido/Camaleão: um card
+          "sunken" único, badge de seção, linhas separadas por traço
+          pontilhado (nick + resposta), em vez de uma pilha de cards por
+          rodada/time aninhados. */}
       {roundHistory && roundHistory.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-ink-soft)', textAlign: 'center' }}>
-            Log da partida
-          </span>
-          {roundHistory.map((round, idx) => (
-            <div
-              key={round.questionId}
-              style={{ border: '2px solid var(--color-ink)', borderRadius: 16, boxShadow: 'var(--shadow-hard-sm)', background: 'var(--color-paper)', overflow: 'hidden' }}
-            >
-              <div style={{ padding: '9px 13px', background: 'var(--color-paper-2)', borderBottom: '2px solid var(--color-ink)' }}>
-                <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 11, color: 'var(--color-ink-soft)' }}>Rodada {idx + 1}</span>
-              </div>
-              <div style={{ padding: '10px 13px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <Card variant="sunken" padding={14}>
+          <Badge tone="neutral">Como cada um respondeu</Badge>
+          <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 14, maxHeight: 320, overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}>
+            {roundHistory.map((round, idx) => (
+              <div key={round.questionId}>
+                <div style={{ marginBottom: 6 }}>
+                  <Badge tone="paper">Rodada {idx + 1}</Badge>
+                </div>
                 {round.teamResults.map((tr) => (
-                  <div key={tr.teamId}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 }}>
-                      <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 13.5, color: 'var(--color-ink)' }}>{teamLabel(tr.teamId, teamNames)}</span>
+                  <div key={tr.teamId} style={{ marginBottom: 8 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
+                      <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12, color: 'var(--color-ink-soft)' }}>
+                        {teamLabel(tr.teamId, teamNames)}
+                      </span>
+                      <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-ink-faint)', flex: 1 }}>
+                        {tr.questionText}
+                      </span>
                       {tr.pointsAwarded !== null && (
-                        <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 13, color: 'var(--color-ink-soft)' }}>+{tr.pointsAwarded}</span>
+                        <Badge tone={tr.pointsAwarded > 0 ? 'success' : 'impostor'}>+{tr.pointsAwarded}</Badge>
                       )}
                     </div>
-                    <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 600, color: 'var(--color-ink-soft)', lineHeight: 1.3 }}>
-                      {tr.questionText}
-                    </p>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                      {(tr.playerAnswers ?? []).map((a) => (
-                        <div key={a.playerId} style={{ display: 'flex', gap: 8, fontSize: 13 }}>
-                          <span style={{ fontWeight: 700, color: 'var(--color-ink)', minWidth: 70 }}>{a.nick}</span>
-                          <span style={{ color: 'var(--color-ink-soft)' }}>{a.value || '—'}</span>
-                        </div>
-                      ))}
-                    </div>
+                    {(tr.playerAnswers ?? []).map((a) => (
+                      <div key={a.playerId} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0', borderBottom: '2px dashed var(--color-paper-3)' }}>
+                        <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5, color: 'var(--color-ink-soft)', width: 64, flexShrink: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {a.nick}
+                        </span>
+                        <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-ink)', flex: 1 }}>
+                          {a.value || <em style={{ color: 'var(--color-ink-faint)', fontWeight: 500 }}>em branco</em>}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 ))}
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </Card>
       )}
 
       {isHost && (

@@ -20,7 +20,11 @@ function rotateArray<T>(arr: T[], startIndex: number): T[] {
   return [...arr.slice(s), ...arr.slice(0, s)]
 }
 
-function computeMatchCount(type: string, values: string[]): number {
+function computeMatchCount(type: string, rawValues: string[]): number {
+  // Respostas em branco (jogador pulado por AFK, ver skipPendingAnswers)
+  // nunca combinam entre si — sem isso, dois "brancos" batiam por serem a
+  // mesma string vazia e o time pontuava sem ninguém ter respondido de verdade.
+  const values = rawValues.filter((v) => v.trim() !== '')
   if (values.length === 0) return 0
   if (type === 'player') {
     const counts = new Map<string, number>()

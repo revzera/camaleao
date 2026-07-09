@@ -40,31 +40,44 @@ export function WhoKnowsRoundBadge({ game }: { game: GameState }) {
   )
 }
 
-export function TeamScoresRow({ game }: { game: GameState }) {
+export function TeamScoresRow({ game, currentPlayerId, showMembers = false }: { game: GameState; currentPlayerId?: string; showMembers?: boolean }) {
   const teams = game.teams ?? {}
   const scores = game.teamScores ?? {}
   return (
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-      {Object.keys(teams).map((teamId) => (
-        <div
-          key={teamId}
-          style={{
-            textAlign: 'center',
-            background: 'var(--color-paper)',
-            border: '2px solid var(--color-ink)',
-            borderRadius: 9,
-            padding: '3px 10px',
-            minWidth: 64,
-          }}
-        >
-          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 17, color: 'var(--color-ink)', lineHeight: 1 }}>
-            {scores[teamId] ?? 0}
+      {Object.keys(teams).map((teamId) => {
+        const members = teams[teamId] ?? []
+        const isMine = currentPlayerId ? members.some((m) => m.playerId === currentPlayerId) : false
+        return (
+          <div
+            key={teamId}
+            style={{
+              textAlign: 'center',
+              background: 'var(--color-paper)',
+              border: isMine ? '2px solid var(--color-indigo)' : '2px solid var(--color-ink)',
+              borderRadius: 9,
+              padding: '3px 10px',
+              minWidth: 64,
+            }}
+          >
+            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 17, color: 'var(--color-ink)', lineHeight: 1 }}>
+              {scores[teamId] ?? 0}
+            </div>
+            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 9, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-ink-soft)' }}>
+              {teamLabel(teamId, game.teamNames)}
+            </div>
+            {showMembers && members.length > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'center', marginTop: 5 }}>
+                {members.map((m, i) => (
+                  <span key={m.playerId} style={{ marginLeft: i ? -8 : 0 }} title={m.nick}>
+                    <Avatar nick={m.nick} color={m.color} size={22} shadow={false} />
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
-          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 9, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-ink-soft)' }}>
-            {teamLabel(teamId, game.teamNames)}
-          </div>
-        </div>
-      ))}
+        )
+      })}
     </div>
   )
 }
@@ -193,7 +206,7 @@ export function PhaseTeamAnswering({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <WhoKnowsRoundBadge game={game} />
-      <TeamScoresRow game={game} />
+      <TeamScoresRow game={game} currentPlayerId={currentPlayerId} showMembers />
 
       {alreadyAnswered ? (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 6, padding: '10px 0' }}>

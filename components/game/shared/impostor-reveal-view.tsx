@@ -310,7 +310,10 @@ export function ImpostorRevealView({
                   padding={12}
                   style={{
                     display: 'flex', alignItems: 'center', gap: 12,
-                    border: isImpostor ? '2.5px solid var(--color-tomato)' : undefined,
+                    // Só sobrescreve a borda padrão quando precisa destacar o
+                    // impostor — passar `border: undefined` aqui apagaria a
+                    // borda default do Card (o "vazamento" visual).
+                    ...(isImpostor ? { border: '2.5px solid var(--color-tomato)' } : {}),
                   }}
                 >
                   <div style={{ position: 'relative', flexShrink: 0 }}>
