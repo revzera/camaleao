@@ -361,13 +361,6 @@ export function WhoAmIMainScreen({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 9, background: 'var(--color-paper-2)', border: '2px solid var(--color-paper-3)', borderRadius: 12, padding: '9px 12px' }}>
-        <EyeOff size={15} color="var(--color-ink-soft)" />
-        <span style={{ fontSize: 12, color: 'var(--color-ink-soft)', fontWeight: 500, lineHeight: 1.3 }}>
-          Seu personagem só os outros veem. Pergunte sim/não em voz alta pra descobrir quem você é.
-        </span>
-      </div>
-
       <button
         type="button"
         onClick={() => setRevealed((v) => !v)}
@@ -382,43 +375,46 @@ export function WhoAmIMainScreen({
         {revealed ? 'Ocultar personagens' : 'Mostrar personagens'}
       </button>
 
-      {!revealed ? (
-        <div style={{ textAlign: 'center', padding: '28px 16px', background: 'var(--color-paper-2)', border: '2px dashed var(--color-paper-3)', borderRadius: 16 }}>
-          <p style={{ margin: 0, fontSize: 13.5, color: 'var(--color-ink-soft)', fontWeight: 600 }}>
-            Personagens ocultos — toque em &ldquo;Mostrar personagens&rdquo; quando estiver sozinho na tela.
-          </p>
-        </div>
-      ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-          {others.map((o) => (
-            <div key={o.playerId} style={{
-              position: 'relative', background: o.solved ? SOLVED_COLOR : 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
-              borderRadius: 16, boxShadow: 'var(--shadow-hard-sm)', padding: 10,
-              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center',
-            }}>
-              {o.solved && (
-                <span style={{
-                  position: 'absolute', top: -8, left: -8, width: 26, height: 26, borderRadius: '50%',
-                  background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1,
-                }}>
-                  <Check size={14} color={SOLVED_COLOR} strokeWidth={3} />
-                </span>
-              )}
-              <PhotoRect src={o.image} label={o.character} />
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        {others.map((o) => (
+          <div key={o.playerId} style={{
+            position: 'relative', background: o.solved && revealed ? SOLVED_COLOR : 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
+            borderRadius: 16, boxShadow: 'var(--shadow-hard-sm)', padding: 10,
+            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center',
+          }}>
+            {o.solved && revealed && (
               <span style={{
-                fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15.5,
-                color: o.solved ? 'var(--color-paper)' : 'var(--color-ink)', lineHeight: 1.15,
+                position: 'absolute', top: -8, left: -8, width: 26, height: 26, borderRadius: '50%',
+                background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1,
               }}>
-                {o.character}
+                <Check size={14} color={SOLVED_COLOR} strokeWidth={3} />
               </span>
-              <span style={{ position: 'absolute', top: 7, right: 7 }}>
-                <Avatar nick={o.nick} color={o.color} size={26} shadow={false} />
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
+            )}
+            {revealed ? (
+              <>
+                <PhotoRect src={o.image} label={o.character} />
+                <span style={{
+                  fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15.5,
+                  color: o.solved ? 'var(--color-paper)' : 'var(--color-ink)', lineHeight: 1.15,
+                }}>
+                  {o.character}
+                </span>
+              </>
+            ) : (
+              <div style={{
+                width: '100%', aspectRatio: '3 / 4', borderRadius: 12, border: '2.5px dashed var(--color-paper-3)',
+                background: 'var(--color-paper-2)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+              }}>
+                <EyeOff size={22} color="var(--color-ink-faint)" />
+              </div>
+            )}
+            <span style={{ position: 'absolute', top: 7, right: 7 }}>
+              <Avatar nick={o.nick} color={o.color} size={26} shadow={false} />
+            </span>
+          </div>
+        ))}
+      </div>
 
       <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 7 }}>
