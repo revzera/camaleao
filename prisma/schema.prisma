@@ -28,30 +28,30 @@ model Room {
 }
 
 model Player {
-  id            String       @id @default(cuid())
+  id            String           @id @default(cuid())
   roomId        String
-  room          Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  room          Room             @relation(fields: [roomId], references: [id], onDelete: Cascade)
   nick          String
-  color         String       @default("#3b82f6")
-  isHost        Boolean      @default(false)
+  color         String           @default("#3b82f6")
+  isHost        Boolean          @default(false)
   accountId     String?
-  connected     Boolean      @default(true)
+  connected     Boolean          @default(true)
   assignments   Assignment[]
   clues         Clue[]
-  votesGiven    Vote[]       @relation("VoteVoter")
-  votesReceived Vote[]       @relation("VoteTarget")
+  votesGiven    Vote[]           @relation("VoteVoter")
+  votesReceived Vote[]           @relation("VoteTarget")
   answers       Answer[]
   flags         FlaggedContent[]
   notes         PlayerNote[]
-  joinedAt      DateTime     @default(now())
+  joinedAt      DateTime         @default(now())
 
   @@index([roomId])
 }
 
 model Game {
-  id          String       @id @default(cuid())
+  id          String           @id @default(cuid())
   roomId      String
-  room        Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  room        Room             @relation(fields: [roomId], references: [id], onDelete: Cascade)
   modeId      String
   phase       String
   configSnap  Json
@@ -62,7 +62,7 @@ model Game {
   answers     Answer[]
   flags       FlaggedContent[]
   notes       PlayerNote[]
-  startedAt   DateTime     @default(now())
+  startedAt   DateTime         @default(now())
   endedAt     DateTime?
 
   @@index([roomId])
@@ -84,6 +84,7 @@ model PlayerNote {
 
   @@unique([gameId, playerId])
   @@index([gameId])
+  @@index([playerId])
 }
 
 // Conteúdo (palavra/dica/pergunta) marcado por um jogador durante a partida
@@ -100,6 +101,7 @@ model FlaggedContent {
   createdAt DateTime @default(now())
 
   @@index([gameId])
+  @@index([playerId])
 }
 
 model Assignment {
@@ -129,6 +131,7 @@ model Vote {
 
   @@unique([gameId, voterId, phase])
   @@index([gameId])
+  @@index([targetId])
 }
 
 model Clue {
@@ -141,6 +144,7 @@ model Clue {
   order    Int
 
   @@index([gameId, order])
+  @@index([playerId])
 }
 
 // Modo top10-duvido: uma resposta por turno. "valid" e "matchedItem" nunca são
@@ -148,11 +152,11 @@ model Clue {
 // CLAUDE.md, mesmo princípio de segredo nunca revelado, aplicado a uma verdade
 // única (não por jogador).
 model Answer {
-  id           String   @id @default(cuid())
+  id           String  @id @default(cuid())
   gameId       String
-  game         Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  game         Game    @relation(fields: [gameId], references: [id], onDelete: Cascade)
   playerId     String
-  player       Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  player       Player  @relation(fields: [playerId], references: [id], onDelete: Cascade)
   text         String
   matchedItem  String?
   valid        Boolean
@@ -160,4 +164,5 @@ model Answer {
   order        Int
 
   @@index([gameId, order])
+  @@index([playerId])
 }
