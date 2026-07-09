@@ -34,7 +34,8 @@ export async function POST(
   if (!target) return NextResponse.json({ error: 'Jogador não encontrado' }, { status: 404 })
   if (target.isHost) return NextResponse.json({ error: 'Não é possível kickar o host' }, { status: 400 })
 
-  await prisma.player.delete({ where: { id: targetPlayerId } })
+  // deleteMany: mesmo motivo do /leave — idempotente contra duplo clique.
+  await prisma.player.deleteMany({ where: { id: targetPlayerId } })
 
   try {
     await getRoomChannel(code.toUpperCase()).publish('player:kicked', { playerId: targetPlayerId })

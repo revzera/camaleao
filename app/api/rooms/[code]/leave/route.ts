@@ -43,7 +43,11 @@ export async function POST(
     }
   }
 
-  await prisma.player.delete({ where: { id: playerId } })
+  // deleteMany em vez de delete: idempotente. Se uma segunda chamada de
+  // /leave concorrente (duplo clique, retry) já apagou o jogador entre o
+  // find acima e aqui, isso não deve virar erro 500 — sair de novo de algo
+  // que já saiu é um no-op, não uma falha.
+  await prisma.player.deleteMany({ where: { id: playerId } })
 
   const cookieStore = await cookies()
   cookieStore.delete('playerId')
