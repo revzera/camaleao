@@ -1355,7 +1355,7 @@ export async function submitCharacterGuess(gameId: string, playerId: string, gue
     data: { configSnap: j({ ...snap, guesses }) },
   })
 
-  return { correct, alreadySolved: false }
+  return { correct, alreadySolved: false, attempts: mine.attempts }
 }
 
 export async function getGuessStatus(gameId: string, playerId: string) {

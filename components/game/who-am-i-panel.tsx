@@ -295,6 +295,7 @@ export function WhoAmIMainScreen({
   const [guessInput, setGuessInput] = useState('')
   const [guessLoading, setGuessLoading] = useState(false)
   const [guessWrong, setGuessWrong] = useState(false)
+  const [lastAttempts, setLastAttempts] = useState(0)
 
   // Toasts de tentativa de palpite (certo ou errado) — visíveis pra sala
   // inteira, pra desencorajar ficar chutando às escondidas até acertar.
@@ -344,6 +345,7 @@ export function WhoAmIMainScreen({
         setGuessOpen(false)
         await refetchGuessStatus()
       } else {
+        setLastAttempts(data.attempts ?? 0)
         setGuessWrong(true)
       }
     } finally {
@@ -500,7 +502,7 @@ export function WhoAmIMainScreen({
           />
           {guessWrong && (
             <span style={{ fontSize: 12, color: 'var(--color-tomato)', fontWeight: 700 }}>
-              Não é isso. Tenta de novo!{guessStatus ? ` (${guessStatus.attempts} tentativa${guessStatus.attempts === 1 ? '' : 's'})` : ''}
+              Não é isso. Tenta de novo! ({lastAttempts} tentativa{lastAttempts === 1 ? '' : 's'})
             </span>
           )}
           <Button variant="primary" fullWidth onClick={submitGuess} disabled={guessLoading || !guessInput.trim()}>
