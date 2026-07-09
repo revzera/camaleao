@@ -813,7 +813,7 @@ export const top10Library: Top10List[] = [
       { name: "Erling Haaland", aliases: ["haaland"], value: "€ 200 mi" },
       { name: "Lamine Yamal", aliases: ["yamal", "lamine"], value: "€ 200 mi" },
       { name: "Kylian Mbappé", aliases: ["mbappe", "kylian mbappe"], value: "€ 200 mi" },
-      { name: "Vinícius Júnior", aliases: [" viniciusjr", "vini jr", "vinicius junior", "vini", "vinijr"], value: "€ 150 mi" },
+      { name: "Vinícius Júnior", aliases: ["vinicius jr", "vini jr", "vinicius junior", "vini", "vinijr"], value: "€ 150 mi" },
       { name: "Pedri", aliases: ["pedri gonzalez"], value: "€ 150 mi" },
       { name: "Michael Olise", aliases: ["olise"], value: "€ 150 mi" },
       { name: "Jude Bellingham", aliases: ["bellingham"], value: "€ 140 mi" },
