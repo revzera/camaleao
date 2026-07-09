@@ -1,0 +1,97 @@
+export interface Player {
+  id: string
+  nick: string
+  color: string
+  isHost: boolean
+  connected: boolean
+}
+
+export interface Clue {
+  playerId: string
+  nick: string
+  text: string
+  order: number
+}
+
+export interface Top10Answer {
+  playerId: string
+  nick: string
+  text: string
+  order: number
+  challenged: boolean
+  valid: boolean | null
+}
+
+export interface GameState {
+  id: string
+  phase: string
+  modeId: string
+  turnOrder: string[]
+  currentTurnPlayerId: string | null
+  top10Title: string | null
+  currentClueQuestion: string | null
+  clueRoundQuestions: string[] | null
+  clues: Clue[]
+  voteCount: number
+  votedPlayerIds: string[]
+  eligibleVoters: number
+  votingExpiresAt: number | null
+  turnExpiresAt: number | null
+  answerTimeSec: number | null
+  livesByPlayer: Record<string, number> | null
+  pendingAnswer: { playerId: string; text: string } | null
+  answers: Top10Answer[]
+  result: {
+    winner: string
+    impostorIds: string[]
+    eliminatedId: string | null
+    reason: string
+    winnerPlayerIds?: string[]
+    revealSecrets?: {
+      civilian?: Record<string, unknown>
+      impostor?: Record<string, unknown>
+    }
+    top10Reveal?: {
+      title: string
+      valueLabel: string | null
+      targets: { rank: number; id: string; names: string[]; value: string | null }[]
+      log: {
+        playerId: string
+        nick: string
+        text: string
+        matchedItem: string | null
+        valid: boolean
+        challengedBy: string | null
+        order: number
+      }[]
+    }
+    winnerTeamId?: string | null
+    teamScores?: Record<string, number>
+    // who-am-i
+    characters?: { playerId: string; nick: string; color: string; character: string | null; image: string | null; note: string; solved?: boolean; solvedOrder?: number | null }[]
+  } | null
+  players: Player[]
+  // who-knows-you
+  teams: Record<string, { playerId: string; nick: string; color: string }[]> | null
+  teamScores: Record<string, number> | null
+  currentRound: number | null
+  roundCount: number | null
+  currentQuestion: { id: string; type: string; text: string; targetByTeam: Record<string, string> | null } | null
+  answeredPlayerIds: string[]
+  revealOrder: string[] | null
+  revealStep: number
+  currentRoundResult: {
+    questionId: string
+    type: string
+    text: string
+    teamResults: { teamId: string; matchCount: number | null; pointsAwarded: number | null; playerAnswers: { playerId: string; nick: string; value: string }[] | null }[]
+  } | null
+  roundHistory: unknown[] | null
+  departedPlayerIds: string[]
+}
+
+export interface MyAssignment {
+  role: 'civilian' | 'impostor'
+  isDealer: boolean
+  secret: Record<string, unknown>
+}
