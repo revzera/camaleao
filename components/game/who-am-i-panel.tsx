@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { PencilLine, ListChecks, EyeOff, Eye, NotebookPen, Check, Clock, Flag } from 'lucide-react'
+import { PencilLine, ListChecks, EyeOff, Eye, NotebookPen, Check, Clock, Flag, Sparkles, Trophy, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -285,6 +285,13 @@ export function WhoAmIMainScreen({
   // Local (presencial): personagens começam ocultos, pra ninguém do lado ver
   // sua tela sem querer. Online (cada um na sua casa): já vem aberto.
   const [revealed, setRevealed] = useState(sessionMode === 'online')
+  const [confirmEnd, setConfirmEnd] = useState(false)
+
+  const [guessStatus, setGuessStatus] = useState<{ attempts: number; solved: boolean; solvedOrder: number | null; solvedCount: number } | null>(null)
+  const [guessOpen, setGuessOpen] = useState(false)
+  const [guessInput, setGuessInput] = useState('')
+  const [guessLoading, setGuessLoading] = useState(false)
+  const [guessWrong, setGuessWrong] = useState(false)
 
   const refetchOthers = useCallback(async () => {
     const res = await fetch(`/api/games/${gameId}/others`)
@@ -294,8 +301,38 @@ export function WhoAmIMainScreen({
     }
   }, [gameId])
 
+  const refetchGuessStatus = useCallback(async () => {
+    const res = await fetch(`/api/games/${gameId}/guess-status`)
+    if (res.ok) setGuessStatus(await res.json())
+  }, [gameId])
+
   useEffect(() => { setTimeout(refetchOthers, 0) }, [refetchOthers])
+  useEffect(() => { setTimeout(refetchGuessStatus, 0) }, [refetchGuessStatus])
   useAblyEvent(`room:${roomCode}`, 'player:left', refetchOthers)
+  useAblyEvent(`room:${roomCode}`, 'guess:correct', refetchGuessStatus)
+
+  async function submitGuess() {
+    if (!guessInput.trim()) return
+    setGuessLoading(true)
+    setGuessWrong(false)
+    try {
+      const res = await fetch(`/api/games/${gameId}/character-guess`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guess: guessInput.trim() }),
+      })
+      const data = await res.json()
+      if (data.correct) {
+        setGuessInput('')
+        setGuessOpen(false)
+        await refetchGuessStatus()
+      } else {
+        setGuessWrong(true)
+      }
+    } finally {
+      setGuessLoading(false)
+    }
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -387,10 +424,66 @@ export function WhoAmIMainScreen({
         />
       </div>
 
-      {isHost && (
-        <Button variant="accent" size="lg" fullWidth onClick={onAdvance} disabled={loading}>
-          <Flag size={17} /> Encerrar e revelar
+      {/* Acho que sei! — palpite privado, validado no servidor sem revelar nada pros outros */}
+      {guessStatus?.solved ? (
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px',
+          background: 'var(--color-plum)', border: '2.5px solid var(--color-ink)', borderRadius: 14, boxShadow: 'var(--shadow-hard-sm)',
+        }}>
+          <Trophy size={20} color="var(--color-paper)" />
+          <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 14.5, color: 'var(--color-paper)' }}>
+            Você descobriu quem é! {guessStatus.solvedOrder ? `(${guessStatus.solvedOrder}º lugar)` : ''}
+          </span>
+        </div>
+      ) : guessOpen ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, background: 'var(--color-paper-2)', border: '2px solid var(--color-paper-3)', borderRadius: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13, color: 'var(--color-ink)' }}>Quem você acha que é?</span>
+            <button type="button" onClick={() => { setGuessOpen(false); setGuessWrong(false) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-ink-faint)', padding: 4 }}>
+              <X size={16} />
+            </button>
+          </div>
+          <Input
+            value={guessInput}
+            onChange={(e) => { setGuessInput(e.target.value); setGuessWrong(false) }}
+            onKeyDown={(e) => e.key === 'Enter' && submitGuess()}
+            placeholder="Ex: Sherlock Holmes"
+            maxLength={60}
+            autoFocus
+          />
+          {guessWrong && (
+            <span style={{ fontSize: 12, color: 'var(--color-tomato)', fontWeight: 700 }}>
+              Não é isso. Tenta de novo!{guessStatus ? ` (${guessStatus.attempts} tentativa${guessStatus.attempts === 1 ? '' : 's'})` : ''}
+            </span>
+          )}
+          <Button variant="primary" fullWidth onClick={submitGuess} disabled={guessLoading || !guessInput.trim()}>
+            Confirmar palpite
+          </Button>
+        </div>
+      ) : (
+        <Button variant="secondary" fullWidth onClick={() => setGuessOpen(true)}>
+          <Sparkles size={16} /> Acho que sei quem eu sou!
         </Button>
+      )}
+
+      {isHost && (
+        confirmEnd ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, background: 'var(--color-paper-2)', border: '2px dashed var(--color-tomato)', borderRadius: 14 }}>
+            <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: 'var(--color-ink-soft)', lineHeight: 1.4 }}>
+              Isso revela os personagens de todo mundo agora, pra sempre. Tem certeza que a brincadeira acabou?
+            </p>
+            <Button variant="accent" size="lg" fullWidth onClick={onAdvance} disabled={loading}>
+              <Flag size={17} /> Sim, encerrar e revelar
+            </Button>
+            <Button variant="ghost" size="sm" fullWidth onClick={() => setConfirmEnd(false)}>
+              Cancelar
+            </Button>
+          </div>
+        ) : (
+          <Button variant="secondary" size="lg" fullWidth onClick={() => setConfirmEnd(true)}>
+            <Flag size={17} /> Encerrar e revelar
+          </Button>
+        )
       )}
     </div>
   )
@@ -404,7 +497,11 @@ interface WhoAmICharacterReveal {
   character: string | null
   image: string | null
   note: string
+  solved?: boolean
+  solvedOrder?: number | null
 }
+
+const MEDAL = ['🥇', '🥈', '🥉']
 
 export function WhoAmIRevealView({
   characters,
@@ -429,7 +526,7 @@ export function WhoAmIRevealView({
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {characters.map((c) => {
+        {[...characters].sort((a, b) => (a.solvedOrder ?? 99) - (b.solvedOrder ?? 99)).map((c) => {
           const isMe = c.playerId === currentPlayerId
           return (
             <div key={c.playerId} style={{ background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)', borderRadius: 18, boxShadow: 'var(--shadow-hard)', overflow: 'hidden' }}>
@@ -443,6 +540,14 @@ export function WhoAmIRevealView({
                     {c.character ?? '—'}
                   </div>
                 </div>
+                {c.solved && (
+                  <span style={{
+                    fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 12.5,
+                    color: isMe ? 'var(--color-paper)' : 'var(--color-ink-soft)', whiteSpace: 'nowrap',
+                  }}>
+                    {c.solvedOrder && c.solvedOrder <= 3 ? MEDAL[c.solvedOrder - 1] : '✓'} descobriu
+                  </span>
+                )}
               </div>
               <div style={{ padding: '11px 14px', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                 <NotebookPen size={15} color="var(--color-ink-faint)" style={{ marginTop: 2, flexShrink: 0 }} />

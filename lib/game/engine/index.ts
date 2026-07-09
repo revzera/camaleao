@@ -1310,6 +1310,58 @@ export async function getOthersCharacters(gameId: string, playerId: string) {
     .filter((a): a is { playerId: string; nick: string; color: string; character: string; image: string | null } => !!a.character)
 }
 
+// ─── Palpite "Acho que sei!" (who-am-i) ───────────────────────────────────────
+
+interface WhoAmIGuessRecord { attempts: number; solved: boolean; solvedOrder: number | null }
+
+export async function submitCharacterGuess(gameId: string, playerId: string, guess: string) {
+  const game = await prisma.game.findUnique({ where: { id: gameId } })
+  if (!game) throw new Error('Jogo não encontrado')
+  if (game.modeId !== 'who-am-i') throw new Error('Modo não suporta palpite')
+  if (game.phase !== 'discussion') throw new Error('Não é hora de palpitar')
+
+  const assignment = await prisma.assignment.findUnique({
+    where: { gameId_playerId: { gameId, playerId } },
+  })
+  const character = assignment ? ((assignment.secret as Record<string, unknown>).character as string | null) : null
+  if (!character) throw new Error('Seu personagem ainda não foi definido')
+
+  const snap = game.configSnap as Record<string, unknown>
+  const guesses = { ...(snap.guesses as Record<string, WhoAmIGuessRecord> | undefined) }
+  const mine: WhoAmIGuessRecord = guesses[playerId] ?? { attempts: 0, solved: false, solvedOrder: null }
+
+  if (mine.solved) return { correct: true, alreadySolved: true }
+
+  const target: MatchTarget = { id: character, names: [character] }
+  const matched = fuzzyMatch(guess, [target])
+  const correct = matched === character
+
+  mine.attempts += 1
+  if (correct) {
+    const solvedCountSoFar = Object.values(guesses).filter((g) => g.solved).length
+    mine.solved = true
+    mine.solvedOrder = solvedCountSoFar + 1
+  }
+  guesses[playerId] = mine
+
+  await prisma.game.update({
+    where: { id: gameId },
+    data: { configSnap: j({ ...snap, guesses }) },
+  })
+
+  return { correct, alreadySolved: false }
+}
+
+export async function getGuessStatus(gameId: string, playerId: string) {
+  const game = await prisma.game.findUnique({ where: { id: gameId } })
+  if (!game) throw new Error('Jogo não encontrado')
+  const snap = game.configSnap as Record<string, unknown>
+  const guesses = (snap.guesses as Record<string, WhoAmIGuessRecord> | undefined) ?? {}
+  const mine = guesses[playerId] ?? { attempts: 0, solved: false, solvedOrder: null }
+  const solvedCount = Object.values(guesses).filter((g) => g.solved).length
+  return { ...mine, solvedCount }
+}
+
 async function resolveWhoAmIReveal(gameId: string) {
   const game = await prisma.game.findUnique({
     where: { id: gameId },
@@ -1331,8 +1383,11 @@ async function resolveWhoAmIReveal(gameId: string) {
   })
 
   const noteByPlayer = new Map(game.notes.map((n) => [n.playerId, n.text]))
+  const snap = game.configSnap as Record<string, unknown>
+  const guesses = (snap.guesses as Record<string, WhoAmIGuessRecord> | undefined) ?? {}
   const characters = game.assignments.map((a) => {
     const secret = a.secret as Record<string, unknown>
+    const guess = guesses[a.playerId]
     return {
       playerId: a.playerId,
       nick: a.player.nick,
@@ -1340,6 +1395,8 @@ async function resolveWhoAmIReveal(gameId: string) {
       character: secret.character as string | null,
       image: (secret.image as string | null | undefined) ?? null,
       note: noteByPlayer.get(a.playerId) ?? '',
+      solved: guess?.solved ?? false,
+      solvedOrder: guess?.solvedOrder ?? null,
     }
   })
 
