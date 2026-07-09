@@ -4,9 +4,69 @@ import { getMode } from '../modes'
 import { resolveWinRule, topVoted } from '../win-rules'
 import { fuzzyMatch, type MatchTarget } from '../content/library/fuzzy-match'
 import { drawCandidates, type WhoAmICharacter } from '../content/library/who-am-i'
-import type { SetupContext, WinRuleId, ContentSourceType } from '../types'
+import type { SetupContext, WinRuleId, ContentSourceType, RoleAssignment, ModeRuntimeHelpers } from '../types'
 
 const j = (v: unknown) => v as unknown as Prisma.InputJsonValue
+
+/**
+ * Fábrica dos helpers injetados em toda chamada de `actions`/`onPlayerLeft`
+ * de um modo (ver ADR-004). É o único lugar que toca `prisma` pra essas
+ * operações genéricas (configSnap, Assignment, encerramento) — arquivos de
+ * modo nunca fazem isso direto, só através daqui.
+ */
+function buildRuntimeHelpers(gameId: string, snap: Record<string, unknown>): ModeRuntimeHelpers {
+  const listAssignments = async (): Promise<RoleAssignment[]> => {
+    const rows = await prisma.assignment.findMany({ where: { gameId } })
+    return rows.map((a) => ({
+      playerId: a.playerId,
+      role: a.role as RoleAssignment['role'],
+      isDealer: a.isDealer,
+      secret: a.secret as Record<string, unknown>,
+    }))
+  }
+
+  return {
+    snap,
+    async updateSnap(patch) {
+      await prisma.game.update({ where: { id: gameId }, data: { configSnap: j({ ...snap, ...patch }) } })
+    },
+    async findAssignment(playerId) {
+      const a = await prisma.assignment.findUnique({ where: { gameId_playerId: { gameId, playerId } } })
+      if (!a) return null
+      return {
+        playerId: a.playerId,
+        role: a.role as RoleAssignment['role'],
+        isDealer: a.isDealer,
+        secret: a.secret as Record<string, unknown>,
+      }
+    },
+    listAssignments,
+    async finalizeReveal(input) {
+      // Re-busca fresco: um updateSnap pode ter rodado antes desta chamada
+      // (na mesma ação), e resolveOutcome precisa ver esse estado mais
+      // recente (ex.: livesByPlayer já com a eliminação aplicada), não o
+      // snapshot congelado no início da chamada.
+      const game = await prisma.game.findUnique({ where: { id: gameId } })
+      if (!game) throw new Error('Jogo não encontrado')
+      const freshSnap = game.configSnap as Record<string, unknown>
+      const mode = getMode(game.modeId)
+      const assignments = await listAssignments()
+      const result = mode.resolveOutcome({
+        assignments,
+        votes: input?.votes ?? [],
+        impostorGuess: input?.impostorGuess,
+        winRuleId: (freshSnap.winRule as WinRuleId) ?? 'IMPOSTOR_VOTED_LOSES',
+        config: freshSnap,
+        answers: input?.answers,
+      })
+      await prisma.game.update({
+        where: { id: gameId },
+        data: { phase: 'reveal', result: j({ ...result, ...(input?.extra ?? {}) }), endedAt: new Date() },
+      })
+      return result
+    },
+  }
+}
 
 export interface GameConfig {
   modeId: string
@@ -353,34 +413,16 @@ export async function handlePlayerLeftGame(gameId: string, departedPlayerId: str
     return
   }
 
-  // top10-duvido: turno de respostas — trata quem saiu como eliminado (0 vidas)
-  if (game.phase === 'answering') {
-    const lives = { ...((snap.livesByPlayer as Record<string, number> | undefined) ?? {}) }
-    if (!(departedPlayerId in lives)) return
-    lives[departedPlayerId] = 0
-
-    const turnOrder = (snap.answerTurnOrder as string[] | undefined) ?? []
-    const livingCount = turnOrder.filter((id) => (lives[id] ?? 0) > 0).length
-
-    let currentTurn = (snap.currentTurnPlayerId as string | null | undefined) ?? null
-    if (currentTurn === departedPlayerId) {
-      currentTurn = nextLivingTurnPlayer(turnOrder, departedPlayerId, lives)
-    }
-
-    if (livingCount <= 1) {
-      await prisma.game.update({
-        where: { id: gameId },
-        data: { configSnap: j({ ...snap, livesByPlayer: lives, pendingAnswer: null }) },
-      })
-      await resolveTop10Reveal(gameId)
+  // Modos já migrados pro contrato onPlayerLeft (ADR-004) reconciliam o
+  // próprio estado aqui — o engine não sabe (nem precisa saber) o shape
+  // interno de cada modo. Modos ainda não migrados caem nos blocos abaixo.
+  {
+    const mode = getMode(game.modeId)
+    if (mode.onPlayerLeft) {
+      const helpers = buildRuntimeHelpers(gameId, snap)
+      await mode.onPlayerLeft({ gameId, departedPlayerId, phase: game.phase, ...helpers })
       return
     }
-
-    await prisma.game.update({
-      where: { id: gameId },
-      data: { configSnap: j({ ...snap, livesByPlayer: lives, currentTurnPlayerId: currentTurn }) },
-    })
-    return
   }
 
   // who-knows-you: rodada em time — exclui quem saiu do "todo mundo respondeu"
@@ -713,192 +755,29 @@ export async function submitVote(gameId: string, voterId: string, targetId: stri
 }
 
 // ─── top10-duvido: resposta + duvido ──────────────────────────────────────────
+// Lógica real mora em lib/game/modes/top10-duvido.ts (mode.actions) — ver
+// ADR-004. Aqui só busca o jogo, monta os helpers e despacha.
 
-function nextLivingTurnPlayer(
-  turnOrder: string[],
-  currentId: string,
-  lives: Record<string, number>,
-): string | null {
-  const n = turnOrder.length
-  if (n === 0) return null
-  const startIdx = turnOrder.indexOf(currentId)
-  for (let i = 1; i <= n; i++) {
-    const candidate = turnOrder[(startIdx + i) % n]
-    if ((lives[candidate] ?? 0) > 0) return candidate
-  }
-  return null
-}
-
-/**
- * Sem prazo: ao responder, o turno já passa pro próximo vivo na hora. A
- * resposta anterior (se ninguém duvidou dela ainda) fica só "sobrescrita" —
- * segue sem revelar nada, exatamente como se o tempo tivesse "acabado" sozinho.
- * Duvidar continua disponível a qualquer momento até a próxima resposta ser dada.
- */
 export async function submitAnswer(gameId: string, playerId: string, text: string) {
   const game = await prisma.game.findUnique({ where: { id: gameId } })
   if (!game) throw new Error('Jogo não encontrado')
-  if (game.phase !== 'answering') throw new Error('Não é fase de respostas')
-
+  const mode = getMode(game.modeId)
+  const action = mode.actions?.submitAnswer
+  if (!action) throw new Error('Ação não suportada por este modo')
   const snap = game.configSnap as Record<string, unknown>
-  if (snap.currentTurnPlayerId !== playerId) throw new Error('Não é a sua vez')
-
-  const targets = (snap.top10Targets as MatchTarget[]) ?? []
-  const matchedItem = fuzzyMatch(text, targets)
-
-  let valid = matchedItem !== null
-
-  if (valid) {
-    // Bloqueia repetir literalmente o que já foi dito — isso é visível a todo
-    // mundo no log de respostas, não é segredo nenhum, então é justo invalidar
-    // (ninguém precisa de conhecimento oculto pra perceber que é repetido).
-    const priorAnswers = await prisma.answer.findMany({ where: { gameId }, select: { text: true } })
-    const priorTexts: MatchTarget[] = priorAnswers.map((a, i) => ({ id: String(i), names: [a.text] }))
-    if (fuzzyMatch(text, priorTexts) !== null) valid = false
-  }
-
-  if (valid) {
-    // A lista só tem 1 unidade de cada item — se outra resposta válida já
-    // reivindicou esse mesmo item antes (mesmo com grafia diferente, ex.:
-    // "Aurora" vs "Bela Adormecida"), essa aqui é repetida e inválida, igual
-    // repetir o texto literal. Não importa se a reivindicação anterior já foi
-    // duvidada ou não — não vaza nada (valid/matchedItem continuam ocultos até
-    // alguém duvidar desta resposta específica).
-    const alreadyClaimed = await prisma.answer.findFirst({
-      where: { gameId, matchedItem, valid: true },
-    })
-    if (alreadyClaimed) valid = false
-  }
-
-  const order = await prisma.answer.count({ where: { gameId } })
-  const answer = await prisma.answer.create({
-    data: { gameId, playerId, text: text.trim(), matchedItem, valid, order },
-  })
-
-  const lives = (snap.livesByPlayer as Record<string, number>) ?? {}
-  const turnOrder = (snap.answerTurnOrder as string[]) ?? []
-  const nextTurn = nextLivingTurnPlayer(turnOrder, playerId, lives)
-
-  // "pending": nenhum campo de verdade (valid/matchedItem) sai daqui — só é
-  // revelado se alguém duvidar (ver getPublicGameState).
-  await prisma.game.update({
-    where: { id: gameId },
-    data: {
-      configSnap: j({
-        ...snap,
-        pendingAnswer: { answerId: answer.id, playerId, text: text.trim() },
-        currentTurnPlayerId: nextTurn,
-      }),
-    },
-  })
-
-  return { ok: true }
+  const helpers = buildRuntimeHelpers(gameId, snap)
+  return action({ gameId, playerId, phase: game.phase, args: { text }, ...helpers }) as Promise<{ ok: true }>
 }
 
 export async function submitChallenge(gameId: string, challengerId: string) {
   const game = await prisma.game.findUnique({ where: { id: gameId } })
   if (!game) throw new Error('Jogo não encontrado')
-  if (game.phase !== 'answering') throw new Error('Não é fase de respostas')
-
-  const snap = game.configSnap as Record<string, unknown>
-  const pending = snap.pendingAnswer as { answerId: string; playerId: string; text: string } | undefined
-  if (!pending) throw new Error('Não há resposta pendente')
-  if (pending.playerId === challengerId) throw new Error('Você não pode duvidar da sua própria resposta')
-
-  const lives = { ...((snap.livesByPlayer as Record<string, number>) ?? {}) }
-  if ((lives[challengerId] ?? 0) <= 0) throw new Error('Jogador eliminado não pode duvidar')
-
-  const answer = await prisma.answer.update({
-    where: { id: pending.answerId },
-    data: { challengedBy: challengerId },
-  })
-
-  const loserId = answer.valid ? challengerId : pending.playerId
-  lives[loserId] = Math.max(0, (lives[loserId] ?? 0) - 1)
-
-  const turnOrder = (snap.answerTurnOrder as string[]) ?? []
-  const livingCount = turnOrder.filter((id) => (lives[id] ?? 0) > 0).length
-
-  if (livingCount <= 1) {
-    await prisma.game.update({
-      where: { id: gameId },
-      data: { configSnap: j({ ...snap, livesByPlayer: lives, pendingAnswer: null }) },
-    })
-    await resolveTop10Reveal(gameId)
-    return { phaseChanged: 'reveal' as const }
-  }
-
-  // Se quem duvidou era justamente quem estava na vez de responder, duvidar
-  // conta como a jogada dele — passa a vez pro próximo, em vez de deixar a vez
-  // "esperando" ele responder depois de já ter duvidado. Se for outra pessoa
-  // duvidando (fora de turno), não mexe em nada — o turno segue de quem já era.
-  let currentTurn = snap.currentTurnPlayerId as string | null
-  if (currentTurn === challengerId) {
-    currentTurn = nextLivingTurnPlayer(turnOrder, challengerId, lives)
-  }
-
-  await prisma.game.update({
-    where: { id: gameId },
-    data: { configSnap: j({ ...snap, livesByPlayer: lives, pendingAnswer: null, currentTurnPlayerId: currentTurn }) },
-  })
-  return { phaseChanged: null }
-}
-
-async function resolveTop10Reveal(gameId: string) {
-  const game = await prisma.game.findUnique({ where: { id: gameId }, include: { assignments: true } })
-  if (!game) throw new Error('Jogo não encontrado')
-
-  const snap = game.configSnap as Record<string, unknown>
-  const answers = await prisma.answer.findMany({
-    where: { gameId },
-    orderBy: { order: 'asc' },
-    include: { player: { select: { nick: true } } },
-  })
-
   const mode = getMode(game.modeId)
-  const result = mode.resolveOutcome({
-    assignments: game.assignments.map((a) => ({
-      playerId: a.playerId,
-      role: a.role as 'civilian' | 'impostor',
-      isDealer: a.isDealer,
-      secret: a.secret as Record<string, unknown>,
-    })),
-    votes: [],
-    winRuleId: 'IMPOSTOR_VOTED_LOSES', // não usado por este modo
-    config: snap,
-    answers: answers.map((a) => ({
-      playerId: a.playerId,
-      text: a.text,
-      matchedItem: a.matchedItem,
-      valid: a.valid,
-      challengedBy: a.challengedBy,
-      order: a.order,
-    })),
-  })
-
-  const rawTargets = (snap.top10Targets as { id: string; names: string[]; value?: string }[]) ?? []
-
-  const top10Reveal = {
-    title: snap.top10Title as string,
-    valueLabel: (snap.top10ValueLabel as string | null) ?? null,
-    targets: rawTargets.map((t, i) => ({ rank: i + 1, id: t.id, names: t.names, value: t.value ?? null })),
-    log: answers.map((a) => ({
-      playerId: a.playerId,
-      nick: a.player.nick,
-      text: a.text,
-      matchedItem: a.matchedItem,
-      valid: a.valid,
-      challengedBy: a.challengedBy,
-      order: a.order,
-    })),
-  }
-
-  await prisma.game.update({
-    where: { id: gameId },
-    data: { phase: 'reveal', result: j({ ...result, top10Reveal }), endedAt: new Date() },
-  })
-
-  return result
+  const action = mode.actions?.submitChallenge
+  if (!action) throw new Error('Ação não suportada por este modo')
+  const snap = game.configSnap as Record<string, unknown>
+  const helpers = buildRuntimeHelpers(gameId, snap)
+  return action({ gameId, playerId: challengerId, phase: game.phase, args: {}, ...helpers }) as Promise<{ phaseChanged: 'reveal' | null }>
 }
 
 // ─── who-knows-you: resposta em time + revelação encenada ────────────────────

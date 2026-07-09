@@ -118,6 +118,7 @@ export interface ModeRuntimeHelpers {
 export interface ModeActionContext extends ModeRuntimeHelpers {
   gameId: string
   playerId: string
+  phase: string
   /** Args já validados via Zod na rota — cada action sabe o shape que espera. */
   args: Record<string, unknown>
 }

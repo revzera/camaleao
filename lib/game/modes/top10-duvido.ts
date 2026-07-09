@@ -1,6 +1,196 @@
-import type { GameMode, RoleAssignment, SetupContext, SetupResult, OutcomeContext } from '../types'
+import type {
+  GameMode, RoleAssignment, SetupContext, SetupResult, OutcomeContext,
+  ModeActionContext, ModePlayerLeftContext, ModeRuntimeHelpers,
+} from '../types'
 import { getRandomTop10List, getTop10ListById, top10Categories } from '../content/library/top10'
-import type { MatchTarget } from '../content/library/fuzzy-match'
+import { fuzzyMatch, type MatchTarget } from '../content/library/fuzzy-match'
+import { prisma } from '@/lib/db/prisma'
+
+// Answer é uma tabela dedicada a este modo (nenhum outro modo a usa), então
+// acessá-la direto aqui não reintroduz o acoplamento que o ADR-004 resolve —
+// só concentra em Prisma o que é genérico entre modos (Game, Assignment, ver
+// ModeRuntimeHelpers no engine).
+
+function nextLivingTurnPlayer(
+  turnOrder: string[],
+  currentId: string,
+  lives: Record<string, number>,
+): string | null {
+  const n = turnOrder.length
+  if (n === 0) return null
+  const startIdx = turnOrder.indexOf(currentId)
+  for (let i = 1; i <= n; i++) {
+    const candidate = turnOrder[(startIdx + i) % n]
+    if ((lives[candidate] ?? 0) > 0) return candidate
+  }
+  return null
+}
+
+/** Fecha a partida: monta o log/targets da revelação a partir das respostas
+ * já gravadas e delega o resto (resolveOutcome + gravar phase/result) pro
+ * helper genérico do engine. */
+async function finalizeTop10Reveal(ctx: { gameId: string } & ModeRuntimeHelpers) {
+  const answers = await prisma.answer.findMany({
+    where: { gameId: ctx.gameId },
+    orderBy: { order: 'asc' },
+    include: { player: { select: { nick: true } } },
+  })
+
+  // Precisa do snap MAIS RECENTE (pós updateSnap desta mesma ação) pra saber
+  // o título/targets da lista — ctx.snap é só o snapshot do início da
+  // chamada, mas esses campos não mudam durante a partida, então tanto faz
+  // aqui (diferente de livesByPlayer, que o finalizeReveal do engine já
+  // re-busca fresco sozinho antes de rodar resolveOutcome).
+  const rawTargets = (ctx.snap.top10Targets as { id: string; names: string[]; value?: string }[]) ?? []
+  const top10Reveal = {
+    title: ctx.snap.top10Title as string,
+    valueLabel: (ctx.snap.top10ValueLabel as string | null) ?? null,
+    targets: rawTargets.map((t, i) => ({ rank: i + 1, id: t.id, names: t.names, value: t.value ?? null })),
+    log: answers.map((a) => ({
+      playerId: a.playerId,
+      nick: a.player.nick,
+      text: a.text,
+      matchedItem: a.matchedItem,
+      valid: a.valid,
+      challengedBy: a.challengedBy,
+      order: a.order,
+    })),
+  }
+
+  return ctx.finalizeReveal({
+    answers: answers.map((a) => ({
+      playerId: a.playerId,
+      text: a.text,
+      matchedItem: a.matchedItem,
+      valid: a.valid,
+      challengedBy: a.challengedBy,
+      order: a.order,
+    })),
+    extra: { top10Reveal },
+  })
+}
+
+/**
+ * Sem prazo: ao responder, o turno já passa pro próximo vivo na hora. A
+ * resposta anterior (se ninguém duvidou dela ainda) fica só "sobrescrita" —
+ * segue sem revelar nada, exatamente como se o tempo tivesse "acabado" sozinho.
+ * Duvidar continua disponível a qualquer momento até a próxima resposta ser dada.
+ */
+async function submitAnswer(ctx: ModeActionContext): Promise<{ ok: true }> {
+  if (ctx.phase !== 'answering') throw new Error('Não é fase de respostas')
+  const text = String(ctx.args.text ?? '')
+  if (ctx.snap.currentTurnPlayerId !== ctx.playerId) throw new Error('Não é a sua vez')
+
+  const targets = (ctx.snap.top10Targets as MatchTarget[]) ?? []
+  const matchedItem = fuzzyMatch(text, targets)
+  let valid = matchedItem !== null
+
+  if (valid) {
+    // Bloqueia repetir literalmente o que já foi dito — isso é visível a todo
+    // mundo no log de respostas, não é segredo nenhum, então é justo invalidar
+    // (ninguém precisa de conhecimento oculto pra perceber que é repetido).
+    const priorAnswers = await prisma.answer.findMany({ where: { gameId: ctx.gameId }, select: { text: true } })
+    const priorTexts: MatchTarget[] = priorAnswers.map((a, i) => ({ id: String(i), names: [a.text] }))
+    if (fuzzyMatch(text, priorTexts) !== null) valid = false
+  }
+
+  if (valid) {
+    // A lista só tem 1 unidade de cada item — se outra resposta válida já
+    // reivindicou esse mesmo item antes (mesmo com grafia diferente, ex.:
+    // "Aurora" vs "Bela Adormecida"), essa aqui é repetida e inválida, igual
+    // repetir o texto literal. Não importa se a reivindicação anterior já foi
+    // duvidada ou não — não vaza nada (valid/matchedItem continuam ocultos até
+    // alguém duvidar desta resposta específica).
+    const alreadyClaimed = await prisma.answer.findFirst({
+      where: { gameId: ctx.gameId, matchedItem, valid: true },
+    })
+    if (alreadyClaimed) valid = false
+  }
+
+  const order = await prisma.answer.count({ where: { gameId: ctx.gameId } })
+  const answer = await prisma.answer.create({
+    data: { gameId: ctx.gameId, playerId: ctx.playerId, text: text.trim(), matchedItem, valid, order },
+  })
+
+  const lives = (ctx.snap.livesByPlayer as Record<string, number>) ?? {}
+  const turnOrder = (ctx.snap.answerTurnOrder as string[]) ?? []
+  const nextTurn = nextLivingTurnPlayer(turnOrder, ctx.playerId, lives)
+
+  // "pending": nenhum campo de verdade (valid/matchedItem) sai daqui — só é
+  // revelado se alguém duvidar (ver getPublicGameState).
+  await ctx.updateSnap({
+    pendingAnswer: { answerId: answer.id, playerId: ctx.playerId, text: text.trim() },
+    currentTurnPlayerId: nextTurn,
+  })
+
+  return { ok: true }
+}
+
+async function submitChallenge(ctx: ModeActionContext): Promise<{ phaseChanged: 'reveal' | null }> {
+  if (ctx.phase !== 'answering') throw new Error('Não é fase de respostas')
+  const challengerId = ctx.playerId
+
+  const pending = ctx.snap.pendingAnswer as { answerId: string; playerId: string; text: string } | undefined
+  if (!pending) throw new Error('Não há resposta pendente')
+  if (pending.playerId === challengerId) throw new Error('Você não pode duvidar da sua própria resposta')
+
+  const lives = { ...((ctx.snap.livesByPlayer as Record<string, number>) ?? {}) }
+  if ((lives[challengerId] ?? 0) <= 0) throw new Error('Jogador eliminado não pode duvidar')
+
+  const answer = await prisma.answer.update({
+    where: { id: pending.answerId },
+    data: { challengedBy: challengerId },
+  })
+
+  const loserId = answer.valid ? challengerId : pending.playerId
+  lives[loserId] = Math.max(0, (lives[loserId] ?? 0) - 1)
+
+  const turnOrder = (ctx.snap.answerTurnOrder as string[]) ?? []
+  const livingCount = turnOrder.filter((id) => (lives[id] ?? 0) > 0).length
+
+  if (livingCount <= 1) {
+    await ctx.updateSnap({ livesByPlayer: lives, pendingAnswer: null })
+    await finalizeTop10Reveal(ctx)
+    return { phaseChanged: 'reveal' }
+  }
+
+  // Se quem duvidou era justamente quem estava na vez de responder, duvidar
+  // conta como a jogada dele — passa a vez pro próximo, em vez de deixar a vez
+  // "esperando" ele responder depois de já ter duvidado. Se for outra pessoa
+  // duvidando (fora de turno), não mexe em nada — o turno segue de quem já era.
+  let currentTurn = ctx.snap.currentTurnPlayerId as string | null
+  if (currentTurn === challengerId) {
+    currentTurn = nextLivingTurnPlayer(turnOrder, challengerId, lives)
+  }
+
+  await ctx.updateSnap({ livesByPlayer: lives, pendingAnswer: null, currentTurnPlayerId: currentTurn })
+  return { phaseChanged: null }
+}
+
+// top10-duvido: turno de respostas — trata quem saiu como eliminado (0 vidas)
+async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
+  if (ctx.phase !== 'answering') return
+
+  const lives = { ...((ctx.snap.livesByPlayer as Record<string, number> | undefined) ?? {}) }
+  if (!(ctx.departedPlayerId in lives)) return
+  lives[ctx.departedPlayerId] = 0
+
+  const turnOrder = (ctx.snap.answerTurnOrder as string[] | undefined) ?? []
+  const livingCount = turnOrder.filter((id) => (lives[id] ?? 0) > 0).length
+
+  let currentTurn = (ctx.snap.currentTurnPlayerId as string | null | undefined) ?? null
+  if (currentTurn === ctx.departedPlayerId) {
+    currentTurn = nextLivingTurnPlayer(turnOrder, ctx.departedPlayerId, lives)
+  }
+
+  if (livingCount <= 1) {
+    await ctx.updateSnap({ livesByPlayer: lives, pendingAnswer: null })
+    await finalizeTop10Reveal(ctx)
+    return
+  }
+
+  await ctx.updateSnap({ livesByPlayer: lives, currentTurnPlayerId: currentTurn })
+}
 
 export const top10DuvidoMode: GameMode = {
   id: 'top10-duvido',
@@ -130,4 +320,7 @@ export const top10DuvidoMode: GameMode = {
       winnerPlayerIds: winnerId ? [winnerId] : [],
     }
   },
+
+  actions: { submitAnswer, submitChallenge },
+  onPlayerLeft,
 }
