@@ -22,12 +22,24 @@ export async function POST(
   try {
     const result = await submitCharacterGuess(gameId, playerId, parsed.data.guess)
 
-    if (result.correct && !result.alreadySolved) {
-      const game = await prisma.game.findUnique({ where: { id: gameId }, select: { room: { select: { code: true } } } })
+    // Publica toda tentativa (certa ou errada) pra sala inteira ver — o
+    // objetivo é social: sem isso, alguém poderia ficar chutando às
+    // escondidas até acertar de sorte, sem o grupo perceber.
+    if (!result.alreadySolved) {
+      const [game, player] = await Promise.all([
+        prisma.game.findUnique({ where: { id: gameId }, select: { room: { select: { code: true } } } }),
+        prisma.player.findUnique({ where: { id: playerId }, select: { nick: true, color: true } }),
+      ])
       const roomCode = game?.room?.code
-      if (roomCode) {
+      if (roomCode && player) {
         try {
-          await getRoomChannel(roomCode).publish('guess:correct', { gameId })
+          await getRoomChannel(roomCode).publish('guess:attempt', {
+            gameId,
+            playerId,
+            nick: player.nick,
+            color: player.color,
+            correct: result.correct,
+          })
         } catch { /* Ably indisponível */ }
       }
     }

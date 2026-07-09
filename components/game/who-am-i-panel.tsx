@@ -296,6 +296,10 @@ export function WhoAmIMainScreen({
   const [guessLoading, setGuessLoading] = useState(false)
   const [guessWrong, setGuessWrong] = useState(false)
 
+  // Toasts de tentativa de palpite (certo ou errado) — visíveis pra sala
+  // inteira, pra desencorajar ficar chutando às escondidas até acertar.
+  const [guessToasts, setGuessToasts] = useState<{ id: string; nick: string; color: string; correct: boolean }[]>([])
+
   const refetchOthers = useCallback(async () => {
     const res = await fetch(`/api/games/${gameId}/others`)
     if (res.ok) {
@@ -312,8 +316,17 @@ export function WhoAmIMainScreen({
   useEffect(() => { setTimeout(refetchOthers, 0) }, [refetchOthers])
   useEffect(() => { setTimeout(refetchGuessStatus, 0) }, [refetchGuessStatus])
   useAblyEvent(`room:${roomCode}`, 'player:left', refetchOthers)
-  useAblyEvent(`room:${roomCode}`, 'guess:correct', refetchGuessStatus)
-  useAblyEvent(`room:${roomCode}`, 'guess:correct', refetchOthers)
+  useAblyEvent(`room:${roomCode}`, 'guess:attempt', (msg) => {
+    const d = msg.data as { playerId?: string; nick?: string; color?: string; correct?: boolean } | null
+    if (!d?.nick) return
+    const toastId = msg.id ?? `${d.playerId}-${Date.now()}`
+    setGuessToasts((prev) => [...prev, { id: toastId, nick: d.nick!, color: d.color ?? 'var(--color-ink)', correct: !!d.correct }])
+    setTimeout(() => setGuessToasts((prev) => prev.filter((t) => t.id !== toastId)), 3200)
+    if (d.correct) {
+      refetchGuessStatus()
+      refetchOthers()
+    }
+  })
 
   async function submitGuess() {
     if (!guessInput.trim()) return
@@ -361,6 +374,30 @@ export function WhoAmIMainScreen({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {guessToasts.length > 0 && (
+        <div style={{
+          position: 'fixed', top: 14, left: '50%', transform: 'translateX(-50%)', zIndex: 60,
+          display: 'flex', flexDirection: 'column', gap: 8, width: 'min(90vw, 340px)', pointerEvents: 'none',
+        }}>
+          {guessToasts.map((t) => (
+            <div key={t.id} style={{
+              display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px',
+              background: t.correct ? SOLVED_COLOR : 'var(--color-paper)',
+              border: '2.5px solid var(--color-ink)', borderRadius: 14, boxShadow: 'var(--shadow-hard)',
+              animation: 'impostor-flash-in 0.35s cubic-bezier(0.2,0,0.1,1) forwards',
+            }}>
+              <Avatar nick={t.nick} color={t.color} size={30} shadow={false} />
+              <span style={{
+                fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5, lineHeight: 1.25,
+                color: t.correct ? 'var(--color-paper)' : 'var(--color-ink)',
+              }}>
+                {t.correct ? `${t.nick} descobriu quem é! 🎉` : `${t.nick} chutou e errou`}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
       <button
         type="button"
         onClick={() => setRevealed((v) => !v)}
