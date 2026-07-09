@@ -44,9 +44,6 @@ export function PhaseRoundReveal({
 
       {roundResult && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <p style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: 'var(--color-ink-soft)', textAlign: 'center' }}>
-            {roundResult.text}
-          </p>
           {roundResult.teamResults.map((tr, i) => (
             <RevealTeamCard key={tr.teamId} teamResult={tr} teams={teams} order={i + 1} />
           ))}
@@ -100,6 +97,12 @@ function RevealTeamCard({
         <Badge tone="paper">{order}º</Badge>
       </div>
 
+      {/* Pergunta já resolvida pra este time — "freeAboutMember" tem um alvo
+          diferente por time, então cada card mostra o texto certo pro seu alvo. */}
+      <p style={{ margin: 0, padding: '10px 14px 0', fontSize: 13, fontWeight: 600, color: 'var(--color-ink-soft)', background: 'var(--color-paper-2)' }}>
+        {teamResult.questionText}
+      </p>
+
       {!revealed ? (
         <div style={{ padding: '20px 14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9, background: 'var(--color-paper-2)' }}>
           <EyeOff size={17} color="var(--color-ink-soft)" />
@@ -125,7 +128,9 @@ function RevealTeamCard({
           >
             <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5, color: 'var(--color-ink)' }}>
               {(teamResult.pointsAwarded ?? 0) > 0 ? <CircleCheckBig size={17} /> : <TriangleAlert size={17} />}
-              {teamResult.matchCount} de {members.length} bateram
+              {(teamResult.matchCount ?? 0) <= 1
+                ? 'Ninguém combinou nada'
+                : `${teamResult.matchCount} de ${members.length} bateram`}
             </span>
             <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 19, color: 'var(--color-ink)' }}>
               +{teamResult.pointsAwarded}

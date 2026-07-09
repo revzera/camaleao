@@ -63,13 +63,17 @@ function pointsFor(scoringMode: string, matchCount: number, teamSize: number): n
 async function closeWhoKnowsRound(
   snap: Record<string, unknown>,
   teamMembers: Record<string, string[]>,
-  question: { id: string; type: string; text: string },
+  question: { id: string; type: string; text: string; targetByTeam?: Record<string, string> },
   pending: Record<string, string>,
   departed: Set<string>,
 ) {
-  const activePlayerIds = Object.values(teamMembers).flat().filter((id) => !departed.has(id))
+  // Precisa do nick de TODO jogador da sala (não só os ativos): pra
+  // perguntas tipo "colega", o valor respondido é um playerId, e ele
+  // precisa virar nick pra exibição — inclusive se por acaso for o de
+  // alguém que já saiu.
+  const allPlayerIds = Object.values(teamMembers).flat()
   const playerRows = await prisma.player.findMany({
-    where: { id: { in: activePlayerIds } },
+    where: { id: { in: allPlayerIds } },
     select: { id: true, nick: true },
   })
   const nickById = new Map(playerRows.map((p) => [p.id, p.nick]))
@@ -80,9 +84,23 @@ async function closeWhoKnowsRound(
     const values = activeMembers.map((id) => pending[id]).filter((v): v is string => v !== undefined)
     const matchCount = computeMatchCount(question.type, values)
     const pointsAwarded = activeMembers.length > 0 ? pointsFor(scoringMode, matchCount, activeMembers.length) : 0
+    // "Colega": o valor bruto é um playerId — pro log de revelação vira nick,
+    // não o id cru.
+    const displayValue = (id: string) => {
+      const raw = pending[id] ?? ''
+      return question.type === 'player' ? (nickById.get(raw) ?? raw) : raw
+    }
+    // freeAboutMember: cada time tem um alvo diferente, então o {target} do
+    // texto da pergunta só pode ser resolvido por time, não uma vez só pra
+    // todo mundo.
+    const targetId = question.targetByTeam?.[tId]
+    const questionText = targetId
+      ? question.text.replace('{target}', nickById.get(targetId) ?? '')
+      : question.text
     return {
       teamId: tId,
-      playerAnswers: activeMembers.map((id) => ({ playerId: id, nick: nickById.get(id) ?? '', value: pending[id] ?? '' })),
+      questionText,
+      playerAnswers: activeMembers.map((id) => ({ playerId: id, nick: nickById.get(id) ?? '', value: displayValue(id) })),
       matchCount,
       pointsAwarded,
     }
@@ -123,8 +141,10 @@ async function submitTeamAnswer(ctx: ModeActionContext): Promise<{ phaseChanged:
 
   let cleanValue: string
   if (question.type === 'player') {
-    if (!myTeam.includes(value)) throw new Error('Escolha um colega do seu time')
-    if (value === playerId) throw new Error('Você não pode escolher a si mesmo')
+    // Votar em si mesmo é permitido de propósito — "quem é o mais X do
+    // time" pode legitimamente ser a própria pessoa, e forçar escolher
+    // outro colega distorcia a resposta.
+    if (!myTeam.includes(value)) throw new Error('Escolha alguém do seu time')
     cleanValue = value
   } else {
     cleanValue = value.trim()
@@ -141,6 +161,35 @@ async function submitTeamAnswer(ctx: ModeActionContext): Promise<{ phaseChanged:
     await ctx.updateSnap({ pendingRoundAnswers: pending })
     return { phaseChanged: null }
   }
+
+  const nextSnap = await closeWhoKnowsRound(snap, teamMembers, question, pending, departed)
+  await ctx.updateSnap(nextSnap)
+  await prisma.game.update({ where: { id: gameId }, data: { phase: 'roundReveal' } })
+
+  return { phaseChanged: 'roundReveal' }
+}
+
+/** Host força o fechamento da rodada: quem ainda não respondeu (AFK) entra
+ * com resposta vazia — não conta ponto pro time, mas libera a revelação em
+ * vez de travar esperando pra sempre. Autorização de host já foi conferida
+ * pelo engine antes de despachar aqui. */
+async function skipPendingAnswers(ctx: ModeActionContext): Promise<{ phaseChanged: 'roundReveal' | null }> {
+  if (ctx.phase !== 'teamAnswering') throw new Error('Não é fase de respostas')
+  const { gameId, snap } = ctx
+
+  const teamMembers = (snap.teamMembers as Record<string, string[]>) ?? {}
+  const roundQuestions = (snap.roundQuestions as { id: string; type: string; text: string; targetByTeam?: Record<string, string> }[]) ?? []
+  const currentRoundIndex = (snap.currentRoundIndex as number) ?? 0
+  const question = roundQuestions[currentRoundIndex]
+  if (!question) throw new Error('Rodada inválida')
+
+  const departed = new Set((snap.departedPlayerIds as string[] | undefined) ?? [])
+  const activePlayerIds = Object.values(teamMembers).flat().filter((id) => !departed.has(id))
+  const pending = { ...((snap.pendingRoundAnswers as Record<string, string>) ?? {}) }
+
+  const stillMissing = activePlayerIds.filter((id) => pending[id] === undefined)
+  if (stillMissing.length === 0) throw new Error('Todo mundo já respondeu')
+  for (const id of stillMissing) pending[id] = ''
 
   const nextSnap = await closeWhoKnowsRound(snap, teamMembers, question, pending, departed)
   await ctx.updateSnap(nextSnap)
@@ -223,7 +272,7 @@ async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
     return
   }
 
-  const roundQuestions = (snap.roundQuestions as { id: string; type: string; text: string }[] | undefined) ?? []
+  const roundQuestions = (snap.roundQuestions as { id: string; type: string; text: string; targetByTeam?: Record<string, string> }[] | undefined) ?? []
   const currentRoundIndex = (snap.currentRoundIndex as number | undefined) ?? 0
   const question = roundQuestions[currentRoundIndex]
   if (!question) return
@@ -386,6 +435,6 @@ export const whoKnowsYouMode: GameMode = {
     }
   },
 
-  actions: { submitTeamAnswer, advanceReveal },
+  actions: { submitTeamAnswer, advanceReveal, skipPendingAnswers },
   onPlayerLeft,
 }

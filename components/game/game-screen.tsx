@@ -219,6 +219,14 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     refetch()
   }
 
+  async function skipTeamAnswerPending() {
+    if (_devAssignment) return
+    setLoading(true)
+    await fetch(`/api/games/${gameId}/skip-team-answer`, { method: 'POST' })
+    setLoading(false)
+    refetch()
+  }
+
   async function sendAdvanceReveal() {
     if (_devAssignment) return
     setLoading(true)
@@ -519,6 +527,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             onSend={sendTeamAnswer}
             loading={loading}
             sessionMode={sessionMode}
+            isHost={isHost}
+            onSkipPending={skipTeamAnswerPending}
           />
         )}
 

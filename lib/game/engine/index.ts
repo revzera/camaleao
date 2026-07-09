@@ -276,7 +276,7 @@ export async function getPublicGameState(gameId: string) {
   const revealOrder = (snap.revealOrder as string[] | null | undefined) ?? null
   const revealStep = (snap.revealStep as number | undefined) ?? 0
   const currentRoundResultRaw = snap.currentRoundResult as
-    | { questionId: string; type: string; text: string; teamResults: { teamId: string; playerAnswers: { playerId: string; nick: string; value: string }[]; matchCount: number; pointsAwarded: number }[] }
+    | { questionId: string; type: string; text: string; teamResults: { teamId: string; questionText: string; playerAnswers: { playerId: string; nick: string; value: string }[]; matchCount: number; pointsAwarded: number }[] }
     | null
     | undefined
   const currentRoundResult = currentRoundResultRaw
@@ -287,7 +287,7 @@ export async function getPublicGameState(gameId: string) {
           const revealed = idx !== -1 && idx < revealStep
           return revealed
             ? tr
-            : { teamId: tr.teamId, playerAnswers: null, matchCount: null, pointsAwarded: null }
+            : { teamId: tr.teamId, questionText: tr.questionText, playerAnswers: null, matchCount: null, pointsAwarded: null }
         }),
       }
     : null
@@ -644,6 +644,21 @@ export async function advanceReveal(gameId: string, hostPlayerId: string) {
   const snap = game.configSnap as Record<string, unknown>
   const helpers = buildRuntimeHelpers(gameId, snap)
   return action({ gameId, playerId: hostPlayerId, phase: game.phase, args: {}, ...helpers }) as Promise<{ phaseChanged: 'roundReveal' | 'teamAnswering' | 'reveal' | null }>
+}
+
+export async function skipPendingAnswers(gameId: string, hostPlayerId: string) {
+  const game = await prisma.game.findUnique({
+    where: { id: gameId },
+    include: { room: { select: { hostPlayerId: true } } },
+  })
+  if (!game) throw new Error('Jogo não encontrado')
+  if (game.room.hostPlayerId !== hostPlayerId) throw new Error('Apenas o host pode pular')
+  const mode = getMode(game.modeId)
+  const action = mode.actions?.skipPendingAnswers
+  if (!action) throw new Error('Ação não suportada por este modo')
+  const snap = game.configSnap as Record<string, unknown>
+  const helpers = buildRuntimeHelpers(gameId, snap)
+  return action({ gameId, playerId: hostPlayerId, phase: game.phase, args: {}, ...helpers }) as Promise<{ phaseChanged: 'roundReveal' | null }>
 }
 
 // ─── Quem Sou Eu ──────────────────────────────────────────────────────────────

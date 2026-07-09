@@ -84,7 +84,7 @@ export interface GameState {
     questionId: string
     type: string
     text: string
-    teamResults: { teamId: string; matchCount: number | null; pointsAwarded: number | null; playerAnswers: { playerId: string; nick: string; value: string }[] | null }[]
+    teamResults: { teamId: string; questionText: string; matchCount: number | null; pointsAwarded: number | null; playerAnswers: { playerId: string; nick: string; value: string }[] | null }[]
   } | null
   roundHistory: unknown[] | null
   departedPlayerIds: string[]

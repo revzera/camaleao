@@ -1,6 +1,7 @@
 'use client'
 
-import { CircleCheckBig, Info, Lightbulb } from 'lucide-react'
+import { useState } from 'react'
+import { CircleCheckBig, Info, Lightbulb, Users } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -74,6 +75,8 @@ export function PhaseTeamAnswering({
   onSend,
   loading,
   sessionMode,
+  isHost,
+  onSkipPending,
 }: {
   game: GameState
   currentPlayerId: string
@@ -82,17 +85,64 @@ export function PhaseTeamAnswering({
   onSend: (value: string) => void
   loading: boolean
   sessionMode: 'local' | 'online'
+  isHost: boolean
+  onSkipPending: () => void
 }) {
   const teams = game.teams ?? {}
   const myTeamId = Object.keys(teams).find((tId) => teams[tId].some((p) => p.playerId === currentPlayerId))
-  const teammates = (myTeamId ? teams[myTeamId] : [])
-    ?.filter((p) => p.playerId !== currentPlayerId && !game.departedPlayerIds.includes(p.playerId)) ?? []
+  const myTeam = (myTeamId ? teams[myTeamId] : []) ?? []
+  // Inclui a si mesmo de propósito — perguntas tipo "colega" às vezes a
+  // resposta mais honesta é a própria pessoa, e forçar excluir distorcia.
+  const teammates = myTeam.filter((p) => !game.departedPlayerIds.includes(p.playerId))
   const alreadyAnswered = game.answeredPlayerIds.includes(currentPlayerId)
   const question = game.currentQuestion
   const targetNick = question?.type === 'freeAboutMember' && myTeamId ? question.targetByTeam?.[myTeamId] : undefined
   const questionText = targetNick ? question!.text.replace('{target}', targetNick) : (question?.text ?? '')
 
   const everyone = Object.values(teams).flat().filter((p) => !game.departedPlayerIds.includes(p.playerId))
+  const pendingCount = everyone.length - game.answeredPlayerIds.length
+
+  // Mostra quem é o time uma vez, logo na primeira rodada — dispensável,
+  // depois disso o jogador já sabe e o placar/times aparecem em toda tela.
+  const [showTeamIntro, setShowTeamIntro] = useState(game.currentRound === 1)
+
+  if (showTeamIntro && teammates.length > 0) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center', textAlign: 'center', padding: '12px 0' }}>
+        <div
+          style={{
+            display: 'inline-flex', width: 60, height: 60, borderRadius: 16,
+            border: '2.5px solid var(--color-ink)', background: 'var(--color-indigo)',
+            alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-hard)',
+            transform: 'rotate(-5deg)',
+          }}
+        >
+          <Users size={28} color="var(--color-paper)" />
+        </div>
+        <div>
+          <h2 style={{ margin: '14px 0 0', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 26, letterSpacing: '-0.03em', color: 'var(--color-ink)' }}>
+            Seu time
+          </h2>
+          <p style={{ margin: '8px auto 0', maxWidth: 280, fontSize: 14, fontWeight: 500, color: 'var(--color-ink-soft)', lineHeight: 1.4 }}>
+            Vocês vão responder junto — quanto mais parecido, mais ponto.
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
+          {myTeam.map((p) => (
+            <div key={p.playerId} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+              <Avatar nick={p.nick} color={p.color} size={54} />
+              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13, color: 'var(--color-ink)' }}>
+                {p.nick}{p.playerId === currentPlayerId ? ' (você)' : ''}
+              </span>
+            </div>
+          ))}
+        </div>
+        <Button variant="primary" size="lg" fullWidth onClick={() => setShowTeamIntro(false)}>
+          Beleza, vamos lá!
+        </Button>
+      </div>
+    )
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -130,6 +180,11 @@ export function PhaseTeamAnswering({
               )
             })}
           </div>
+          {isHost && pendingCount > 0 && (
+            <Button variant="ghost" size="sm" fullWidth onClick={onSkipPending} disabled={loading} style={{ marginTop: 8 }}>
+              Pular quem não respondeu ({pendingCount} AFK)
+            </Button>
+          )}
         </div>
       ) : (
         <>

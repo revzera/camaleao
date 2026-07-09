@@ -46,6 +46,7 @@ export function PhaseReveal(props: {
       <WhoKnowsYouRevealView
         result={props.result}
         teams={props.teams}
+        currentPlayerId={props.currentPlayerId}
         isHost={props.isHost}
         onReset={props.onReset}
         loading={props.loading}

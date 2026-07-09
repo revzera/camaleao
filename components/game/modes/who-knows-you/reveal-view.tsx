@@ -12,12 +12,14 @@ import { teamLabel } from '@/components/game/modes/who-knows-you/phase-team-answ
 export function WhoKnowsYouRevealView({
   result,
   teams,
+  currentPlayerId,
   isHost,
   onReset,
   loading,
 }: {
   result: NonNullable<GameState['result']>
   teams: GameState['teams']
+  currentPlayerId: string
   isHost: boolean
   onReset: () => void
   loading: boolean
@@ -25,6 +27,11 @@ export function WhoKnowsYouRevealView({
   const teamScores = result.teamScores ?? {}
   const isDraw = result.winner === 'draw'
   const ranked = Object.entries(teamScores).sort(([, a], [, b]) => b - a)
+
+  const myTeamId = Object.entries(teams ?? {}).find(([, members]) =>
+    members.some((m) => m.playerId === currentPlayerId),
+  )?.[0]
+  const iWon = !isDraw && myTeamId === result.winnerTeamId
 
   useEffect(() => {
     if (isDraw) return
@@ -40,21 +47,43 @@ export function WhoKnowsYouRevealView({
         <h2 style={{ margin: '12px 0 0', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 30, letterSpacing: '-0.03em', color: 'var(--color-ink)' }}>
           {isDraw ? 'Ninguém levou' : `${teamLabel(result.winnerTeamId ?? '')} venceu!`}
         </h2>
+        {/* Deixa explícito pro jogador se foi ele que ganhou ou perdeu — o
+            placar sozinho exige comparar números, isso aqui não. */}
+        {myTeamId && (
+          <p
+            style={{
+              display: 'inline-block', margin: '10px 0 0', padding: '5px 14px', borderRadius: 99,
+              fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13,
+              border: '2px solid var(--color-ink)',
+              background: isDraw ? 'var(--color-paper-2)' : iWon ? 'var(--color-teal)' : 'var(--color-tomato)',
+              color: isDraw ? 'var(--color-ink)' : 'var(--color-paper)',
+            }}
+          >
+            {isDraw ? 'Seu time empatou' : iWon ? 'Seu time venceu! 🎉' : 'Seu time não levou dessa vez'}
+          </p>
+        )}
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {ranked.map(([teamId, score], idx) => {
           const members = teams?.[teamId] ?? []
           const lead = !isDraw && teamId === result.winnerTeamId
+          const isMine = teamId === myTeamId
           return (
             <div
               key={teamId}
               style={{
-                border: '2.5px solid var(--color-ink)', borderRadius: 18,
+                position: 'relative',
+                border: isMine ? '3px solid var(--color-indigo)' : '2.5px solid var(--color-ink)', borderRadius: 18,
                 boxShadow: lead ? 'var(--shadow-hard-lg)' : 'var(--shadow-hard)',
                 background: lead ? 'var(--color-marigold)' : 'var(--color-paper)', padding: 15,
               }}
             >
+              {isMine && (
+                <span style={{ position: 'absolute', top: -11, left: 14 }}>
+                  <Badge tone="info">Seu time</Badge>
+                </span>
+              )}
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 24, color: 'var(--color-ink)', width: 26 }}>{idx + 1}</span>
                 <div style={{ flex: 1 }}>
