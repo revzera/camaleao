@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/db/prisma'
 import { Prisma } from '@/lib/db/generated/client'
 import { getMode } from '../modes'
-import { resolveWinRule } from '../win-rules'
+import { resolveWinRule, topVoted } from '../win-rules'
 import { fuzzyMatch, type MatchTarget } from '../content/library/fuzzy-match'
 import { drawCandidates, type WhoAmICharacter } from '../content/library/who-am-i'
 import type { SetupContext, WinRuleId, ContentSourceType } from '../types'
@@ -627,8 +627,7 @@ export async function advancePhase(gameId: string, hostPlayerId: string) {
       await prisma.game.update({ where: { id: gameId }, data: { phase: 'impostorGuess' } })
       return 'impostorGuess'
     }
-    await revealGame(gameId)
-    return 'reveal'
+    return await revealGame(gameId)
   }
 
   // Ao entrar em voting, grava o timestamp de expiração para sincronizar clientes
@@ -692,11 +691,22 @@ export async function submitVote(gameId: string, voterId: string, targetId: stri
 
   if (voterId === targetId) throw new Error('Você não pode votar em si mesmo')
 
-  // Permite mudar o voto: exclui voto anterior se existir
-  await prisma.vote.deleteMany({ where: { gameId, voterId, phase: game.phase } })
+  // Nunca confiar que voterId/targetId realmente participam DESTE jogo — sem
+  // isso, qualquer jogador logado (de qualquer sala) podia votar direto via
+  // API num gameId alheio e manipular quem é eliminado.
+  const [voterAssignment, targetAssignment] = await Promise.all([
+    prisma.assignment.findUnique({ where: { gameId_playerId: { gameId, playerId: voterId } } }),
+    prisma.assignment.findUnique({ where: { gameId_playerId: { gameId, playerId: targetId } } }),
+  ])
+  if (!voterAssignment || voterAssignment.isDealer) throw new Error('Você não pode votar nesta partida')
+  if (!targetAssignment || targetAssignment.isDealer) throw new Error('Alvo de voto inválido')
 
-  await prisma.vote.create({
-    data: { gameId, voterId, targetId, phase: game.phase },
+  // Upsert em vez de deleteMany+create: evita erro de corrida num duplo-clique
+  // (duas requisições concorrentes disputando a constraint única).
+  await prisma.vote.upsert({
+    where: { gameId_voterId_phase: { gameId, voterId, phase: game.phase } },
+    update: { targetId },
+    create: { gameId, voterId, targetId, phase: game.phase },
   })
 
   return { phaseChanged: null }
@@ -1180,6 +1190,13 @@ export async function submitCharacterVote(gameId: string, voterId: string, candi
   if (!game) throw new Error('Jogo não encontrado')
   if (game.phase !== 'characterAssign') throw new Error('Não é fase de distribuição')
 
+  // Sem isso, alguém de fora do jogo podia injetar um voto usando um
+  // playerId qualquer, contando pra eligibleVoters e forçando a resolução.
+  const voterAssignment = await prisma.assignment.findUnique({
+    where: { gameId_playerId: { gameId, playerId: voterId } },
+  })
+  if (!voterAssignment) throw new Error('Você não participa desta partida')
+
   const snap = game.configSnap as Record<string, unknown>
   const assignQueue = (snap.assignQueue as string[]) ?? []
   const targetId = assignQueue[0]
@@ -1437,7 +1454,12 @@ export async function submitImpostorGuess(gameId: string, impostorId: string, gu
 
 // ─── Reveal ───────────────────────────────────────────────────────────────────
 
-async function revealGame(gameId: string) {
+// Regra D (revota): quantas vezes tenta desempatar antes de aplicar o
+// desfecho padrão ("empate após revoto — impostor vence", ver win-rules).
+// Sem esse teto, um grupo empatando sempre ficaria preso votando pra sempre.
+const MAX_REVOTES = 2
+
+async function revealGame(gameId: string): Promise<'reveal' | 'voting'> {
   const game = await prisma.game.findUnique({
     where: { id: gameId },
     include: {
@@ -1450,6 +1472,28 @@ async function revealGame(gameId: string) {
   const snap = game.configSnap as Record<string, unknown>
   const winRule = snap.winRule as string
   const impostorGuess = snap.impostorGuess as string | undefined
+
+  // Regra D "revota": empate real reabre a votação em vez de resolver na
+  // hora, até um teto de tentativas — depois disso cai no desfecho padrão
+  // (empate final, impostor vence).
+  if (winRule === 'TIE_REVOTE') {
+    const votes = game.votes.map((v) => ({ voterId: v.voterId, targetId: v.targetId }))
+    const eliminated = topVoted(votes)
+    const revoteCount = (snap.revoteCount as number | undefined) ?? 0
+    if (eliminated === null && revoteCount < MAX_REVOTES) {
+      await prisma.$transaction([
+        prisma.vote.deleteMany({ where: { gameId, phase: game.phase } }),
+        prisma.game.update({
+          where: { id: gameId },
+          data: {
+            phase: 'voting',
+            configSnap: j({ ...snap, revoteCount: revoteCount + 1, votingExpiresAt: Date.now() + 30_000 }),
+          },
+        }),
+      ])
+      return 'voting'
+    }
+  }
 
   // Busca a palavra correta para validar palpite da regra B
   const impostorAssignment = game.assignments.find((a) => a.role === 'impostor')
@@ -1485,7 +1529,7 @@ async function revealGame(gameId: string) {
     data: { phase: 'reveal', result: j({ ...result, revealSecrets }), endedAt: new Date() },
   })
 
-  return result
+  return 'reveal'
 }
 
 // ─── Reset para lobby ─────────────────────────────────────────────────────────

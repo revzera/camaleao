@@ -2,7 +2,7 @@ import type { OutcomeContext, GameResult, WinRuleId } from '../types'
 
 type WinRuleFn = (ctx: OutcomeContext) => GameResult
 
-function topVoted(votes: OutcomeContext['votes']): string | null {
+export function topVoted(votes: OutcomeContext['votes']): string | null {
   const counts: Record<string, number> = {}
   for (const v of votes) counts[v.targetId] = (counts[v.targetId] ?? 0) + 1
   const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1])

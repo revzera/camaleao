@@ -221,7 +221,14 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
       .catch(() => null)
   }, [gameId, game.phase, _devAssignment])
 
-  useAblyEvent(`room:${roomCode}`, 'phase:changed', refetch)
+  useAblyEvent(`room:${roomCode}`, 'phase:changed', (msg) => {
+    // Revota (regra D): a fase pode voltar pra 'voting' vindo de 'voting'
+    // (mesmo valor) — o efeito acima não dispara de novo porque a dependência
+    // não mudou, então o voto antigo (já apagado no servidor) ficaria preso
+    // marcado na tela. Zera na mão sempre que a votação (re)abre.
+    if (msg.data?.phase === 'voting') setVotedFor(null)
+    refetch()
+  })
   useAblyEvent(`room:${roomCode}`, 'turn:changed', refetch)
   useAblyEvent(`room:${roomCode}`, 'vote:cast', refetch)
   useAblyEvent(`room:${roomCode}`, 'answer:submitted', refetch)
@@ -634,6 +641,11 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         {/* ── Fase: voting ── */}
         {game.phase === 'voting' && (
           <PhaseVoting
+            // Revota (regra D): votingExpiresAt muda a cada rodada de votação
+            // nova, mesmo que a fase continue 'voting' — usar como key força
+            // o componente a remontar (zera timer, refs de auto-fechamento
+            // etc.) em vez de arrastar estado da rodada anterior.
+            key={game.votingExpiresAt ?? 'voting'}
             game={game}
             currentPlayerId={currentPlayerId}
             votedFor={votedFor}
