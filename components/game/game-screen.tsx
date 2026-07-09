@@ -109,7 +109,7 @@ interface GameState {
     winnerTeamId?: string | null
     teamScores?: Record<string, number>
     // who-am-i
-    characters?: { playerId: string; nick: string; color: string; character: string | null; note: string }[]
+    characters?: { playerId: string; nick: string; color: string; character: string | null; image: string | null; note: string }[]
   } | null
   players: Player[]
   // who-knows-you

@@ -3,7 +3,7 @@ import { Prisma } from '@/lib/db/generated/client'
 import { getMode } from '../modes'
 import { resolveWinRule } from '../win-rules'
 import { fuzzyMatch, type MatchTarget } from '../content/library/fuzzy-match'
-import { drawCandidates } from '../content/library/who-am-i'
+import { drawCandidates, type WhoAmICharacter } from '../content/library/who-am-i'
 import type { SetupContext, WinRuleId, ContentSourceType } from '../types'
 
 const j = (v: unknown) => v as unknown as Prisma.InputJsonValue
@@ -439,7 +439,7 @@ export async function handlePlayerLeftGame(gameId: string, departedPlayerId: str
           const fallback = drawCandidates(1)[0]
           await prisma.assignment.update({
             where: { gameId_playerId: { gameId, playerId: targetIdOfDeparted } },
-            data: { secret: j({ character: fallback }) },
+            data: { secret: j({ character: fallback.name, image: fallback.image }) },
           })
         }
       }
@@ -489,7 +489,7 @@ export async function handlePlayerLeftGame(gameId: string, departedPlayerId: str
               ...snap,
               assignQueue: newQueue,
               candidateOptions: nextCandidates,
-              usedCharacters: [...usedCharacters, ...nextCandidates],
+              usedCharacters: [...usedCharacters, ...nextCandidates.map((c) => c.name)],
               pendingVotes: {},
             }),
           },
@@ -513,7 +513,7 @@ export async function handlePlayerLeftGame(gameId: string, departedPlayerId: str
         return
       }
 
-      const candidateOptions = (snap.candidateOptions as string[]) ?? []
+      const candidateOptions = (snap.candidateOptions as WhoAmICharacter[]) ?? []
       const tally = new Map<number, number>()
       for (const idx of Object.values(pendingVotes)) tally.set(idx, (tally.get(idx) ?? 0) + 1)
       const maxVotes = Math.max(...tally.values())
@@ -524,7 +524,7 @@ export async function handlePlayerLeftGame(gameId: string, departedPlayerId: str
 
       await prisma.assignment.update({
         where: { gameId_playerId: { gameId, playerId: currentTargetId } },
-        data: { secret: j({ character: winningCharacter }) },
+        data: { secret: j({ character: winningCharacter.name, image: winningCharacter.image }) },
       })
 
       const nextQueue = newQueue.slice(1)
@@ -543,7 +543,7 @@ export async function handlePlayerLeftGame(gameId: string, departedPlayerId: str
             ...snap,
             assignQueue: nextQueue,
             candidateOptions: nextCandidates,
-            usedCharacters: [...usedCharacters, ...nextCandidates],
+            usedCharacters: [...usedCharacters, ...nextCandidates.map((c) => c.name)],
             pendingVotes: {},
           }),
         },
@@ -1158,7 +1158,7 @@ export async function submitCharacterWrite(gameId: string, writerId: string, cha
 
   await prisma.assignment.update({
     where: { gameId_playerId: { gameId, playerId: targetId } },
-    data: { secret: j({ character: text }) },
+    data: { secret: j({ character: text, image: null }) },
   })
 
   const allAssignments = await prisma.assignment.findMany({ where: { gameId } })
@@ -1186,7 +1186,7 @@ export async function submitCharacterVote(gameId: string, voterId: string, candi
   if (!targetId) throw new Error('Distribuição já concluída')
   if (voterId === targetId) throw new Error('Você não pode votar no seu próprio personagem')
 
-  const candidateOptions = (snap.candidateOptions as string[]) ?? []
+  const candidateOptions = (snap.candidateOptions as WhoAmICharacter[]) ?? []
   if (candidateIndex < 0 || candidateIndex >= candidateOptions.length) throw new Error('Opção inválida')
 
   const pendingVotes = { ...((snap.pendingVotes as Record<string, number>) ?? {}), [voterId]: candidateIndex }
@@ -1207,7 +1207,7 @@ export async function submitCharacterVote(gameId: string, voterId: string, candi
 
   await prisma.assignment.update({
     where: { gameId_playerId: { gameId, playerId: targetId } },
-    data: { secret: j({ character: winningCharacter }) },
+    data: { secret: j({ character: winningCharacter.name, image: winningCharacter.image }) },
   })
 
   const usedCharacters = (snap.usedCharacters as string[]) ?? []
@@ -1229,7 +1229,7 @@ export async function submitCharacterVote(gameId: string, voterId: string, candi
         ...snap,
         assignQueue: nextQueue,
         candidateOptions: nextCandidates,
-        usedCharacters: [...usedCharacters, ...nextCandidates],
+        usedCharacters: [...usedCharacters, ...nextCandidates.map((c) => c.name)],
         pendingVotes: {},
       }),
     },
@@ -1275,7 +1275,7 @@ export async function getWhoAmIState(gameId: string, playerId: string) {
   const assignQueue = (snap.assignQueue as string[]) ?? []
   const targetId = assignQueue[0] ?? null
   const isCurrentTarget = targetId === playerId
-  const candidateOptions = (snap.candidateOptions as string[]) ?? []
+  const candidateOptions = (snap.candidateOptions as WhoAmICharacter[]) ?? []
   const pendingVotes = (snap.pendingVotes as Record<string, number>) ?? {}
   return {
     assignMethod: 'vote' as const,
@@ -1297,13 +1297,17 @@ export async function getOthersCharacters(gameId: string, playerId: string) {
     include: { player: { select: { nick: true, color: true } } },
   })
   return assignments
-    .map((a) => ({
-      playerId: a.playerId,
-      nick: a.player.nick,
-      color: a.player.color,
-      character: (a.secret as Record<string, unknown>).character as string | null,
-    }))
-    .filter((a): a is { playerId: string; nick: string; color: string; character: string } => !!a.character)
+    .map((a) => {
+      const secret = a.secret as Record<string, unknown>
+      return {
+        playerId: a.playerId,
+        nick: a.player.nick,
+        color: a.player.color,
+        character: secret.character as string | null,
+        image: (secret.image as string | null | undefined) ?? null,
+      }
+    })
+    .filter((a): a is { playerId: string; nick: string; color: string; character: string; image: string | null } => !!a.character)
 }
 
 async function resolveWhoAmIReveal(gameId: string) {
@@ -1327,13 +1331,17 @@ async function resolveWhoAmIReveal(gameId: string) {
   })
 
   const noteByPlayer = new Map(game.notes.map((n) => [n.playerId, n.text]))
-  const characters = game.assignments.map((a) => ({
-    playerId: a.playerId,
-    nick: a.player.nick,
-    color: a.player.color,
-    character: (a.secret as Record<string, unknown>).character as string | null,
-    note: noteByPlayer.get(a.playerId) ?? '',
-  }))
+  const characters = game.assignments.map((a) => {
+    const secret = a.secret as Record<string, unknown>
+    return {
+      playerId: a.playerId,
+      nick: a.player.nick,
+      color: a.player.color,
+      character: secret.character as string | null,
+      image: (secret.image as string | null | undefined) ?? null,
+      note: noteByPlayer.get(a.playerId) ?? '',
+    }
+  })
 
   await prisma.game.update({
     where: { id: gameId },

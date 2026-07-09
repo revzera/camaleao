@@ -33,7 +33,7 @@ export const whoAmIMode: GameMode = {
       playerId: p.id,
       role: 'player',
       isDealer: false,
-      secret: { character: null },
+      secret: { character: null, image: null },
     }))
 
     if (ctx.contentSource === 'hostCustom') {
@@ -64,7 +64,7 @@ export const whoAmIMode: GameMode = {
         assignMethod: 'vote',
         assignQueue,
         candidateOptions,
-        usedCharacters: candidateOptions,
+        usedCharacters: candidateOptions.map((c) => c.name),
         pendingVotes: {},
       },
     }

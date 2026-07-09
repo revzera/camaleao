@@ -9,13 +9,15 @@ import { Card } from '@/components/ui/card'
 import { Avatar } from '@/components/ui/avatar'
 import { useAblyEvent } from '@/lib/realtime/client'
 
+interface Candidate { name: string; image: string }
+
 type WhoAmIState =
   | { assignMethod: 'write'; myWriteTarget: { playerId: string; nick: string } | null; pendingWriterCount: number; totalToAssign: number }
   | {
       assignMethod: 'vote'
       isCurrentTarget: boolean
       currentTargetNick: string | null
-      candidateOptions: string[] | null
+      candidateOptions: Candidate[] | null
       alreadyVoted: boolean
       votedCount: number
       totalVoters: number
@@ -23,6 +25,50 @@ type WhoAmIState =
 
 // ── plum accent (o design do modo usa uma cor que ainda não tinha tone própria no Badge) ──
 const PLUM_BADGE: React.CSSProperties = { background: 'var(--color-plum)', color: 'var(--color-paper)' }
+
+// Retrato retangular — usado na grade de votação e na tela principal. Sem
+// foto (ex.: personagem escrito por outro jogador na fonte "hostCustom"),
+// cai num bloco com a inicial, mesmo vocabulário do resto do app.
+function PhotoRect({ src, label, height = 118 }: { src?: string | null; label: string; height?: number }) {
+  if (!src) {
+    return (
+      <span style={{
+        width: '100%', height, borderRadius: 12, border: '2.5px solid var(--color-ink)',
+        background: 'var(--color-paper-3)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+        fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: Math.round(height * 0.32), color: 'var(--color-ink)',
+      }}>
+        {(label || '?').slice(0, 1)}
+      </span>
+    )
+  }
+  return (
+    <span style={{ width: '100%', height, borderRadius: 12, border: '2.5px solid var(--color-ink)', overflow: 'hidden', display: 'block' }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt={label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+    </span>
+  )
+}
+
+// Retrato circular — usado na revelação final, ao lado do avatar do jogador.
+function PhotoCircle({ src, label, size = 56 }: { src?: string | null; label: string; size?: number }) {
+  if (!src) {
+    return (
+      <span style={{
+        width: size, height: size, borderRadius: '50%', border: '2.5px solid var(--color-ink)',
+        background: 'var(--color-paper-3)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+        flexShrink: 0, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: Math.round(size * 0.4), color: 'var(--color-ink)',
+      }}>
+        {(label || '?').slice(0, 1)}
+      </span>
+    )
+  }
+  return (
+    <span style={{ width: size, height: size, borderRadius: '50%', border: '2.5px solid var(--color-ink)', overflow: 'hidden', flexShrink: 0, display: 'inline-block' }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt={label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+    </span>
+  )
+}
 
 function WaitCard({ icon: Icon, title, body }: { icon: typeof PencilLine; title: string; body: string }) {
   return (
@@ -170,21 +216,25 @@ export function PhaseCharacterAssign({ gameId, roomCode }: { gameId: string; roo
         {state.currentTargetNick} não vê essas opções. Escolham juntos qual combina mais.
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-        {(state.candidateOptions ?? []).map((name, i) => (
+        {(state.candidateOptions ?? []).map((c, i) => (
           <button
-            key={name}
+            key={c.name}
             type="button"
             disabled={loading}
             onClick={() => submitVote(i)}
             style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-              width: '100%', textAlign: 'center', cursor: loading ? 'default' : 'pointer',
+              display: 'flex', alignItems: 'center', gap: 12,
+              width: '100%', textAlign: 'left', cursor: loading ? 'default' : 'pointer',
               background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)', borderRadius: 16,
-              boxShadow: '2px 2px 0 var(--color-ink)', padding: '16px 14px',
-              fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 16, color: 'var(--color-ink)',
+              boxShadow: '2px 2px 0 var(--color-ink)', padding: 10,
             }}
           >
-            {name}
+            <span style={{ width: 56, flexShrink: 0 }}>
+              <PhotoRect src={c.image} label={c.name} height={56} />
+            </span>
+            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 16, color: 'var(--color-ink)' }}>
+              {c.name}
+            </span>
           </button>
         ))}
       </div>
@@ -196,7 +246,7 @@ export function PhaseCharacterAssign({ gameId, roomCode }: { gameId: string; roo
 }
 
 // ── Fase discussion (tela principal, com grade de personagens + anotações) ──
-interface OtherCharacter { playerId: string; nick: string; color: string; character: string }
+interface OtherCharacter { playerId: string; nick: string; color: string; character: string; image: string | null }
 
 export function WhoAmIMainScreen({ gameId, roomCode }: { gameId: string; roomCode: string }) {
   const [others, setOthers] = useState<OtherCharacter[]>([])
@@ -252,9 +302,9 @@ export function WhoAmIMainScreen({ gameId, roomCode }: { gameId: string; roomCod
             borderRadius: 16, boxShadow: 'var(--shadow-hard-sm)', padding: 10,
             display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center',
           }}>
+            <PhotoRect src={o.image} label={o.character} />
             <span style={{
-              fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15.5, color: 'var(--color-ink)',
-              lineHeight: 1.15, minHeight: 38, display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15.5, color: 'var(--color-ink)', lineHeight: 1.15,
             }}>
               {o.character}
             </span>
@@ -292,6 +342,7 @@ interface WhoAmICharacterReveal {
   nick: string
   color: string
   character: string | null
+  image: string | null
   note: string
 }
 
@@ -323,7 +374,7 @@ export function WhoAmIRevealView({
           return (
             <div key={c.playerId} style={{ background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)', borderRadius: 18, boxShadow: 'var(--shadow-hard)', overflow: 'hidden' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 14, background: isMe ? 'var(--color-plum)' : 'var(--color-paper-2)' }}>
-                <Avatar nick={c.nick} color={c.color} size={44} shadow={false} />
+                <PhotoCircle src={c.image} label={c.character ?? c.nick} size={52} />
                 <div style={{ flex: 1 }}>
                   <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 11.5, letterSpacing: '0.04em', textTransform: 'uppercase', color: isMe ? 'var(--color-paper)' : 'var(--color-ink-soft)', opacity: isMe ? 0.85 : 1 }}>
                     {c.nick}{isMe ? ' · você' : ''}
