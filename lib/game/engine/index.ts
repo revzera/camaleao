@@ -1292,6 +1292,11 @@ export async function getWhoAmIState(gameId: string, playerId: string) {
  * chamador (ver §5 do CLAUDE.md: cada um só vê o segredo dos outros aqui,
  * nunca o próprio). */
 export async function getOthersCharacters(gameId: string, playerId: string) {
+  const game = await prisma.game.findUnique({ where: { id: gameId } })
+  if (!game) throw new Error('Jogo não encontrado')
+  const snap = game.configSnap as Record<string, unknown>
+  const guesses = (snap.guesses as Record<string, WhoAmIGuessRecord> | undefined) ?? {}
+
   const assignments = await prisma.assignment.findMany({
     where: { gameId, playerId: { not: playerId } },
     include: { player: { select: { nick: true, color: true } } },
@@ -1305,9 +1310,10 @@ export async function getOthersCharacters(gameId: string, playerId: string) {
         color: a.player.color,
         character: secret.character as string | null,
         image: (secret.image as string | null | undefined) ?? null,
+        solved: !!guesses[a.playerId]?.solved,
       }
     })
-    .filter((a): a is { playerId: string; nick: string; color: string; character: string; image: string | null } => !!a.character)
+    .filter((a): a is { playerId: string; nick: string; color: string; character: string; image: string | null; solved: boolean } => !!a.character)
 }
 
 // ─── Palpite "Acho que sei!" (who-am-i) ───────────────────────────────────────

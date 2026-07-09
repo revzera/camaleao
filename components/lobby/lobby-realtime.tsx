@@ -425,11 +425,27 @@ export function LobbyRealtime({
       const res = await fetch(`/api/rooms/${roomCode}`)
       if (!res.ok) return
       const data = await res.json()
+      // A partida já começou (ex.: perdemos o evento game:started porque a
+      // conexão Ably caiu bem nessa hora — mobile em background, rede
+      // instável). O componente de lobby não sabe montar a tela de jogo
+      // sozinho; só um refresh do server component faz a troca.
+      if (data.status === 'IN_GAME') {
+        router.refresh()
+        return
+      }
       setPlayers(data.players)
       setStats(data.stats ?? {})
       if (data.sessionMode) setSessionMode(data.sessionMode)
     } catch { /* ignora */ }
-  }, [roomCode])
+  }, [roomCode, router])
+
+  // Rede de segurança independente do Ably: mesmo que o evento game:started
+  // nunca chegue (aba em background, socket suspenso), o lobby confere o
+  // status real no Postgres a cada poucos segundos.
+  useEffect(() => {
+    const interval = setInterval(refetch, 6000)
+    return () => clearInterval(interval)
+  }, [refetch])
 
   async function handleSessionModeChange(mode: 'local' | 'online') {
     setChangingSessionMode(true)

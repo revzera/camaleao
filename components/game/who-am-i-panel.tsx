@@ -29,22 +29,22 @@ const PLUM_BADGE: React.CSSProperties = { background: 'var(--color-plum)', color
 // Retrato retangular — usado na grade de votação e na tela principal. Sem
 // foto (ex.: personagem escrito por outro jogador na fonte "hostCustom"),
 // cai num bloco com a inicial, mesmo vocabulário do resto do app.
-function PhotoRect({ src, label, height = 118 }: { src?: string | null; label: string; height?: number }) {
+function PhotoRect({ src, label, aspectRatio = '3 / 4' }: { src?: string | null; label: string; aspectRatio?: string }) {
   if (!src) {
     return (
       <span style={{
-        width: '100%', height, borderRadius: 12, border: '2.5px solid var(--color-ink)',
+        width: '100%', aspectRatio, borderRadius: 12, border: '2.5px solid var(--color-ink)',
         background: 'var(--color-paper-3)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: Math.round(height * 0.32), color: 'var(--color-ink)',
+        fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 34, color: 'var(--color-ink)',
       }}>
         {(label || '?').slice(0, 1)}
       </span>
     )
   }
   return (
-    <span style={{ width: '100%', height, borderRadius: 12, border: '2.5px solid var(--color-ink)', overflow: 'hidden', display: 'block' }}>
+    <span style={{ width: '100%', aspectRatio, borderRadius: 12, border: '2.5px solid var(--color-ink)', overflow: 'hidden', display: 'block' }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+      <img src={src} alt={label} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center', display: 'block' }} />
     </span>
   )
 }
@@ -241,7 +241,7 @@ export function PhaseCharacterAssign({ gameId, roomCode }: { gameId: string; roo
                 padding: '14px 10px', transition: 'all .12s',
               }}
             >
-              <PhotoRect src={c.image} label={c.name} height={110} />
+              <PhotoRect src={c.image} label={c.name} />
               <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15, lineHeight: 1.1 }}>
                 {c.name}
               </span>
@@ -261,7 +261,10 @@ export function PhaseCharacterAssign({ gameId, roomCode }: { gameId: string; roo
 }
 
 // ── Fase discussion (tela principal, com grade de personagens + anotações) ──
-interface OtherCharacter { playerId: string; nick: string; color: string; character: string; image: string | null }
+interface OtherCharacter { playerId: string; nick: string; color: string; character: string; image: string | null; solved: boolean }
+
+// Azul — sinaliza "já descobriu quem é" nos cards dos outros jogadores.
+const SOLVED_COLOR = 'var(--color-indigo)'
 
 export function WhoAmIMainScreen({
   gameId,
@@ -310,6 +313,7 @@ export function WhoAmIMainScreen({
   useEffect(() => { setTimeout(refetchGuessStatus, 0) }, [refetchGuessStatus])
   useAblyEvent(`room:${roomCode}`, 'player:left', refetchOthers)
   useAblyEvent(`room:${roomCode}`, 'guess:correct', refetchGuessStatus)
+  useAblyEvent(`room:${roomCode}`, 'guess:correct', refetchOthers)
 
   async function submitGuess() {
     if (!guessInput.trim()) return
@@ -388,13 +392,23 @@ export function WhoAmIMainScreen({
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           {others.map((o) => (
             <div key={o.playerId} style={{
-              position: 'relative', background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
+              position: 'relative', background: o.solved ? SOLVED_COLOR : 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
               borderRadius: 16, boxShadow: 'var(--shadow-hard-sm)', padding: 10,
               display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center',
             }}>
+              {o.solved && (
+                <span style={{
+                  position: 'absolute', top: -8, left: -8, width: 26, height: 26, borderRadius: '50%',
+                  background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1,
+                }}>
+                  <Check size={14} color={SOLVED_COLOR} strokeWidth={3} />
+                </span>
+              )}
               <PhotoRect src={o.image} label={o.character} />
               <span style={{
-                fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15.5, color: 'var(--color-ink)', lineHeight: 1.15,
+                fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15.5,
+                color: o.solved ? 'var(--color-paper)' : 'var(--color-ink)', lineHeight: 1.15,
               }}>
                 {o.character}
               </span>
@@ -428,7 +442,7 @@ export function WhoAmIMainScreen({
       {guessStatus?.solved ? (
         <div style={{
           display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px',
-          background: 'var(--color-plum)', border: '2.5px solid var(--color-ink)', borderRadius: 14, boxShadow: 'var(--shadow-hard-sm)',
+          background: SOLVED_COLOR, border: '2.5px solid var(--color-ink)', borderRadius: 14, boxShadow: 'var(--shadow-hard-sm)',
         }}>
           <Trophy size={20} color="var(--color-paper)" />
           <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 14.5, color: 'var(--color-paper)' }}>
