@@ -17,20 +17,18 @@ import { Sheet } from '@/components/ui/sheet'
 import { CopyButton } from '@/components/lobby/copy-button'
 import { TourSheet, TourHelpButton, MODE_TOURS, hasSeenTour } from '@/components/game/tour-sheet'
 import { ImpostorFlash } from '@/components/game/impostor-flash'
-import { PhaseCharacterAssign, WhoAmIMainScreen, WhoAmIRevealView } from '@/components/game/who-am-i-panel'
+import { PhaseCharacterAssign, WhoAmIMainScreen } from '@/components/game/who-am-i-panel'
 
-import type { Player, Clue, GameState, MyAssignment } from '@/components/game/game-types'
+import type { GameState, MyAssignment } from '@/components/game/game-types'
 import { phaseLabel, phaseTitleShort } from '@/components/game/phase-copy'
+import { PhaseReveal } from '@/components/game/reveal-router'
 import { PhaseVoting } from '@/components/game/shared/phase-voting'
 import { PhaseGuess } from '@/components/game/shared/phase-impostor-guess'
 import { PhaseAnswering } from '@/components/game/modes/top10-duvido/phase-answering'
-import { Top10RevealView } from '@/components/game/modes/top10-duvido/reveal-view'
 import { PhaseTeamAnswering } from '@/components/game/modes/who-knows-you/phase-team-answering'
 import { PhaseRoundReveal } from '@/components/game/modes/who-knows-you/phase-round-reveal'
-import { WhoKnowsYouRevealView } from '@/components/game/modes/who-knows-you/reveal-view'
 import { PhaseClue } from '@/components/game/shared/phase-clue'
 import { PhaseDiscussion } from '@/components/game/shared/phase-discussion'
-import { ImpostorRevealView } from '@/components/game/shared/impostor-reveal-view'
 
 interface Props {
   roomCode: string
@@ -643,56 +641,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
 }
 
 // ── Sub-componentes de fase ────────────────────────────────────
-
-
-function PhaseReveal(props: {
-  result: NonNullable<GameState['result']>
-  players: Player[]
-  clues: Clue[]
-  modeId: string
-  teams: GameState['teams']
-  turnOrder: string[]
-  clueRoundQuestions: string[] | null
-  currentPlayerId: string
-  isHost: boolean
-  onReset: () => void
-  loading: boolean
-}) {
-  if (props.modeId === 'who-am-i') {
-    return (
-      <WhoAmIRevealView
-        characters={props.result.characters ?? []}
-        currentPlayerId={props.currentPlayerId}
-        isHost={props.isHost}
-        onReset={props.onReset}
-        loading={props.loading}
-      />
-    )
-  }
-  if (props.modeId === 'top10-duvido') {
-    return (
-      <Top10RevealView
-        result={props.result}
-        players={props.players}
-        isHost={props.isHost}
-        onReset={props.onReset}
-        loading={props.loading}
-      />
-    )
-  }
-  if (props.modeId === 'who-knows-you') {
-    return (
-      <WhoKnowsYouRevealView
-        result={props.result}
-        teams={props.teams}
-        isHost={props.isHost}
-        onReset={props.onReset}
-        loading={props.loading}
-      />
-    )
-  }
-  return <ImpostorRevealView {...props} />
-}
 
 
 // ── Helpers ───────────────────────────────────────────────────
