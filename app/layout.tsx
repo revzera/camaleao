@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Bricolage_Grotesque, Hanken_Grotesk } from 'next/font/google'
 import './globals.css'
-import { DevPanel } from '@/components/dev/dev-panel'
 import { InstallPrompt } from '@/components/pwa/install-prompt'
 
 const bricolage = Bricolage_Grotesque({
@@ -47,7 +46,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-full flex flex-col bg-paper">
         {children}
         <InstallPrompt />
-        <DevPanel />
       </body>
     </html>
   )
