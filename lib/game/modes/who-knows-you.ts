@@ -4,8 +4,8 @@ import { drawQuestions, type WhoKnowsIntensity } from '../content/library/who-kn
 export const whoKnowsYouMode: GameMode = {
   id: 'who-knows-you',
   name: 'Bronexão',
-  description: 'Times de 3. Responda sobre seus colegas e vejam se combinam.',
-  minPlayers: 6,
+  description: 'Times de 2 ou 3. Responda sobre seus colegas e vejam se combinam.',
+  minPlayers: 4,
   maxPlayers: 36,
   defaultImpostors: 0,
 
@@ -15,6 +15,17 @@ export const whoKnowsYouMode: GameMode = {
       label: 'Número de times',
       type: 'number',
       defaultValue: 2,
+      required: true,
+    },
+    {
+      key: 'playersPerTeam',
+      label: 'Jogadores por time',
+      type: 'select',
+      options: [
+        { value: '2', label: '2 por time' },
+        { value: '3', label: '3 por time' },
+      ],
+      defaultValue: '3',
       required: true,
     },
     {
@@ -48,11 +59,11 @@ export const whoKnowsYouMode: GameMode = {
 
   setup(ctx: SetupContext): SetupResult {
     const teamsCount = Math.max(2, Number(ctx.config.teamsCount ?? 2))
-    const playersPerTeam = 3
+    const playersPerTeam = Math.max(2, Number(ctx.config.playersPerTeam ?? 3))
 
     if (ctx.players.length !== teamsCount * playersPerTeam) {
       throw new Error(
-        `Times de 3: são necessários exatamente ${teamsCount * playersPerTeam} jogadores para ${teamsCount} times (há ${ctx.players.length})`,
+        `Times de ${playersPerTeam}: são necessários exatamente ${teamsCount * playersPerTeam} jogadores para ${teamsCount} times (há ${ctx.players.length})`,
       )
     }
 

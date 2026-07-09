@@ -8,6 +8,7 @@ export type Phase =
   | 'lobby'
   | 'setup'
   | 'clueGiving'
+  | 'characterAssign'
   | 'discussion'
   | 'voting'
   | 'impostorGuess'
@@ -67,8 +68,8 @@ export interface OutcomeContext {
 }
 
 export interface GameResult {
-  /** 'players'/'draw' são usados por modos sem impostor (ex.: top10-duvido). 'team'/'draw' são usados por modos em times (ex.: who-knows-you). */
-  winner: 'civilian' | 'impostor' | 'players' | 'team' | 'draw'
+  /** 'players'/'draw' são usados por modos sem impostor (ex.: top10-duvido). 'team'/'draw' são usados por modos em times (ex.: who-knows-you). 'none' é pra modos sem vencedor/perdedor (ex.: who-am-i). */
+  winner: 'civilian' | 'impostor' | 'players' | 'team' | 'draw' | 'none'
   impostorIds: string[]
   eliminatedId: string | null
   reason: string

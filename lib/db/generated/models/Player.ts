@@ -213,6 +213,7 @@ export type PlayerWhereInput = {
   votesReceived?: Prisma.VoteListRelationFilter
   answers?: Prisma.AnswerListRelationFilter
   flags?: Prisma.FlaggedContentListRelationFilter
+  notes?: Prisma.PlayerNoteListRelationFilter
 }
 
 export type PlayerOrderByWithRelationInput = {
@@ -231,6 +232,7 @@ export type PlayerOrderByWithRelationInput = {
   votesReceived?: Prisma.VoteOrderByRelationAggregateInput
   answers?: Prisma.AnswerOrderByRelationAggregateInput
   flags?: Prisma.FlaggedContentOrderByRelationAggregateInput
+  notes?: Prisma.PlayerNoteOrderByRelationAggregateInput
 }
 
 export type PlayerWhereUniqueInput = Prisma.AtLeast<{
@@ -252,6 +254,7 @@ export type PlayerWhereUniqueInput = Prisma.AtLeast<{
   votesReceived?: Prisma.VoteListRelationFilter
   answers?: Prisma.AnswerListRelationFilter
   flags?: Prisma.FlaggedContentListRelationFilter
+  notes?: Prisma.PlayerNoteListRelationFilter
 }, "id">
 
 export type PlayerOrderByWithAggregationInput = {
@@ -297,6 +300,7 @@ export type PlayerCreateInput = {
   votesReceived?: Prisma.VoteCreateNestedManyWithoutTargetInput
   answers?: Prisma.AnswerCreateNestedManyWithoutPlayerInput
   flags?: Prisma.FlaggedContentCreateNestedManyWithoutPlayerInput
+  notes?: Prisma.PlayerNoteCreateNestedManyWithoutPlayerInput
 }
 
 export type PlayerUncheckedCreateInput = {
@@ -314,6 +318,7 @@ export type PlayerUncheckedCreateInput = {
   votesReceived?: Prisma.VoteUncheckedCreateNestedManyWithoutTargetInput
   answers?: Prisma.AnswerUncheckedCreateNestedManyWithoutPlayerInput
   flags?: Prisma.FlaggedContentUncheckedCreateNestedManyWithoutPlayerInput
+  notes?: Prisma.PlayerNoteUncheckedCreateNestedManyWithoutPlayerInput
 }
 
 export type PlayerUpdateInput = {
@@ -331,6 +336,7 @@ export type PlayerUpdateInput = {
   votesReceived?: Prisma.VoteUpdateManyWithoutTargetNestedInput
   answers?: Prisma.AnswerUpdateManyWithoutPlayerNestedInput
   flags?: Prisma.FlaggedContentUpdateManyWithoutPlayerNestedInput
+  notes?: Prisma.PlayerNoteUpdateManyWithoutPlayerNestedInput
 }
 
 export type PlayerUncheckedUpdateInput = {
@@ -348,6 +354,7 @@ export type PlayerUncheckedUpdateInput = {
   votesReceived?: Prisma.VoteUncheckedUpdateManyWithoutTargetNestedInput
   answers?: Prisma.AnswerUncheckedUpdateManyWithoutPlayerNestedInput
   flags?: Prisma.FlaggedContentUncheckedUpdateManyWithoutPlayerNestedInput
+  notes?: Prisma.PlayerNoteUncheckedUpdateManyWithoutPlayerNestedInput
 }
 
 export type PlayerCreateManyInput = {
@@ -476,6 +483,20 @@ export type BoolFieldUpdateOperationsInput = {
   set?: boolean
 }
 
+export type PlayerCreateNestedOneWithoutNotesInput = {
+  create?: Prisma.XOR<Prisma.PlayerCreateWithoutNotesInput, Prisma.PlayerUncheckedCreateWithoutNotesInput>
+  connectOrCreate?: Prisma.PlayerCreateOrConnectWithoutNotesInput
+  connect?: Prisma.PlayerWhereUniqueInput
+}
+
+export type PlayerUpdateOneRequiredWithoutNotesNestedInput = {
+  create?: Prisma.XOR<Prisma.PlayerCreateWithoutNotesInput, Prisma.PlayerUncheckedCreateWithoutNotesInput>
+  connectOrCreate?: Prisma.PlayerCreateOrConnectWithoutNotesInput
+  upsert?: Prisma.PlayerUpsertWithoutNotesInput
+  connect?: Prisma.PlayerWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PlayerUpdateToOneWithWhereWithoutNotesInput, Prisma.PlayerUpdateWithoutNotesInput>, Prisma.PlayerUncheckedUpdateWithoutNotesInput>
+}
+
 export type PlayerCreateNestedOneWithoutFlagsInput = {
   create?: Prisma.XOR<Prisma.PlayerCreateWithoutFlagsInput, Prisma.PlayerUncheckedCreateWithoutFlagsInput>
   connectOrCreate?: Prisma.PlayerCreateOrConnectWithoutFlagsInput
@@ -574,6 +595,7 @@ export type PlayerCreateWithoutRoomInput = {
   votesReceived?: Prisma.VoteCreateNestedManyWithoutTargetInput
   answers?: Prisma.AnswerCreateNestedManyWithoutPlayerInput
   flags?: Prisma.FlaggedContentCreateNestedManyWithoutPlayerInput
+  notes?: Prisma.PlayerNoteCreateNestedManyWithoutPlayerInput
 }
 
 export type PlayerUncheckedCreateWithoutRoomInput = {
@@ -590,6 +612,7 @@ export type PlayerUncheckedCreateWithoutRoomInput = {
   votesReceived?: Prisma.VoteUncheckedCreateNestedManyWithoutTargetInput
   answers?: Prisma.AnswerUncheckedCreateNestedManyWithoutPlayerInput
   flags?: Prisma.FlaggedContentUncheckedCreateNestedManyWithoutPlayerInput
+  notes?: Prisma.PlayerNoteUncheckedCreateNestedManyWithoutPlayerInput
 }
 
 export type PlayerCreateOrConnectWithoutRoomInput = {
@@ -632,6 +655,90 @@ export type PlayerScalarWhereInput = {
   joinedAt?: Prisma.DateTimeFilter<"Player"> | Date | string
 }
 
+export type PlayerCreateWithoutNotesInput = {
+  id?: string
+  nick: string
+  color?: string
+  isHost?: boolean
+  accountId?: string | null
+  connected?: boolean
+  joinedAt?: Date | string
+  room: Prisma.RoomCreateNestedOneWithoutPlayersInput
+  assignments?: Prisma.AssignmentCreateNestedManyWithoutPlayerInput
+  clues?: Prisma.ClueCreateNestedManyWithoutPlayerInput
+  votesGiven?: Prisma.VoteCreateNestedManyWithoutVoterInput
+  votesReceived?: Prisma.VoteCreateNestedManyWithoutTargetInput
+  answers?: Prisma.AnswerCreateNestedManyWithoutPlayerInput
+  flags?: Prisma.FlaggedContentCreateNestedManyWithoutPlayerInput
+}
+
+export type PlayerUncheckedCreateWithoutNotesInput = {
+  id?: string
+  roomId: string
+  nick: string
+  color?: string
+  isHost?: boolean
+  accountId?: string | null
+  connected?: boolean
+  joinedAt?: Date | string
+  assignments?: Prisma.AssignmentUncheckedCreateNestedManyWithoutPlayerInput
+  clues?: Prisma.ClueUncheckedCreateNestedManyWithoutPlayerInput
+  votesGiven?: Prisma.VoteUncheckedCreateNestedManyWithoutVoterInput
+  votesReceived?: Prisma.VoteUncheckedCreateNestedManyWithoutTargetInput
+  answers?: Prisma.AnswerUncheckedCreateNestedManyWithoutPlayerInput
+  flags?: Prisma.FlaggedContentUncheckedCreateNestedManyWithoutPlayerInput
+}
+
+export type PlayerCreateOrConnectWithoutNotesInput = {
+  where: Prisma.PlayerWhereUniqueInput
+  create: Prisma.XOR<Prisma.PlayerCreateWithoutNotesInput, Prisma.PlayerUncheckedCreateWithoutNotesInput>
+}
+
+export type PlayerUpsertWithoutNotesInput = {
+  update: Prisma.XOR<Prisma.PlayerUpdateWithoutNotesInput, Prisma.PlayerUncheckedUpdateWithoutNotesInput>
+  create: Prisma.XOR<Prisma.PlayerCreateWithoutNotesInput, Prisma.PlayerUncheckedCreateWithoutNotesInput>
+  where?: Prisma.PlayerWhereInput
+}
+
+export type PlayerUpdateToOneWithWhereWithoutNotesInput = {
+  where?: Prisma.PlayerWhereInput
+  data: Prisma.XOR<Prisma.PlayerUpdateWithoutNotesInput, Prisma.PlayerUncheckedUpdateWithoutNotesInput>
+}
+
+export type PlayerUpdateWithoutNotesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  nick?: Prisma.StringFieldUpdateOperationsInput | string
+  color?: Prisma.StringFieldUpdateOperationsInput | string
+  isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  joinedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  room?: Prisma.RoomUpdateOneRequiredWithoutPlayersNestedInput
+  assignments?: Prisma.AssignmentUpdateManyWithoutPlayerNestedInput
+  clues?: Prisma.ClueUpdateManyWithoutPlayerNestedInput
+  votesGiven?: Prisma.VoteUpdateManyWithoutVoterNestedInput
+  votesReceived?: Prisma.VoteUpdateManyWithoutTargetNestedInput
+  answers?: Prisma.AnswerUpdateManyWithoutPlayerNestedInput
+  flags?: Prisma.FlaggedContentUpdateManyWithoutPlayerNestedInput
+}
+
+export type PlayerUncheckedUpdateWithoutNotesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  roomId?: Prisma.StringFieldUpdateOperationsInput | string
+  nick?: Prisma.StringFieldUpdateOperationsInput | string
+  color?: Prisma.StringFieldUpdateOperationsInput | string
+  isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  joinedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  assignments?: Prisma.AssignmentUncheckedUpdateManyWithoutPlayerNestedInput
+  clues?: Prisma.ClueUncheckedUpdateManyWithoutPlayerNestedInput
+  votesGiven?: Prisma.VoteUncheckedUpdateManyWithoutVoterNestedInput
+  votesReceived?: Prisma.VoteUncheckedUpdateManyWithoutTargetNestedInput
+  answers?: Prisma.AnswerUncheckedUpdateManyWithoutPlayerNestedInput
+  flags?: Prisma.FlaggedContentUncheckedUpdateManyWithoutPlayerNestedInput
+}
+
 export type PlayerCreateWithoutFlagsInput = {
   id?: string
   nick: string
@@ -646,6 +753,7 @@ export type PlayerCreateWithoutFlagsInput = {
   votesGiven?: Prisma.VoteCreateNestedManyWithoutVoterInput
   votesReceived?: Prisma.VoteCreateNestedManyWithoutTargetInput
   answers?: Prisma.AnswerCreateNestedManyWithoutPlayerInput
+  notes?: Prisma.PlayerNoteCreateNestedManyWithoutPlayerInput
 }
 
 export type PlayerUncheckedCreateWithoutFlagsInput = {
@@ -662,6 +770,7 @@ export type PlayerUncheckedCreateWithoutFlagsInput = {
   votesGiven?: Prisma.VoteUncheckedCreateNestedManyWithoutVoterInput
   votesReceived?: Prisma.VoteUncheckedCreateNestedManyWithoutTargetInput
   answers?: Prisma.AnswerUncheckedCreateNestedManyWithoutPlayerInput
+  notes?: Prisma.PlayerNoteUncheckedCreateNestedManyWithoutPlayerInput
 }
 
 export type PlayerCreateOrConnectWithoutFlagsInput = {
@@ -694,6 +803,7 @@ export type PlayerUpdateWithoutFlagsInput = {
   votesGiven?: Prisma.VoteUpdateManyWithoutVoterNestedInput
   votesReceived?: Prisma.VoteUpdateManyWithoutTargetNestedInput
   answers?: Prisma.AnswerUpdateManyWithoutPlayerNestedInput
+  notes?: Prisma.PlayerNoteUpdateManyWithoutPlayerNestedInput
 }
 
 export type PlayerUncheckedUpdateWithoutFlagsInput = {
@@ -710,6 +820,7 @@ export type PlayerUncheckedUpdateWithoutFlagsInput = {
   votesGiven?: Prisma.VoteUncheckedUpdateManyWithoutVoterNestedInput
   votesReceived?: Prisma.VoteUncheckedUpdateManyWithoutTargetNestedInput
   answers?: Prisma.AnswerUncheckedUpdateManyWithoutPlayerNestedInput
+  notes?: Prisma.PlayerNoteUncheckedUpdateManyWithoutPlayerNestedInput
 }
 
 export type PlayerCreateWithoutAssignmentsInput = {
@@ -726,6 +837,7 @@ export type PlayerCreateWithoutAssignmentsInput = {
   votesReceived?: Prisma.VoteCreateNestedManyWithoutTargetInput
   answers?: Prisma.AnswerCreateNestedManyWithoutPlayerInput
   flags?: Prisma.FlaggedContentCreateNestedManyWithoutPlayerInput
+  notes?: Prisma.PlayerNoteCreateNestedManyWithoutPlayerInput
 }
 
 export type PlayerUncheckedCreateWithoutAssignmentsInput = {
@@ -742,6 +854,7 @@ export type PlayerUncheckedCreateWithoutAssignmentsInput = {
   votesReceived?: Prisma.VoteUncheckedCreateNestedManyWithoutTargetInput
   answers?: Prisma.AnswerUncheckedCreateNestedManyWithoutPlayerInput
   flags?: Prisma.FlaggedContentUncheckedCreateNestedManyWithoutPlayerInput
+  notes?: Prisma.PlayerNoteUncheckedCreateNestedManyWithoutPlayerInput
 }
 
 export type PlayerCreateOrConnectWithoutAssignmentsInput = {
@@ -774,6 +887,7 @@ export type PlayerUpdateWithoutAssignmentsInput = {
   votesReceived?: Prisma.VoteUpdateManyWithoutTargetNestedInput
   answers?: Prisma.AnswerUpdateManyWithoutPlayerNestedInput
   flags?: Prisma.FlaggedContentUpdateManyWithoutPlayerNestedInput
+  notes?: Prisma.PlayerNoteUpdateManyWithoutPlayerNestedInput
 }
 
 export type PlayerUncheckedUpdateWithoutAssignmentsInput = {
@@ -790,6 +904,7 @@ export type PlayerUncheckedUpdateWithoutAssignmentsInput = {
   votesReceived?: Prisma.VoteUncheckedUpdateManyWithoutTargetNestedInput
   answers?: Prisma.AnswerUncheckedUpdateManyWithoutPlayerNestedInput
   flags?: Prisma.FlaggedContentUncheckedUpdateManyWithoutPlayerNestedInput
+  notes?: Prisma.PlayerNoteUncheckedUpdateManyWithoutPlayerNestedInput
 }
 
 export type PlayerCreateWithoutVotesGivenInput = {
@@ -806,6 +921,7 @@ export type PlayerCreateWithoutVotesGivenInput = {
   votesReceived?: Prisma.VoteCreateNestedManyWithoutTargetInput
   answers?: Prisma.AnswerCreateNestedManyWithoutPlayerInput
   flags?: Prisma.FlaggedContentCreateNestedManyWithoutPlayerInput
+  notes?: Prisma.PlayerNoteCreateNestedManyWithoutPlayerInput
 }
 
 export type PlayerUncheckedCreateWithoutVotesGivenInput = {
@@ -822,6 +938,7 @@ export type PlayerUncheckedCreateWithoutVotesGivenInput = {
   votesReceived?: Prisma.VoteUncheckedCreateNestedManyWithoutTargetInput
   answers?: Prisma.AnswerUncheckedCreateNestedManyWithoutPlayerInput
   flags?: Prisma.FlaggedContentUncheckedCreateNestedManyWithoutPlayerInput
+  notes?: Prisma.PlayerNoteUncheckedCreateNestedManyWithoutPlayerInput
 }
 
 export type PlayerCreateOrConnectWithoutVotesGivenInput = {
@@ -843,6 +960,7 @@ export type PlayerCreateWithoutVotesReceivedInput = {
   votesGiven?: Prisma.VoteCreateNestedManyWithoutVoterInput
   answers?: Prisma.AnswerCreateNestedManyWithoutPlayerInput
   flags?: Prisma.FlaggedContentCreateNestedManyWithoutPlayerInput
+  notes?: Prisma.PlayerNoteCreateNestedManyWithoutPlayerInput
 }
 
 export type PlayerUncheckedCreateWithoutVotesReceivedInput = {
@@ -859,6 +977,7 @@ export type PlayerUncheckedCreateWithoutVotesReceivedInput = {
   votesGiven?: Prisma.VoteUncheckedCreateNestedManyWithoutVoterInput
   answers?: Prisma.AnswerUncheckedCreateNestedManyWithoutPlayerInput
   flags?: Prisma.FlaggedContentUncheckedCreateNestedManyWithoutPlayerInput
+  notes?: Prisma.PlayerNoteUncheckedCreateNestedManyWithoutPlayerInput
 }
 
 export type PlayerCreateOrConnectWithoutVotesReceivedInput = {
@@ -891,6 +1010,7 @@ export type PlayerUpdateWithoutVotesGivenInput = {
   votesReceived?: Prisma.VoteUpdateManyWithoutTargetNestedInput
   answers?: Prisma.AnswerUpdateManyWithoutPlayerNestedInput
   flags?: Prisma.FlaggedContentUpdateManyWithoutPlayerNestedInput
+  notes?: Prisma.PlayerNoteUpdateManyWithoutPlayerNestedInput
 }
 
 export type PlayerUncheckedUpdateWithoutVotesGivenInput = {
@@ -907,6 +1027,7 @@ export type PlayerUncheckedUpdateWithoutVotesGivenInput = {
   votesReceived?: Prisma.VoteUncheckedUpdateManyWithoutTargetNestedInput
   answers?: Prisma.AnswerUncheckedUpdateManyWithoutPlayerNestedInput
   flags?: Prisma.FlaggedContentUncheckedUpdateManyWithoutPlayerNestedInput
+  notes?: Prisma.PlayerNoteUncheckedUpdateManyWithoutPlayerNestedInput
 }
 
 export type PlayerUpsertWithoutVotesReceivedInput = {
@@ -934,6 +1055,7 @@ export type PlayerUpdateWithoutVotesReceivedInput = {
   votesGiven?: Prisma.VoteUpdateManyWithoutVoterNestedInput
   answers?: Prisma.AnswerUpdateManyWithoutPlayerNestedInput
   flags?: Prisma.FlaggedContentUpdateManyWithoutPlayerNestedInput
+  notes?: Prisma.PlayerNoteUpdateManyWithoutPlayerNestedInput
 }
 
 export type PlayerUncheckedUpdateWithoutVotesReceivedInput = {
@@ -950,6 +1072,7 @@ export type PlayerUncheckedUpdateWithoutVotesReceivedInput = {
   votesGiven?: Prisma.VoteUncheckedUpdateManyWithoutVoterNestedInput
   answers?: Prisma.AnswerUncheckedUpdateManyWithoutPlayerNestedInput
   flags?: Prisma.FlaggedContentUncheckedUpdateManyWithoutPlayerNestedInput
+  notes?: Prisma.PlayerNoteUncheckedUpdateManyWithoutPlayerNestedInput
 }
 
 export type PlayerCreateWithoutCluesInput = {
@@ -966,6 +1089,7 @@ export type PlayerCreateWithoutCluesInput = {
   votesReceived?: Prisma.VoteCreateNestedManyWithoutTargetInput
   answers?: Prisma.AnswerCreateNestedManyWithoutPlayerInput
   flags?: Prisma.FlaggedContentCreateNestedManyWithoutPlayerInput
+  notes?: Prisma.PlayerNoteCreateNestedManyWithoutPlayerInput
 }
 
 export type PlayerUncheckedCreateWithoutCluesInput = {
@@ -982,6 +1106,7 @@ export type PlayerUncheckedCreateWithoutCluesInput = {
   votesReceived?: Prisma.VoteUncheckedCreateNestedManyWithoutTargetInput
   answers?: Prisma.AnswerUncheckedCreateNestedManyWithoutPlayerInput
   flags?: Prisma.FlaggedContentUncheckedCreateNestedManyWithoutPlayerInput
+  notes?: Prisma.PlayerNoteUncheckedCreateNestedManyWithoutPlayerInput
 }
 
 export type PlayerCreateOrConnectWithoutCluesInput = {
@@ -1014,6 +1139,7 @@ export type PlayerUpdateWithoutCluesInput = {
   votesReceived?: Prisma.VoteUpdateManyWithoutTargetNestedInput
   answers?: Prisma.AnswerUpdateManyWithoutPlayerNestedInput
   flags?: Prisma.FlaggedContentUpdateManyWithoutPlayerNestedInput
+  notes?: Prisma.PlayerNoteUpdateManyWithoutPlayerNestedInput
 }
 
 export type PlayerUncheckedUpdateWithoutCluesInput = {
@@ -1030,6 +1156,7 @@ export type PlayerUncheckedUpdateWithoutCluesInput = {
   votesReceived?: Prisma.VoteUncheckedUpdateManyWithoutTargetNestedInput
   answers?: Prisma.AnswerUncheckedUpdateManyWithoutPlayerNestedInput
   flags?: Prisma.FlaggedContentUncheckedUpdateManyWithoutPlayerNestedInput
+  notes?: Prisma.PlayerNoteUncheckedUpdateManyWithoutPlayerNestedInput
 }
 
 export type PlayerCreateWithoutAnswersInput = {
@@ -1046,6 +1173,7 @@ export type PlayerCreateWithoutAnswersInput = {
   votesGiven?: Prisma.VoteCreateNestedManyWithoutVoterInput
   votesReceived?: Prisma.VoteCreateNestedManyWithoutTargetInput
   flags?: Prisma.FlaggedContentCreateNestedManyWithoutPlayerInput
+  notes?: Prisma.PlayerNoteCreateNestedManyWithoutPlayerInput
 }
 
 export type PlayerUncheckedCreateWithoutAnswersInput = {
@@ -1062,6 +1190,7 @@ export type PlayerUncheckedCreateWithoutAnswersInput = {
   votesGiven?: Prisma.VoteUncheckedCreateNestedManyWithoutVoterInput
   votesReceived?: Prisma.VoteUncheckedCreateNestedManyWithoutTargetInput
   flags?: Prisma.FlaggedContentUncheckedCreateNestedManyWithoutPlayerInput
+  notes?: Prisma.PlayerNoteUncheckedCreateNestedManyWithoutPlayerInput
 }
 
 export type PlayerCreateOrConnectWithoutAnswersInput = {
@@ -1094,6 +1223,7 @@ export type PlayerUpdateWithoutAnswersInput = {
   votesGiven?: Prisma.VoteUpdateManyWithoutVoterNestedInput
   votesReceived?: Prisma.VoteUpdateManyWithoutTargetNestedInput
   flags?: Prisma.FlaggedContentUpdateManyWithoutPlayerNestedInput
+  notes?: Prisma.PlayerNoteUpdateManyWithoutPlayerNestedInput
 }
 
 export type PlayerUncheckedUpdateWithoutAnswersInput = {
@@ -1110,6 +1240,7 @@ export type PlayerUncheckedUpdateWithoutAnswersInput = {
   votesGiven?: Prisma.VoteUncheckedUpdateManyWithoutVoterNestedInput
   votesReceived?: Prisma.VoteUncheckedUpdateManyWithoutTargetNestedInput
   flags?: Prisma.FlaggedContentUncheckedUpdateManyWithoutPlayerNestedInput
+  notes?: Prisma.PlayerNoteUncheckedUpdateManyWithoutPlayerNestedInput
 }
 
 export type PlayerCreateManyRoomInput = {
@@ -1136,6 +1267,7 @@ export type PlayerUpdateWithoutRoomInput = {
   votesReceived?: Prisma.VoteUpdateManyWithoutTargetNestedInput
   answers?: Prisma.AnswerUpdateManyWithoutPlayerNestedInput
   flags?: Prisma.FlaggedContentUpdateManyWithoutPlayerNestedInput
+  notes?: Prisma.PlayerNoteUpdateManyWithoutPlayerNestedInput
 }
 
 export type PlayerUncheckedUpdateWithoutRoomInput = {
@@ -1152,6 +1284,7 @@ export type PlayerUncheckedUpdateWithoutRoomInput = {
   votesReceived?: Prisma.VoteUncheckedUpdateManyWithoutTargetNestedInput
   answers?: Prisma.AnswerUncheckedUpdateManyWithoutPlayerNestedInput
   flags?: Prisma.FlaggedContentUncheckedUpdateManyWithoutPlayerNestedInput
+  notes?: Prisma.PlayerNoteUncheckedUpdateManyWithoutPlayerNestedInput
 }
 
 export type PlayerUncheckedUpdateManyWithoutRoomInput = {
@@ -1176,6 +1309,7 @@ export type PlayerCountOutputType = {
   votesReceived: number
   answers: number
   flags: number
+  notes: number
 }
 
 export type PlayerCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1185,6 +1319,7 @@ export type PlayerCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions
   votesReceived?: boolean | PlayerCountOutputTypeCountVotesReceivedArgs
   answers?: boolean | PlayerCountOutputTypeCountAnswersArgs
   flags?: boolean | PlayerCountOutputTypeCountFlagsArgs
+  notes?: boolean | PlayerCountOutputTypeCountNotesArgs
 }
 
 /**
@@ -1239,6 +1374,13 @@ export type PlayerCountOutputTypeCountFlagsArgs<ExtArgs extends runtime.Types.Ex
   where?: Prisma.FlaggedContentWhereInput
 }
 
+/**
+ * PlayerCountOutputType without action
+ */
+export type PlayerCountOutputTypeCountNotesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PlayerNoteWhereInput
+}
+
 
 export type PlayerSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1256,6 +1398,7 @@ export type PlayerSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   votesReceived?: boolean | Prisma.Player$votesReceivedArgs<ExtArgs>
   answers?: boolean | Prisma.Player$answersArgs<ExtArgs>
   flags?: boolean | Prisma.Player$flagsArgs<ExtArgs>
+  notes?: boolean | Prisma.Player$notesArgs<ExtArgs>
   _count?: boolean | Prisma.PlayerCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["player"]>
 
@@ -1303,6 +1446,7 @@ export type PlayerInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   votesReceived?: boolean | Prisma.Player$votesReceivedArgs<ExtArgs>
   answers?: boolean | Prisma.Player$answersArgs<ExtArgs>
   flags?: boolean | Prisma.Player$flagsArgs<ExtArgs>
+  notes?: boolean | Prisma.Player$notesArgs<ExtArgs>
   _count?: boolean | Prisma.PlayerCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type PlayerIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1322,6 +1466,7 @@ export type $PlayerPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     votesReceived: Prisma.$VotePayload<ExtArgs>[]
     answers: Prisma.$AnswerPayload<ExtArgs>[]
     flags: Prisma.$FlaggedContentPayload<ExtArgs>[]
+    notes: Prisma.$PlayerNotePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1733,6 +1878,7 @@ export interface Prisma__PlayerClient<T, Null = never, ExtArgs extends runtime.T
   votesReceived<T extends Prisma.Player$votesReceivedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Player$votesReceivedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VotePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   answers<T extends Prisma.Player$answersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Player$answersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AnswerPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   flags<T extends Prisma.Player$flagsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Player$flagsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FlaggedContentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  notes<T extends Prisma.Player$notesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Player$notesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PlayerNotePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2312,6 +2458,30 @@ export type Player$flagsArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
   take?: number
   skip?: number
   distinct?: Prisma.FlaggedContentScalarFieldEnum | Prisma.FlaggedContentScalarFieldEnum[]
+}
+
+/**
+ * Player.notes
+ */
+export type Player$notesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PlayerNote
+   */
+  select?: Prisma.PlayerNoteSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PlayerNote
+   */
+  omit?: Prisma.PlayerNoteOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PlayerNoteInclude<ExtArgs> | null
+  where?: Prisma.PlayerNoteWhereInput
+  orderBy?: Prisma.PlayerNoteOrderByWithRelationInput | Prisma.PlayerNoteOrderByWithRelationInput[]
+  cursor?: Prisma.PlayerNoteWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PlayerNoteScalarFieldEnum | Prisma.PlayerNoteScalarFieldEnum[]
 }
 
 /**

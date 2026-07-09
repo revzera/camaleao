@@ -29,6 +29,11 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+# nunca redirecionar log do dev server pra dentro do projeto — o watcher do
+# Turbopack observa esses arquivos e escrita contínua nele causa loop de
+# recompilação (já travou a máquina uma vez). Logs de dev vão fora do repo.
+.dev-server.log
+.dev-server-err.log
 
 # env files (can opt-in for committing if needed)
 .env*
@@ -47,3 +52,6 @@ next-env.d.ts
 
 # Claude Code — configurações locais de permissão (específicas da máquina)
 .claude/settings.local.json
+
+.vercel
+.env*

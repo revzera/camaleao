@@ -1,0 +1,354 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { PencilLine, ListChecks, EyeOff, NotebookPen, Check, Clock } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Card } from '@/components/ui/card'
+import { Avatar } from '@/components/ui/avatar'
+import { useAblyEvent } from '@/lib/realtime/client'
+
+type WhoAmIState =
+  | { assignMethod: 'write'; myWriteTarget: { playerId: string; nick: string } | null; pendingWriterCount: number; totalToAssign: number }
+  | {
+      assignMethod: 'vote'
+      isCurrentTarget: boolean
+      currentTargetNick: string | null
+      candidateOptions: string[] | null
+      alreadyVoted: boolean
+      votedCount: number
+      totalVoters: number
+    }
+
+// ── plum accent (o design do modo usa uma cor que ainda não tinha tone própria no Badge) ──
+const PLUM_BADGE: React.CSSProperties = { background: 'var(--color-plum)', color: 'var(--color-paper)' }
+
+function WaitCard({ icon: Icon, title, body }: { icon: typeof PencilLine; title: string; body: string }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '28px 16px' }}>
+      <div style={{
+        display: 'inline-flex', width: 72, height: 72, borderRadius: 20, border: '2.5px solid var(--color-ink)',
+        background: 'var(--color-plum)', alignItems: 'center', justifyContent: 'center',
+        boxShadow: 'var(--shadow-hard)', transform: 'rotate(-4deg)',
+      }}>
+        <Icon size={32} color="var(--color-paper)" />
+      </div>
+      <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 24, letterSpacing: '-0.03em', color: 'var(--color-ink)', margin: '18px 0 6px' }}>
+        {title}
+      </h2>
+      <p style={{ fontSize: 14, color: 'var(--color-ink-soft)', fontWeight: 500, margin: 0, maxWidth: 270, lineHeight: 1.4 }}>
+        {body}
+      </p>
+      <div style={{ display: 'flex', gap: 6, marginTop: 20 }}>
+        {[0, 1, 2].map((i) => (
+          <span key={i} style={{ width: 9, height: 9, borderRadius: 99, background: 'var(--color-plum)', opacity: 0.3 + i * 0.25 }} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// ── Fase characterAssign ────────────────────────────────────────────────────
+export function PhaseCharacterAssign({ gameId, roomCode }: { gameId: string; roomCode: string }) {
+  const [state, setState] = useState<WhoAmIState | null>(null)
+  const [writeInput, setWriteInput] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const refetch = useCallback(async () => {
+    const res = await fetch(`/api/games/${gameId}/who-am-i-state`)
+    if (res.ok) setState(await res.json())
+  }, [gameId])
+
+  useEffect(() => { setTimeout(refetch, 0) }, [refetch])
+  useAblyEvent(`room:${roomCode}`, 'character:assigned', refetch)
+  useAblyEvent(`room:${roomCode}`, 'character:vote-cast', refetch)
+  useAblyEvent(`room:${roomCode}`, 'phase:changed', refetch)
+
+  async function submitWrite() {
+    if (!writeInput.trim()) return
+    setLoading(true)
+    try {
+      await fetch(`/api/games/${gameId}/character-write`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ character: writeInput.trim() }),
+      })
+      setWriteInput('')
+      await refetch()
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function submitVote(idx: number) {
+    setLoading(true)
+    try {
+      await fetch(`/api/games/${gameId}/character-vote`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ candidateIndex: idx }),
+      })
+      await refetch()
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (!state) return null
+
+  if (state.assignMethod === 'write') {
+    if (!state.myWriteTarget) {
+      return (
+        <Card variant="sunken" padding={0}>
+          <WaitCard
+            icon={PencilLine}
+            title="Alguém está escolhendo seu personagem…"
+            body="Você não vê nada até a revelação. Nem quem, nem o que escreveram."
+          />
+        </Card>
+      )
+    }
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <Badge style={PLUM_BADGE}>Distribuindo personagens</Badge>
+        <div style={{ textAlign: 'center' }}>
+          <p style={{ fontSize: 13, color: 'var(--color-ink-soft)', fontWeight: 600, margin: '0 0 14px' }}>
+            {state.totalToAssign - state.pendingWriterCount} de {state.totalToAssign} já escritos
+          </p>
+          <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 24, letterSpacing: '-0.03em', color: 'var(--color-ink)', margin: '0 0 16px' }}>
+            Escreva um personagem pra {state.myWriteTarget.nick}
+          </h2>
+        </div>
+        <Input
+          value={writeInput}
+          onChange={(e) => setWriteInput(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && submitWrite()}
+          placeholder="Ex: Sherlock Holmes"
+          maxLength={60}
+          autoFocus
+        />
+        <Button variant="primary" size="lg" fullWidth onClick={submitWrite} disabled={loading || !writeInput.trim()}>
+          Enviar
+        </Button>
+      </div>
+    )
+  }
+
+  // assignMethod === 'vote'
+  if (state.isCurrentTarget) {
+    return (
+      <Card variant="sunken" padding={0}>
+        <WaitCard
+          icon={ListChecks}
+          title="O grupo está votando no seu personagem…"
+          body="Você não vê nada até a revelação. Nem quem, nem as opções."
+        />
+      </Card>
+    )
+  }
+
+  if (state.alreadyVoted) {
+    return (
+      <Card variant="sunken" padding={0}>
+        <WaitCard
+          icon={Clock}
+          title={`Aguardando o resto votar pra ${state.currentTargetNick}…`}
+          body={`${state.votedCount} de ${state.totalVoters} já votaram.`}
+        />
+      </Card>
+    )
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <Badge style={PLUM_BADGE}>Distribuindo personagens</Badge>
+      <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 24, letterSpacing: '-0.03em', color: 'var(--color-ink)', margin: 0, textAlign: 'center' }}>
+        Vote pra {state.currentTargetNick}
+      </h2>
+      <p style={{ fontSize: 13, color: 'var(--color-ink-soft)', fontWeight: 500, textAlign: 'center', margin: 0 }}>
+        {state.currentTargetNick} não vê essas opções. Escolham juntos qual combina mais.
+      </p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+        {(state.candidateOptions ?? []).map((name, i) => (
+          <button
+            key={name}
+            type="button"
+            disabled={loading}
+            onClick={() => submitVote(i)}
+            style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
+              width: '100%', textAlign: 'center', cursor: loading ? 'default' : 'pointer',
+              background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)', borderRadius: 16,
+              boxShadow: '2px 2px 0 var(--color-ink)', padding: '16px 14px',
+              fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 16, color: 'var(--color-ink)',
+            }}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--color-ink-faint)', fontWeight: 600, margin: 0 }}>
+        {state.votedCount} de {state.totalVoters} votaram · empate resolvido por sorteio
+      </p>
+    </div>
+  )
+}
+
+// ── Fase discussion (tela principal, com grade de personagens + anotações) ──
+interface OtherCharacter { playerId: string; nick: string; color: string; character: string }
+
+export function WhoAmIMainScreen({ gameId, roomCode }: { gameId: string; roomCode: string }) {
+  const [others, setOthers] = useState<OtherCharacter[]>([])
+  const [note, setNote] = useState('')
+  const noteLoaded = useRef(false)
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const refetchOthers = useCallback(async () => {
+    const res = await fetch(`/api/games/${gameId}/others`)
+    if (res.ok) {
+      const data = await res.json()
+      setOthers(data.others ?? [])
+    }
+  }, [gameId])
+
+  useEffect(() => { setTimeout(refetchOthers, 0) }, [refetchOthers])
+  useAblyEvent(`room:${roomCode}`, 'player:left', refetchOthers)
+
+  useEffect(() => {
+    let cancelled = false
+    fetch(`/api/games/${gameId}/note`).then((r) => r.json()).then((d) => {
+      if (!cancelled) { setNote(d.text ?? ''); noteLoaded.current = true }
+    }).catch(() => { noteLoaded.current = true })
+    return () => { cancelled = true }
+  }, [gameId])
+
+  function handleNoteChange(text: string) {
+    setNote(text)
+    if (!noteLoaded.current) return
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+    saveTimer.current = setTimeout(() => {
+      fetch(`/api/games/${gameId}/note`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      }).catch(() => {})
+    }, 500)
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 9, background: 'var(--color-paper-2)', border: '2px solid var(--color-paper-3)', borderRadius: 12, padding: '9px 12px' }}>
+        <EyeOff size={15} color="var(--color-ink-soft)" />
+        <span style={{ fontSize: 12, color: 'var(--color-ink-soft)', fontWeight: 500, lineHeight: 1.3 }}>
+          Seu personagem só os outros veem. Pergunte sim/não em voz alta pra descobrir quem você é.
+        </span>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        {others.map((o) => (
+          <div key={o.playerId} style={{
+            position: 'relative', background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
+            borderRadius: 16, boxShadow: 'var(--shadow-hard-sm)', padding: 10,
+            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center',
+          }}>
+            <span style={{
+              fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15.5, color: 'var(--color-ink)',
+              lineHeight: 1.15, minHeight: 38, display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+              {o.character}
+            </span>
+            <span style={{ position: 'absolute', top: 7, right: 7 }}>
+              <Avatar nick={o.nick} color={o.color} size={26} shadow={false} />
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 7 }}>
+          <NotebookPen size={15} color="var(--color-ink-soft)" />
+          <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5, color: 'var(--color-ink-soft)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            Minhas anotações (só pra você)
+          </span>
+        </div>
+        <textarea
+          value={note}
+          onChange={(e) => handleNoteChange(e.target.value)}
+          placeholder="O que você já descobriu sobre o seu próprio personagem…"
+          rows={2}
+          maxLength={500}
+          className="cml-input"
+          style={{ width: '100%', resize: 'none', lineHeight: 1.4 }}
+        />
+      </div>
+    </div>
+  )
+}
+
+// ── Fase reveal ──────────────────────────────────────────────────────────────
+interface WhoAmICharacterReveal {
+  playerId: string
+  nick: string
+  color: string
+  character: string | null
+  note: string
+}
+
+export function WhoAmIRevealView({
+  characters,
+  currentPlayerId,
+  isHost,
+  onReset,
+  loading,
+}: {
+  characters: WhoAmICharacterReveal[]
+  currentPlayerId: string
+  isHost: boolean
+  onReset: () => void
+  loading: boolean
+}) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ textAlign: 'center' }}>
+        <Badge style={PLUM_BADGE}>Fim de jogo</Badge>
+        <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 28, letterSpacing: '-0.03em', color: 'var(--color-ink)', margin: '10px 0 0' }}>
+          Quem era quem
+        </h2>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {characters.map((c) => {
+          const isMe = c.playerId === currentPlayerId
+          return (
+            <div key={c.playerId} style={{ background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)', borderRadius: 18, boxShadow: 'var(--shadow-hard)', overflow: 'hidden' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 14, background: isMe ? 'var(--color-plum)' : 'var(--color-paper-2)' }}>
+                <Avatar nick={c.nick} color={c.color} size={44} shadow={false} />
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 11.5, letterSpacing: '0.04em', textTransform: 'uppercase', color: isMe ? 'var(--color-paper)' : 'var(--color-ink-soft)', opacity: isMe ? 0.85 : 1 }}>
+                    {c.nick}{isMe ? ' · você' : ''}
+                  </div>
+                  <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 19, color: isMe ? 'var(--color-paper)' : 'var(--color-ink)' }}>
+                    {c.character ?? '—'}
+                  </div>
+                </div>
+              </div>
+              <div style={{ padding: '11px 14px', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                <NotebookPen size={15} color="var(--color-ink-faint)" style={{ marginTop: 2, flexShrink: 0 }} />
+                <span style={{ fontSize: 12.5, color: 'var(--color-ink-soft)', fontWeight: 500, fontStyle: 'italic', lineHeight: 1.4 }}>
+                  {c.note.trim() || 'Não anotou nada dessa vez.'}
+                </span>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      {isHost && (
+        <Button variant="secondary" size="lg" fullWidth onClick={onReset} disabled={loading}>
+          <Check size={17} /> Jogar de novo
+        </Button>
+      )}
+    </div>
+  )
+}

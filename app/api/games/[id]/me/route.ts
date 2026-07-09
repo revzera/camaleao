@@ -10,12 +10,21 @@ export async function GET(
   const playerId = await getPlayerId()
   if (!playerId) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 })
 
-  const assignment = await prisma.assignment.findUnique({
-    where: { gameId_playerId: { gameId, playerId } },
-    select: { role: true, isDealer: true, secret: true },
-  })
+  const [assignment, game] = await Promise.all([
+    prisma.assignment.findUnique({
+      where: { gameId_playerId: { gameId, playerId } },
+      select: { role: true, isDealer: true, secret: true },
+    }),
+    prisma.game.findUnique({ where: { id: gameId }, select: { modeId: true, phase: true } }),
+  ])
 
   if (!assignment) return NextResponse.json({ error: 'Não encontrado' }, { status: 404 })
+
+  // Quem Sou Eu: é o único jogador que NUNCA pode saber o próprio segredo —
+  // todo mundo mais vê (via /others), só ele não, até a revelação final.
+  if (game?.modeId === 'who-am-i' && game.phase !== 'reveal') {
+    return NextResponse.json({ ...assignment, secret: { character: null } })
+  }
 
   return NextResponse.json(assignment)
 }

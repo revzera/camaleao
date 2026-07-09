@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Avatar } from '@/components/ui/avatar'
 import { modesMeta, type ModeMeta } from '@/lib/game/modes/meta'
 import type { WinRuleId } from '@/lib/game/types'
-import { Lightbulb, Sparkles, CircleCheckBig, TriangleAlert, Wifi, MapPin, Image as ImageIcon, HeartHandshake, Clock } from 'lucide-react'
+import { Lightbulb, Sparkles, CircleCheckBig, TriangleAlert, Wifi, MapPin, Image as ImageIcon, HeartHandshake, Clock, Drama } from 'lucide-react'
 import { CamaleaoBackground } from '@/components/ui/background'
 import { BackgroundSwatchPicker } from '@/components/ui/background-picker'
 import { useBackgroundVariant } from '@/lib/hooks/use-background-variant'
@@ -28,6 +28,7 @@ const MODE_ICONS: Record<string, LucideIcon> = {
   'hidden-name':   VenetianMask,
   'top10-duvido':  Sparkles,
   'who-knows-you': HeartHandshake,
+  'who-am-i':      Drama,
 }
 
 // ── win rule catalogue ───────────────────────────────────────────
@@ -38,7 +39,7 @@ const WIN_RULES: { id: WinRuleId; name: string; desc: string }[] = [
   { id: 'TIE_NO_ELIMINATION',              name: 'Empate',         desc: 'Empate na votação → ninguém sai, revota.' },
 ]
 
-type PickerKey = 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'background' | 'answerTime' | null
+type PickerKey = 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'teams' | 'teamSize' | 'scoring' | 'session' | 'contentRating' | 'background' | 'answerTime' | null
 
 const SCORING_MODES = [
   { id: 'mamao', name: 'Mamão com açúcar', desc: '2 de 3 respostas iguais = 5 pts. As 3 iguais = 10 pts.' },
@@ -56,6 +57,11 @@ const ANSWER_TIME_OPTIONS = [
   { id: 60, name: '60s', desc: 'Mais folga pra respostas mais elaboradas.' },
   { id: 90, name: '90s', desc: 'Bem tranquilo, pra grupos mais lentos no digitar.' },
   { id: 0, name: 'Sem limite', desc: 'Ninguém é pulado automaticamente — o host pula na mão se quiser.' },
+] as const
+
+const TEAM_SIZE_OPTIONS = [
+  { id: 2, name: '2 por time', desc: 'Times mais enxutos — dá pra jogar com só 4 pessoas.' },
+  { id: 3, name: '3 por time', desc: 'O padrão original do Bronexão.' },
 ] as const
 type Top10ListSummary = { id: string; title: string; category: string }
 
@@ -386,6 +392,7 @@ export function LobbyRealtime({
     (cfg.livesPerPlayer as number) ?? initialMode.livesConfig?.defaultValue ?? 1,
   )
   const [teamsCount, setTeamsCount] = useState((cfg.teamsCount as number) ?? initialMode.teamsConfig?.defaultValue ?? 2)
+  const [playersPerTeam, setPlayersPerTeam] = useState((cfg.playersPerTeam as number) ?? initialMode.teamsConfig?.playersPerTeam ?? 3)
   const [scoringMode, setScoringMode] = useState<'mamao' | 'melhores-amigos'>(
     (cfg.scoringMode as 'mamao' | 'melhores-amigos') ?? 'mamao',
   )
@@ -462,6 +469,7 @@ export function LobbyRealtime({
     if (typeof d.impostorCount === 'number') setImpostorCount(d.impostorCount)
     if (typeof d.livesPerPlayer === 'number') setLivesPerPlayer(d.livesPerPlayer)
     if (typeof d.teamsCount === 'number') setTeamsCount(d.teamsCount)
+    if (typeof d.playersPerTeam === 'number') setPlayersPerTeam(d.playersPerTeam)
     if (d.scoringMode === 'mamao' || d.scoringMode === 'melhores-amigos') setScoringMode(d.scoringMode)
     if (d.contentRating === 'family' || d.contentRating === 'roupa-suja') setContentRating(d.contentRating)
     if (typeof d.answerTimeSec === 'number') setAnswerTimeSec(d.answerTimeSec)
@@ -477,7 +485,7 @@ export function LobbyRealtime({
     const payload = {
       modeId: selectedMode.id, winRule, contentSource, category, contentGranularity,
       selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer,
-      teamsCount, scoringMode, contentRating, answerTimeSec, customFieldValues,
+      teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, customFieldValues,
     }
     const t = setTimeout(() => {
       fetch(`/api/rooms/${roomCode}/lobby-config`, {
@@ -490,7 +498,7 @@ export function LobbyRealtime({
   }, [
     isHost, roomCode, selectedMode, winRule, contentSource, category, contentGranularity,
     selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer,
-    teamsCount, scoringMode, contentRating, answerTimeSec, customFieldValues,
+    teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, customFieldValues,
   ])
   useAblyEvent(`room:${roomCode}`, 'player:kicked', (msg) => {
     if (msg.data?.playerId === currentPlayerId) router.push('/')
@@ -525,6 +533,7 @@ export function LobbyRealtime({
     setRounds(mode.teamsConfig ? 10 : 3)
     setLivesPerPlayer(mode.livesConfig?.defaultValue ?? 1)
     setTeamsCount(mode.teamsConfig?.defaultValue ?? 2)
+    setPlayersPerTeam(mode.teamsConfig?.playersPerTeam ?? 3)
     setScoringMode('mamao')
     setContentGranularity('random')
     setSelectedListId(null)
@@ -544,12 +553,13 @@ export function LobbyRealtime({
   const usesImpostors = selectedMode.usesImpostors !== false
   const maxImpostors = Math.max(1, Math.floor((players.length - 1) / 2))
   const isTop10 = selectedMode.id === 'top10-duvido'
+  const isWhoAmI = selectedMode.id === 'who-am-i'
   const specificListValid =
     !isTop10 || contentSource !== 'library' || contentGranularity !== 'specific' || !!selectedListId
   const customFieldsValid =
     contentSource === 'library' ||
     selectedMode.hostCustomFields.every((f) => (customFieldValues[f.key] ?? '').trim())
-  const teamsValid = !selectedMode.teamsConfig || players.length === teamsCount * selectedMode.teamsConfig.playersPerTeam
+  const teamsValid = !selectedMode.teamsConfig || players.length === teamsCount * playersPerTeam
   const canStart = players.length >= selectedMode.minPlayers && customFieldsValid && specificListValid && teamsValid
 
   async function handleStart() {
@@ -568,7 +578,7 @@ export function LobbyRealtime({
       if (isTop10 && excludedCategories.length > 0) modeFields.excludedCategories = excludedCategories
     }
     if (selectedMode.livesConfig) modeFields.livesPerPlayer = livesPerPlayer
-    if (selectedMode.teamsConfig) { modeFields.teamsCount = teamsCount; modeFields.scoringMode = scoringMode; modeFields.rounds = rounds; modeFields.contentRating = contentRating }
+    if (selectedMode.teamsConfig) { modeFields.teamsCount = teamsCount; modeFields.playersPerTeam = playersPerTeam; modeFields.scoringMode = scoringMode; modeFields.rounds = rounds; modeFields.contentRating = contentRating }
     if (selectedMode.id === 'word-hint') modeFields.answerTimeSec = answerTimeSec
     try {
       const body: Record<string, unknown> = { modeId: selectedMode.id, contentSource, ...modeFields }
@@ -591,16 +601,18 @@ export function LobbyRealtime({
   // Derived display values for SettingRows
   const ruleLabel = WIN_RULES.find((r) => r.id === winRule)?.name ?? '—'
   const selectedListTitle = selectedListId ? top10Lists.find((l) => l.id === selectedListId)?.title : undefined
-  const contentLabel =
-    contentSource !== 'library'
-      ? 'Host digita'
-      : isTop10 && contentGranularity === 'specific'
-      ? (selectedListTitle ?? 'Escolher lista')
-      : 'Biblioteca'
+  const contentLabel = isWhoAmI
+    ? (contentSource === 'library' ? 'Sistema + votação' : 'Jogadores escrevem')
+    : contentSource !== 'library'
+    ? 'Host digita'
+    : isTop10 && contentGranularity === 'specific'
+    ? (selectedListTitle ?? 'Escolher lista')
+    : 'Biblioteca'
   const impostorsLabel = `${impostorCount}`
   const roundsLabel = `${rounds}×`
   const livesLabel = `${livesPerPlayer}`
   const teamsLabel = `${teamsCount}`
+  const teamSizeLabel = TEAM_SIZE_OPTIONS.find((t) => t.id === playersPerTeam)?.name ?? `${playersPerTeam} por time`
   const scoringLabel = SCORING_MODES.find((s) => s.id === scoringMode)?.name ?? '—'
   const contentRatingLabel = CONTENT_RATINGS.find((c) => c.id === contentRating)?.name ?? '—'
   const answerTimeLabel = ANSWER_TIME_OPTIONS.find((t) => t.id === answerTimeSec)?.name ?? '—'
@@ -718,6 +730,9 @@ export function LobbyRealtime({
             {selectedMode.teamsConfig && (
               <SettingRow icon={Users}        label="Times"      value={teamsLabel}     onClick={() => setPicker('teams')} disabled={!isHost} />
             )}
+            {selectedMode.teamsConfig?.playersPerTeamOptions && (
+              <SettingRow icon={Users}        label="Tamanho do time" value={teamSizeLabel} onClick={() => setPicker('teamSize')} disabled={!isHost} />
+            )}
             {selectedMode.teamsConfig && (
               <SettingRow icon={VenetianMask} label="Pontuação"  value={scoringLabel}   onClick={() => setPicker('scoring')} disabled={!isHost} />
             )}
@@ -740,7 +755,7 @@ export function LobbyRealtime({
                 {teamsValid ? (
                   'Números batem — pronto pra iniciar'
                 ) : (() => {
-                  const need = teamsCount * selectedMode.teamsConfig!.playersPerTeam
+                  const need = teamsCount * playersPerTeam
                   const diff = need - players.length
                   return diff > 0
                     ? `Faltam ${diff} jogadores pra formar ${teamsCount} times`
@@ -790,7 +805,7 @@ export function LobbyRealtime({
                 : players.length < selectedMode.minPlayers
                 ? `Aguardando jogadores (mín. ${selectedMode.minPlayers})`
                 : !teamsValid
-                ? `Times de ${selectedMode.teamsConfig?.playersPerTeam}: são necessários ${teamsCount * (selectedMode.teamsConfig?.playersPerTeam ?? 3)} jogadores (há ${players.length})`
+                ? `Times de ${playersPerTeam}: são necessários ${teamsCount * playersPerTeam} jogadores (há ${players.length})`
                 : 'Começar o jogo'}
               {!starting && canStart && <Play size={18} />}
             </Button>
@@ -832,14 +847,14 @@ export function LobbyRealtime({
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
           <PickerRow
-            name="Biblioteca"
-            desc="Sorteado da biblioteca do app."
+            name={isWhoAmI ? 'Sistema + votação' : 'Biblioteca'}
+            desc={isWhoAmI ? 'O app sugere 3 personagens por vez e o grupo vota em qual vai pra cada um.' : 'Sorteado da biblioteca do app.'}
             on={contentSource === 'library'}
             onClick={() => setContentSource('library')}
           />
           <PickerRow
-            name="Host digita"
-            desc="O host digita palavra e dica."
+            name={isWhoAmI ? 'Jogadores escrevem' : 'Host digita'}
+            desc={isWhoAmI ? 'Sorteio surpresa: cada um escreve o personagem de um colega, sem saber quem escreveu o seu.' : 'O host digita palavra e dica.'}
             on={contentSource === 'hostCustom'}
             onClick={() => setContentSource('hostCustom')}
           />
@@ -1088,7 +1103,7 @@ export function LobbyRealtime({
           footer={<Button variant="primary" size="lg" fullWidth onClick={() => setPicker(null)}>Pronto</Button>}
         >
           <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--color-ink-soft)', fontWeight: 500, margin: '0 0 16px', lineHeight: 1.4 }}>
-            Quantos times de {selectedMode.teamsConfig.playersPerTeam}? (total: {teamsCount * selectedMode.teamsConfig.playersPerTeam} jogadores)
+            Quantos times de {playersPerTeam}? (total: {teamsCount * playersPerTeam} jogadores)
           </p>
           <StepperRow
             value={teamsCount}
@@ -1096,6 +1111,23 @@ export function LobbyRealtime({
             min={selectedMode.teamsConfig.min}
             max={selectedMode.teamsConfig.max}
           />
+        </Sheet>
+      )}
+
+      {/* ── Team size sheet ── */}
+      {selectedMode.teamsConfig?.playersPerTeamOptions && (
+        <Sheet open={picker === 'teamSize'} onClose={() => setPicker(null)} title="Tamanho do time">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {TEAM_SIZE_OPTIONS.filter((t) => selectedMode.teamsConfig!.playersPerTeamOptions!.includes(t.id)).map((t) => (
+              <PickerRow
+                key={t.id}
+                name={t.name}
+                desc={t.desc}
+                on={playersPerTeam === t.id}
+                onClick={() => { setPlayersPerTeam(t.id); setPicker(null) }}
+              />
+            ))}
+          </div>
         </Sheet>
       )}
 

@@ -34,6 +34,7 @@ const bodySchema = z.object({
   excludedCategories: z.array(z.string()).optional(),
   // who-knows-you
   teamsCount: z.number().int().min(2).max(12).optional(),
+  playersPerTeam: z.number().int().min(2).max(3).optional(),
   scoringMode: z.enum(['mamao', 'melhores-amigos']).optional(),
   contentRating: z.enum(['family', 'roupa-suja']).optional(),
   answerTimeSec: z.number().int().min(0).max(120).optional(),
@@ -69,6 +70,7 @@ export async function POST(
       listId: parsed.data.listId,
       excludedCategories: parsed.data.excludedCategories,
       teamsCount: parsed.data.teamsCount,
+      playersPerTeam: parsed.data.playersPerTeam,
       scoringMode: parsed.data.scoringMode,
       contentRating: parsed.data.contentRating,
       answerTimeSec: parsed.data.answerTimeSec,

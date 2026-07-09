@@ -20,6 +20,7 @@ import {
   Crown,
   Info,
   Lightbulb,
+  Flag,
 } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import { useAblyEvent, useAblyPresenceSync } from '@/lib/realtime/client'
@@ -36,6 +37,7 @@ import { CopyButton } from '@/components/lobby/copy-button'
 import { PLAYER_COLORS } from '@/lib/game/content/player-colors'
 import { TourSheet, TourHelpButton, MODE_TOURS, hasSeenTour } from '@/components/game/tour-sheet'
 import { ImpostorFlash } from '@/components/game/impostor-flash'
+import { PhaseCharacterAssign, WhoAmIMainScreen, WhoAmIRevealView } from '@/components/game/who-am-i-panel'
 
 interface Player {
   id: string
@@ -106,6 +108,8 @@ interface GameState {
     }
     winnerTeamId?: string | null
     teamScores?: Record<string, number>
+    // who-am-i
+    characters?: { playerId: string; nick: string; color: string; character: string | null; note: string }[]
   } | null
   players: Player[]
   // who-knows-you
@@ -224,6 +228,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   useAblyEvent(`room:${roomCode}`, 'answer:submitted', refetch)
   useAblyEvent(`room:${roomCode}`, 'answer:resolved', refetch)
   useAblyEvent(`room:${roomCode}`, 'team-answer:submitted', refetch)
+  useAblyEvent(`room:${roomCode}`, 'character:assigned', refetch)
+  useAblyEvent(`room:${roomCode}`, 'character:vote-cast', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:left', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:joined', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:kicked', (msg) => {
@@ -522,8 +528,9 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         <ImpostorFlash show={showImpostorFlash} onDone={() => setShowImpostorFlash(false)} />
 
         {/* Card secreto — anel pulsante quando é minha vez. top10-duvido e
-            who-knows-you não têm segredo pessoal (tema/pergunta são públicos). */}
-        {game.modeId !== 'top10-duvido' && game.modeId !== 'who-knows-you' && myAssignment && (
+            who-knows-you não têm segredo pessoal (tema/pergunta são públicos).
+            who-am-i é o oposto: NUNCA mostra o próprio segredo (ver painel dedicado). */}
+        {game.modeId !== 'top10-duvido' && game.modeId !== 'who-knows-you' && game.modeId !== 'who-am-i' && myAssignment && (
           <div
             style={{
               borderRadius: 'var(--radius-card)',
@@ -559,8 +566,16 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           />
         )}
 
+        {/* ── Fase: characterAssign (who-am-i) ── */}
+        {game.phase === 'characterAssign' && game.modeId === 'who-am-i' && (
+          <PhaseCharacterAssign gameId={gameId} roomCode={roomCode} />
+        )}
+
         {/* ── Fase: discussion ── */}
-        {game.phase === 'discussion' && (
+        {game.phase === 'discussion' && game.modeId === 'who-am-i' && (
+          <WhoAmIMainScreen gameId={gameId} roomCode={roomCode} />
+        )}
+        {game.phase === 'discussion' && game.modeId !== 'who-am-i' && (
           <PhaseDiscussion
             clues={game.clues}
             players={game.players}
@@ -642,6 +657,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             teams={game.teams}
             turnOrder={game.turnOrder}
             clueRoundQuestions={game.clueRoundQuestions}
+            currentPlayerId={currentPlayerId}
             isHost={isHost}
             onReset={resetGame}
             loading={loading}
@@ -678,6 +694,16 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--color-ink-faint)', fontWeight: 600, textAlign: 'center' }}>
               Achou a palavra/dica/pergunta confusa ou fácil demais? Marca aqui sem parar o jogo — dá pra revisar depois.
             </p>
+          </div>
+        )}
+        {isHost && game.modeId === 'who-am-i' && game.phase === 'discussion' && (
+          <div style={{ marginBottom: 14, paddingBottom: 14, borderBottom: '2px dashed var(--color-paper-3)' }}>
+            <p style={{ margin: '0 0 10px', fontSize: 13.5, color: 'var(--color-ink-soft)', fontWeight: 500, lineHeight: 1.4 }}>
+              Esse modo não tem placar nem rodadas — encerre quando achar que rendeu o suficiente.
+            </p>
+            <Button variant="accent" size="lg" fullWidth onClick={() => { setSettingsOpen(false); nextPhase() }} disabled={loading}>
+              <Flag size={17} /> Encerrar e revelar
+            </Button>
           </div>
         )}
         {isHost ? (
@@ -2023,10 +2049,22 @@ function PhaseReveal(props: {
   teams: GameState['teams']
   turnOrder: string[]
   clueRoundQuestions: string[] | null
+  currentPlayerId: string
   isHost: boolean
   onReset: () => void
   loading: boolean
 }) {
+  if (props.modeId === 'who-am-i') {
+    return (
+      <WhoAmIRevealView
+        characters={props.result.characters ?? []}
+        currentPlayerId={props.currentPlayerId}
+        isHost={props.isHost}
+        onReset={props.onReset}
+        loading={props.loading}
+      />
+    )
+  }
   if (props.modeId === 'top10-duvido') {
     return (
       <Top10RevealView

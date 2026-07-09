@@ -17,6 +17,7 @@ const bodySchema = z.object({
   impostorCount: z.number().int().min(0).max(8).optional(),
   livesPerPlayer: z.number().int().min(1).max(9).optional(),
   teamsCount: z.number().int().min(2).max(12).optional(),
+  playersPerTeam: z.number().int().min(2).max(3).optional(),
   scoringMode: z.enum(['mamao', 'melhores-amigos']).optional(),
   contentRating: z.enum(['family', 'roupa-suja']).optional(),
   answerTimeSec: z.number().int().min(0).max(120).optional(),

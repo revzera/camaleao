@@ -387,6 +387,7 @@ export const ModelName = {
   Room: 'Room',
   Player: 'Player',
   Game: 'Game',
+  PlayerNote: 'PlayerNote',
   FlaggedContent: 'FlaggedContent',
   Assignment: 'Assignment',
   Vote: 'Vote',
@@ -407,7 +408,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "room" | "player" | "game" | "flaggedContent" | "assignment" | "vote" | "clue" | "answer"
+    modelProps: "room" | "player" | "game" | "playerNote" | "flaggedContent" | "assignment" | "vote" | "clue" | "answer"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -630,6 +631,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.GameCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.GameCountAggregateOutputType> | number
+        }
+      }
+    }
+    PlayerNote: {
+      payload: Prisma.$PlayerNotePayload<ExtArgs>
+      fields: Prisma.PlayerNoteFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PlayerNoteFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlayerNotePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PlayerNoteFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlayerNotePayload>
+        }
+        findFirst: {
+          args: Prisma.PlayerNoteFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlayerNotePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PlayerNoteFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlayerNotePayload>
+        }
+        findMany: {
+          args: Prisma.PlayerNoteFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlayerNotePayload>[]
+        }
+        create: {
+          args: Prisma.PlayerNoteCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlayerNotePayload>
+        }
+        createMany: {
+          args: Prisma.PlayerNoteCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PlayerNoteCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlayerNotePayload>[]
+        }
+        delete: {
+          args: Prisma.PlayerNoteDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlayerNotePayload>
+        }
+        update: {
+          args: Prisma.PlayerNoteUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlayerNotePayload>
+        }
+        deleteMany: {
+          args: Prisma.PlayerNoteDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PlayerNoteUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PlayerNoteUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlayerNotePayload>[]
+        }
+        upsert: {
+          args: Prisma.PlayerNoteUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlayerNotePayload>
+        }
+        aggregate: {
+          args: Prisma.PlayerNoteAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePlayerNote>
+        }
+        groupBy: {
+          args: Prisma.PlayerNoteGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PlayerNoteGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PlayerNoteCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PlayerNoteCountAggregateOutputType> | number
         }
       }
     }
@@ -1084,6 +1159,17 @@ export const GameScalarFieldEnum = {
 export type GameScalarFieldEnum = (typeof GameScalarFieldEnum)[keyof typeof GameScalarFieldEnum]
 
 
+export const PlayerNoteScalarFieldEnum = {
+  id: 'id',
+  gameId: 'gameId',
+  playerId: 'playerId',
+  text: 'text',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PlayerNoteScalarFieldEnum = (typeof PlayerNoteScalarFieldEnum)[keyof typeof PlayerNoteScalarFieldEnum]
+
+
 export const FlaggedContentScalarFieldEnum = {
   id: 'id',
   gameId: 'gameId',
@@ -1401,6 +1487,7 @@ export type GlobalOmitConfig = {
   room?: Prisma.RoomOmit
   player?: Prisma.PlayerOmit
   game?: Prisma.GameOmit
+  playerNote?: Prisma.PlayerNoteOmit
   flaggedContent?: Prisma.FlaggedContentOmit
   assignment?: Prisma.AssignmentOmit
   vote?: Prisma.VoteOmit

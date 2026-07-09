@@ -57,6 +57,11 @@ export type Player = Prisma.PlayerModel
  */
 export type Game = Prisma.GameModel
 /**
+ * Model PlayerNote
+ * 
+ */
+export type PlayerNote = Prisma.PlayerNoteModel
+/**
  * Model FlaggedContent
  * 
  */

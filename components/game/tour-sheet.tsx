@@ -22,6 +22,10 @@ import {
   Heart,
   Check,
   HelpCircle,
+  Drama,
+  ListChecks,
+  Volume2,
+  NotebookPen,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -213,6 +217,52 @@ function StepArt({ kind }: { kind: string }) {
       </div>
     )
   }
+  if (kind === 'secret') {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center' }}>
+        <div style={{ position: 'relative' }}>
+          <Avatar nick="?" color="#7A4FB5" size={72} tilt={-3} />
+          <span style={{ position: 'absolute', bottom: -8, left: '50%', transform: 'translateX(-50%)' }}>
+            <Badge style={PLUM}>???</Badge>
+          </span>
+        </div>
+      </div>
+    )
+  }
+  if (kind === 'methods') {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center' }}>
+        <Badge tone="neutral">Jogadores escrevem</Badge>
+        <Badge style={PLUM}>Sistema + votação</Badge>
+      </div>
+    )
+  }
+  if (kind === 'ask') {
+    return (
+      <div style={{ display: 'flex', gap: 10, justifyContent: 'center', alignItems: 'center' }}>
+        <Avatar nick="Bia" color="#3A47A6" size={44} tilt={-4} />
+        <MessageCircle size={22} color="var(--color-ink-soft)" />
+        <Avatar nick="Léo" color="#E14B33" size={44} tilt={4} />
+      </div>
+    )
+  }
+  if (kind === 'notes') {
+    return (
+      <div style={{ maxWidth: 240, margin: '0 auto', background: 'var(--color-paper-2)', border: '2px solid var(--color-paper-3)', borderRadius: 11, padding: '10px 12px', textAlign: 'left' }}>
+        <div style={{ fontSize: 13, color: 'var(--color-ink-soft)', fontWeight: 500, fontStyle: 'italic', lineHeight: 1.4 }}>
+          &ldquo;mulher, loira, brasileira, cantora…&rdquo;
+        </div>
+      </div>
+    )
+  }
+  if (kind === 'whoreveal') {
+    return (
+      <div style={{ display: 'flex', gap: 8, justifyContent: 'center', alignItems: 'center' }}>
+        <Eye size={18} color="var(--color-ink-soft)" />
+        <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 14, color: 'var(--color-ink)' }}>Quem era quem</span>
+      </div>
+    )
+  }
   return null
 }
 
@@ -251,7 +301,7 @@ export const MODE_TOURS: Record<string, ModeTour> = {
     icon: UsersRound,
     accentTone: 'info',
     steps: [
-      { icon: UsersRound, tag: 'O objetivo', title: 'Pensem igual', body: 'Vocês jogam em times fixos de 3. A cada pergunta, quanto mais parecidas as respostas do time, mais pontos.', art: 'avatars3' },
+      { icon: UsersRound, tag: 'O objetivo', title: 'Pensem igual', body: 'Vocês jogam em times fixos de 2 ou 3. A cada pergunta, quanto mais parecidas as respostas do time, mais pontos.', art: 'avatars3' },
       { icon: Layers, tag: 'As perguntas', title: 'Três tipos', body: 'Toda rodada cai um destes tipos. O app avisa qual é com uma etiqueta colorida no topo.', art: 'qtypes' },
       { icon: Scale, tag: 'Pontuação', title: 'O app julga sozinho', body: 'Nada de voto nem juiz. O servidor compara as respostas do time e distribui os pontos.', art: 'scoring' },
       { icon: Eye, tag: 'A virada', title: 'Revelação encenada', body: 'Quando todos responderem, o host revela um time por vez — dá tempo da galera rir. Quem começa alterna a cada rodada.', art: 'revealAB' },
@@ -267,6 +317,20 @@ export const MODE_TOURS: Record<string, ModeTour> = {
       { icon: Megaphone, tag: 'Sua vez', title: 'Diga um item', body: 'Em turnos, cada um fala um item que acha que está na lista. Ninguém sabe se é verdade — nem o servidor revela na hora.', art: 'pending' },
       { icon: ShieldAlert, tag: 'Duvido!', title: 'Aposte que é blefe', body: 'A qualquer momento, com uma resposta pendente, alguém pode gritar "Duvido!". Errou a aposta, perde uma vida — dos dois lados.', art: 'doubt' },
       { icon: Heart, tag: 'As vidas', title: 'Última vida, fora', body: 'Cada um começa com vidas (padrão 1). Quem fica de pé vence — e no fim a lista inteira é revelada, com quem blefou e quem caiu.', art: 'lives' },
+    ],
+  },
+  'who-am-i': {
+    modeId: 'who-am-i',
+    modeName: 'Quem Sou Eu?',
+    icon: Drama,
+    accentTone: 'paper',
+    accentStyle: PLUM,
+    steps: [
+      { icon: Drama, tag: 'O objetivo', title: 'Um personagem secreto', body: 'Você recebe um personagem que só os outros veem — nunca você. O jogo é descobrir quem você é fazendo perguntas de sim/não em voz alta.', art: 'secret' },
+      { icon: ListChecks, tag: 'Como recebe', title: 'Duas formas de distribuir', body: 'O host escolhe: os próprios jogadores escrevem o personagem de um colega, ou o app sugere 3 opções e o grupo vota.', art: 'methods' },
+      { icon: Volume2, tag: 'As perguntas', title: 'Tudo em voz alta', body: 'Pergunte pros seus colegas — sim ou não. O app não participa, não arbitra e não registra nada disso.', art: 'ask' },
+      { icon: NotebookPen, tag: 'Suas pistas', title: 'Anotações privadas', body: 'Vá anotando o que descobrir sobre você mesmo. Só você vê — nem os outros jogadores, nem o servidor.', art: 'notes' },
+      { icon: Eye, tag: 'O final', title: 'Revelação sem placar', body: 'O host encerra quando achar que rendeu o suficiente. No final, todo mundo vê quem era quem — e suas próprias anotações também.', art: 'whoreveal' },
     ],
   },
 }

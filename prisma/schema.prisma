@@ -42,6 +42,7 @@ model Player {
   votesReceived Vote[]       @relation("VoteTarget")
   answers       Answer[]
   flags         FlaggedContent[]
+  notes         PlayerNote[]
   joinedAt      DateTime     @default(now())
 
   @@index([roomId])
@@ -60,10 +61,29 @@ model Game {
   clues       Clue[]
   answers     Answer[]
   flags       FlaggedContent[]
+  notes       PlayerNote[]
   startedAt   DateTime     @default(now())
   endedAt     DateTime?
 
   @@index([roomId])
+}
+
+// Modo quem-sou-eu: anotação livre do jogador sobre o próprio personagem
+// (que ele não sabe qual é). Estritamente privada — só o próprio autor pode
+// ler/escrever enquanto a partida roda; só é incluída na revelação final,
+// junto com o personagem, depois que a partida acaba (ver §5 do CLAUDE.md,
+// mesmo princípio de segredo nunca vazado antes da hora).
+model PlayerNote {
+  id        String   @id @default(cuid())
+  gameId    String
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  playerId  String
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  text      String   @default("")
+  updatedAt DateTime @updatedAt
+
+  @@unique([gameId, playerId])
+  @@index([gameId])
 }
 
 // Conteúdo (palavra/dica/pergunta) marcado por um jogador durante a partida

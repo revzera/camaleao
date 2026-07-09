@@ -16,7 +16,7 @@ export interface ModeMeta {
   tags: string[]
   icon: string
   /** Cor de destaque no carrossel de modos — nome de um token --color-X do design system. */
-  color: 'tomato' | 'marigold' | 'teal' | 'indigo'
+  color: 'tomato' | 'marigold' | 'teal' | 'indigo' | 'plum'
   phases: string[]
   hostCustomFields: HostCustomField[]
   supportedWinRules: string[]
@@ -25,8 +25,15 @@ export interface ModeMeta {
   usesImpostors?: boolean
   /** Modos sem impostor podem ter vidas configuráveis por jogador em vez disso. */
   livesConfig?: { min: number; max: number; defaultValue: number }
-  /** Modos em times fixos — times de tamanho fixo, host escolhe quantos. */
-  teamsConfig?: { min: number; max: number; defaultValue: number; playersPerTeam: number }
+  /** Modos em times fixos — host escolhe quantos times e (se houver playersPerTeamOptions) o tamanho de cada um. */
+  teamsConfig?: {
+    min: number
+    max: number
+    defaultValue: number
+    playersPerTeam: number
+    /** Tamanhos de time que o host pode escolher (além do playersPerTeam padrão). */
+    playersPerTeamOptions?: number[]
+  }
 }
 
 export const modesMeta: ModeMeta[] = [
@@ -129,10 +136,10 @@ export const modesMeta: ModeMeta[] = [
   {
     id: 'who-knows-you',
     name: 'Bronexão',
-    description: 'Times de 3. Quem te conhece de verdade?',
+    description: 'Times de 2 ou 3. Quem te conhece de verdade?',
     fullDescription:
-      'Jogadores divididos em times de 3. A cada rodada, uma pergunta (ex.: "quem do time é o mais inteligente?") — cada jogador responde citando um colega do próprio time. Se as respostas do time baterem, pontua. O host revela um time por vez, alternando a ordem a cada rodada. No final, o time com mais pontos vence.',
-    minPlayers: 6,
+      'Jogadores divididos em times fixos (2 ou 3 por time, à escolha do host). A cada rodada, uma pergunta (ex.: "quem do time é o mais inteligente?") — cada jogador responde citando um colega do próprio time. Se as respostas do time baterem, pontua. O host revela um time por vez, alternando a ordem a cada rodada. No final, o time com mais pontos vence.',
+    minPlayers: 4,
     maxPlayers: 36,
     defaultImpostors: 0,
     tags: ['times', 'conhecimento'],
@@ -142,7 +149,24 @@ export const modesMeta: ModeMeta[] = [
     hostCustomFields: [],
     supportedWinRules: [],
     usesImpostors: false,
-    teamsConfig: { min: 2, max: 12, defaultValue: 2, playersPerTeam: 3 },
+    teamsConfig: { min: 2, max: 12, defaultValue: 2, playersPerTeam: 3, playersPerTeamOptions: [2, 3] },
+  },
+  {
+    id: 'who-am-i',
+    name: 'Quem Sou Eu?',
+    description: 'Todo mundo vê seu personagem secreto — menos você.',
+    fullDescription:
+      'Cada jogador recebe um personagem que só os outros veem — nunca ele mesmo. O host escolhe como distribuir: os próprios jogadores escrevem o personagem de um colega (sorteio de ciclo surpresa) ou o sistema sugere 3 opções por vez e o grupo vota. Depois, todo mundo faz perguntas de sim/não em voz alta pros colegas pra descobrir quem é — o app não participa disso. Cada jogador pode ir anotando, só pra si mesmo, o que descobre. Sem placar, sem votação final: o host encerra quando quiser e todo mundo descobre quem era quem.',
+    minPlayers: 3,
+    maxPlayers: 20,
+    defaultImpostors: 0,
+    tags: ['festa', 'dedução'],
+    icon: '🎭',
+    color: 'plum',
+    phases: ['Distribuição', 'Perguntas', 'Reveal'],
+    hostCustomFields: [],
+    supportedWinRules: [],
+    usesImpostors: false,
   },
 ]
 

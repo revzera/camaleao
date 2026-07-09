@@ -11,6 +11,7 @@
 export type * from './models/Room'
 export type * from './models/Player'
 export type * from './models/Game'
+export type * from './models/PlayerNote'
 export type * from './models/FlaggedContent'
 export type * from './models/Assignment'
 export type * from './models/Vote'
