@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Avatar } from '@/components/ui/avatar'
 import { CamaleaoBackground } from '@/components/ui/background'
-import { BackgroundSwatchPicker } from '@/components/ui/background-picker'
 import { useBackgroundVariant } from '@/lib/hooks/use-background-variant'
 
 function firstFreeColor(takenColors: string[]): string {
@@ -21,7 +20,7 @@ export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; tak
   const [color, setColor] = useState(() => firstFreeColor(takenColors))
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [bgVariant, setBgVariant] = useBackgroundVariant()
+  const [bgVariant] = useBackgroundVariant()
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -156,14 +155,6 @@ export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; tak
                 )
               })}
             </div>
-          </div>
-
-          {/* Background picker */}
-          <div>
-            <div style={{ textAlign: 'center', marginBottom: 14 }}>
-              <Badge tone="neutral">Escolha o fundo</Badge>
-            </div>
-            <BackgroundSwatchPicker value={bgVariant} onChange={setBgVariant} />
           </div>
 
           {error && (
