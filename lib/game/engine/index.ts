@@ -717,20 +717,48 @@ export async function renameTeam(gameId: string, playerId: string, teamId: strin
 // "velho" e o segundo escrever por cima do primeiro (voto some) ou disparar
 // dois sorteios de candidatos (personagem repetido). SELECT ... FOR UPDATE
 // serializa os dispatches desta partida — só desta partida, não trava outras.
+// Só as actions que de fato mutam estado compartilhado (voto/escrita de
+// personagem, palpite) precisam do lock transacional — ver dispatchWhoAmI.
+// Leituras (getWhoAmIState/getOthersCharacters/getGuessStatus) são chamadas a
+// cada poll/refetch de cada jogador; se também passassem pelo SELECT FOR
+// UPDATE, ficariam disputando a mesma linha com as escritas o tempo todo,
+// empurrando a duração real da transação de escrita pra perto do timeout (foi
+// isso que estourou os 5s default do Prisma na Neon).
+function dispatchWhoAmIReadOnly(actionName: string) {
+  return async (gameId: string, playerId: string, arg?: unknown) => {
+    const game = await prisma.game.findUnique({ where: { id: gameId } })
+    if (!game) throw new Error('Jogo não encontrado')
+    const mode = getMode(game.modeId)
+    const action = mode.actions?.[actionName]
+    if (!action) throw new Error('Ação não suportada por este modo')
+    const snap = game.configSnap as Record<string, unknown>
+    const helpers = buildRuntimeHelpers(gameId, snap)
+    const args = arg === undefined ? {} : (typeof arg === 'object' && arg !== null ? arg as Record<string, unknown> : { value: arg })
+    return action({ gameId, playerId, phase: game.phase, args, ...helpers })
+  }
+}
+
 function dispatchWhoAmI(actionName: string) {
   return async (gameId: string, playerId: string, arg?: unknown) => {
-    return prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM "Game" WHERE id = ${gameId} FOR UPDATE`
-      const game = await tx.game.findUnique({ where: { id: gameId } })
-      if (!game) throw new Error('Jogo não encontrado')
-      const mode = getMode(game.modeId)
-      const action = mode.actions?.[actionName]
-      if (!action) throw new Error('Ação não suportada por este modo')
-      const snap = game.configSnap as Record<string, unknown>
-      const helpers = buildRuntimeHelpers(gameId, snap, tx)
-      const args = arg === undefined ? {} : (typeof arg === 'object' && arg !== null ? arg as Record<string, unknown> : { value: arg })
-      return action({ gameId, playerId, phase: game.phase, args, ...helpers })
-    })
+    return prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "Game" WHERE id = ${gameId} FOR UPDATE`
+        const game = await tx.game.findUnique({ where: { id: gameId } })
+        if (!game) throw new Error('Jogo não encontrado')
+        const mode = getMode(game.modeId)
+        const action = mode.actions?.[actionName]
+        if (!action) throw new Error('Ação não suportada por este modo')
+        const snap = game.configSnap as Record<string, unknown>
+        const helpers = buildRuntimeHelpers(gameId, snap, tx)
+        const args = arg === undefined ? {} : (typeof arg === 'object' && arg !== null ? arg as Record<string, unknown> : { value: arg })
+        return action({ gameId, playerId, phase: game.phase, args, ...helpers })
+      },
+      // Default do Prisma é 5s — no Neon (serverless, latência maior por
+      // round-trip), resolver o último voto de uma rodada (várias queries
+      // sequenciais dentro do lock) estourava isso e a transação era
+      // abortada no meio, sem nada ter sido de fato commitado.
+      { timeout: 15_000, maxWait: 10_000 },
+    )
   }
 }
 
@@ -743,11 +771,11 @@ export async function submitCharacterVote(gameId: string, voterId: string, candi
 }
 
 export async function getWhoAmIState(gameId: string, playerId: string) {
-  return dispatchWhoAmI('getWhoAmIState')(gameId, playerId)
+  return dispatchWhoAmIReadOnly('getWhoAmIState')(gameId, playerId)
 }
 
 export async function getOthersCharacters(gameId: string, playerId: string) {
-  const result = await dispatchWhoAmI('getOthersCharacters')(gameId, playerId) as { others: unknown[] }
+  const result = await dispatchWhoAmIReadOnly('getOthersCharacters')(gameId, playerId) as { others: unknown[] }
   return result.others
 }
 
@@ -756,7 +784,7 @@ export async function submitCharacterGuess(gameId: string, playerId: string, gue
 }
 
 export async function getGuessStatus(gameId: string, playerId: string) {
-  return dispatchWhoAmI('getGuessStatus')(gameId, playerId)
+  return dispatchWhoAmIReadOnly('getGuessStatus')(gameId, playerId)
 }
 
 // ─── Palpite do impostor (regra B) ────────────────────────────────────────────
