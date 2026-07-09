@@ -20,7 +20,6 @@ import {
   Crown,
   Info,
   Lightbulb,
-  Flag,
 } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import { useAblyEvent, useAblyPresenceSync } from '@/lib/realtime/client'
@@ -573,7 +572,14 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
 
         {/* ── Fase: discussion ── */}
         {game.phase === 'discussion' && game.modeId === 'who-am-i' && (
-          <WhoAmIMainScreen gameId={gameId} roomCode={roomCode} />
+          <WhoAmIMainScreen
+            gameId={gameId}
+            roomCode={roomCode}
+            sessionMode={sessionMode}
+            isHost={isHost}
+            onAdvance={nextPhase}
+            loading={loading}
+          />
         )}
         {game.phase === 'discussion' && game.modeId !== 'who-am-i' && (
           <PhaseDiscussion
@@ -694,16 +700,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--color-ink-faint)', fontWeight: 600, textAlign: 'center' }}>
               Achou a palavra/dica/pergunta confusa ou fácil demais? Marca aqui sem parar o jogo — dá pra revisar depois.
             </p>
-          </div>
-        )}
-        {isHost && game.modeId === 'who-am-i' && game.phase === 'discussion' && (
-          <div style={{ marginBottom: 14, paddingBottom: 14, borderBottom: '2px dashed var(--color-paper-3)' }}>
-            <p style={{ margin: '0 0 10px', fontSize: 13.5, color: 'var(--color-ink-soft)', fontWeight: 500, lineHeight: 1.4 }}>
-              Esse modo não tem placar nem rodadas — encerre quando achar que rendeu o suficiente.
-            </p>
-            <Button variant="accent" size="lg" fullWidth onClick={() => { setSettingsOpen(false); nextPhase() }} disabled={loading}>
-              <Flag size={17} /> Encerrar e revelar
-            </Button>
           </div>
         )}
         {isHost ? (

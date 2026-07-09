@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { PencilLine, ListChecks, EyeOff, NotebookPen, Check, Clock } from 'lucide-react'
+import { PencilLine, ListChecks, EyeOff, Eye, NotebookPen, Check, Clock, Flag } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -100,6 +100,7 @@ export function PhaseCharacterAssign({ gameId, roomCode }: { gameId: string; roo
   const [state, setState] = useState<WhoAmIState | null>(null)
   const [writeInput, setWriteInput] = useState('')
   const [loading, setLoading] = useState(false)
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
 
   const refetch = useCallback(async () => {
     const res = await fetch(`/api/games/${gameId}/who-am-i-state`)
@@ -110,6 +111,10 @@ export function PhaseCharacterAssign({ gameId, roomCode }: { gameId: string; roo
   useAblyEvent(`room:${roomCode}`, 'character:assigned', refetch)
   useAblyEvent(`room:${roomCode}`, 'character:vote-cast', refetch)
   useAblyEvent(`room:${roomCode}`, 'phase:changed', refetch)
+
+  // Zera a seleção sempre que a rodada de votação muda de alvo.
+  const currentTargetNick = state?.assignMethod === 'vote' ? state.currentTargetNick : undefined
+  useEffect(() => { setTimeout(() => setSelectedIndex(null), 0) }, [currentTargetNick])
 
   async function submitWrite() {
     if (!writeInput.trim()) return
@@ -127,14 +132,16 @@ export function PhaseCharacterAssign({ gameId, roomCode }: { gameId: string; roo
     }
   }
 
-  async function submitVote(idx: number) {
+  async function submitVote() {
+    if (selectedIndex === null) return
     setLoading(true)
     try {
       await fetch(`/api/games/${gameId}/character-vote`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ candidateIndex: idx }),
+        body: JSON.stringify({ candidateIndex: selectedIndex }),
       })
+      setSelectedIndex(null)
       await refetch()
     } finally {
       setLoading(false)
@@ -215,32 +222,40 @@ export function PhaseCharacterAssign({ gameId, roomCode }: { gameId: string; roo
       <p style={{ fontSize: 13, color: 'var(--color-ink-soft)', fontWeight: 500, textAlign: 'center', margin: 0 }}>
         {state.currentTargetNick} não vê essas opções. Escolham juntos qual combina mais.
       </p>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-        {(state.candidateOptions ?? []).map((c, i) => (
-          <button
-            key={c.name}
-            type="button"
-            disabled={loading}
-            onClick={() => submitVote(i)}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 12,
-              width: '100%', textAlign: 'left', cursor: loading ? 'default' : 'pointer',
-              background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)', borderRadius: 16,
-              boxShadow: '2px 2px 0 var(--color-ink)', padding: 10,
-            }}
-          >
-            <span style={{ width: 56, flexShrink: 0 }}>
-              <PhotoRect src={c.image} label={c.name} height={56} />
-            </span>
-            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 16, color: 'var(--color-ink)' }}>
-              {c.name}
-            </span>
-          </button>
-        ))}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 11 }}>
+        {(state.candidateOptions ?? []).map((c, i) => {
+          const on = selectedIndex === i
+          return (
+            <button
+              key={c.name}
+              type="button"
+              disabled={loading}
+              onClick={() => setSelectedIndex(i)}
+              style={{
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 9, textAlign: 'center',
+                cursor: loading ? 'default' : 'pointer',
+                background: on ? 'var(--color-plum)' : 'var(--color-paper)', color: on ? 'var(--color-paper)' : 'var(--color-ink)',
+                border: '2.5px solid var(--color-ink)', borderRadius: 16,
+                boxShadow: on ? '4px 4px 0 var(--color-ink)' : '2px 2px 0 var(--color-ink)',
+                transform: on ? 'translate(-1px,-1px)' : 'translate(2px,2px)',
+                padding: '14px 10px', transition: 'all .12s',
+              }}
+            >
+              <PhotoRect src={c.image} label={c.name} height={110} />
+              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15, lineHeight: 1.1 }}>
+                {c.name}
+              </span>
+              {on && <Check size={16} />}
+            </button>
+          )
+        })}
       </div>
       <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--color-ink-faint)', fontWeight: 600, margin: 0 }}>
         {state.votedCount} de {state.totalVoters} votaram · empate resolvido por sorteio
       </p>
+      <Button variant="primary" size="lg" fullWidth onClick={submitVote} disabled={loading || selectedIndex === null}>
+        Confirmar voto
+      </Button>
     </div>
   )
 }
@@ -248,11 +263,28 @@ export function PhaseCharacterAssign({ gameId, roomCode }: { gameId: string; roo
 // ── Fase discussion (tela principal, com grade de personagens + anotações) ──
 interface OtherCharacter { playerId: string; nick: string; color: string; character: string; image: string | null }
 
-export function WhoAmIMainScreen({ gameId, roomCode }: { gameId: string; roomCode: string }) {
+export function WhoAmIMainScreen({
+  gameId,
+  roomCode,
+  sessionMode = 'local',
+  isHost,
+  onAdvance,
+  loading,
+}: {
+  gameId: string
+  roomCode: string
+  sessionMode?: 'local' | 'online'
+  isHost: boolean
+  onAdvance: () => void
+  loading: boolean
+}) {
   const [others, setOthers] = useState<OtherCharacter[]>([])
   const [note, setNote] = useState('')
   const noteLoaded = useRef(false)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Local (presencial): personagens começam ocultos, pra ninguém do lado ver
+  // sua tela sem querer. Online (cada um na sua casa): já vem aberto.
+  const [revealed, setRevealed] = useState(sessionMode === 'online')
 
   const refetchOthers = useCallback(async () => {
     const res = await fetch(`/api/games/${gameId}/others`)
@@ -295,25 +327,47 @@ export function WhoAmIMainScreen({ gameId, roomCode }: { gameId: string; roomCod
         </span>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-        {others.map((o) => (
-          <div key={o.playerId} style={{
-            position: 'relative', background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
-            borderRadius: 16, boxShadow: 'var(--shadow-hard-sm)', padding: 10,
-            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center',
-          }}>
-            <PhotoRect src={o.image} label={o.character} />
-            <span style={{
-              fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15.5, color: 'var(--color-ink)', lineHeight: 1.15,
+      <button
+        type="button"
+        onClick={() => setRevealed((v) => !v)}
+        style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+          width: '100%', padding: '9px 0', borderRadius: 11, cursor: 'pointer',
+          border: '2px dashed var(--color-ink-faint)', background: 'transparent', color: 'var(--color-ink-soft)',
+          fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5,
+        }}
+      >
+        {revealed ? <EyeOff size={14} /> : <Eye size={14} />}
+        {revealed ? 'Ocultar personagens' : 'Mostrar personagens'}
+      </button>
+
+      {!revealed ? (
+        <div style={{ textAlign: 'center', padding: '28px 16px', background: 'var(--color-paper-2)', border: '2px dashed var(--color-paper-3)', borderRadius: 16 }}>
+          <p style={{ margin: 0, fontSize: 13.5, color: 'var(--color-ink-soft)', fontWeight: 600 }}>
+            Personagens ocultos — toque em &ldquo;Mostrar personagens&rdquo; quando estiver sozinho na tela.
+          </p>
+        </div>
+      ) : (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          {others.map((o) => (
+            <div key={o.playerId} style={{
+              position: 'relative', background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
+              borderRadius: 16, boxShadow: 'var(--shadow-hard-sm)', padding: 10,
+              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center',
             }}>
-              {o.character}
-            </span>
-            <span style={{ position: 'absolute', top: 7, right: 7 }}>
-              <Avatar nick={o.nick} color={o.color} size={26} shadow={false} />
-            </span>
-          </div>
-        ))}
-      </div>
+              <PhotoRect src={o.image} label={o.character} />
+              <span style={{
+                fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15.5, color: 'var(--color-ink)', lineHeight: 1.15,
+              }}>
+                {o.character}
+              </span>
+              <span style={{ position: 'absolute', top: 7, right: 7 }}>
+                <Avatar nick={o.nick} color={o.color} size={26} shadow={false} />
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 7 }}>
@@ -332,6 +386,12 @@ export function WhoAmIMainScreen({ gameId, roomCode }: { gameId: string; roomCod
           style={{ width: '100%', resize: 'none', lineHeight: 1.4 }}
         />
       </div>
+
+      {isHost && (
+        <Button variant="accent" size="lg" fullWidth onClick={onAdvance} disabled={loading}>
+          <Flag size={17} /> Encerrar e revelar
+        </Button>
+      )}
     </div>
   )
 }
