@@ -49,9 +49,9 @@ export default function LandingPage() {
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'center',
-        padding: '0 24px',
+        padding: '32px 24px',
         position: 'relative',
-        overflow: 'hidden',
+        overflowX: 'hidden',
         background: 'var(--color-paper)',
       }}
     >
