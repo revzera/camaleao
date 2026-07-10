@@ -2,11 +2,19 @@
 // (o servidor sugere 3, o grupo vota). Todas as imagens vêm da Wikimedia
 // Commons (licença aberta, URL estável — o path "/wikipedia/commons/" é a
 // garantia disso, diferente de "/wikipedia/en/" que seria conteúdo de uso
-// justo só da Wikipedia em inglês, não reaproveitável aqui). A maioria é
-// gente real (fotos de verdade); os personagens fictícios incluídos são só
-// os de obras em domínio público (contos de fada, literatura clássica,
-// desenhos muito antigos) — ilustrações de época, não arte oficial moderna
-// protegida por direito autoral.
+// justo só da Wikipedia em inglês, não reaproveitável aqui). Três categorias:
+// (1) gente real (fotos de verdade); (2) personagens de obras em domínio
+// público (contos de fada, literatura clássica, desenhos muito antigos) —
+// ilustrações de época, não arte oficial moderna; (3) personagens de séries
+// live-action (Breaking Bad, Game of Thrones, The Walking Dead, Squid
+// Game...) usando a foto real do ator/atriz que interpretou o papel, com o
+// nome do personagem no card — funciona porque quem aparece é gente de
+// carne e osso, não arte desenhada.
+//
+// Fora do escopo por decisão explícita: personagens de anime/desenho
+// animado (Naruto, Dragon Ball, Bob Esponja, Toy Story etc.) — não existe
+// imagem deles com licença livre pra reaproveitar (a arte oficial é toda
+// protegida, e o que a Wikipedia usa é "uso justo" válido só lá, não aqui).
 export interface WhoAmICharacter {
   name: string
   image: string
@@ -212,6 +220,35 @@ export const whoAmICharacters: WhoAmICharacter[] = [
   { name: "Robin Hood", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Robin_Hood_on_a_Horse.jpg/500px-Robin_Hood_on_a_Horse.jpg" },
   { name: "Branca de Neve", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/Snow_White_and_the_Seven_Dwarfs_2.png/500px-Snow_White_and_the_Seven_Dwarfs_2.png" },
   { name: "Tom Sawyer", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Tom_Sawyer_1876_frontispiece.jpg/500px-Tom_Sawyer_1876_frontispiece.jpg" },
+
+  // ── Personagens de séries live-action — a "foto" aqui é do ator/atriz de
+  // verdade que interpretou o papel (pessoa real, imagem livre), com o nome
+  // do personagem no card. Diferente de anime/desenho animado, dá pra fazer
+  // isso porque quem está na tela é gente de carne e osso, não arte
+  // desenhada — não tem o mesmo problema de direito autoral de personagem
+  // fictício. Anime/desenho ficaram de fora por esse motivo (ver comentário
+  // no topo do arquivo). ──
+  { name: "Walter White", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/BryanCranston-byPhilipRomano.jpg/500px-BryanCranston-byPhilipRomano.jpg" },
+  { name: "Jesse Pinkman", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Aaron_Paul_-_AMC_The_Grove_-_Ash.jpg/500px-Aaron_Paul_-_AMC_The_Grove_-_Ash.jpg" },
+  { name: "Skyler White", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Anna_Gunn_by_Gage_Skidmore_3.jpg/500px-Anna_Gunn_by_Gage_Skidmore_3.jpg" },
+  { name: "Hank Schrader", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Dean_Norris_by_Gage_Skidmore_4.jpg/500px-Dean_Norris_by_Gage_Skidmore_4.jpg" },
+  { name: "Saul Goodman", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Bob_Odenkirk_at_53rd_Saturn_Awards_2026-02.jpg/500px-Bob_Odenkirk_at_53rd_Saturn_Awards_2026-02.jpg" },
+  { name: "Gus Fring", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/Giancarlo_Esposito_at_Comic_Con_Oakland_2026_-_2_%28cropped%29.jpg/500px-Giancarlo_Esposito_at_Comic_Con_Oakland_2026_-_2_%28cropped%29.jpg" },
+  { name: "Rick Grimes", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Andrew_Lincoln_%2842749683025%29_%28cropped%29.jpg/500px-Andrew_Lincoln_%2842749683025%29_%28cropped%29.jpg" },
+  { name: "Daryl Dixon", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Norman_Reedus_at_53rd_Saturn_Awards_2026-02.jpg/500px-Norman_Reedus_at_53rd_Saturn_Awards_2026-02.jpg" },
+  { name: "Michonne", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Danai_Gurira_%2848411663897%29_%28cropped2%29.jpg/500px-Danai_Gurira_%2848411663897%29_%28cropped2%29.jpg" },
+  { name: "Negan", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Jeffrey_Dean_Morgan_by_Gage_Skidmore_3.jpg/500px-Jeffrey_Dean_Morgan_by_Gage_Skidmore_3.jpg" },
+  { name: "Carol Peletier", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Melissa_McBride_2019.jpg/500px-Melissa_McBride_2019.jpg" },
+  { name: "Seong Gi-hun", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/240305_Lee_Jung-jae_%28cropped%29.jpg/500px-240305_Lee_Jung-jae_%28cropped%29.jpg" },
+  { name: "Kang Sae-byeok", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Jung_Ho_Yeon_at_the_2026_Cannes_Film_Festival_%28cropped%29.jpg/500px-Jung_Ho_Yeon_at_the_2026_Cannes_Film_Festival_%28cropped%29.jpg" },
+  { name: "Front Man", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Lee_Byung-hun_2025_Toronto_%28cropped%29.jpg/500px-Lee_Byung-hun_2025_Toronto_%28cropped%29.jpg" },
+  { name: "Jon Snow", image: "https://upload.wikimedia.org/wikipedia/commons/3/32/Kit_harrington_by_sachyn_mital_%28cropped_2%29.jpg" },
+  { name: "Daenerys Targaryen", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Emilia_Clarke_at_the_2023_Harper%27s_Bazaar_Women_of_the_Year_Awards.jpg/500px-Emilia_Clarke_at_the_2023_Harper%27s_Bazaar_Women_of_the_Year_Awards.jpg" },
+  { name: "Tyrion Lannister", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Peter_Dinklage_by_Gage_Skidmore_2.jpg/500px-Peter_Dinklage_by_Gage_Skidmore_2.jpg" },
+  { name: "Cersei Lannister", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Lena_Headey_%2847086135862%29_%28cropped%29.jpg/500px-Lena_Headey_%2847086135862%29_%28cropped%29.jpg" },
+  { name: "Jaime Lannister", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/Nikolaj_Coster-Waldau-68363.jpg/500px-Nikolaj_Coster-Waldau-68363.jpg" },
+  { name: "Arya Stark", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Maisie_Williams_by_Gage_Skidmore_3.jpg/500px-Maisie_Williams_by_Gage_Skidmore_3.jpg" },
+  { name: "Sansa Stark", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/Sophie_Turner_at_SXSW_London_June_2025_%28cropped%29.jpg/500px-Sophie_Turner_at_SXSW_London_June_2025_%28cropped%29.jpg" },
 ]
 
 export function drawCandidates(count: number, exclude: string[] = []): WhoAmICharacter[] {
