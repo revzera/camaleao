@@ -1,7 +1,12 @@
 // Personalidades do modo Quem Sou Eu — usados só na fonte "sistema + votação"
-// (o servidor sugere 3, o grupo vota). Só gente real, com foto sourced da
-// Wikimedia Commons (licença aberta, URL estável) — nada de personagem
-// fictício aqui, pra evitar problema de direito autoral de arte oficial.
+// (o servidor sugere 3, o grupo vota). Todas as imagens vêm da Wikimedia
+// Commons (licença aberta, URL estável — o path "/wikipedia/commons/" é a
+// garantia disso, diferente de "/wikipedia/en/" que seria conteúdo de uso
+// justo só da Wikipedia em inglês, não reaproveitável aqui). A maioria é
+// gente real (fotos de verdade); os personagens fictícios incluídos são só
+// os de obras em domínio público (contos de fada, literatura clássica,
+// desenhos muito antigos) — ilustrações de época, não arte oficial moderna
+// protegida por direito autoral.
 export interface WhoAmICharacter {
   name: string
   image: string
@@ -58,6 +63,155 @@ export const whoAmICharacters: WhoAmICharacter[] = [
   { name: "Marie Curie", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Marie_Curie_c._1920s.jpg/330px-Marie_Curie_c._1920s.jpg" },
   { name: "Pablo Picasso", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/Pablo_picasso_1.jpg/330px-Pablo_picasso_1.jpg" },
   { name: "Walt Disney", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/Walt_Disney_1946.JPG/330px-Walt_Disney_1946.JPG" },
+
+  // ── Atores e atrizes (cinema/séries) ──
+  { name: "Johnny Depp", image: "https://upload.wikimedia.org/wikipedia/commons/2/21/Johnny_Depp_2020.jpg" },
+  { name: "Robert Downey Jr.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/RobertDowneyJr-byPhilipRomano7_%28cropped%29.jpg/500px-RobertDowneyJr-byPhilipRomano7_%28cropped%29.jpg" },
+  { name: "Scarlett Johansson", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Scarlett_Johansson-8588.jpg/500px-Scarlett_Johansson-8588.jpg" },
+  { name: "Keanu Reeves", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Keanu_Reeves_at_TIFF_2025_02_%28Cropped%29.jpg/500px-Keanu_Reeves_at_TIFF_2025_02_%28Cropped%29.jpg" },
+  { name: "Brad Pitt", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Brad_Pitt-69858.jpg/500px-Brad_Pitt-69858.jpg" },
+  { name: "Jennifer Lawrence", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fe/Jennifer_Lawrence_in_2018.png/500px-Jennifer_Lawrence_in_2018.png" },
+  { name: "Meryl Streep", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Meryl_Streep-_Press_conference_for_the_film_%22The_Devil_Wears_Prada_2%22_-_55194765350_%28cropped1%29.jpg/500px-Meryl_Streep-_Press_conference_for_the_film_%22The_Devil_Wears_Prada_2%22_-_55194765350_%28cropped1%29.jpg" },
+  { name: "Denzel Washington", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Denzel_Washington_at_the_2025_Cannes_Film_Festival.jpg/500px-Denzel_Washington_at_the_2025_Cannes_Film_Festival.jpg" },
+  { name: "Morgan Freeman", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Morgan_Freeman_at_The_Pentagon_on_2_August_2023_-_230802-D-PM193-3363_%28cropped%29.jpg/500px-Morgan_Freeman_at_The_Pentagon_on_2_August_2023_-_230802-D-PM193-3363_%28cropped%29.jpg" },
+  { name: "Samuel L. Jackson", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/SamuelLJackson.jpg/500px-SamuelLJackson.jpg" },
+  { name: "Chris Hemsworth", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/86/Chris_Hemsworth_-_Crime_101.jpg/500px-Chris_Hemsworth_-_Crime_101.jpg" },
+  { name: "Chris Evans", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/Chris_Evans_at_the_2025_Toronto_International_Film_Festival_%28cropped%29.jpg/500px-Chris_Evans_at_the_2025_Toronto_International_Film_Festival_%28cropped%29.jpg" },
+  { name: "Emma Watson", image: "https://upload.wikimedia.org/wikipedia/commons/7/7f/Emma_Watson_2013.jpg" },
+  { name: "Daniel Radcliffe", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/DanielRadcliffe-byPhilipRomano.jpg/500px-DanielRadcliffe-byPhilipRomano.jpg" },
+  { name: "Zendaya", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Zendaya_-_2019_by_Glenn_Francis.jpg/500px-Zendaya_-_2019_by_Glenn_Francis.jpg" },
+  { name: "Timothée Chalamet", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Timoth%C3%A9e_Chalamet-63482_%28cropped%29.jpg/500px-Timoth%C3%A9e_Chalamet-63482_%28cropped%29.jpg" },
+  { name: "Margot Robbie", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Margot_Robbie_at_29th_Critics%27_Choice_Awards.jpg_%28brightened%29.png/500px-Margot_Robbie_at_29th_Critics%27_Choice_Awards.jpg_%28brightened%29.png" },
+  { name: "Ryan Reynolds", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Deadpool_2_Japan_Premiere_Red_Carpet_Ryan_Reynolds_%28cropped%29.jpg/500px-Deadpool_2_Japan_Premiere_Red_Carpet_Ryan_Reynolds_%28cropped%29.jpg" },
+  { name: "Dwayne Johnson", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Dwayne_Johnson-1764_%284x5_cropped_with_moderate_headroom%29.jpg/500px-Dwayne_Johnson-1764_%284x5_cropped_with_moderate_headroom%29.jpg" },
+  { name: "Jason Statham", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Jason_Statham_2018.jpg/500px-Jason_Statham_2018.jpg" },
+  { name: "Tom Cruise", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Tom_Cruise_at_53rd_Saturn_Awards_2026-01.jpg/500px-Tom_Cruise_at_53rd_Saturn_Awards_2026-01.jpg" },
+  { name: "Nicolas Cage", image: "https://upload.wikimedia.org/wikipedia/commons/c/c0/Nicolas_Cage_Deauville_2013.jpg" },
+  { name: "Al Pacino", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Al_Pacino_2016_%2830401544240%29.jpg/500px-Al_Pacino_2016_%2830401544240%29.jpg" },
+  { name: "Robert De Niro", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Robert_de_Niro_Cannes_Film_Festival_%283x4_cropped%29.jpg/500px-Robert_de_Niro_Cannes_Film_Festival_%283x4_cropped%29.jpg" },
+  { name: "Jack Nicholson", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/Jack_Nicholson_2002.jpg/500px-Jack_Nicholson_2002.jpg" },
+  { name: "Harrison Ford", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/81/Harrison_Ford_-_Televerse_2025-03.jpg/500px-Harrison_Ford_-_Televerse_2025-03.jpg" },
+  { name: "Sylvester Stallone", image: "https://upload.wikimedia.org/wikipedia/commons/1/12/P20251206DT-0472_%283x4_cropped_on_Stallone_with_moderate_headroom%29.jpg" },
+  { name: "Arnold Schwarzenegger", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Arnold_Schwarzenegger_%2833730956438%29_%28cropped%29.jpg/500px-Arnold_Schwarzenegger_%2833730956438%29_%28cropped%29.jpg" },
+  { name: "Bruce Willis", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Bruce_Willis_by_Gage_Skidmore_3.jpg/500px-Bruce_Willis_by_Gage_Skidmore_3.jpg" },
+  { name: "Matt Damon", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/MattDamon-byPhilipRomano.jpg/500px-MattDamon-byPhilipRomano.jpg" },
+  { name: "Ben Affleck", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/Ben_Affleck_on_the_Red_Carpet%2C_SXSW_2023_%28cropped%29.jpg/500px-Ben_Affleck_on_the_Red_Carpet%2C_SXSW_2023_%28cropped%29.jpg" },
+  { name: "George Clooney", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/George_Clooney_Jay_Kelly-19_%28cropped%29.jpg/500px-George_Clooney_Jay_Kelly-19_%28cropped%29.jpg" },
+  { name: "Julia Roberts", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Julia_Roberts_2025.jpg/500px-Julia_Roberts_2025.jpg" },
+  { name: "Sandra Bullock", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Sandra_Bullock_at_The_Egyptian_Theatre_2024.jpg/500px-Sandra_Bullock_at_The_Egyptian_Theatre_2024.jpg" },
+  { name: "Cameron Diaz", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/Cameron_Diaz_at_WWD_Style_Awards_2026-1998.jpg/500px-Cameron_Diaz_at_WWD_Style_Awards_2026-1998.jpg" },
+  { name: "Reese Witherspoon", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Reese_Witherspoon_%2829144489784%29_%28cropped%29.jpg/500px-Reese_Witherspoon_%2829144489784%29_%28cropped%29.jpg" },
+  { name: "Charlize Theron", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/Charlize-theron-IMG_6045.jpg/500px-Charlize-theron-IMG_6045.jpg" },
+  { name: "Natalie Portman", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/NataliePortman.jpg/500px-NataliePortman.jpg" },
+  { name: "Anne Hathaway", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/da/Anne_Hathaway-_Press_conference_for_the_film_%22The_Devil_Wears_Prada_2%22_-_55194764955_%28cropped%29.jpg/500px-Anne_Hathaway-_Press_conference_for_the_film_%22The_Devil_Wears_Prada_2%22_-_55194764955_%28cropped%29.jpg" },
+  { name: "Emma Stone", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Emma_Stone_at_the_2025_Venice_Film_Festival-6313_%28cropped%29.jpg/500px-Emma_Stone_at_the_2025_Venice_Film_Festival-6313_%28cropped%29.jpg" },
+  { name: "Jennifer Aniston", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/JenniferAnistonHWoFFeb2012.jpg/500px-JenniferAnistonHWoFFeb2012.jpg" },
+  { name: "Courteney Cox", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/Courteney_Cox_%2710_PaleyFest.jpg/500px-Courteney_Cox_%2710_PaleyFest.jpg" },
+  { name: "Lisa Kudrow", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Lisa_Kudrow_2.jpg/500px-Lisa_Kudrow_2.jpg" },
+  { name: "Matthew Perry", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Matthew_Perry_in_support_of_Awareness_on_Drug_Courts_and_Reduced_Substance_Abuse.jpg/500px-Matthew_Perry_in_support_of_Awareness_on_Drug_Courts_and_Reduced_Substance_Abuse.jpg" },
+  { name: "David Schwimmer", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/David_Schwimmer_2011.jpg/500px-David_Schwimmer_2011.jpg" },
+  { name: "Matt LeBlanc", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f4/Matt_LeBlanc%2C_Arqiva_British_Academy_Television_Awards%2C_2013.jpg/500px-Matt_LeBlanc%2C_Arqiva_British_Academy_Television_Awards%2C_2013.jpg" },
+  { name: "Betty White", image: "https://upload.wikimedia.org/wikipedia/commons/6/6a/Betty_White_1988_Emmy_Awards_%28cropped_2%29.jpg" },
+
+  // ── Elenco de universos de super-herói / franquias ──
+  { name: "Andrew Garfield", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Andrew_Garfield_82nd_Venice_Film_Festival_%28cropped%29.jpg/500px-Andrew_Garfield_82nd_Venice_Film_Festival_%28cropped%29.jpg" },
+  { name: "Anthony Mackie", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Anthony_Mackie_on_the_Green_Carpet_at_the_2025_Zurich_Film_Festival_03_%28cropped%29.jpg/500px-Anthony_Mackie_on_the_Green_Carpet_at_the_2025_Zurich_Film_Festival_03_%28cropped%29.jpg" },
+  { name: "Benedict Cumberbatch", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Benedict_Cumberbatch-67555.jpg/500px-Benedict_Cumberbatch-67555.jpg" },
+  { name: "Brie Larson", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Captain_Marvel_trailer_at_the_National_Air_and_Space_Museum_4_%28cropped%29.jpg/500px-Captain_Marvel_trailer_at_the_National_Air_and_Space_Museum_4_%28cropped%29.jpg" },
+  { name: "Chadwick Boseman", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e8/Chadwick_Boseman_by_Gage_Skidmore_July_2017_%28cropped%29.jpg/500px-Chadwick_Boseman_by_Gage_Skidmore_July_2017_%28cropped%29.jpg" },
+  { name: "Chris Pratt", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Chris_Pratt_Jurassic_World_Fallen_Kingdom_Japan_Premiere_Red_Carpet_%283x4_cropped%29.jpg/500px-Chris_Pratt_Jurassic_World_Fallen_Kingdom_Japan_Premiere_Red_Carpet_%283x4_cropped%29.jpg" },
+  { name: "Dave Bautista", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Dave_Bautista_Photo_Op_GalaxyCon_Minneapolis_2019.jpg/500px-Dave_Bautista_Photo_Op_GalaxyCon_Minneapolis_2019.jpg" },
+  { name: "Elizabeth Olsen", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Elizabeth_Olsen_-_Los_Angeles_Comic_Con_2025.jpg/500px-Elizabeth_Olsen_-_Los_Angeles_Comic_Con_2025.jpg" },
+  { name: "Gal Gadot", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Gal_Gadot_by_Gage_Skidmore_3.jpg/500px-Gal_Gadot_by_Gage_Skidmore_3.jpg" },
+  { name: "Henry Cavill", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Henry_Cavill_%2848417913146%29_%28cropped%29.jpg/500px-Henry_Cavill_%2848417913146%29_%28cropped%29.jpg" },
+  { name: "Hugh Jackman", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Hugh_Jackman_by_Gage_Skidmore_3.jpg/500px-Hugh_Jackman_by_Gage_Skidmore_3.jpg" },
+  { name: "Jason Momoa", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Jason_Momoa_%2843055621224%29_%28cropped%29.jpg/500px-Jason_Momoa_%2843055621224%29_%28cropped%29.jpg" },
+  { name: "Jeremy Renner", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Jeremy_Renner_at_TIFF_2025_%28cropped%29.jpg/500px-Jeremy_Renner_at_TIFF_2025_%28cropped%29.jpg" },
+  { name: "Karen Gillan", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Karen_Gillan_Photo_Op_GalaxyCon_Des_Moines_2025_%28cropped%29.jpg/500px-Karen_Gillan_Photo_Op_GalaxyCon_Des_Moines_2025_%28cropped%29.jpg" },
+  { name: "Mark Ruffalo", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/Mark_Ruffalo_%2836201774756%29_%28cropped%29.jpg/500px-Mark_Ruffalo_%2836201774756%29_%28cropped%29.jpg" },
+  { name: "Paul Rudd", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Paul_Rudd_and_Kate_Mara_at_the_2024_Toronto_International_Film_Festival_8_%28cropped%29.jpg/500px-Paul_Rudd_and_Kate_Mara_at_the_2024_Toronto_International_Film_Festival_8_%28cropped%29.jpg" },
+  { name: "Pedro Pascal", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/Pedro_Pascal_at_the_2025_Cannes_Film_Festival_04.jpg/500px-Pedro_Pascal_at_the_2025_Cannes_Film_Festival_04.jpg" },
+  { name: "Peter Dinklage", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Peter_Dinklage_by_Gage_Skidmore_2.jpg/500px-Peter_Dinklage_by_Gage_Skidmore_2.jpg" },
+  { name: "Ryan Gosling", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/GoslingBFI081223_%2822_of_30%29_%2853388157347%29_%28cropped%29.jpg/500px-GoslingBFI081223_%2822_of_30%29_%2853388157347%29_%28cropped%29.jpg" },
+  { name: "Tobey Maguire", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Tobey_Maguire_2014.jpg/500px-Tobey_Maguire_2014.jpg" },
+  { name: "Tom Hiddleston", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Tom_Hiddleston_at_the_2024_Toronto_International_Film_Festival_%28cropped%29.jpg/500px-Tom_Hiddleston_at_the_2024_Toronto_International_Film_Festival_%28cropped%29.jpg" },
+  { name: "Tom Holland", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Tom_Holland_during_pro-am_Wentworth_golf_club_2023-2_%28cropped%29.jpg/500px-Tom_Holland_during_pro-am_Wentworth_golf_club_2023-2_%28cropped%29.jpg" },
+  { name: "Vin Diesel", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/Vin_Diesel_by_Gage_Skidmore_2.jpg/500px-Vin_Diesel_by_Gage_Skidmore_2.jpg" },
+  { name: "Idris Elba", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Idris_Elba_A_House_of_Dynamite-21_%28cropped%29.jpg/500px-Idris_Elba_A_House_of_Dynamite-21_%28cropped%29.jpg" },
+
+  // ── Elenco de Game of Thrones e outras séries ──
+  { name: "Emilia Clarke", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Emilia_Clarke_at_the_2023_Harper%27s_Bazaar_Women_of_the_Year_Awards.jpg/500px-Emilia_Clarke_at_the_2023_Harper%27s_Bazaar_Women_of_the_Year_Awards.jpg" },
+  { name: "Kit Harington", image: "https://upload.wikimedia.org/wikipedia/commons/3/32/Kit_harrington_by_sachyn_mital_%28cropped_2%29.jpg" },
+  { name: "Sophie Turner", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/Sophie_Turner_at_SXSW_London_June_2025_%28cropped%29.jpg/500px-Sophie_Turner_at_SXSW_London_June_2025_%28cropped%29.jpg" },
+  { name: "Maisie Williams", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Maisie_Williams_by_Gage_Skidmore_3.jpg/500px-Maisie_Williams_by_Gage_Skidmore_3.jpg" },
+  { name: "Millie Bobby Brown", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/Millie_Bobby_Brown_-_MBB_-_4_-_SFM5_-_July_10%2C_2022_at_Stranger_Fan_Meet_5_People_Convention_%28cropped%29.jpg/500px-Millie_Bobby_Brown_-_MBB_-_4_-_SFM5_-_July_10%2C_2022_at_Stranger_Fan_Meet_5_People_Convention_%28cropped%29.jpg" },
+
+  // ── Diretores e criadores ──
+  { name: "Steven Spielberg", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/MKr25402_Steven_Spielberg_%28Berlinale_2023%29_%283x4_cropped%29.jpg/500px-MKr25402_Steven_Spielberg_%28Berlinale_2023%29_%283x4_cropped%29.jpg" },
+  { name: "Quentin Tarantino", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Quentin_Tarantino_by_Gage_Skidmore.jpg/500px-Quentin_Tarantino_by_Gage_Skidmore.jpg" },
+  { name: "James Cameron", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/James_Cameron_at_53rd_Saturn_Awards_2026-01_%28cropped%29.jpg/500px-James_Cameron_at_53rd_Saturn_Awards_2026-01_%28cropped%29.jpg" },
+  { name: "Christopher Nolan", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/ChrisNolanBFI150224_%2810_of_12%29_%2853532289710%29_%28cropped2%29.jpg/500px-ChrisNolanBFI150224_%2810_of_12%29_%2853532289710%29_%28cropped2%29.jpg" },
+  { name: "Martin Scorsese", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Martin_Scorsese-68749.jpg/500px-Martin_Scorsese-68749.jpg" },
+  { name: "George Lucas", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/George_Lucas_by_Gage_Skidmore.jpg/500px-George_Lucas_by_Gage_Skidmore.jpg" },
+  { name: "Tim Burton", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/Tim_Burton-63605.jpg/500px-Tim_Burton-63605.jpg" },
+  { name: "Hayao Miyazaki", image: "https://upload.wikimedia.org/wikipedia/commons/f/ff/HayaoMiyazakiCCJuly09.jpg" },
+
+  // ── Música ──
+  { name: "Freddie Mercury", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Freddie_Mercury_performing_in_New_Haven%2C_CT%2C_November_1977.jpg/500px-Freddie_Mercury_performing_in_New_Haven%2C_CT%2C_November_1977.jpg" },
+  { name: "Elton John", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/EltonDocBFILFF101024_%284_of_17%29_%28cropped%29.jpg/500px-EltonDocBFILFF101024_%284_of_17%29_%28cropped%29.jpg" },
+  { name: "Adele", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Adele_2016.jpg/500px-Adele_2016.jpg" },
+  { name: "Ed Sheeran", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/Ed_Sheeran-6886_%28cropped_2%29.jpg/500px-Ed_Sheeran-6886_%28cropped_2%29.jpg" },
+  { name: "Bruno Mars", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/BrunoMars24KMagicWorldTourLive_%28cropped%29.jpg/500px-BrunoMars24KMagicWorldTourLive_%28cropped%29.jpg" },
+  { name: "Justin Bieber", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/da/Justin_Bieber_in_2015.jpg/500px-Justin_Bieber_in_2015.jpg" },
+  { name: "Katy Perry", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/KatyPerryWestminst111224_%2881_of_95%29_%2854206733094%29_%28cropped_2%29.jpg/500px-KatyPerryWestminst111224_%2881_of_95%29_%2854206733094%29_%28cropped_2%29.jpg" },
+  { name: "Lady Gaga", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Lady_Gaga_at_Joe_Biden%27s_inauguration_%28cropped_5%29.jpg/500px-Lady_Gaga_at_Joe_Biden%27s_inauguration_%28cropped_5%29.jpg" },
+  { name: "Shakira", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/2023-11-16_Gala_de_los_Latin_Grammy%2C_03_%28cropped%2902.jpg/500px-2023-11-16_Gala_de_los_Latin_Grammy%2C_03_%28cropped%2902.jpg" },
+  { name: "Ariana Grande", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Ariana_Grande_promoting_Wicked_%282024%29.jpg/500px-Ariana_Grande_promoting_Wicked_%282024%29.jpg" },
+  { name: "Billie Eilish", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/BillieEilishO2140725-39_-_54665577407_%28cropped%29.jpg/500px-BillieEilishO2140725-39_-_54665577407_%28cropped%29.jpg" },
+  { name: "Drake", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Drake_at_The_Carter_Effect_2017_%2836818935200%29_%28cropped%29.jpg/500px-Drake_at_The_Carter_Effect_2017_%2836818935200%29_%28cropped%29.jpg" },
+  { name: "Eminem", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Eminem_2021_Color_Corrected.jpg/500px-Eminem_2021_Color_Corrected.jpg" },
+  { name: "Jay-Z", image: "https://upload.wikimedia.org/wikipedia/commons/5/55/Jay-Z_meets_with_New_York_Senate_Majority_Leader_in_Albany_%28cropped%29.webp" },
+  { name: "Kanye West", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Kanye_West_at_the_2009_Tribeca_Film_Festival_%28crop_2%29.jpg/500px-Kanye_West_at_the_2009_Tribeca_Film_Festival_%28crop_2%29.jpg" },
+
+  // ── Esporte ──
+  { name: "Usain Bolt", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Usain_Bolt_smiling_Berlin_2009.JPG/500px-Usain_Bolt_smiling_Berlin_2009.JPG" },
+  { name: "LeBron James", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/LeBron_James_%2851959977144%29_%28cropped2%29.jpg/500px-LeBron_James_%2851959977144%29_%28cropped2%29.jpg" },
+  { name: "Kobe Bryant", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Kobe_Bryant_Dec_2014.jpg/500px-Kobe_Bryant_Dec_2014.jpg" },
+  { name: "Serena Williams", image: "https://upload.wikimedia.org/wikipedia/commons/2/2f/Guests_at_the_2026_Met_Gala_209_%28cropped%29.jpg" },
+  { name: "Roger Federer", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/Roger_Federer_2015_%28cropped%29.jpg/500px-Roger_Federer_2015_%28cropped%29.jpg" },
+  { name: "Rafael Nadal", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Rafael_Nadal_en_2024_%28cropped%29.jpg/500px-Rafael_Nadal_en_2024_%28cropped%29.jpg" },
+  { name: "Novak Djokovic", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d1/Novak_Djokovic_Paris_2024_Olympic_Games_%28cropped%29.jpg/500px-Novak_Djokovic_Paris_2024_Olympic_Games_%28cropped%29.jpg" },
+  { name: "Tiger Woods", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/President_Donald_Trump_hosts_a_reception_honoring_Black_History_Month_%2854341713089%29_%28cropped%29.jpg/500px-President_Donald_Trump_hosts_a_reception_honoring_Black_History_Month_%2854341713089%29_%28cropped%29.jpg" },
+  { name: "Muhammad Ali", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Muhammad_Ali_NYWTS.jpg/500px-Muhammad_Ali_NYWTS.jpg" },
+
+  // ── Ciência e história ──
+  { name: "Nikola Tesla", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/Tesla_circa_1890.jpeg/500px-Tesla_circa_1890.jpeg" },
+  { name: "Galileu Galilei", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Galileo_Galilei_%281564-1642%29_RMG_BHC2700.tiff/lossy-page1-500px-Galileo_Galilei_%281564-1642%29_RMG_BHC2700.tiff.jpg" },
+
+  // ── Personagens clássicos em domínio público (contos de fada, literatura,
+  // desenhos muito antigos) — ilustrações de época, não arte oficial moderna. ──
+  { name: "Mickey Mouse", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Mickey_Mouse_%28poster_version%29.svg/500px-Mickey_Mouse_%28poster_version%29.svg.png" },
+  { name: "Betty Boop", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Betty_Boop%2C_April_1932.svg/500px-Betty_Boop%2C_April_1932.svg.png" },
+  { name: "Gato Félix", image: "https://upload.wikimedia.org/wikipedia/commons/7/7c/Felix_the_Cat.webp" },
+  { name: "Alice no País das Maravilhas", image: "https://upload.wikimedia.org/wikipedia/commons/6/63/Alice_par_John_Tenniel_04.png" },
+  { name: "Peter Pan", image: "https://upload.wikimedia.org/wikipedia/commons/0/05/Peter_pan_1911_pipes_%28cropped%29.jpg" },
+  { name: "Pinóquio", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Pinocchio.jpg/500px-Pinocchio.jpg" },
+  { name: "Sherlock Holmes", image: "https://upload.wikimedia.org/wikipedia/commons/c/cd/Sherlock_Holmes_Portrait_Paget.jpg" },
+  { name: "Tarzan", image: "https://upload.wikimedia.org/wikipedia/commons/4/48/Tarzan_of_the_Apes_in_color.jpg" },
+  { name: "Dorothy (Mágico de Oz)", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Dorothy_Gale_with_silver_shoes.jpg/500px-Dorothy_Gale_with_silver_shoes.jpg" },
+  { name: "Rei Arthur", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Arth_tapestry2.jpg/500px-Arth_tapestry2.jpg" },
+  { name: "Hamlet", image: "https://upload.wikimedia.org/wikipedia/commons/6/6a/Edwin_Booth_Hamlet_1870.jpg" },
+  { name: "Cinderela", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Cendrillon.jpg/500px-Cendrillon.jpg" },
+  { name: "Capitão Gancho", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Captain_Hook.PNG/500px-Captain_Hook.PNG" },
+  { name: "Ebenezer Scrooge", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/03/Marley%27s_Ghost-John_Leech%2C_1843.jpg/500px-Marley%27s_Ghost-John_Leech%2C_1843.jpg" },
+  { name: "Conde de Monte Cristo", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Edmond_Dant%C3%A8s.JPG/500px-Edmond_Dant%C3%A8s.JPG" },
+  { name: "Huckleberry Finn", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Huckleberry-finn-with-rabbit.jpg/500px-Huckleberry-finn-with-rabbit.jpg" },
+  { name: "Chapeuzinho Vermelho", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Little_Red_Riding_Hood_-_J._W._Smith.jpg/500px-Little_Red_Riding_Hood_-_J._W._Smith.jpg" },
+  { name: "Corcunda de Notre-Dame", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Quasimodo_%28Livre_I%2C_Chapitre_V%29%2C_2019.3.1.jpg/500px-Quasimodo_%28Livre_I%2C_Chapitre_V%29%2C_2019.3.1.jpg" },
+  { name: "Rapunzel", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Rapunzel-Paul-Hey.jpg/500px-Rapunzel-Paul-Hey.jpg" },
+  { name: "Robin Hood", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Robin_Hood_on_a_Horse.jpg/500px-Robin_Hood_on_a_Horse.jpg" },
+  { name: "Branca de Neve", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/Snow_White_and_the_Seven_Dwarfs_2.png/500px-Snow_White_and_the_Seven_Dwarfs_2.png" },
+  { name: "Tom Sawyer", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Tom_Sawyer_1876_frontispiece.jpg/500px-Tom_Sawyer_1876_frontispiece.jpg" },
 ]
 
 export function drawCandidates(count: number, exclude: string[] = []): WhoAmICharacter[] {

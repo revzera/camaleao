@@ -30,7 +30,10 @@ const PLUM_BADGE: React.CSSProperties = { background: 'var(--color-plum)', color
 // foto (ex.: personagem escrito por outro jogador na fonte "hostCustom"),
 // cai num bloco com a inicial, mesmo vocabulário do resto do app.
 function PhotoRect({ src, label, aspectRatio = '3 / 4' }: { src?: string | null; label: string; aspectRatio?: string }) {
-  if (!src) {
+  // Se a imagem falhar ao carregar (URL quebrada), cai pro mesmo bloco com a
+  // inicial — nunca mostra o ícone de imagem quebrada do navegador.
+  const [failed, setFailed] = useState(false)
+  if (!src || failed) {
     return (
       <span style={{
         width: '100%', aspectRatio, borderRadius: 12, border: '2.5px solid var(--color-ink)',
@@ -44,14 +47,15 @@ function PhotoRect({ src, label, aspectRatio = '3 / 4' }: { src?: string | null;
   return (
     <span style={{ width: '100%', aspectRatio, borderRadius: 12, border: '2.5px solid var(--color-ink)', overflow: 'hidden', display: 'block' }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={label} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center', display: 'block' }} />
+      <img src={src} alt={label} onError={() => setFailed(true)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center', display: 'block' }} />
     </span>
   )
 }
 
 // Retrato circular — usado na revelação final, ao lado do avatar do jogador.
 function PhotoCircle({ src, label, size = 56 }: { src?: string | null; label: string; size?: number }) {
-  if (!src) {
+  const [failed, setFailed] = useState(false)
+  if (!src || failed) {
     return (
       <span style={{
         width: size, height: size, borderRadius: '50%', border: '2.5px solid var(--color-ink)',
@@ -65,7 +69,7 @@ function PhotoCircle({ src, label, size = 56 }: { src?: string | null; label: st
   return (
     <span style={{ width: size, height: size, borderRadius: '50%', border: '2.5px solid var(--color-ink)', overflow: 'hidden', flexShrink: 0, display: 'inline-block' }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+      <img src={src} alt={label} onError={() => setFailed(true)} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
     </span>
   )
 }
