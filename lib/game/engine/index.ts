@@ -115,7 +115,22 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
   })
   if (!room) throw new Error('Sala não encontrada')
   if (room.hostPlayerId !== hostPlayerId) throw new Error('Apenas o host pode iniciar')
-  if (room.status !== 'LOBBY') throw new Error('Jogo já em andamento')
+
+  // Room.status pode ficar preso em IN_GAME mesmo depois que a partida já
+  // acabou de verdade: se ninguém aperta "voltar pro lobby" no reveal e só
+  // dá F5, a página já renderiza o lobby (olha pro Game com endedAt nulo,
+  // não pro Room.status) — mas o campo em si só volta pra LOBBY quando
+  // alguém chama resetToLobby. A fonte de verdade real de "tem jogo
+  // rolando" é existir um Game sem endedAt; some com o vestígio também se
+  // ninguém está mais conectado (partida abandonada no meio).
+  if (room.status !== 'LOBBY') {
+    const activeGame = await prisma.game.findFirst({ where: { roomId: room.id, endedAt: null } })
+    const anyoneConnected = room.players.some((p) => p.connected)
+    if (activeGame && anyoneConnected) throw new Error('Jogo já em andamento')
+    if (activeGame && !anyoneConnected) {
+      await prisma.game.update({ where: { id: activeGame.id }, data: { endedAt: new Date() } })
+    }
+  }
 
   const mode = getMode(config.modeId)
   if (room.players.length < mode.minPlayers) {
