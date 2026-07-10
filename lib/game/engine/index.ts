@@ -15,8 +15,15 @@ const j = (v: unknown) => v as unknown as Prisma.InputJsonValue
 type PrismaClientOrTx = typeof prisma | Prisma.TransactionClient
 
 function buildRuntimeHelpers(gameId: string, snap: Record<string, unknown>, client: PrismaClientOrTx = prisma): ModeRuntimeHelpers {
+  // IMPORTANTE: todo acesso ao Game aqui dentro tem que usar `client`, nunca
+  // o `prisma` global direto. Quando `client` é o `tx` de uma transação com
+  // lock (SELECT ... FOR UPDATE no Game, ver dispatchWhoAmI), uma chamada
+  // via `prisma` direto abre outra conexão e tenta mexer na MESMA linha
+  // travada — trava esperando a transação que, por sua vez, está esperando
+  // essa chamada terminar. Deadlock garantido, sempre expira no timeout
+  // exato da transação (não é "lentidão", é isso).
   const listAssignments = async (): Promise<RoleAssignment[]> => {
-    const rows = await prisma.assignment.findMany({ where: { gameId } })
+    const rows = await client.assignment.findMany({ where: { gameId } })
     return rows.map((a) => ({
       playerId: a.playerId,
       role: a.role as RoleAssignment['role'],
@@ -34,7 +41,7 @@ function buildRuntimeHelpers(gameId: string, snap: Record<string, unknown>, clie
       await client.game.update({ where: { id: gameId }, data: { phase } })
     },
     async findAssignment(playerId) {
-      const a = await prisma.assignment.findUnique({ where: { gameId_playerId: { gameId, playerId } } })
+      const a = await client.assignment.findUnique({ where: { gameId_playerId: { gameId, playerId } } })
       if (!a) return null
       return {
         playerId: a.playerId,
@@ -49,7 +56,7 @@ function buildRuntimeHelpers(gameId: string, snap: Record<string, unknown>, clie
       // (na mesma ação), e resolveOutcome precisa ver esse estado mais
       // recente (ex.: livesByPlayer já com a eliminação aplicada), não o
       // snapshot congelado no início da chamada.
-      const game = await prisma.game.findUnique({ where: { id: gameId } })
+      const game = await client.game.findUnique({ where: { id: gameId } })
       if (!game) throw new Error('Jogo não encontrado')
       const freshSnap = game.configSnap as Record<string, unknown>
       const mode = getMode(game.modeId)
@@ -62,7 +69,7 @@ function buildRuntimeHelpers(gameId: string, snap: Record<string, unknown>, clie
         config: freshSnap,
         answers: input?.answers,
       })
-      await prisma.game.update({
+      await client.game.update({
         where: { id: gameId },
         data: { phase: 'reveal', result: j({ ...result, ...(input?.extra ?? {}) }), endedAt: new Date() },
       })
