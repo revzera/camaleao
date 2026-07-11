@@ -141,6 +141,27 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   useAblyEvent(`room:${roomCode}`, 'host:transferred', () => router.refresh())
   useAblyEvent(`room:${roomCode}`, 'game:reset-to-lobby', () => router.refresh())
 
+  // Rede de segurança independente do Ably (mesmo padrão do lobby, ver
+  // lobby-realtime.tsx): se um evento se perder — aba em background, socket
+  // suspenso, publish que falhou silenciosamente (catch "Ably indisponível")
+  // — o jogador ficava preso pra sempre (turno de outro jogador sem
+  // atualizar, tela de resultado sem voltar pro lobby). Confere o estado
+  // real a cada poucos segundos como reforço, sem depender só do evento.
+  useEffect(() => {
+    if (_devAssignment) return
+    const interval = setInterval(async () => {
+      refetch()
+      try {
+        const res = await fetch(`/api/rooms/${roomCode}`)
+        if (res.ok) {
+          const data = await res.json()
+          if (data.status === 'LOBBY') router.refresh()
+        }
+      } catch { /* ignora */ }
+    }, 6000)
+    return () => clearInterval(interval)
+  }, [_devAssignment, refetch, roomCode, router])
+
   const myNick = game.players.find((p) => p.id === currentPlayerId)?.nick ?? ''
   const myColor = game.players.find((p) => p.id === currentPlayerId)?.color ?? 'var(--color-indigo)'
 
