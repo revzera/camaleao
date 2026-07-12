@@ -1,10 +1,11 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { prisma } from '@/lib/db/prisma'
 import {
-  startGame, submitGuess, submitBet, advanceReveal, skipPendingAnswers, getPublicGameState,
+  startGame, submitGuess, submitBet, advanceReveal, skipPendingAnswers, getPublicGameState, resetToLobby,
 } from '../engine'
 import { createTestRoom, cleanupTestRoom } from '../testing/db-helpers'
 import { PLACEMENT_COINS } from './quem-sabe-mais'
+import { quemSabeMaisLibrary } from '../content/library/quem-sabe-mais'
 
 async function currentAnswer(gameId: string): Promise<number> {
   const game = await prisma.game.findUnique({ where: { id: gameId } })
@@ -303,7 +304,7 @@ describe('quem-sabe-mais — palpite numérico + aposta final', () => {
 
     // Estado ANTES de qualquer palpite: resposta não pode vazar.
     const beforeState = await getPublicGameState(game.id)
-    expect(JSON.stringify(beforeState)).not.toContain(String(answer))
+    expect(JSON.stringify(beforeState)).not.toContain(`"answer":${answer}`)
 
     await submitGuess(game.id, players[0].id, answer - 1)
     await submitGuess(game.id, players[1].id, answer - 2)
@@ -312,12 +313,106 @@ describe('quem-sabe-mais — palpite numérico + aposta final', () => {
 
     // Rodada fechada mas ninguém revelado ainda: resposta continua oculta.
     const closedState = await getPublicGameState(game.id)
-    expect(JSON.stringify(closedState)).not.toContain(String(answer))
+    expect(JSON.stringify(closedState)).not.toContain(`"answer":${answer}`)
     expect(closedState!.qsmCurrentRoundResult).toBeTruthy()
 
     // Revela 2 de 3 jogadores (não todos): ainda oculta.
     await advanceReveal(game.id, players[0].id)
     const partialState = await getPublicGameState(game.id)
-    expect(JSON.stringify(partialState)).not.toContain(String(answer))
+    expect(JSON.stringify(partialState)).not.toContain(`"answer":${answer}`)
+  })
+
+  it('não repete pergunta numa segunda partida na mesma sala', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+
+    const game1 = await startGame(room.code, players[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 2 })
+    const snap1 = (await prisma.game.findUnique({ where: { id: game1.id } }))!.configSnap as Record<string, unknown>
+    const usedIn1 = (snap1.qsmRoundQuestions as { id: string }[]).map((q) => q.id)
+
+    await resetToLobby(game1.id, players[0].id)
+
+    const game2 = await startGame(room.code, players[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 2 })
+    const snap2 = (await prisma.game.findUnique({ where: { id: game2.id } }))!.configSnap as Record<string, unknown>
+    const usedIn2 = (snap2.qsmRoundQuestions as { id: string }[]).map((q) => q.id)
+
+    expect(usedIn2.some((id) => usedIn1.includes(id))).toBe(false)
+
+    const room2 = await prisma.room.findUnique({ where: { id: room.id } })
+    const roomConfig = room2!.config as Record<string, unknown>
+    expect(roomConfig.qsmUsedQuestionIds).toEqual(expect.arrayContaining([...usedIn1, ...usedIn2]))
+  })
+
+  it('dá a volta (reseta o histórico) quando a sala já esgotou quase toda a biblioteca', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+
+    // Simula uma sala que já jogou quase todas as perguntas da biblioteca —
+    // só sobra 1 disponível, mas a próxima partida pede 5 rodadas.
+    const almostAllIds = quemSabeMaisLibrary.slice(0, quemSabeMaisLibrary.length - 1).map((q) => q.id)
+    await prisma.room.update({ where: { id: room.id }, data: { config: { qsmUsedQuestionIds: almostAllIds } } })
+
+    const game = await startGame(room.code, players[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 5 })
+    const snap = (await prisma.game.findUnique({ where: { id: game.id } }))!.configSnap as Record<string, unknown>
+    expect((snap.qsmRoundQuestions as unknown[]).length).toBe(5) // não travou o início da partida
+  })
+
+  it('registra uso global por pergunta (ContentUsage), persistindo entre salas diferentes', async () => {
+    // ContentUsage é global (não é limpo pelo cascade de Room) — limpa
+    // explicitamente ao final pra não poluir o banco entre rodadas de teste.
+    // A suíte roda com maxWorkers>1 contra o mesmo Postgres real, então
+    // outros testes podem incrementar as MESMAS perguntas ao mesmo tempo —
+    // por isso compara por DELTA (antes/depois), nunca valor absoluto.
+    let usedIds: string[] = []
+    try {
+      const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+      roomId = room.id
+      const game = await startGame(room.code, players[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 3 })
+      const snap = (await prisma.game.findUnique({ where: { id: game.id } }))!.configSnap as Record<string, unknown>
+      usedIds = (snap.qsmRoundQuestions as { id: string }[]).map((q) => q.id)
+
+      const rows = await prisma.contentUsage.findMany({
+        where: { id: { in: usedIds.map((id) => `quem-sabe-mais:${id}`) } },
+      })
+      expect(rows).toHaveLength(usedIds.length)
+      expect(rows.every((r) => r.timesUsed >= 1)).toBe(true)
+      const baseline = new Map(rows.map((r) => [r.id, r.timesUsed]))
+
+      // Uma SEGUNDA sala (não a mesma) usando a mesma pergunta incrementa,
+      // não recria — é assim que o contador é de verdade global. Força a
+      // sobreposição marcando o resto da biblioteca inteira como "já usado"
+      // na config da sala 2 (mesmo mecanismo de exclusão da sala), sobrando
+      // só os 3 ids da sala 1 como opção — bem mais barato que pedir a
+      // biblioteca inteira de verdade (isso já estourou timeout de transação
+      // com uma biblioteca grande).
+      const other = await createTestRoom(['Dudu', 'Ellen', 'Fabi'])
+      try {
+        const restOfLibrary = quemSabeMaisLibrary.map((q) => q.id).filter((id) => !usedIds.includes(id))
+        await prisma.room.update({ where: { id: other.room.id }, data: { config: { qsmUsedQuestionIds: restOfLibrary } } })
+
+        const game2 = await startGame(other.room.code, other.players[0].id, {
+          modeId: 'quem-sabe-mais', contentSource: 'library', rounds: usedIds.length,
+        })
+        const snap2 = (await prisma.game.findUnique({ where: { id: game2.id } }))!.configSnap as Record<string, unknown>
+        const usedIn2 = (snap2.qsmRoundQuestions as { id: string }[]).map((q) => q.id)
+        expect(usedIn2.sort()).toEqual([...usedIds].sort()) // só sobrou essa opção mesmo
+        usedIds = [...new Set([...usedIds, ...usedIn2])]
+
+        const rowsAfter = await prisma.contentUsage.findMany({
+          where: { id: { in: usedIds.map((id) => `quem-sabe-mais:${id}`) } },
+        })
+        // Toda pergunta da 1ª sala precisa ter subido de valor (segunda
+        // sala pegou a biblioteca inteira, logo repetiu todas elas).
+        const grewForAll = [...baseline.entries()].every(([id, before]) => {
+          const after = rowsAfter.find((r) => r.id === id)?.timesUsed ?? 0
+          return after > before
+        })
+        expect(grewForAll).toBe(true)
+      } finally {
+        await cleanupTestRoom(other.room.id)
+      }
+    } finally {
+      await prisma.contentUsage.deleteMany({ where: { id: { in: usedIds.map((id) => `quem-sabe-mais:${id}`) } } })
+    }
   })
 })

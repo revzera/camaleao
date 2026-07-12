@@ -137,15 +137,35 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
     throw new Error(`Mínimo de ${mode.minPlayers} jogadores para este modo`)
   }
 
+  // Contagem global de uso de conteúdo estático (todas as salas), namespaced
+  // por modo — tabela genérica pequena, tranquila de buscar inteira por modo.
+  const contentUsageRows = await prisma.contentUsage.findMany({
+    where: { id: { startsWith: `${config.modeId}:` } },
+  })
+  const contentUsagePrefix = `${config.modeId}:`
+  const contentUsage = Object.fromEntries(
+    contentUsageRows.map((r) => [r.id.slice(contentUsagePrefix.length), r.timesUsed]),
+  )
+
   const ctx: SetupContext = {
     players: room.players.map((p) => ({ id: p.id, isHost: p.isHost })),
     config: config as unknown as Record<string, unknown>,
     contentSource: config.contentSource,
+    roomConfig: (room.config as Record<string, unknown> | null) ?? {},
+    contentUsage,
   }
 
   const setupResult = mode.setup(ctx)
   const assignments = Array.isArray(setupResult) ? setupResult : setupResult.assignments
   const setupMeta = Array.isArray(setupResult) ? {} : (setupResult.meta ?? {})
+  // Memória entre partidas na mesma sala (ex.: quem-sabe-mais evitando
+  // repetir pergunta) — merge raso no Room.config persistido, só quando o
+  // modo pediu (a maioria não usa isso, não é obrigatório implementar).
+  // Aplicado dentro da MESMA transação que grava `config: j(config)` mais
+  // abaixo (já existia antes) — se escrito antes/fora da transação, aquele
+  // update sobrescreve o Room.config inteiro e apaga este patch.
+  const roomConfigPatch = Array.isArray(setupResult) ? null : (setupResult.roomConfigPatch ?? null)
+  const contentUsageIds = Array.isArray(setupResult) ? [] : (setupResult.contentUsageIds ?? [])
 
   // Ordem dos turnos: todos os não-dealers, embaralhados, repetidos N rodadas.
   // Modos com rotateTurnOrderPerRound (ex.: word-hint repaginado) giram quem
@@ -201,12 +221,35 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
 
     await tx.room.update({
       where: { id: room.id },
-      data: { status: 'IN_GAME', config: j(config) },
+      data: { status: 'IN_GAME', config: j({ ...ctx.roomConfig, ...roomConfigPatch, ...config }) },
     })
 
     return g
   }, { timeout: 15_000 }) // default de 5s do Prisma estoura fácil sob latência
                            // maior da Neon (ver o mesmo ajuste em dispatchWhoAmI)
+
+  // Contagem global de uso — só preferência de sorteio, nunca exclusão (ver
+  // comentário no schema). De propósito FORA da transação acima e em
+  // paralelo: é dado auxiliar, não crítico pra iniciar a partida, e uma
+  // sequência de upserts *dentro* de uma transação escala mal (cada um é um
+  // round-trip real até a Neon — com uma biblioteca grande de perguntas isso
+  // já estourou o timeout de 15s). Se falhar, não derruba o início do jogo.
+  if (contentUsageIds.length > 0) {
+    try {
+      await Promise.all(
+        contentUsageIds.map((itemId) => {
+          const id = `${contentUsagePrefix}${itemId}`
+          return prisma.contentUsage.upsert({
+            where: { id },
+            create: { id, timesUsed: 1 },
+            update: { timesUsed: { increment: 1 } },
+          })
+        }),
+      )
+    } catch {
+      // best-effort — não deve travar o jogo já iniciado por causa disso
+    }
+  }
 
   return game
 }

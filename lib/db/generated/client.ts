@@ -86,3 +86,8 @@ export type Clue = Prisma.ClueModel
  * 
  */
 export type Answer = Prisma.AnswerModel
+/**
+ * Model ContentUsage
+ * 
+ */
+export type ContentUsage = Prisma.ContentUsageModel

@@ -166,3 +166,16 @@ model Answer {
   @@index([gameId, order])
   @@index([playerId])
 }
+
+// Contador global de uso de item de conteúdo estático (perguntas de
+// quem-sabe-mais, futuramente listas de top10-duvido etc.) — não é por sala
+// nem por partida, é a "memória" do app inteiro sobre o que já saiu demais.
+// `id` é namespaced por modo ("{modeId}:{itemId}") pra uma tabela genérica
+// servir qualquer modo com banco de conteúdo estático, sem colisão entre eles.
+// Usado só como PREFERÊNCIA (sorteio ponderado, favorece menos usado) nunca
+// como exclusão — não deve travar nada mesmo que fique desatualizado.
+model ContentUsage {
+  id        String   @id
+  timesUsed Int      @default(0)
+  updatedAt DateTime @updatedAt
+}

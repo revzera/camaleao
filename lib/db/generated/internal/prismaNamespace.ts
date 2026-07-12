@@ -392,7 +392,8 @@ export const ModelName = {
   Assignment: 'Assignment',
   Vote: 'Vote',
   Clue: 'Clue',
-  Answer: 'Answer'
+  Answer: 'Answer',
+  ContentUsage: 'ContentUsage'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -408,7 +409,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "room" | "player" | "game" | "playerNote" | "flaggedContent" | "assignment" | "vote" | "clue" | "answer"
+    modelProps: "room" | "player" | "game" | "playerNote" | "flaggedContent" | "assignment" | "vote" | "clue" | "answer" | "contentUsage"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1078,6 +1079,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ContentUsage: {
+      payload: Prisma.$ContentUsagePayload<ExtArgs>
+      fields: Prisma.ContentUsageFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ContentUsageFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentUsagePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ContentUsageFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentUsagePayload>
+        }
+        findFirst: {
+          args: Prisma.ContentUsageFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentUsagePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ContentUsageFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentUsagePayload>
+        }
+        findMany: {
+          args: Prisma.ContentUsageFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentUsagePayload>[]
+        }
+        create: {
+          args: Prisma.ContentUsageCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentUsagePayload>
+        }
+        createMany: {
+          args: Prisma.ContentUsageCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ContentUsageCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentUsagePayload>[]
+        }
+        delete: {
+          args: Prisma.ContentUsageDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentUsagePayload>
+        }
+        update: {
+          args: Prisma.ContentUsageUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentUsagePayload>
+        }
+        deleteMany: {
+          args: Prisma.ContentUsageDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ContentUsageUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ContentUsageUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentUsagePayload>[]
+        }
+        upsert: {
+          args: Prisma.ContentUsageUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ContentUsagePayload>
+        }
+        aggregate: {
+          args: Prisma.ContentUsageAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateContentUsage>
+        }
+        groupBy: {
+          args: Prisma.ContentUsageGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ContentUsageGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ContentUsageCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ContentUsageCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1228,6 +1303,15 @@ export const AnswerScalarFieldEnum = {
 } as const
 
 export type AnswerScalarFieldEnum = (typeof AnswerScalarFieldEnum)[keyof typeof AnswerScalarFieldEnum]
+
+
+export const ContentUsageScalarFieldEnum = {
+  id: 'id',
+  timesUsed: 'timesUsed',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ContentUsageScalarFieldEnum = (typeof ContentUsageScalarFieldEnum)[keyof typeof ContentUsageScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1493,6 +1577,7 @@ export type GlobalOmitConfig = {
   vote?: Prisma.VoteOmit
   clue?: Prisma.ClueOmit
   answer?: Prisma.AnswerOmit
+  contentUsage?: Prisma.ContentUsageOmit
 }
 
 /* Types for Logging */

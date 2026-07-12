@@ -57,4 +57,27 @@ describe('drawQuestions', () => {
     const excludeIds = quemSabeMaisLibrary.slice(0, 5).map((q) => q.id)
     expect(() => drawQuestions(quemSabeMaisLibrary.length - 4, excludeIds)).toThrow()
   })
+
+  it('sem usageCounts, comportamento é o shuffle uniforme de sempre (não quebrou nada)', () => {
+    const result = drawQuestions(quemSabeMaisLibrary.length)
+    expect(new Set(result.map((q) => q.id)).size).toBe(quemSabeMaisLibrary.length)
+  })
+
+  it('sorteio ponderado favorece pergunta menos usada globalmente, sem excluir a mais usada', () => {
+    const heavy = quemSabeMaisLibrary[0].id
+    const fresh = quemSabeMaisLibrary[1].id
+    const usageCounts = { [heavy]: 200 } // fresh nunca apareceu (0 implícito)
+
+    let freshCount = 0
+    let heavyCount = 0
+    const iterations = 200
+    for (let i = 0; i < iterations; i++) {
+      const [picked] = drawQuestions(1, quemSabeMaisLibrary.filter((q) => q.id !== heavy && q.id !== fresh).map((q) => q.id), usageCounts)
+      if (picked.id === fresh) freshCount++
+      if (picked.id === heavy) heavyCount++
+    }
+
+    // Não é exclusão — a mais usada ainda pode sair, só bem mais raro.
+    expect(freshCount).toBeGreaterThan(heavyCount * 5)
+  })
 })

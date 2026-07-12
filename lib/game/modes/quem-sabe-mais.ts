@@ -2,7 +2,7 @@ import type {
   GameMode, RoleAssignment, SetupContext, SetupResult, OutcomeContext,
   ModeActionContext,
 } from '../types'
-import { drawQuestions, type QuemSabeMaisQuestion } from '../content/library/quem-sabe-mais'
+import { drawQuestions, quemSabeMaisLibrary, type QuemSabeMaisQuestion } from '../content/library/quem-sabe-mais'
 
 /** Moedas por colocação (1º/2º/3º) — quem estourou ou ficou fora do pódio não
  * pontua. Fácil de ajustar depois; não é exposto como config no lobby na v1. */
@@ -327,7 +327,19 @@ export const quemSabeMaisMode: GameMode = {
 
   setup(ctx: SetupContext): SetupResult {
     const rounds = Math.max(1, Number(ctx.config.rounds ?? 5))
-    const questions = drawQuestions(rounds)
+
+    // Não repete pergunta enquanto a sala estiver jogando este modo: guarda
+    // quais ids já saíram em Room.config (sobrevive entre partidas na mesma
+    // sala). Se o que resta não for suficiente pra esta partida (biblioteca
+    // quase esgotada), reinicia o ciclo em vez de travar o início do jogo —
+    // melhor repetir de novo depois de dar a volta completa do que não
+    // conseguir iniciar.
+    const previouslyUsed = (ctx.roomConfig.qsmUsedQuestionIds as string[] | undefined) ?? []
+    const excludeIds = quemSabeMaisLibrary.length - previouslyUsed.length >= rounds ? previouslyUsed : []
+    // Entre exclusão de sala, prefere perguntas menos usadas GLOBALMENTE
+    // (todas as salas) — evita que salas diferentes caiam sempre no mesmo
+    // subconjunto "sortudo" do banco (ver ctx.contentUsage).
+    const questions = drawQuestions(rounds, excludeIds, ctx.contentUsage)
 
     const assignments: RoleAssignment[] = ctx.players.map((p) => ({
       playerId: p.id,
@@ -338,6 +350,10 @@ export const quemSabeMaisMode: GameMode = {
 
     return {
       assignments,
+      roomConfigPatch: {
+        qsmUsedQuestionIds: [...excludeIds, ...questions.map((q) => q.id)],
+      },
+      contentUsageIds: questions.map((q) => q.id),
       meta: {
         qsmRoundQuestions: questions,
         qsmRoundCount: rounds,

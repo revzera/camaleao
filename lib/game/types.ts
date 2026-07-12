@@ -39,6 +39,24 @@ export interface SetupContext {
   players: { id: string; isHost: boolean }[]
   config: Record<string, unknown>
   contentSource: ContentSourceType
+  /**
+   * Config persistida da SALA (Room.config — sobrevive entre partidas, ao
+   * contrário de `config` acima, que é só o que foi escolhido pra ESTA
+   * partida). Uso principal: um modo guardar memória entre partidas na
+   * mesma sala (ex.: quais perguntas já saíram, pra não repetir logo de
+   * cara). Somente leitura — ver `SetupResult.roomConfigPatch` pra escrever.
+   */
+  roomConfig: Record<string, unknown>
+  /**
+   * Contagem GLOBAL de uso (todas as salas, todo o histórico) de cada item
+   * de conteúdo estático deste modo — chave é o id do item (ex.: id de uma
+   * pergunta), valor é quantas vezes já foi sorteado. Vazio se o item nunca
+   * saiu ainda (não aparece como 0 explícito). Uso: sorteio ponderado
+   * favorecendo itens menos usados, pra não convergir sempre no mesmo
+   * subconjunto "sortudo" do banco entre salas diferentes. Ver
+   * `SetupResult.contentUsageIds` pra registrar o que foi usado desta vez.
+   */
+  contentUsage: Record<string, number>
 }
 
 export interface RoleAssignment {
@@ -57,6 +75,18 @@ export interface RoleAssignment {
 export interface SetupResult {
   assignments: RoleAssignment[]
   meta?: Record<string, unknown>
+  /**
+   * Patch aplicado (merge raso) no `Room.config` persistido, logo após o
+   * setup — diferente de `meta`, que vira `Game.configSnap` (morre com a
+   * partida). Uso: memória entre partidas na mesma sala. Ver `SetupContext.roomConfig`.
+   */
+  roomConfigPatch?: Record<string, unknown>
+  /**
+   * Ids de itens de conteúdo estático usados nesta partida — o engine
+   * incrementa `timesUsed` de cada um em 1 (tabela `ContentUsage`,
+   * namespaced por `modeId`, ver schema.prisma). Ver `SetupContext.contentUsage`.
+   */
+  contentUsageIds?: string[]
 }
 
 export interface OutcomeContext {
