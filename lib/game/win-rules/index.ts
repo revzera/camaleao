@@ -78,13 +78,29 @@ const rules: Record<WinRuleId, WinRuleFn> = {
   },
 
   TIE_REVOTE: (ctx) => {
-    // Revoto é tratado como fase extra pelo engine; aqui resolve como empate sem eliminação
+    // O revoto em si (repetir a votação até MAX_REVOTES vezes enquanto
+    // persistir empate) é responsabilidade do engine, não desta função — ela
+    // só é chamada depois que o engine já decidiu não reabrir de novo, seja
+    // porque a votação NÃO empatou desta vez (resolve pelos votos reais,
+    // igual a TIE_NO_ELIMINATION) ou porque o teto de revotos estourou e o
+    // empate persistiu (mesmo desfecho padrão: ninguém eliminado, impostor
+    // vence).
     const impostorIds = ctx.assignments.filter((a) => a.role === 'impostor').map((a) => a.playerId)
+    const eliminated = topVoted(ctx.votes)
+    if (eliminated === null) {
+      return {
+        winner: 'impostor',
+        impostorIds,
+        eliminatedId: null,
+        reason: 'Empate após revoto — impostor vence',
+      }
+    }
+    const impostorCaught = impostorIds.includes(eliminated)
     return {
-      winner: 'impostor',
+      winner: impostorCaught ? 'civilian' : 'impostor',
       impostorIds,
-      eliminatedId: null,
-      reason: 'Empate após revoto — impostor vence',
+      eliminatedId: eliminated,
+      reason: impostorCaught ? 'Impostor eliminado' : 'Civil eliminado',
     }
   },
 }

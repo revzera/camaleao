@@ -171,11 +171,41 @@ describe('resolveWinRule: TIE_NO_ELIMINATION (regra D)', () => {
 })
 
 describe('resolveWinRule: TIE_REVOTE', () => {
-  it('resolve como empate padrão (revoto em si é responsabilidade do engine, não da regra)', () => {
+  it('sem votos decisivos (ainda empatado após o teto de revotos): impostor vence, ninguém eliminado', () => {
     const ctx = baseCtx({ winRuleId: 'TIE_REVOTE', votes: [] })
     const result = resolveWinRule(ctx)
     expect(result.winner).toBe('impostor')
     expect(result.eliminatedId).toBeNull()
+  })
+
+  // Regressão: essa regra já resolveu SEMPRE como "impostor vence" mesmo
+  // quando o revoto teve um resultado claro — bug achado escrevendo este
+  // teste (ver commit que corrige lib/game/win-rules/index.ts). O revoto em
+  // si (repetir a votação enquanto empatar) é do engine; esta função só
+  // decide o resultado final, e precisa olhar os votos de verdade quando eles
+  // não empatam mais.
+  it('com votos decisivos (revoto funcionou): resolve pelos votos reais, igual TIE_NO_ELIMINATION', () => {
+    const ctxCaught = baseCtx({
+      winRuleId: 'TIE_REVOTE',
+      votes: [
+        { voterId: 'civ1', targetId: 'impostor' },
+        { voterId: 'civ2', targetId: 'impostor' },
+      ],
+    })
+    const resultCaught = resolveWinRule(ctxCaught)
+    expect(resultCaught.winner).toBe('civilian')
+    expect(resultCaught.eliminatedId).toBe('impostor')
+
+    const ctxNotCaught = baseCtx({
+      winRuleId: 'TIE_REVOTE',
+      votes: [
+        { voterId: 'civ1', targetId: 'civ2' },
+        { voterId: 'civ2', targetId: 'civ2' },
+      ],
+    })
+    const resultNotCaught = resolveWinRule(ctxNotCaught)
+    expect(resultNotCaught.winner).toBe('impostor')
+    expect(resultNotCaught.eliminatedId).toBe('civ2')
   })
 })
 
