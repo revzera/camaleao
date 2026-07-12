@@ -1,0 +1,168 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi } from 'vitest'
+import { render, screen, fireEvent } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { PhaseAnswering } from './phase-answering'
+import type { GameState } from '@/components/game/game-types'
+
+function makeGame(overrides: Partial<GameState> = {}): GameState {
+  return {
+    id: 'g1',
+    phase: 'answering',
+    modeId: 'top10-duvido',
+    turnOrder: ['p1', 'p2'],
+    currentTurnPlayerId: 'p1',
+    top10Title: 'Top 10 filmes',
+    currentClueQuestion: null,
+    clueRoundQuestions: null,
+    clues: [],
+    voteCount: 0,
+    votedPlayerIds: [],
+    eligibleVoters: 2,
+    votingExpiresAt: null,
+    turnExpiresAt: null,
+    answerTimeSec: null,
+    livesByPlayer: { p1: 3, p2: 3 },
+    pendingAnswer: null,
+    answers: [],
+    result: null,
+    players: [
+      { id: 'p1', nick: 'Ana', color: '#111', isHost: true, connected: true },
+      { id: 'p2', nick: 'Bia', color: '#222', isHost: false, connected: true },
+    ],
+    teams: null,
+    teamNames: null,
+    teamScores: null,
+    currentRound: null,
+    roundCount: null,
+    currentQuestion: null,
+    answeredPlayerIds: [],
+    revealOrder: null,
+    revealStep: 0,
+    currentRoundResult: null,
+    roundHistory: null,
+    departedPlayerIds: [],
+    ...overrides,
+  }
+}
+
+describe('PhaseAnswering', () => {
+  it('mostra input para quem está na vez', () => {
+    render(
+      <PhaseAnswering
+        game={makeGame()}
+        currentPlayerId="p1"
+        answerInput=""
+        setAnswerInput={vi.fn()}
+        onSend={vi.fn()}
+        onChallenge={vi.fn()}
+        loading={false}
+      />,
+    )
+    expect(screen.getByText('Sua vez!')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Diga um item da lista...')).toBeInTheDocument()
+  })
+
+  it('mostra espera para quem não está na vez', () => {
+    render(
+      <PhaseAnswering
+        game={makeGame()}
+        currentPlayerId="p2"
+        answerInput=""
+        setAnswerInput={vi.fn()}
+        onSend={vi.fn()}
+        onChallenge={vi.fn()}
+        loading={false}
+      />,
+    )
+    expect(screen.getByText('Esperando Ana')).toBeInTheDocument()
+  })
+
+  it('mostra a resposta pendente e permite duvidar de outro jogador com vidas', async () => {
+    const onChallenge = vi.fn()
+    render(
+      <PhaseAnswering
+        game={makeGame({ pendingAnswer: { playerId: 'p1', text: 'Matrix' } })}
+        currentPlayerId="p2"
+        answerInput=""
+        setAnswerInput={vi.fn()}
+        onSend={vi.fn()}
+        onChallenge={onChallenge}
+        loading={false}
+      />,
+    )
+    expect(screen.getByText('Matrix')).toBeInTheDocument()
+    const btn = screen.getByRole('button', { name: /Duvido!/ })
+    expect(btn).not.toBeDisabled()
+    await userEvent.click(btn)
+    expect(onChallenge).toHaveBeenCalledTimes(1)
+  })
+
+  it('desabilita "Duvido!" para o próprio autor da resposta pendente', () => {
+    render(
+      <PhaseAnswering
+        game={makeGame({ pendingAnswer: { playerId: 'p1', text: 'Matrix' }, currentTurnPlayerId: 'p2' })}
+        currentPlayerId="p1"
+        answerInput=""
+        setAnswerInput={vi.fn()}
+        onSend={vi.fn()}
+        onChallenge={vi.fn()}
+        loading={false}
+      />,
+    )
+    expect(screen.getByRole('button', { name: /Duvido!/ })).toBeDisabled()
+  })
+
+  it('desabilita "Duvido!" quando o jogador não tem vidas restantes', () => {
+    render(
+      <PhaseAnswering
+        game={makeGame({ pendingAnswer: { playerId: 'p1', text: 'Matrix' }, livesByPlayer: { p1: 3, p2: 0 } })}
+        currentPlayerId="p2"
+        answerInput=""
+        setAnswerInput={vi.fn()}
+        onSend={vi.fn()}
+        onChallenge={vi.fn()}
+        loading={false}
+      />,
+    )
+    expect(screen.getByRole('button', { name: /Duvido!/ })).toBeDisabled()
+  })
+
+  it('envia resposta com Enter e chama onSend', () => {
+    const onSend = vi.fn()
+    render(
+      <PhaseAnswering
+        game={makeGame()}
+        currentPlayerId="p1"
+        answerInput="Matrix"
+        setAnswerInput={vi.fn()}
+        onSend={onSend}
+        onChallenge={vi.fn()}
+        loading={false}
+      />,
+    )
+    fireEvent.keyDown(screen.getByPlaceholderText('Diga um item da lista...'), { key: 'Enter' })
+    expect(onSend).toHaveBeenCalledTimes(1)
+  })
+
+  it('mostra respostas recentes com badge de verdade/blefe/aceito', () => {
+    render(
+      <PhaseAnswering
+        game={makeGame({
+          answers: [
+            { playerId: 'p1', nick: 'Ana', text: 'Matrix', order: 0, challenged: false, valid: null },
+            { playerId: 'p2', nick: 'Bia', text: 'Titanic', order: 1, challenged: true, valid: false },
+          ],
+        })}
+        currentPlayerId="p1"
+        answerInput=""
+        setAnswerInput={vi.fn()}
+        onSend={vi.fn()}
+        onChallenge={vi.fn()}
+        loading={false}
+      />,
+    )
+    expect(screen.getByText('aceito')).toBeInTheDocument()
+    expect(screen.getByText('blefe')).toBeInTheDocument()
+  })
+})

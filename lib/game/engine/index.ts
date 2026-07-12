@@ -205,7 +205,8 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
     })
 
     return g
-  })
+  }, { timeout: 15_000 }) // default de 5s do Prisma estoura fácil sob latência
+                           // maior da Neon (ver o mesmo ajuste em dispatchWhoAmI)
 
   return game
 }

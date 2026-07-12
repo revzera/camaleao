@@ -3,6 +3,7 @@
 // onDelete: Cascade, então apagar a Room limpa tudo (Players, Games,
 // Assignments, Votes, Clues, Answers, PlayerNotes) numa chamada só.
 import { prisma } from '@/lib/db/prisma'
+import { submitClue } from '@/lib/game/engine'
 
 export interface TestRoom {
   room: Awaited<ReturnType<typeof prisma.room.create>>
@@ -32,4 +33,22 @@ export async function createTestRoom(
 
 export async function cleanupTestRoom(roomId: string): Promise<void> {
   await prisma.room.deleteMany({ where: { id: roomId } })
+}
+
+/** word-hint/hidden-name: dá uma dica por cada jogador da ordem de turno até
+ * a fase auto-avançar pra discussion (ver submitClue no engine). Usado em
+ * vários testes de integração pra chegar rápido na fase de votação. */
+export async function playThroughClueGiving(gameId: string): Promise<void> {
+  let cluesGiven = 0
+  while (cluesGiven < 20) {
+    const game = await prisma.game.findUnique({ where: { id: gameId } })
+    if (game?.phase !== 'clueGiving') return
+    const snap = game.configSnap as Record<string, unknown>
+    const turnOrder = snap.turnOrder as string[]
+    const clueCount = await prisma.clue.count({ where: { gameId } })
+    const currentPlayerId = turnOrder[clueCount]
+    if (!currentPlayerId) return
+    await submitClue(gameId, currentPlayerId, `dica ${clueCount}`)
+    cluesGiven++
+  }
 }
