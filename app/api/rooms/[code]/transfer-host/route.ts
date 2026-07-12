@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPlayerId } from '@/lib/session'
 import { prisma } from '@/lib/db/prisma'
-import { getRoomChannel } from '@/lib/realtime/server'
+import { getRoomChannel, isPresentInAbly } from '@/lib/realtime/server'
 
 export async function POST(
   _req: NextRequest,
@@ -22,9 +22,20 @@ export async function POST(
 
   if (!requester) return NextResponse.json({ error: 'Você não está nesta sala' }, { status: 403 })
 
-  // Permite transferência apenas se o host atual está desconectado
-  if (currentHost?.connected) {
-    return NextResponse.json({ error: 'O host ainda está conectado' }, { status: 409 })
+  // Permite transferência apenas se o host atual está de fato desconectado.
+  // `Player.connected` no Postgres é só um espelho que qualquer jogador da
+  // sala pode setar pra qualquer outro (ver POST /api/rooms/[code]/presence)
+  // — não é confiável sozinho pra uma ação sensível como esta. A fonte de
+  // verdade é a presença real no Ably (token escopado por clientId, não
+  // forjável por outro cliente). Só cai pro campo do Postgres se o Ably
+  // estiver inacessível (não configurado em dev, ou instabilidade do
+  // serviço) — nesse caso mantém o comportamento anterior como fallback.
+  if (currentHost) {
+    const reallyPresent = await isPresentInAbly(code.toUpperCase(), currentHost.id)
+    const stillConnected = reallyPresent ?? currentHost.connected
+    if (stillConnected) {
+      return NextResponse.json({ error: 'O host ainda está conectado' }, { status: 409 })
+    }
   }
 
   await prisma.$transaction([

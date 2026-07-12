@@ -2,7 +2,8 @@ import { createHmac, timingSafeEqual } from 'crypto'
 import { cookies } from 'next/headers'
 import type { ReadonlyRequestCookies } from 'next/dist/server/web/spec-extension/adapters/request-cookies'
 
-const COOKIE_NAME = 'camelao-pid'
+export const SESSION_COOKIE_NAME = 'camelao-pid'
+const COOKIE_NAME = SESSION_COOKIE_NAME
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 7 // 7 dias
 
 function secret(): string {

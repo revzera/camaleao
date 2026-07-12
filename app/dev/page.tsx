@@ -1,10 +1,10 @@
 'use client'
 
-import { redirect } from 'next/navigation'
 import { useState } from 'react'
 import { GameScreen } from '@/components/game/game-screen'
 
-if (process.env.NODE_ENV === 'production') redirect('/')
+// Guard de produção fica em app/dev/layout.tsx (server-side, roda antes
+// desta página renderizar).
 
 // ─── Dados mockados ───────────────────────────────────────────────────────────
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
-import { getPlayerId } from '@/lib/session'
+import { getPlayerId, SESSION_COOKIE_NAME } from '@/lib/session'
 import { prisma } from '@/lib/db/prisma'
 import { getRoomChannel } from '@/lib/realtime/server'
 import { getActiveGame, handlePlayerLeftGame } from '@/lib/game/engine'
@@ -50,7 +50,7 @@ export async function POST(
   await prisma.player.deleteMany({ where: { id: playerId } })
 
   const cookieStore = await cookies()
-  cookieStore.delete('playerId')
+  cookieStore.delete(SESSION_COOKIE_NAME)
 
   try {
     await getRoomChannel(code.toUpperCase()).publish('player:left', { playerId })

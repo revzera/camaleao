@@ -6,6 +6,7 @@ import { generateUniqueRoomCode } from '@/lib/game/rooms'
 import { setPlayerIdCookie } from '@/lib/session'
 import { getRoomChannel } from '@/lib/realtime/server'
 import { PLAYER_COLORS } from '@/lib/game/content/player-colors'
+import { rateLimit } from '@/lib/rate-limit'
 
 const bodySchema = z.object({
   nick: z.string().min(1).max(32).trim(),
@@ -14,6 +15,9 @@ const bodySchema = z.object({
 })
 
 export async function POST(req: NextRequest) {
+  const limited = rateLimit(req, 'rooms:create', { limit: 10, windowMs: 60_000 })
+  if (limited) return limited
+
   const body = await req.json().catch(() => null)
   const parsed = bodySchema.safeParse(body)
   if (!parsed.success) {

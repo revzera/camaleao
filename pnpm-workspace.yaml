@@ -3,3 +3,27 @@ allowBuilds:
   prisma: true
   sharp: true
   unrs-resolver: true
+
+# Advisories vindas de `pnpm audit`, nenhuma no runtime que vai pra Vercel:
+# - hono/@hono/node-server: tooling de dev do Prisma (@prisma/dev, usado só
+#   por `prisma dev`/Prisma Studio).
+# - minimist/form-data/url-regex/jpeg-js: vêm de `to-ico` -> `jimp`
+#   (devDependency usada só por `scripts/generate-icons.mjs`, um script
+#   local de geração de ícone — nunca roda em build/produção).
+# `request` fica de fora: é um pacote abandonado (última versão publicada
+# 2.88.2) sem a versão corrigida (2.88.3) jamais lançada — não dá pra
+# sobrescrever pra algo que não existe. `url-regex` está no mesmo caso: já
+# está fixado na última versão publicada (5.0.0), mas a versão corrigida do
+# advisory (5.0.1) também nunca saiu — `pnpm audit` sempre vai acusar essas
+# duas como pendentes até o upstream (ou uma troca de `to-ico`) resolver.
+overrides:
+  hono: '>=4.12.25'
+  '@hono/node-server': '>=1.19.13'
+  minimist: '>=1.2.8'
+  form-data: '>=4.0.4'
+  url-regex: '>=5.0.0'
+  jpeg-js: '>=0.4.4'
+  tough-cookie: '>=4.1.3'
+  qs: '>=6.14.1'
+  postcss: '>=8.5.10'
+  uuid: '>=11.1.1'

@@ -1,10 +1,10 @@
 'use client'
 
-import { redirect } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { whoAmICharacters } from '@/lib/game/content/library/who-am-i'
 
-if (process.env.NODE_ENV === 'production') redirect('/')
+// Guard de produção fica em app/dev/layout.tsx (server-side, roda antes
+// desta página renderizar).
 
 // Página de auditoria dev-only: lista todo mundo da biblioteca do Quem Sou
 // Eu? com a foto, pra bater o olho rápido em quem está com imagem quebrada
