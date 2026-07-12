@@ -26,5 +26,18 @@ export async function GET(
     return NextResponse.json({ ...assignment, secret: { character: null } })
   }
 
+  // Impostor Disfarçado: commonTerm/outlierTerm/theme só existem no secret
+  // pra alimentar o reveal no final — nunca deveriam ir pro jogador antes
+  // disso (bug achado escrevendo um teste de isolamento entre dois
+  // jogadores reais: o card devolvido aqui vazava o termo comum pro
+  // impostor, entregando de graça quem é o destoante e furando o design
+  // central do modo — "o impostor não sabe que é o impostor", ver
+  // lib/game/modes/hidden-name.ts). Cada jogador só pode ver o próprio
+  // "name" até a fase de reveal.
+  if (game?.modeId === 'hidden-name' && game.phase !== 'reveal') {
+    const secret = assignment.secret as Record<string, unknown>
+    return NextResponse.json({ ...assignment, secret: { name: secret.name } })
+  }
+
   return NextResponse.json(assignment)
 }
