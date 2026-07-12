@@ -16,6 +16,7 @@ export type Phase =
   | 'answering'
   | 'teamAnswering'
   | 'roundReveal'
+  | 'betting'
   | 'reveal'
 
 export type WinRuleId =

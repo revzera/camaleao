@@ -17,8 +17,8 @@ const PLAYERS = [
   { id: 'p6', nick: 'Rafa', color: '#14b8a6', isHost: false, connected: true },
 ]
 
-type Phase = 'clueGiving' | 'discussion' | 'voting' | 'impostorGuess' | 'answering' | 'teamAssign' | 'teamAnswering' | 'roundReveal' | 'reveal'
-type ModeId = 'word-hint' | 'hidden-name' | 'top10-duvido' | 'who-knows-you'
+type Phase = 'clueGiving' | 'discussion' | 'voting' | 'impostorGuess' | 'answering' | 'teamAssign' | 'teamAnswering' | 'roundReveal' | 'betting' | 'reveal'
+type ModeId = 'word-hint' | 'hidden-name' | 'top10-duvido' | 'who-knows-you' | 'quem-sabe-mais'
 type Role = 'civilian' | 'impostor'
 type WkQuestionType = 'player' | 'free' | 'freeAboutMember'
 
@@ -26,6 +26,7 @@ const PHASES_WORD_HINT: Phase[] = ['clueGiving', 'discussion', 'voting', 'impost
 const PHASES_HIDDEN_NAME: Phase[] = ['clueGiving', 'discussion', 'voting', 'reveal']
 const PHASES_TOP10: Phase[] = ['answering', 'reveal']
 const PHASES_WHO_KNOWS: Phase[] = ['teamAssign', 'teamAnswering', 'roundReveal', 'reveal']
+const PHASES_QSM: Phase[] = ['answering', 'betting', 'roundReveal', 'reveal']
 
 const PHASE_LABELS: Record<Phase, string> = {
   clueGiving: 'Dicas',
@@ -36,7 +37,64 @@ const PHASE_LABELS: Record<Phase, string> = {
   teamAssign: 'Montar times',
   teamAnswering: 'Respostas',
   roundReveal: 'Revelação',
+  betting: 'Aposta',
   reveal: 'Resultado',
+}
+
+// quem-sabe-mais: mock com 3 jogadores ativos (p1 Você, p2 Bob, p3 Carlos)
+const QSM_ROUND = 2
+const QSM_TOTAL_ROUNDS = 3
+const QSM_COINS = { p1: 8, p2: 5, p3: 3, p4: 0, p5: 0, p6: 0 }
+const QSM_ANSWER = 187
+const QSM_PLAYER_RESULTS = [
+  { playerId: 'p1', guess: 180, qualified: true, place: 2, coins: 3 },
+  { playerId: 'p2', guess: 185, qualified: true, place: 1, coins: 5 },
+  { playerId: 'p3', guess: 200, qualified: false, place: null, coins: 0 },
+]
+const QSM_BETS = [
+  { bettorId: 'p1', targetPlayerId: 'p2', amount: 4, correct: true },
+  { bettorId: 'p2', targetPlayerId: 'p2', amount: 3, correct: true },
+  { bettorId: 'p3', targetPlayerId: 'p1', amount: 2, correct: false },
+]
+
+function buildQsmFields(phase: Phase, answered: boolean, revealStep: number, isLastRound: boolean) {
+  const round = isLastRound ? QSM_TOTAL_ROUNDS : QSM_ROUND
+  const revealOrder = ['p1', 'p2', 'p3']
+  const qsmAnsweredPlayerIds = phase === 'answering'
+    ? (answered ? ['p1', 'p2'] : ['p2'])
+    : []
+  const qsmBettedPlayerIds = phase === 'betting'
+    ? (answered ? ['p1', 'p2'] : ['p2'])
+    : []
+  const fullyRevealed = revealStep >= revealOrder.length
+  const roundResult = phase === 'roundReveal'
+    ? {
+        questionId: 'q-altura',
+        questionText: 'Qual a altura do Cristiano Ronaldo, em cm?',
+        unit: 'cm',
+        playerResults: QSM_PLAYER_RESULTS.map((pr, i) =>
+          i < revealStep ? pr : { playerId: pr.playerId, guess: null, qualified: null, place: null, coins: null },
+        ),
+        answer: fullyRevealed ? QSM_ANSWER : null,
+        bets: fullyRevealed && isLastRound ? QSM_BETS : null,
+      }
+    : null
+
+  return {
+    currentQuestionText: isLastRound ? 'Quantos ossos tem o corpo humano adulto?' : 'Qual a altura do Cristiano Ronaldo, em cm?',
+    currentQuestionUnit: isLastRound ? null : 'cm',
+    qsmRoundCount: QSM_TOTAL_ROUNDS,
+    qsmCurrentRoundIndex: round - 1,
+    qsmPlayerCoins: QSM_COINS,
+    qsmAnsweredPlayerIds,
+    qsmBettedPlayerIds,
+    qsmRevealOrder: phase === 'roundReveal' ? revealOrder : null,
+    qsmRevealStep: phase === 'roundReveal' ? revealStep : 0,
+    qsmCurrentRoundResult: roundResult,
+    qsmRoundHistory: phase === 'reveal'
+      ? [{ questionId: 'q-altura', questionText: 'Qual a altura do Cristiano Ronaldo, em cm?', unit: 'cm', answer: QSM_ANSWER, playerResults: QSM_PLAYER_RESULTS }]
+      : [],
+  }
 }
 
 // who-knows-you: times fixos de 3 — p1 (Você) no time 1
@@ -132,6 +190,9 @@ function buildGameState(
   wkAnswered = false,
   wkRevealStep = 0,
   wkRound = 2,
+  qsmAnswered = false,
+  qsmRevealStep = 0,
+  qsmIsLastRound = false,
 ) {
   const turnOrder = ['p2', 'p3', 'p4', 'p1']
 
@@ -232,6 +293,14 @@ function buildGameState(
               reason: 'Último jogador de pé venceu',
               top10Reveal,
             }
+          : modeId === 'quem-sabe-mais'
+          ? {
+              winner: 'players' as const,
+              impostorIds: [],
+              eliminatedId: null,
+              reason: 'p1 venceu com 8 moedas',
+              winnerPlayerIds: ['p1'],
+            }
           : modeId === 'who-knows-you'
           ? {
               winner: 'team' as const,
@@ -272,6 +341,21 @@ function buildGameState(
           roundHistory: null,
           departedPlayerIds: [],
         }),
+    ...(modeId === 'quem-sabe-mais'
+      ? buildQsmFields(phase, qsmAnswered, qsmRevealStep, qsmIsLastRound)
+      : {
+          currentQuestionText: null,
+          currentQuestionUnit: null,
+          qsmRoundCount: null,
+          qsmCurrentRoundIndex: null,
+          qsmPlayerCoins: null,
+          qsmAnsweredPlayerIds: null,
+          qsmBettedPlayerIds: null,
+          qsmRevealOrder: null,
+          qsmRevealStep: null,
+          qsmCurrentRoundResult: null,
+          qsmRoundHistory: null,
+        }),
   }
 }
 
@@ -281,7 +365,7 @@ function buildAssignment(modeId: ModeId, role: Role) {
       ? { role: 'civilian' as const, isDealer: false, secret: { word: 'Sabrina Carpenter', label: 'palavra' } }
       : { role: 'impostor' as const, isDealer: false, secret: { hint: 'cantora pop', label: 'dica' } }
   }
-  if (modeId === 'top10-duvido' || modeId === 'who-knows-you') {
+  if (modeId === 'top10-duvido' || modeId === 'who-knows-you' || modeId === 'quem-sabe-mais') {
     return { role: 'civilian' as const, isDealer: false, secret: {} }
   }
   // hidden-name
@@ -304,18 +388,22 @@ export default function DevPreviewPage() {
   const [wkRevealStep, setWkRevealStep] = useState(0)
   const [wkRound, setWkRound] = useState(2)
   const [sessionMode, setSessionMode] = useState<'local' | 'online'>('local')
+  const [qsmAnswered, setQsmAnswered] = useState(false)
+  const [qsmRevealStep, setQsmRevealStep] = useState(0)
+  const [qsmIsLastRound, setQsmIsLastRound] = useState(false)
 
   const availablePhases =
     modeId === 'word-hint' ? PHASES_WORD_HINT
     : modeId === 'hidden-name' ? PHASES_HIDDEN_NAME
     : modeId === 'who-knows-you' ? PHASES_WHO_KNOWS
+    : modeId === 'quem-sabe-mais' ? PHASES_QSM
     : PHASES_TOP10
   const safePhase = availablePhases.includes(phase) ? phase : availablePhases[0]
 
-  const gameState = buildGameState(safePhase, modeId, isMyTurn, myTurnDone, wkQuestionType, wkAnswered, wkRevealStep, wkRound)
+  const gameState = buildGameState(safePhase, modeId, isMyTurn, myTurnDone, wkQuestionType, wkAnswered, wkRevealStep, wkRound, qsmAnswered, qsmRevealStep, qsmIsLastRound)
   const assignment = buildAssignment(modeId, role)
 
-  const key = `${safePhase}-${modeId}-${role}-${isHost}-${isMyTurn}-${myTurnDone}-${wkQuestionType}-${wkAnswered}-${wkRevealStep}-${wkRound}-${sessionMode}`
+  const key = `${safePhase}-${modeId}-${role}-${isHost}-${isMyTurn}-${myTurnDone}-${wkQuestionType}-${wkAnswered}-${wkRevealStep}-${wkRound}-${sessionMode}-${qsmAnswered}-${qsmRevealStep}-${qsmIsLastRound}`
 
   return (
     <div style={{ display: 'flex', height: '100dvh', background: '#090909', fontFamily: 'system-ui, sans-serif' }}>
@@ -342,16 +430,16 @@ export default function DevPreviewPage() {
 
         {/* Modo */}
         <ControlGroup label="Modo">
-          {(['word-hint', 'hidden-name', 'top10-duvido', 'who-knows-you'] as ModeId[]).map((m) => (
+          {(['word-hint', 'hidden-name', 'top10-duvido', 'who-knows-you', 'quem-sabe-mais'] as ModeId[]).map((m) => (
             <ControlBtn
               key={m}
               active={modeId === m}
               onClick={() => {
                 setModeId(m)
-                setPhase(m === 'word-hint' ? phase : m === 'hidden-name' ? 'discussion' : m === 'who-knows-you' ? 'teamAnswering' : 'answering')
+                setPhase(m === 'word-hint' ? phase : m === 'hidden-name' ? 'discussion' : m === 'who-knows-you' ? 'teamAnswering' : m === 'quem-sabe-mais' ? 'answering' : 'answering')
               }}
             >
-              {m === 'word-hint' ? '🦎 Camaleão' : m === 'hidden-name' ? '🎭 Impostor Disfarçado' : m === 'top10-duvido' ? '🔟 Top 10 & Duvido' : '🧠 Bronexão'}
+              {m === 'word-hint' ? '🦎 Camaleão' : m === 'hidden-name' ? '🎭 Impostor Disfarçado' : m === 'top10-duvido' ? '🔟 Top 10 & Duvido' : m === 'who-knows-you' ? '🧠 Bronexão' : '🪙 Quem Sabe Mais?'}
             </ControlBtn>
           ))}
         </ControlGroup>
@@ -376,7 +464,7 @@ export default function DevPreviewPage() {
         </ControlGroup>
 
         {/* Papel */}
-        {modeId !== 'who-knows-you' && (
+        {modeId !== 'who-knows-you' && modeId !== 'quem-sabe-mais' && (
           <ControlGroup label="Seu papel">
             <ControlBtn active={role === 'civilian'} onClick={() => setRole('civilian')}>
               👤 Civil
@@ -450,6 +538,41 @@ export default function DevPreviewPage() {
             </ControlBtn>
             <ControlBtn active={wkRevealStep === 2} onClick={() => setWkRevealStep(2)}>
               Ambos revelados
+            </ControlBtn>
+          </ControlGroup>
+        )}
+
+        {/* Opções específicas do quem-sabe-mais */}
+        {modeId === 'quem-sabe-mais' && (safePhase === 'answering' || safePhase === 'betting') && (
+          <ControlGroup label="Seu status na rodada">
+            <ControlBtn active={!qsmAnswered} onClick={() => setQsmAnswered(false)}>
+              Ainda não enviei
+            </ControlBtn>
+            <ControlBtn active={qsmAnswered} onClick={() => setQsmAnswered(true)}>
+              Já enviei, esperando (host vê &ldquo;pular AFK&rdquo;)
+            </ControlBtn>
+          </ControlGroup>
+        )}
+        {modeId === 'quem-sabe-mais' && (
+          <ControlGroup label="Rodada final?">
+            <ControlBtn active={!qsmIsLastRound} onClick={() => setQsmIsLastRound(false)}>
+              Rodada normal
+            </ControlBtn>
+            <ControlBtn active={qsmIsLastRound} onClick={() => setQsmIsLastRound(true)}>
+              Última rodada (aposta)
+            </ControlBtn>
+          </ControlGroup>
+        )}
+        {modeId === 'quem-sabe-mais' && safePhase === 'roundReveal' && (
+          <ControlGroup label="Passo da revelação">
+            <ControlBtn active={qsmRevealStep === 0} onClick={() => setQsmRevealStep(0)}>
+              Nada revelado
+            </ControlBtn>
+            <ControlBtn active={qsmRevealStep === 1} onClick={() => setQsmRevealStep(1)}>
+              1 jogador revelado
+            </ControlBtn>
+            <ControlBtn active={qsmRevealStep === 3} onClick={() => setQsmRevealStep(3)}>
+              Todos revelados
             </ControlBtn>
           </ControlGroup>
         )}

@@ -385,6 +385,66 @@ export async function getPublicGameState(gameId: string) {
       teamResults: { teamId: string; questionText: string; matchCount: number | null; pointsAwarded: number | null; playerAnswers: { playerId: string; nick: string; value: string }[] | null }[]
     }[] | undefined) ?? null,
     departedPlayerIds: (snap.departedPlayerIds as string[] | undefined) ?? [],
+    // quem-sabe-mais: pergunta atual (NUNCA a resposta) + estado da rodada.
+    // Palpites/apostas alheios ficam ocultos até revealStep alcançar aquele
+    // jogador — mesmo cuidado de sigilo do currentRoundResult do who-knows-you.
+    ...(() => {
+      const qsmRoundQuestions = (snap.qsmRoundQuestions as { id: string; question: string; unit?: string }[] | undefined) ?? null
+      if (!qsmRoundQuestions) {
+        return {
+          currentQuestionText: null, currentQuestionUnit: null,
+          qsmRoundCount: null, qsmCurrentRoundIndex: null, qsmPlayerCoins: null,
+          qsmAnsweredPlayerIds: null, qsmBettedPlayerIds: null,
+          qsmRevealOrder: null, qsmRevealStep: null,
+          qsmCurrentRoundResult: null, qsmRoundHistory: null,
+        }
+      }
+      const qsmCurrentRoundIndex = (snap.qsmCurrentRoundIndex as number | undefined) ?? 0
+      const qsmQuestion = qsmRoundQuestions[qsmCurrentRoundIndex] ?? null
+      const qsmPendingGuesses = (snap.qsmPendingGuesses as Record<string, number> | undefined) ?? {}
+      const qsmPendingBets = (snap.qsmPendingBets as Record<string, { targetPlayerId: string; amount: number }> | undefined) ?? {}
+      const qsmRevealOrder = (snap.qsmRevealOrder as string[] | null | undefined) ?? null
+      const qsmRevealStep = (snap.qsmRevealStep as number | undefined) ?? 0
+      const qsmCurrentRoundResultRaw = snap.qsmCurrentRoundResult as
+        | { questionId: string; questionText: string; answer: number; unit?: string; playerResults: { playerId: string; guess: number | null; qualified: boolean; place: number | null; coins: number }[]; bets?: { bettorId: string; targetPlayerId: string; amount: number; correct: boolean }[] }
+        | null
+        | undefined
+      // A resposta certa (`answer`) e qualquer palpite/aposta alheio só podem
+      // sair daqui depois que o revealStep já passou por aquele jogador —
+      // antes disso, nem o shape do playerResult daquele jogador é exposto.
+      const qsmCurrentRoundResult = qsmCurrentRoundResultRaw
+        ? {
+            questionId: qsmCurrentRoundResultRaw.questionId,
+            questionText: qsmCurrentRoundResultRaw.questionText,
+            unit: qsmCurrentRoundResultRaw.unit,
+            playerResults: qsmCurrentRoundResultRaw.playerResults.map((pr) => {
+              const idx = qsmRevealOrder?.indexOf(pr.playerId) ?? -1
+              const revealed = idx !== -1 && idx < qsmRevealStep
+              return revealed
+                ? pr
+                : { playerId: pr.playerId, guess: null, qualified: null, place: null, coins: null }
+            }),
+            // A resposta certa e os detalhes de aposta só aparecem quando a
+            // revelação inteira daquela rodada já terminou (revealStep
+            // esgotou o revealOrder) — antes disso ficam null.
+            answer: qsmRevealOrder && qsmRevealStep >= qsmRevealOrder.length ? qsmCurrentRoundResultRaw.answer : null,
+            bets: qsmRevealOrder && qsmRevealStep >= qsmRevealOrder.length ? (qsmCurrentRoundResultRaw.bets ?? null) : null,
+          }
+        : null
+      return {
+        currentQuestionText: qsmQuestion?.question ?? null,
+        currentQuestionUnit: qsmQuestion?.unit ?? null,
+        qsmRoundCount: (snap.qsmRoundCount as number | undefined) ?? null,
+        qsmCurrentRoundIndex,
+        qsmPlayerCoins: (snap.qsmPlayerCoins as Record<string, number> | undefined) ?? null,
+        qsmAnsweredPlayerIds: Object.keys(qsmPendingGuesses),
+        qsmBettedPlayerIds: Object.keys(qsmPendingBets),
+        qsmRevealOrder,
+        qsmRevealStep,
+        qsmCurrentRoundResult,
+        qsmRoundHistory: (snap.qsmRoundHistory as unknown[] | undefined) ?? null,
+      }
+    })(),
   }
 }
 
@@ -706,6 +766,33 @@ export async function skipPendingAnswers(gameId: string, hostPlayerId: string) {
   const snap = game.configSnap as Record<string, unknown>
   const helpers = buildRuntimeHelpers(gameId, snap)
   return action({ gameId, playerId: hostPlayerId, phase: game.phase, args: {}, ...helpers }) as Promise<{ phaseChanged: 'roundReveal' | null }>
+}
+
+// ─── quem-sabe-mais: palpite numérico + aposta final ──────────────────────────
+// Lógica real mora em lib/game/modes/quem-sabe-mais.ts (mode.actions) — ver
+// ADR-004. Aqui só busca o jogo, monta os helpers e despacha. `skipPendingAnswers`
+// já existente acima é reaproveitado (o modo usa a mesma chave de ação).
+
+export async function submitGuess(gameId: string, playerId: string, value: number) {
+  const game = await prisma.game.findUnique({ where: { id: gameId } })
+  if (!game) throw new Error('Jogo não encontrado')
+  const mode = getMode(game.modeId)
+  const action = mode.actions?.submitGuess
+  if (!action) throw new Error('Ação não suportada por este modo')
+  const snap = game.configSnap as Record<string, unknown>
+  const helpers = buildRuntimeHelpers(gameId, snap)
+  return action({ gameId, playerId, phase: game.phase, args: { value }, ...helpers }) as Promise<{ phaseChanged: 'betting' | 'roundReveal' | null }>
+}
+
+export async function submitBet(gameId: string, playerId: string, targetPlayerId: string, amount: number) {
+  const game = await prisma.game.findUnique({ where: { id: gameId } })
+  if (!game) throw new Error('Jogo não encontrado')
+  const mode = getMode(game.modeId)
+  const action = mode.actions?.submitBet
+  if (!action) throw new Error('Ação não suportada por este modo')
+  const snap = game.configSnap as Record<string, unknown>
+  const helpers = buildRuntimeHelpers(gameId, snap)
+  return action({ gameId, playerId, phase: game.phase, args: { targetPlayerId, amount }, ...helpers }) as Promise<{ phaseChanged: 'roundReveal' | null }>
 }
 
 export async function switchTeam(gameId: string, playerId: string, teamId: string) {

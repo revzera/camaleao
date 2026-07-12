@@ -566,7 +566,7 @@ export function LobbyRealtime({
   }
 
   const hasCluePhase = selectedMode.phases.includes('Dicas')
-  const showRounds = hasCluePhase || !!selectedMode.teamsConfig
+  const showRounds = hasCluePhase || !!selectedMode.teamsConfig || selectedMode.id === 'quem-sabe-mais'
   const usesImpostors = selectedMode.usesImpostors !== false
   const maxImpostors = Math.max(1, Math.floor((players.length - 1) / 2))
   const isTop10 = selectedMode.id === 'top10-duvido'
@@ -601,6 +601,7 @@ export function LobbyRealtime({
     if (selectedMode.livesConfig) modeFields.livesPerPlayer = livesPerPlayer
     if (selectedMode.teamsConfig) { modeFields.teamsCount = teamsCount; modeFields.playersPerTeam = playersPerTeam; modeFields.scoringMode = scoringMode; modeFields.rounds = rounds; modeFields.contentRating = contentRating }
     if (selectedMode.id === 'word-hint') modeFields.answerTimeSec = answerTimeSec
+    if (selectedMode.id === 'quem-sabe-mais') modeFields.rounds = rounds
     try {
       const body: Record<string, unknown> = { modeId: selectedMode.id, contentSource, ...modeFields }
       if (usesImpostors) { body.impostorCount = impostorCount; body.rounds = rounds }
@@ -1059,7 +1060,7 @@ export function LobbyRealtime({
         <Sheet
           open={picker === 'rounds'}
           onClose={() => setPicker(null)}
-          title={selectedMode.teamsConfig || selectedMode.id === 'word-hint' ? 'Perguntas' : 'Rodadas de dicas'}
+          title={selectedMode.teamsConfig || selectedMode.id === 'word-hint' || selectedMode.id === 'quem-sabe-mais' ? 'Perguntas' : 'Rodadas de dicas'}
           maxHeight="44%"
           footer={<Button variant="primary" size="lg" fullWidth onClick={() => setPicker(null)}>Pronto</Button>}
         >
@@ -1068,9 +1069,16 @@ export function LobbyRealtime({
               ? 'Quantas perguntas terá a partida? (1 a 20)'
               : selectedMode.id === 'word-hint'
               ? 'Quantas rodadas de perguntas coringa? (1 a 20)'
+              : selectedMode.id === 'quem-sabe-mais'
+              ? 'Quantas perguntas terá a partida? A última é a rodada de aposta. (3 a 20)'
               : 'Quantas rodadas de dicas por jogador? (1 a 5)'}
           </p>
-          <StepperRow value={rounds} onChange={setRounds} min={1} max={selectedMode.teamsConfig || selectedMode.id === 'word-hint' ? 20 : 5} />
+          <StepperRow
+            value={rounds}
+            onChange={setRounds}
+            min={selectedMode.id === 'quem-sabe-mais' ? 3 : 1}
+            max={selectedMode.teamsConfig || selectedMode.id === 'word-hint' || selectedMode.id === 'quem-sabe-mais' ? 20 : 5}
+          />
         </Sheet>
       )}
 

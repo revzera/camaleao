@@ -95,6 +95,36 @@ export interface GameState {
     teamResults: { teamId: string; questionText: string; matchCount: number | null; pointsAwarded: number | null; playerAnswers: { playerId: string; nick: string; value: string }[] | null }[]
   }[] | null
   departedPlayerIds: string[]
+  // quem-sabe-mais — opcionais porque a maioria das partidas (outros modos)
+  // nunca preenche esses campos; getPublicGameState só os popula de verdade
+  // pra jogos do modo quem-sabe-mais.
+  currentQuestionText?: string | null
+  currentQuestionUnit?: string | null
+  qsmRoundCount?: number | null
+  qsmCurrentRoundIndex?: number | null
+  qsmPlayerCoins?: Record<string, number> | null
+  qsmAnsweredPlayerIds?: string[] | null
+  qsmBettedPlayerIds?: string[] | null
+  qsmRevealOrder?: string[] | null
+  qsmRevealStep?: number | null
+  qsmCurrentRoundResult?: {
+    questionId: string
+    questionText: string
+    unit?: string
+    playerResults: { playerId: string; guess: number | null; qualified: boolean | null; place: number | null; coins: number | null }[]
+    answer: number | null
+    bets: { bettorId: string; targetPlayerId: string; amount: number; correct: boolean }[] | null
+  } | null
+  qsmRoundHistory?: unknown[] | null
+}
+
+export interface QsmRoundHistoryEntry {
+  questionId: string
+  questionText: string
+  answer: number
+  unit?: string
+  playerResults: { playerId: string; guess: number | null; qualified: boolean; place: number | null; coins: number }[]
+  bets?: { bettorId: string; targetPlayerId: string; amount: number; correct: boolean }[]
 }
 
 export interface MyAssignment {

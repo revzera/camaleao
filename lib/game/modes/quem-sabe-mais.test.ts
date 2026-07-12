@@ -1,0 +1,311 @@
+import { describe, it, expect, afterEach } from 'vitest'
+import { prisma } from '@/lib/db/prisma'
+import {
+  startGame, submitGuess, submitBet, advanceReveal, skipPendingAnswers, getPublicGameState,
+} from '../engine'
+import { createTestRoom, cleanupTestRoom } from '../testing/db-helpers'
+import { PLACEMENT_COINS } from './quem-sabe-mais'
+
+async function currentAnswer(gameId: string): Promise<number> {
+  const game = await prisma.game.findUnique({ where: { id: gameId } })
+  const snap = game!.configSnap as Record<string, unknown>
+  return snap.qsmCurrentAnswer as number
+}
+
+/** Avança a revelação da rodada corrente até o fim (phaseChanged truthy). */
+async function revealRoundToEnd(gameId: string, hostId: string): Promise<string> {
+  for (let i = 0; i < 30; i++) {
+    const { phaseChanged } = await advanceReveal(gameId, hostId)
+    if (phaseChanged) return phaseChanged
+  }
+  throw new Error('revealRoundToEnd: não convergiu')
+}
+
+/** Toda rodada que é a ÚLTIMA do jogo passa por 'betting' antes de
+ * 'roundReveal', mesmo em partidas de 1 rodada só. Este helper fecha a fase
+ * de aposta sem ninguém apostar de verdade (host força), pra testes que só
+ * querem chegar no reveal e checar o placar/ranking, não o mecanismo de aposta. */
+async function skipBettingIfOpen(gameId: string, hostId: string): Promise<void> {
+  const state = await getPublicGameState(gameId)
+  if (state!.phase === 'betting') {
+    await skipPendingAnswers(gameId, hostId)
+  }
+}
+
+describe('quem-sabe-mais — palpite numérico + aposta final', () => {
+  let roomId: string | null = null
+  afterEach(async () => {
+    if (roomId) await cleanupTestRoom(roomId)
+    roomId = null
+  })
+
+  it('partida completa: setup → rodadas → aposta final → reveal', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 2 })
+
+    const state = await getPublicGameState(game.id)
+    expect(state!.phase).toBe('answering')
+    expect(state!.currentQuestionText).toBeTruthy()
+
+    // Rodada 1 (não é a última — vai direto pra roundReveal): Ana mais
+    // perto, Bia estoura, Caio no meio.
+    const answer1 = await currentAnswer(game.id)
+    await submitGuess(game.id, players[0].id, answer1 - 1)
+    await submitGuess(game.id, players[1].id, answer1 + 999) // estoura
+    const r1 = await submitGuess(game.id, players[2].id, answer1 - 5)
+    expect(r1.phaseChanged).toBe('roundReveal')
+
+    const finalPhase1 = await revealRoundToEnd(game.id, players[0].id)
+    expect(finalPhase1).toBe('answering') // ainda tem rodada 2
+
+    const midGame = await prisma.game.findUnique({ where: { id: game.id } })
+    const midSnap = midGame!.configSnap as Record<string, unknown>
+    const coinsAfterRound1 = { ...(midSnap.qsmPlayerCoins as Record<string, number>) }
+    expect(coinsAfterRound1[players[0].id]).toBe(PLACEMENT_COINS[0])
+    expect(coinsAfterRound1[players[1].id]).toBe(0) // estourou
+    expect(coinsAfterRound1[players[2].id]).toBe(PLACEMENT_COINS[1])
+
+    // Rodada 2 (última): palpites, depois aposta.
+    const answer2 = await currentAnswer(game.id)
+    await submitGuess(game.id, players[0].id, answer2 - 1)
+    await submitGuess(game.id, players[1].id, answer2 - 2)
+    const r2 = await submitGuess(game.id, players[2].id, answer2 - 3)
+    expect(r2.phaseChanged).toBe('betting')
+
+    const stateBetting = await getPublicGameState(game.id)
+    expect(stateBetting!.phase).toBe('betting')
+
+    await submitBet(game.id, players[0].id, players[0].id, 1) // aposta em si mesmo
+    await submitBet(game.id, players[1].id, players[0].id, 0) // Bia está zerada — aposta 0
+    const rBet = await submitBet(game.id, players[2].id, players[1].id, 0)
+    expect(rBet.phaseChanged).toBe('roundReveal')
+
+    const finalPhase = await revealRoundToEnd(game.id, players[0].id)
+    expect(finalPhase).toBe('reveal')
+
+    const final = await prisma.game.findUnique({ where: { id: game.id } })
+    expect(final?.phase).toBe('reveal')
+    const result = final?.result as { winner: string; winnerPlayerIds?: string[] } | null
+    expect(['players', 'draw']).toContain(result?.winner)
+  })
+
+  it('empate de distância: dois jogadores dividem a mesma colocação', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 1 })
+
+    const answer = await currentAnswer(game.id)
+    await submitGuess(game.id, players[0].id, answer - 3)
+    await submitGuess(game.id, players[1].id, answer - 3) // mesma distância = empate no 1º lugar
+    const r = await submitGuess(game.id, players[2].id, answer - 10)
+    expect(r.phaseChanged).toBe('betting') // rodada única = também é a última
+
+    await skipBettingIfOpen(game.id, players[0].id)
+    const finalPhase = await revealRoundToEnd(game.id, players[0].id)
+    expect(finalPhase).toBe('reveal')
+
+    const final = await prisma.game.findUnique({ where: { id: game.id } })
+    const result = final?.result as { winner: string } | null
+    // Ana e Bia empatadas em 1º (mesma moeda), Caio em 2º — ninguém tira a de
+    // 1º por causa do empate.
+    const snap = final!.configSnap as Record<string, unknown>
+    const coins = snap.qsmPlayerCoins as Record<string, number>
+    expect(coins[players[0].id]).toBe(coins[players[1].id])
+    expect(coins[players[0].id]).toBe(PLACEMENT_COINS[0])
+    expect(coins[players[2].id]).toBe(PLACEMENT_COINS[1])
+    expect(result?.winner).toBe('draw')
+  })
+
+  it('todo mundo estoura: ninguém pontua, mas a rodada fecha normalmente', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 1 })
+
+    const answer = await currentAnswer(game.id)
+    await submitGuess(game.id, players[0].id, answer + 1)
+    await submitGuess(game.id, players[1].id, answer + 100)
+    const r = await submitGuess(game.id, players[2].id, answer + 5)
+    expect(r.phaseChanged).toBe('betting')
+
+    await skipBettingIfOpen(game.id, players[0].id)
+    const finalPhase = await revealRoundToEnd(game.id, players[0].id)
+    expect(finalPhase).toBe('reveal')
+
+    const final = await prisma.game.findUnique({ where: { id: game.id } })
+    const snap = final!.configSnap as Record<string, unknown>
+    const coins = snap.qsmPlayerCoins as Record<string, number>
+    expect(Object.values(coins).every((c) => c === 0)).toBe(true)
+  })
+
+  it('aposta certa dobra o valor apostado (usando saldo acumulado de rodada anterior)', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 2 })
+
+    // Rodada 1 (não é última): Ana ganha e acumula moedas antes da aposta existir.
+    const answer1 = await currentAnswer(game.id)
+    await submitGuess(game.id, players[0].id, answer1 - 1)
+    await submitGuess(game.id, players[1].id, answer1 - 50)
+    await revealRoundToEnd(game.id, players[0].id)
+
+    const midGame = await prisma.game.findUnique({ where: { id: game.id } })
+    const midSnap = midGame!.configSnap as Record<string, unknown>
+    const balanceBeforeBet = (midSnap.qsmPlayerCoins as Record<string, number>)[players[0].id]
+    expect(balanceBeforeBet).toBe(PLACEMENT_COINS[0])
+
+    // Rodada 2 (última): Ana aposta em si mesma (correto — ela ganha de novo).
+    const answer2 = await currentAnswer(game.id)
+    await submitGuess(game.id, players[0].id, answer2 - 1) // Ana ganha de novo
+    await submitGuess(game.id, players[1].id, answer2 - 50)
+
+    const state = await getPublicGameState(game.id)
+    expect(state!.phase).toBe('betting')
+
+    await submitBet(game.id, players[0].id, players[0].id, 2) // aposta certa
+    await submitBet(game.id, players[1].id, players[0].id, 0)
+
+    const final = await revealRoundToEnd(game.id, players[0].id)
+    expect(final).toBe('reveal')
+
+    const g = await prisma.game.findUnique({ where: { id: game.id } })
+    const snap = g!.configSnap as Record<string, unknown>
+    const coins = snap.qsmPlayerCoins as Record<string, number>
+    // Ana: saldo anterior (5) + 5 (1º lugar de novo) + 2 (aposta certa dobrada) = 12
+    expect(coins[players[0].id]).toBe(balanceBeforeBet + PLACEMENT_COINS[0] + 2)
+  })
+
+  it('aposta errada perde o valor apostado (usando saldo acumulado de rodada anterior)', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 2 })
+
+    // Rodada 1 (não é última): Ana ganha e acumula moedas antes da aposta existir.
+    const answer1 = await currentAnswer(game.id)
+    await submitGuess(game.id, players[0].id, answer1 - 1)
+    await submitGuess(game.id, players[1].id, answer1 - 50)
+    await revealRoundToEnd(game.id, players[0].id)
+
+    const midGame = await prisma.game.findUnique({ where: { id: game.id } })
+    const midSnap = midGame!.configSnap as Record<string, unknown>
+    const balanceBeforeBet = (midSnap.qsmPlayerCoins as Record<string, number>)[players[0].id]
+    expect(balanceBeforeBet).toBe(PLACEMENT_COINS[0])
+
+    // Rodada 2 (última): Ana aposta em Bia (errado — Ana continua ganhando).
+    const answer2 = await currentAnswer(game.id)
+    await submitGuess(game.id, players[0].id, answer2 - 1) // Ana ganha de novo
+    await submitGuess(game.id, players[1].id, answer2 - 50)
+
+    await submitBet(game.id, players[0].id, players[1].id, 3) // aposta errada
+    await submitBet(game.id, players[1].id, players[1].id, 0)
+
+    const final = await revealRoundToEnd(game.id, players[0].id)
+    expect(final).toBe('reveal')
+
+    const g = await prisma.game.findUnique({ where: { id: game.id } })
+    const snap = g!.configSnap as Record<string, unknown>
+    const coins = snap.qsmPlayerCoins as Record<string, number>
+    // Ana: saldo anterior (5) + 5 (1º lugar de novo) - 3 (aposta errada) = 7
+    expect(coins[players[0].id]).toBe(balanceBeforeBet + PLACEMENT_COINS[0] - 3)
+  })
+
+  it('aposta em si mesmo é permitida', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 1 })
+
+    const answer = await currentAnswer(game.id)
+    await submitGuess(game.id, players[0].id, answer - 1)
+    await submitGuess(game.id, players[1].id, answer - 50)
+
+    const res = await submitBet(game.id, players[0].id, players[0].id, 0)
+    expect(res.phaseChanged).toBe(null)
+    const state = await getPublicGameState(game.id)
+    expect(state!.qsmBettedPlayerIds).toContain(players[0].id)
+  })
+
+  it('skipPendingAnswers força fechamento na fase de palpites', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 2 })
+
+    const answer = await currentAnswer(game.id)
+    await submitGuess(game.id, players[0].id, answer - 1)
+    // Bia e Caio nunca respondem — host força.
+
+    const result = await skipPendingAnswers(game.id, players[0].id)
+    expect(result.phaseChanged).toBe('roundReveal')
+
+    const state = await prisma.game.findUnique({ where: { id: game.id } })
+    expect(state?.phase).toBe('roundReveal')
+  })
+
+  it('skipPendingAnswers força fechamento na fase de aposta', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 1 })
+
+    const answer = await currentAnswer(game.id)
+    await submitGuess(game.id, players[0].id, answer - 1)
+    await submitGuess(game.id, players[1].id, answer - 2)
+
+    const state = await getPublicGameState(game.id)
+    expect(state!.phase).toBe('betting')
+
+    // Ninguém aposta — host força.
+    const result = await skipPendingAnswers(game.id, players[0].id)
+    expect(result.phaseChanged).toBe('roundReveal')
+  })
+
+  it('não-host não pode pular pendentes', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 2 })
+
+    await expect(skipPendingAnswers(game.id, players[1].id)).rejects.toThrow()
+  })
+
+  it('resolveOutcome: empate de moedas → winner "draw"', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 1 })
+
+    // Ninguém envia palpite válido dentro do prazo — host força a rodada,
+    // ninguém pontua (empate 0 a 0), depois força a aposta também.
+    await skipPendingAnswers(game.id, players[0].id)
+    await skipBettingIfOpen(game.id, players[0].id)
+    const finalPhase = await revealRoundToEnd(game.id, players[0].id)
+    expect(finalPhase).toBe('reveal')
+
+    const final = await prisma.game.findUnique({ where: { id: game.id } })
+    const result = final?.result as { winner: string } | null
+    expect(result?.winner).toBe('draw')
+  })
+
+  it('getPublicGameState nunca expõe a resposta certa antes do revealStep alcançar', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 2 })
+
+    const answer = await currentAnswer(game.id)
+
+    // Estado ANTES de qualquer palpite: resposta não pode vazar.
+    const beforeState = await getPublicGameState(game.id)
+    expect(JSON.stringify(beforeState)).not.toContain(String(answer))
+
+    await submitGuess(game.id, players[0].id, answer - 1)
+    await submitGuess(game.id, players[1].id, answer - 2)
+    const r = await submitGuess(game.id, players[2].id, answer - 3)
+    expect(r.phaseChanged).toBe('roundReveal')
+
+    // Rodada fechada mas ninguém revelado ainda: resposta continua oculta.
+    const closedState = await getPublicGameState(game.id)
+    expect(JSON.stringify(closedState)).not.toContain(String(answer))
+    expect(closedState!.qsmCurrentRoundResult).toBeTruthy()
+
+    // Revela 2 de 3 jogadores (não todos): ainda oculta.
+    await advanceReveal(game.id, players[0].id)
+    const partialState = await getPublicGameState(game.id)
+    expect(JSON.stringify(partialState)).not.toContain(String(answer))
+  })
+})

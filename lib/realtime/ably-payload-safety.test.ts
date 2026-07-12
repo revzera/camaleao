@@ -28,6 +28,7 @@ import {
   submitAnswer,
   submitTeamAnswer,
   submitCharacterVote,
+  submitGuess,
   getPublicGameState,
   getWhoAmIState,
 } from '@/lib/game/engine'
@@ -60,6 +61,9 @@ import { POST as gamesRenameTeam } from '@/app/api/games/[id]/rename-team/route'
 import { POST as gamesCharacterVote } from '@/app/api/games/[id]/character-vote/route'
 import { POST as gamesCharacterWrite } from '@/app/api/games/[id]/character-write/route'
 import { POST as gamesCharacterGuess } from '@/app/api/games/[id]/character-guess/route'
+import { POST as gamesSubmitGuess } from '@/app/api/games/[id]/submit-guess/route'
+import { POST as gamesSubmitBet } from '@/app/api/games/[id]/submit-bet/route'
+import { POST as gamesSkipPendingGuesses } from '@/app/api/games/[id]/skip-pending-guesses/route'
 
 function keysOf(payload: unknown): string[] {
   return Object.keys(payload as Record<string, unknown>).sort()
@@ -588,6 +592,81 @@ describe('segurança de payloads publicados no canal Ably (CLAUDE.md §5)', () =
       const payload = lastPublishPayload()
       expect(keysOf(payload)).toEqual(['color', 'correct', 'gameId', 'nick', 'playerId'])
       expect(JSON.stringify(payload)).not.toContain('um chute qualquer')
+    })
+  })
+
+  // ── Fluxo quem-sabe-mais: submit-guess, submit-bet, skip-pending-guesses ──
+  describe('fluxo quem-sabe-mais', () => {
+    async function currentAnswer(gameId: string): Promise<number> {
+      const g = await prisma.game.findUnique({ where: { id: gameId } })
+      const snap = g!.configSnap as Record<string, unknown>
+      return snap.qsmCurrentAnswer as number
+    }
+
+    it('submit-guess (rodada não fecha) → guess:submitted { gameId } — nunca o valor', async () => {
+      const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+      roomId = room.id
+      const game = await startGame(room.code, players[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 2 })
+      const answer = await currentAnswer(game.id)
+      setSessionPlayer(players[0].id)
+
+      const res = await gameCall(gamesSubmitGuess, game.id, { value: answer - 1 })
+      expect(res.status).toBe(200)
+
+      expect(lastPublishEvent()).toBe('guess:submitted')
+      // Whitelist exata de chaves — a única forma do valor/resposta vazar
+      // seria via uma chave nova ('value'/'answer'/etc.), o que este toEqual
+      // já pega. Checar substring do valor numérico no JSON é frágil (o
+      // próprio gameId/cuid pode conter os mesmos dígitos por coincidência).
+      expect(keysOf(lastPublishPayload())).toEqual(['gameId'])
+    })
+
+    it('submit-guess (fecha a rodada) → phase:changed { gameId, phase }', async () => {
+      const { room, players } = await createTestRoom(['Ana', 'Bia'])
+      roomId = room.id
+      const game = await startGame(room.code, players[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 2 })
+      const answer = await currentAnswer(game.id)
+      setSessionPlayer(players[0].id)
+      await gameCall(gamesSubmitGuess, game.id, { value: answer - 1 })
+
+      setSessionPlayer(players[1].id)
+      const res = await gameCall(gamesSubmitGuess, game.id, { value: answer - 2 })
+      expect(res.status).toBe(200)
+
+      expect(lastPublishEvent()).toBe('phase:changed')
+      expect(keysOf(lastPublishPayload())).toEqual(['gameId', 'phase'])
+    })
+
+    it('submit-bet → bet:submitted { gameId } — nunca alvo/valor', async () => {
+      const { room, players } = await createTestRoom(['Ana', 'Bia'])
+      roomId = room.id
+      const game = await startGame(room.code, players[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 1 })
+      const answer = await currentAnswer(game.id)
+      await submitGuess(game.id, players[0].id, answer - 1)
+      await submitGuess(game.id, players[1].id, answer - 2)
+
+      setSessionPlayer(players[0].id)
+      const res = await gameCall(gamesSubmitBet, game.id, { targetPlayerId: players[0].id, amount: 0 })
+      expect(res.status).toBe(200)
+
+      expect(lastPublishEvent()).toBe('bet:submitted')
+      const payload = lastPublishPayload()
+      expect(keysOf(payload)).toEqual(['gameId'])
+      expect(JSON.stringify(payload)).not.toContain(players[0].id)
+    })
+
+    it('skip-pending-guesses → phase:changed { gameId, phase }', async () => {
+      const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+      roomId = room.id
+      const game = await startGame(room.code, players[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 2 })
+      await submitGuess(game.id, players[0].id, 1)
+
+      setSessionPlayer(players[0].id)
+      const res = await gameCall(gamesSkipPendingGuesses, game.id, undefined)
+      expect(res.status).toBe(200)
+
+      expect(lastPublishEvent()).toBe('phase:changed')
+      expect(keysOf(lastPublishPayload())).toEqual(['gameId', 'phase'])
     })
   })
 })

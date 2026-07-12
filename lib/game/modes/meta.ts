@@ -168,6 +168,23 @@ export const modesMeta: ModeMeta[] = [
     supportedWinRules: [],
     usesImpostors: false,
   },
+  {
+    id: 'quem-sabe-mais',
+    name: 'Quem Sabe Mais?',
+    description: 'Palpite o valor certo sem estourar. Aposte tudo na rodada final.',
+    fullDescription:
+      'Inspirado no "Preço Certo": o servidor faz uma pergunta numérica (ex: "qual a altura do Cristiano Ronaldo?") e todo mundo envia um palpite. Quem chega mais perto sem estourar o valor real vence a rodada e ganha moedas — os 3 primeiros colocados pontuam. Na última rodada, antes do resultado sair, cada jogador aposta moedas em quem acha que vai vencer (pode apostar em si mesmo) — acertar dobra a aposta, errar perde o valor. Quem termina com mais moedas vence a partida.',
+    minPlayers: 2,
+    maxPlayers: 20,
+    defaultImpostors: 0,
+    tags: ['raciocínio', 'aposta'],
+    icon: '🪙',
+    color: 'marigold',
+    phases: ['Palpite', 'Aposta', 'Revelação'],
+    hostCustomFields: [],
+    supportedWinRules: [],
+    usesImpostors: false,
+  },
 ]
 
 export function getModeMeta(id: string): ModeMeta | undefined {

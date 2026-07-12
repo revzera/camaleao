@@ -1,0 +1,387 @@
+import type {
+  GameMode, RoleAssignment, SetupContext, SetupResult, OutcomeContext,
+  ModeActionContext,
+} from '../types'
+import { drawQuestions, type QuemSabeMaisQuestion } from '../content/library/quem-sabe-mais'
+
+/** Moedas por colocação (1º/2º/3º) — quem estourou ou ficou fora do pódio não
+ * pontua. Fácil de ajustar depois; não é exposto como config no lobby na v1. */
+export const PLACEMENT_COINS = [5, 3, 1]
+
+// Todas as chaves de configSnap deste modo usam o prefixo `qsm` — getPublicGameState
+// (lib/game/engine/index.ts) já tem blocos genéricos pra who-knows-you que leem
+// `currentRoundIndex`/`revealOrder`/`revealStep`/`currentRoundResult`/`roundHistory`/
+// `departedPlayerIds`/`playerCoins`/etc. incondicionalmente pra QUALQUER modo — usar
+// os mesmos nomes aqui quebraria aquele bloco (shape incompatível) e/ou vazaria dado
+// (ver bug real encontrado durante o desenvolvimento: currentRoundResult.teamResults
+// undefined ao rodar getPublicGameState numa partida deste modo). Nomes com prefixo
+// evitam a colisão de vez, sem precisar tocar no bloco do who-knows-you.
+
+function rotateArray<T>(arr: T[], startIndex: number): T[] {
+  const n = arr.length
+  if (n === 0) return arr
+  const s = ((startIndex % n) + n) % n
+  return [...arr.slice(s), ...arr.slice(0, s)]
+}
+
+interface RoundPlayerResult {
+  playerId: string
+  guess: number | null
+  qualified: boolean
+  place: number | null
+  coins: number
+}
+
+interface RoundResult {
+  questionId: string
+  questionText: string
+  answer: number
+  unit?: string
+  playerResults: RoundPlayerResult[]
+  bets?: { bettorId: string; targetPlayerId: string; amount: number; correct: boolean }[]
+}
+
+/**
+ * Rankeia os palpites de uma rodada: só entram no ranking `guess <= answer`
+ * (estourar desqualifica, mesmo que por pouco). Ranking "denso" — jogadores
+ * empatados na mesma distância dividem a mesma colocação, e o próximo grupo
+ * distinto ocupa a colocação seguinte (não pula números).
+ */
+function rankRound(
+  activePlayerIds: string[],
+  pending: Record<string, number>,
+  answer: number,
+): RoundPlayerResult[] {
+  const results: RoundPlayerResult[] = activePlayerIds.map((playerId) => {
+    const guess = pending[playerId] ?? null
+    const qualified = guess !== null && guess <= answer
+    return { playerId, guess, qualified, place: null, coins: 0 }
+  })
+
+  const qualified = results.filter((r) => r.qualified)
+  const distances = [...new Set(qualified.map((r) => Math.abs(answer - (r.guess as number))))].sort((a, b) => a - b)
+
+  for (const r of qualified) {
+    const dist = Math.abs(answer - (r.guess as number))
+    const place = distances.indexOf(dist) + 1
+    r.place = place
+    r.coins = place <= PLACEMENT_COINS.length ? PLACEMENT_COINS[place - 1] : 0
+  }
+
+  return results
+}
+
+/** Fecha a rodada corrente (guessing ou, na última rodada, depois de betting):
+ * calcula ranking/moedas, atualiza qsmPlayerCoins e abre a revelação
+ * encenada (jogador a jogador), mas mantém o resultado oculto até
+ * `qsmRevealStep` avançar. */
+function closeRound(
+  snap: Record<string, unknown>,
+  question: QuemSabeMaisQuestion,
+  pending: Record<string, number>,
+  activePlayerIds: string[],
+  bets?: { bettorId: string; targetPlayerId: string; amount: number }[],
+): Record<string, unknown> {
+  const playerResults = rankRound(activePlayerIds, pending, question.answer)
+  const qsmPlayerCoins = { ...((snap.qsmPlayerCoins as Record<string, number>) ?? {}) }
+  for (const r of playerResults) qsmPlayerCoins[r.playerId] = (qsmPlayerCoins[r.playerId] ?? 0) + r.coins
+
+  const winnerIds = new Set(playerResults.filter((r) => r.qualified && r.place === 1).map((r) => r.playerId))
+
+  const resolvedBets = bets
+    ? bets.map((b) => {
+        const correct = winnerIds.has(b.targetPlayerId)
+        if (correct) qsmPlayerCoins[b.bettorId] = (qsmPlayerCoins[b.bettorId] ?? 0) + b.amount
+        else qsmPlayerCoins[b.bettorId] = (qsmPlayerCoins[b.bettorId] ?? 0) - b.amount
+        return { ...b, correct }
+      })
+    : undefined
+
+  const roundResult: RoundResult = {
+    questionId: question.id,
+    questionText: question.question,
+    answer: question.answer,
+    unit: question.unit,
+    playerResults,
+    ...(resolvedBets ? { bets: resolvedBets } : {}),
+  }
+
+  const qsmRevealStartIndex = (snap.qsmRevealStartIndex as number) ?? 0
+  const qsmRevealOrder = rotateArray(activePlayerIds, qsmRevealStartIndex)
+
+  // IMPORTANTE: `roundResult` (que carrega a resposta certa) só entra em
+  // `qsmRoundHistory` depois que a revelação inteira desta rodada terminar
+  // (ver advanceReveal) — nunca aqui, senão a resposta vazaria via
+  // getPublicGameState antes da hora, mesmo estando "oculta" em qsmCurrentRoundResult.
+  return {
+    ...snap,
+    qsmPlayerCoins,
+    qsmPendingGuesses: {},
+    qsmPendingBets: {},
+    qsmCurrentRoundResult: roundResult,
+    qsmRevealOrder,
+    qsmRevealStep: 0,
+    qsmCurrentAnswer: null,
+  }
+}
+
+function activePlayers(snap: Record<string, unknown>): string[] {
+  const qsmPlayerCoins = (snap.qsmPlayerCoins as Record<string, number>) ?? {}
+  const departed = new Set((snap.qsmDepartedPlayerIds as string[] | undefined) ?? [])
+  return Object.keys(qsmPlayerCoins).filter((id) => !departed.has(id))
+}
+
+function currentQuestion(snap: Record<string, unknown>): QuemSabeMaisQuestion {
+  const qsmRoundQuestions = (snap.qsmRoundQuestions as QuemSabeMaisQuestion[]) ?? []
+  const qsmCurrentRoundIndex = (snap.qsmCurrentRoundIndex as number) ?? 0
+  const question = qsmRoundQuestions[qsmCurrentRoundIndex]
+  if (!question) throw new Error('Rodada inválida')
+  return question
+}
+
+function isLastRound(snap: Record<string, unknown>): boolean {
+  const qsmCurrentRoundIndex = (snap.qsmCurrentRoundIndex as number) ?? 0
+  const qsmRoundCount = (snap.qsmRoundCount as number) ?? 0
+  return qsmCurrentRoundIndex === qsmRoundCount - 1
+}
+
+async function finishGuessing(
+  ctx: ModeActionContext,
+  pending: Record<string, number>,
+): Promise<{ phaseChanged: 'betting' | 'roundReveal' }> {
+  const { snap } = ctx
+  const question = currentQuestion(snap)
+  const active = activePlayers(snap)
+
+  if (isLastRound(snap)) {
+    // Aposta acontece DEPOIS que os palpites já estão travados, mas ANTES da
+    // revelação — guarda os palpites pendentes pra resolver a rodada só
+    // quando as apostas também estiverem fechadas (ver submitBet/skipPendingAnswers).
+    await ctx.updateSnap({ qsmPendingGuesses: pending })
+    await ctx.updatePhase('betting')
+    return { phaseChanged: 'betting' }
+  }
+
+  const nextSnap = closeRound(snap, question, pending, active)
+  await ctx.updateSnap(nextSnap)
+  await ctx.updatePhase('roundReveal')
+  return { phaseChanged: 'roundReveal' }
+}
+
+async function submitGuess(ctx: ModeActionContext): Promise<{ phaseChanged: 'betting' | 'roundReveal' | null }> {
+  if (ctx.phase !== 'answering') throw new Error('Não é fase de palpites')
+  const { playerId, snap } = ctx
+  const raw = ctx.args.value
+  const value = typeof raw === 'number' ? raw : Number(raw)
+  if (!Number.isFinite(value)) throw new Error('Palpite inválido')
+
+  const assignment = await ctx.findAssignment(playerId)
+  if (!assignment) throw new Error('Jogador não participa deste jogo')
+
+  const pending = { ...((snap.qsmPendingGuesses as Record<string, number>) ?? {}) }
+  if (pending[playerId] !== undefined) throw new Error('Você já enviou seu palpite nesta rodada')
+  pending[playerId] = value
+
+  const active = activePlayers(snap)
+  const complete = active.every((id) => pending[id] !== undefined)
+
+  if (!complete) {
+    await ctx.updateSnap({ qsmPendingGuesses: pending })
+    return { phaseChanged: null }
+  }
+
+  return finishGuessing(ctx, pending)
+}
+
+async function submitBet(ctx: ModeActionContext): Promise<{ phaseChanged: 'roundReveal' | null }> {
+  if (ctx.phase !== 'betting') throw new Error('Não é fase de apostas')
+  const { playerId, snap } = ctx
+  const targetPlayerId = String(ctx.args.targetPlayerId ?? '')
+  const amountRaw = ctx.args.amount
+  const amount = typeof amountRaw === 'number' ? amountRaw : Number(amountRaw)
+  if (!Number.isFinite(amount) || amount < 0 || !Number.isInteger(amount)) throw new Error('Valor de aposta inválido')
+
+  const active = activePlayers(snap)
+  if (!active.includes(targetPlayerId)) throw new Error('Jogador-alvo inválido')
+
+  const qsmPlayerCoins = (snap.qsmPlayerCoins as Record<string, number>) ?? {}
+  const balance = qsmPlayerCoins[playerId] ?? 0
+  if (amount > balance) throw new Error('Aposta maior que seu saldo de moedas')
+
+  const pendingBets = { ...((snap.qsmPendingBets as Record<string, { targetPlayerId: string; amount: number }>) ?? {}) }
+  if (pendingBets[playerId] !== undefined) throw new Error('Você já apostou nesta rodada')
+  pendingBets[playerId] = { targetPlayerId, amount }
+
+  const complete = active.every((id) => pendingBets[id] !== undefined)
+  if (!complete) {
+    await ctx.updateSnap({ qsmPendingBets: pendingBets })
+    return { phaseChanged: null }
+  }
+
+  return closeBettingRound(ctx, pendingBets)
+}
+
+async function closeBettingRound(
+  ctx: ModeActionContext,
+  pendingBets: Record<string, { targetPlayerId: string; amount: number }>,
+): Promise<{ phaseChanged: 'roundReveal' }> {
+  const { snap } = ctx
+  const question = currentQuestion(snap)
+  const active = activePlayers(snap)
+  const pendingGuesses = (snap.qsmPendingGuesses as Record<string, number>) ?? {}
+  const bets = Object.entries(pendingBets).map(([bettorId, b]) => ({
+    bettorId, targetPlayerId: b.targetPlayerId, amount: b.amount,
+  }))
+
+  const nextSnap = closeRound(snap, question, pendingGuesses, active, bets)
+  await ctx.updateSnap(nextSnap)
+  await ctx.updatePhase('roundReveal')
+  return { phaseChanged: 'roundReveal' }
+}
+
+/** Host força o fechamento da rodada pendente (palpites ou apostas, o que
+ * estiver aberto), tratando quem não agiu como desqualificado/sem aposta. */
+async function skipPendingAnswers(ctx: ModeActionContext): Promise<{ phaseChanged: 'betting' | 'roundReveal' | null }> {
+  const { snap } = ctx
+  const active = activePlayers(snap)
+
+  if (ctx.phase === 'answering') {
+    const pending = { ...((snap.qsmPendingGuesses as Record<string, number>) ?? {}) }
+    const missing = active.filter((id) => pending[id] === undefined)
+    if (missing.length === 0) throw new Error('Todo mundo já enviou o palpite')
+    // Quem não respondeu fica sem `guess` (undefined não entra em `pending`,
+    // e rankRound trata ausência como desqualificado automaticamente).
+    return finishGuessing(ctx, pending)
+  }
+
+  if (ctx.phase === 'betting') {
+    const pendingBets = { ...((snap.qsmPendingBets as Record<string, { targetPlayerId: string; amount: number }>) ?? {}) }
+    const missing = active.filter((id) => pendingBets[id] === undefined)
+    if (missing.length === 0) throw new Error('Todo mundo já apostou')
+    return closeBettingRound(ctx, pendingBets)
+  }
+
+  throw new Error('Não há nada pendente para pular')
+}
+
+/** Host avança a revelação encenada, um jogador por vez. Ao esgotar: se há
+ * próxima rodada, phase volta pra 'answering' (com o novo `qsmCurrentAnswer`
+ * armado); senão, encerra a partida via finalizeReveal(). */
+async function advanceReveal(ctx: ModeActionContext): Promise<{ phaseChanged: 'roundReveal' | 'answering' | 'reveal' | null }> {
+  if (ctx.phase !== 'roundReveal') throw new Error('Não é fase de revelação')
+  const snap = ctx.snap
+  const qsmRevealOrder = (snap.qsmRevealOrder as string[] | null) ?? []
+  const qsmRevealStep = (snap.qsmRevealStep as number) ?? 0
+
+  if (qsmRevealStep < qsmRevealOrder.length) {
+    await ctx.updateSnap({ qsmRevealStep: qsmRevealStep + 1 })
+    return { phaseChanged: null }
+  }
+
+  // Todo mundo já revelado nesta rodada: só agora o resultado completo (com
+  // a resposta certa) entra em qsmRoundHistory.
+  const qsmCurrentRoundResult = snap.qsmCurrentRoundResult as RoundResult | null
+  const qsmRoundHistory = qsmCurrentRoundResult
+    ? [...((snap.qsmRoundHistory as unknown[]) ?? []), qsmCurrentRoundResult]
+    : ((snap.qsmRoundHistory as unknown[]) ?? [])
+
+  const qsmCurrentRoundIndex = ((snap.qsmCurrentRoundIndex as number) ?? 0) + 1
+  const qsmRoundCount = (snap.qsmRoundCount as number) ?? 0
+  const qsmRevealStartIndex = qsmRevealOrder.length > 0 ? (((snap.qsmRevealStartIndex as number) ?? 0) + 1) % qsmRevealOrder.length : 0
+
+  const nextSnapPatch: Record<string, unknown> = {
+    qsmCurrentRoundIndex,
+    qsmRevealStartIndex,
+    qsmCurrentRoundResult: null,
+    qsmRevealOrder: null,
+    qsmRevealStep: 0,
+    qsmRoundHistory,
+  }
+
+  if (qsmCurrentRoundIndex >= qsmRoundCount) {
+    await ctx.updateSnap(nextSnapPatch)
+    await ctx.finalizeReveal()
+    return { phaseChanged: 'reveal' }
+  }
+
+  const qsmRoundQuestions = (snap.qsmRoundQuestions as QuemSabeMaisQuestion[]) ?? []
+  nextSnapPatch.qsmCurrentAnswer = qsmRoundQuestions[qsmCurrentRoundIndex]?.answer ?? null
+  await ctx.updateSnap(nextSnapPatch)
+  await ctx.updatePhase('answering')
+  return { phaseChanged: 'answering' }
+}
+
+export const quemSabeMaisMode: GameMode = {
+  id: 'quem-sabe-mais',
+  name: 'Quem Sabe Mais?',
+  description: 'Palpite o valor certo sem estourar. Os mais próximos ganham moedas — aposte tudo na rodada final.',
+  minPlayers: 2,
+  maxPlayers: 20,
+  defaultImpostors: 0,
+
+  configSchema: [],
+  supportedWinRules: [],
+  contentSources: ['library'],
+  dealerMode: 'system',
+  phases: ['setup', 'answering', 'betting', 'roundReveal', 'reveal'],
+
+  setup(ctx: SetupContext): SetupResult {
+    const rounds = Math.max(1, Number(ctx.config.rounds ?? 5))
+    const questions = drawQuestions(rounds)
+
+    const assignments: RoleAssignment[] = ctx.players.map((p) => ({
+      playerId: p.id,
+      role: 'player',
+      isDealer: false,
+      secret: {},
+    }))
+
+    return {
+      assignments,
+      meta: {
+        qsmRoundQuestions: questions,
+        qsmRoundCount: rounds,
+        qsmCurrentRoundIndex: 0,
+        qsmPlayerCoins: Object.fromEntries(ctx.players.map((p) => [p.id, 0])),
+        qsmPendingGuesses: {},
+        qsmCurrentAnswer: questions[0]?.answer ?? null,
+        qsmRoundHistory: [],
+        qsmPendingBets: {},
+        qsmDepartedPlayerIds: [],
+        qsmRevealStartIndex: 0,
+        qsmRevealOrder: null,
+        qsmRevealStep: 0,
+        qsmCurrentRoundResult: null,
+      },
+    }
+  },
+
+  resolveOutcome(ctx: OutcomeContext) {
+    const playerCoins = (ctx.config.qsmPlayerCoins ?? {}) as Record<string, number>
+    const entries = Object.entries(playerCoins)
+    if (entries.length === 0) {
+      return { winner: 'draw', impostorIds: [], eliminatedId: null, reason: 'Ninguém pontuou' }
+    }
+    const maxCoins = Math.max(...entries.map(([, coins]) => coins))
+    const topPlayers = entries.filter(([, coins]) => coins === maxCoins).map(([id]) => id)
+
+    if (topPlayers.length > 1) {
+      return {
+        winner: 'draw',
+        impostorIds: [],
+        eliminatedId: null,
+        reason: `Empate entre ${topPlayers.length} jogadores com ${maxCoins} moedas`,
+      }
+    }
+
+    return {
+      winner: 'players',
+      impostorIds: [],
+      eliminatedId: null,
+      reason: `${topPlayers[0]} venceu com ${maxCoins} moedas`,
+      winnerPlayerIds: [topPlayers[0]],
+    }
+  },
+
+  actions: { submitGuess, submitBet, advanceReveal, skipPendingAnswers },
+}

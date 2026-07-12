@@ -30,6 +30,9 @@ import { PhaseTeamAnswering } from '@/components/game/modes/who-knows-you/phase-
 import { PhaseRoundReveal } from '@/components/game/modes/who-knows-you/phase-round-reveal'
 import { PhaseClue } from '@/components/game/shared/phase-clue'
 import { PhaseDiscussion } from '@/components/game/shared/phase-discussion'
+import { PhaseGuessing } from '@/components/game/modes/quem-sabe-mais/phase-guessing'
+import { PhaseBetting } from '@/components/game/modes/quem-sabe-mais/phase-betting'
+import { PhaseRoundReveal as PhaseQsmRoundReveal } from '@/components/game/modes/quem-sabe-mais/phase-round-reveal'
 
 interface Props {
   roomCode: string
@@ -50,6 +53,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const [guessInput, setGuessInput] = useState('')
   const [answerInput, setAnswerInput] = useState('')
   const [teamAnswerInput, setTeamAnswerInput] = useState('')
+  const [qsmGuessInput, setQsmGuessInput] = useState('')
   const [votedFor, setVotedFor] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -295,6 +299,39 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     refetch()
   }
 
+  async function sendQsmGuess(value: number) {
+    if (_devAssignment) return
+    setLoading(true)
+    await fetch(`/api/games/${gameId}/submit-guess`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value }),
+    })
+    setQsmGuessInput('')
+    setLoading(false)
+    refetch()
+  }
+
+  async function sendQsmBet(targetPlayerId: string, amount: number) {
+    if (_devAssignment) return
+    setLoading(true)
+    await fetch(`/api/games/${gameId}/submit-bet`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ targetPlayerId, amount }),
+    })
+    setLoading(false)
+    refetch()
+  }
+
+  async function skipPendingGuesses() {
+    if (_devAssignment) return
+    setLoading(true)
+    await fetch(`/api/games/${gameId}/skip-pending-guesses`, { method: 'POST' })
+    setLoading(false)
+    refetch()
+  }
+
   async function nextPhase() {
     if (_devAssignment) return
     setLoading(true)
@@ -397,6 +434,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     answering:     'var(--color-marigold)',
     teamAnswering: 'var(--color-indigo)',
     roundReveal:   'var(--color-indigo)',
+    betting:       'var(--color-tomato)',
     reveal:
       game.result?.winner === 'civilian' || game.result?.winner === 'players' || game.result?.winner === 'team'
         ? 'var(--color-teal)'
@@ -489,7 +527,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             who-am-i é o oposto: NUNCA mostra o próprio segredo (ver painel dedicado).
             Na fase reveal não faz mais sentido ("toque pra ver seu card") — o
             próprio reveal já mostra os segredos e quem era o impostor. */}
-        {game.modeId !== 'top10-duvido' && game.modeId !== 'who-knows-you' && game.modeId !== 'who-am-i' && game.phase !== 'reveal' && myAssignment && (
+        {game.modeId !== 'top10-duvido' && game.modeId !== 'who-knows-you' && game.modeId !== 'who-am-i' && game.modeId !== 'quem-sabe-mais' && game.phase !== 'reveal' && myAssignment && (
           <div
             style={{
               borderRadius: 'var(--radius-card)',
@@ -555,7 +593,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         )}
 
         {/* ── Fase: answering (top10-duvido) ── */}
-        {game.phase === 'answering' && (
+        {game.phase === 'answering' && game.modeId === 'top10-duvido' && (
           <PhaseAnswering
             game={game}
             currentPlayerId={currentPlayerId}
@@ -564,6 +602,32 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             onSend={sendAnswer}
             onChallenge={sendChallenge}
             loading={loading}
+          />
+        )}
+
+        {/* ── Fase: answering (quem-sabe-mais) ── */}
+        {game.phase === 'answering' && game.modeId === 'quem-sabe-mais' && (
+          <PhaseGuessing
+            game={game}
+            currentPlayerId={currentPlayerId}
+            guessInput={qsmGuessInput}
+            setGuessInput={setQsmGuessInput}
+            onSend={sendQsmGuess}
+            loading={loading}
+            isHost={isHost}
+            onSkipPending={skipPendingGuesses}
+          />
+        )}
+
+        {/* ── Fase: betting (quem-sabe-mais) ── */}
+        {game.phase === 'betting' && game.modeId === 'quem-sabe-mais' && (
+          <PhaseBetting
+            game={game}
+            currentPlayerId={currentPlayerId}
+            loading={loading}
+            onSend={sendQsmBet}
+            isHost={isHost}
+            onSkipPending={skipPendingGuesses}
           />
         )}
 
@@ -596,8 +660,18 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         )}
 
         {/* ── Fase: roundReveal (who-knows-you) ── */}
-        {game.phase === 'roundReveal' && (
+        {game.phase === 'roundReveal' && game.modeId === 'who-knows-you' && (
           <PhaseRoundReveal
+            game={game}
+            isHost={isHost}
+            onAdvance={sendAdvanceReveal}
+            loading={loading}
+          />
+        )}
+
+        {/* ── Fase: roundReveal (quem-sabe-mais) ── */}
+        {game.phase === 'roundReveal' && game.modeId === 'quem-sabe-mais' && (
+          <PhaseQsmRoundReveal
             game={game}
             isHost={isHost}
             onAdvance={sendAdvanceReveal}
@@ -650,6 +724,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             isHost={isHost}
             onReset={resetGame}
             loading={loading}
+            qsmPlayerCoins={game.qsmPlayerCoins}
+            qsmRoundHistory={game.qsmRoundHistory}
           />
         )}
 
