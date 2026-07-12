@@ -76,6 +76,18 @@ describe('quem-sabe-mais — palpite numérico + aposta final', () => {
     const stateBetting = await getPublicGameState(game.id)
     expect(stateBetting!.phase).toBe('betting')
 
+    // Na fase de aposta, o palpite numérico de todo mundo já é visível (é
+    // assim que a aposta vira uma decisão informada) — mas quem chegou mais
+    // perto e a resposta certa continuam escondidos até a revelação de
+    // verdade, senão dava pra saber o resultado antes de apostar.
+    expect(stateBetting!.qsmCurrentRoundGuesses).toEqual({
+      [players[0].id]: answer2 - 1,
+      [players[1].id]: answer2 - 2,
+      [players[2].id]: answer2 - 3,
+    })
+    expect(stateBetting!.qsmCurrentRoundResult).toBeNull()
+    expect(JSON.stringify(stateBetting)).not.toContain(`"answer":${answer2}`)
+
     await submitBet(game.id, players[0].id, players[0].id, 1) // aposta em si mesmo
     await submitBet(game.id, players[1].id, players[0].id, 0) // Bia está zerada — aposta 0
     const rBet = await submitBet(game.id, players[2].id, players[1].id, 0)

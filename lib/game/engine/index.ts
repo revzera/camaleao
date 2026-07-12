@@ -439,6 +439,14 @@ export async function getPublicGameState(gameId: string) {
         qsmPlayerCoins: (snap.qsmPlayerCoins as Record<string, number> | undefined) ?? null,
         qsmAnsweredPlayerIds: Object.keys(qsmPendingGuesses),
         qsmBettedPlayerIds: Object.keys(qsmPendingBets),
+        // Na rodada final, a aposta acontece DEPOIS que os palpites já estão
+        // travados mas ANTES da revelação (ver finishGuessing/closeBettingRound
+        // no mode) — nesse meio-tempo `qsmCurrentRoundResult` ainda não existe
+        // (só é calculado quando a aposta fecha), então o palpite numérico de
+        // cada um vem direto de `qsmPendingGuesses`. Só exposto durante a
+        // própria fase 'betting' — quem ainda ta respondendo em 'answering'
+        // nunca vê o palpite alheio.
+        qsmCurrentRoundGuesses: game.phase === 'betting' ? qsmPendingGuesses : null,
         qsmRevealOrder,
         qsmRevealStep,
         qsmCurrentRoundResult,

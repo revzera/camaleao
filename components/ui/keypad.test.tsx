@@ -44,9 +44,30 @@ describe('Keypad', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
-  it('tem 11 botões reais (1-9, del, 0) e nenhum botão "ok"', () => {
+  it('tem 12 botões reais (1-9, vírgula, 0, del) e nenhum botão "ok"', () => {
     render(<Keypad value="" onChange={vi.fn()} />)
-    expect(screen.getAllByRole('button')).toHaveLength(11)
+    expect(screen.getAllByRole('button')).toHaveLength(12)
     expect(screen.queryByRole('button', { name: /ok/i })).not.toBeInTheDocument()
+  })
+
+  it('vírgula concatena o valor pra permitir decimais', async () => {
+    const onChange = vi.fn()
+    render(<Keypad value="10" onChange={onChange} />)
+    await userEvent.click(screen.getByRole('button', { name: 'vírgula' }))
+    expect(onChange).toHaveBeenCalledWith('10,')
+  })
+
+  it('não deixa começar com vírgula', async () => {
+    const onChange = vi.fn()
+    render(<Keypad value="" onChange={onChange} />)
+    await userEvent.click(screen.getByRole('button', { name: 'vírgula' }))
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('não deixa ter duas vírgulas', async () => {
+    const onChange = vi.fn()
+    render(<Keypad value="10,3" onChange={onChange} />)
+    await userEvent.click(screen.getByRole('button', { name: 'vírgula' }))
+    expect(onChange).not.toHaveBeenCalled()
   })
 })

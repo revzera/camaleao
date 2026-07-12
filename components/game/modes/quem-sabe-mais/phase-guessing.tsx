@@ -175,7 +175,7 @@ export function PhaseGuessing({
         size="lg"
         fullWidth
         disabled={!guessInput || loading}
-        onClick={() => onSend(Number(guessInput))}
+        onClick={() => onSend(Number(guessInput.replace(',', '.')))}
       >
         {isLastRound ? 'Travar e apostar' : 'Travar palpite'}
       </Button>

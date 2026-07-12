@@ -107,6 +107,7 @@ export interface GameState {
   qsmBettedPlayerIds?: string[] | null
   qsmRevealOrder?: string[] | null
   qsmRevealStep?: number | null
+  qsmCurrentRoundGuesses?: Record<string, number> | null
   qsmCurrentRoundResult?: {
     questionId: string
     questionText: string

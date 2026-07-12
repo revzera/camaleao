@@ -80,6 +80,8 @@ export function PhaseBetting({
   }
 
   const pickedPlayer = game.players.find((p) => p.id === pick)
+  const guesses = game.qsmCurrentRoundGuesses ?? {}
+  const unit = game.currentQuestionUnit
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -90,13 +92,14 @@ export function PhaseBetting({
           Quem vence a final?
         </div>
         <p style={{ fontSize: 13, color: 'var(--color-ink-soft)', fontWeight: 600, margin: '4px 0 0' }}>
-          Palpites travados e ocultos. Aposte em qualquer um — até em você.
+          Palpites revelados, resposta certa ainda não. Aposte em quem acha que chegou mais perto — até em você.
         </p>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         {game.players.map((p) => {
           const on = pick === p.id
+          const guess = guesses[p.id]
           return (
             <button
               key={p.id}
@@ -114,8 +117,15 @@ export function PhaseBetting({
               }}
             >
               <Avatar nick={p.nick} color={p.color} size={36} shadow={false} />
-              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15.5, color: 'var(--color-ink)' }}>
-                {p.nick}{p.id === currentPlayerId ? ' (você)' : ''}
+              <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15.5, color: 'var(--color-ink)' }}>
+                  {p.nick}{p.id === currentPlayerId ? ' (você)' : ''}
+                </span>
+                {guess != null && (
+                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5, color: 'var(--color-ink-soft)' }}>
+                    palpitou {guess}{unit ? ` ${unit}` : ''}
+                  </span>
+                )}
               </span>
             </button>
           )
