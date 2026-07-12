@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { quemSabeMaisLibrary, drawQuestions } from './quem-sabe-mais'
+import { quemSabeMaisLibrary, quemSabeMaisCategories, drawQuestions } from './quem-sabe-mais'
 
 describe('quemSabeMaisLibrary', () => {
   it('tem pelo menos 30 perguntas', () => {
@@ -79,5 +79,26 @@ describe('drawQuestions', () => {
 
     // Não é exclusão — a mais usada ainda pode sair, só bem mais raro.
     expect(freshCount).toBeGreaterThan(heavyCount * 5)
+  })
+
+  it('filtra por categoria quando informada', () => {
+    const category = quemSabeMaisCategories[0]
+    const poolSize = quemSabeMaisLibrary.filter((q) => q.category === category).length
+    const result = drawQuestions(poolSize, [], {}, category)
+    expect(result.every((q) => q.category === category)).toBe(true)
+  })
+
+  it('lança erro se count exceder o disponível NAQUELA categoria, mesmo com biblioteca inteira maior', () => {
+    const category = quemSabeMaisCategories[0]
+    const poolSize = quemSabeMaisLibrary.filter((q) => q.category === category).length
+    expect(() => drawQuestions(poolSize + 1, [], {}, category)).toThrow()
+  })
+})
+
+describe('quemSabeMaisCategories', () => {
+  it('lista todas as categorias reais, sem duplicar', () => {
+    const real = new Set(quemSabeMaisLibrary.map((q) => q.category))
+    expect(new Set(quemSabeMaisCategories)).toEqual(real)
+    expect(quemSabeMaisCategories.length).toBe(new Set(quemSabeMaisCategories).size)
   })
 })

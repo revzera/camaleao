@@ -327,19 +327,23 @@ export const quemSabeMaisMode: GameMode = {
 
   setup(ctx: SetupContext): SetupResult {
     const rounds = Math.max(1, Number(ctx.config.rounds ?? 5))
+    const category = (ctx.config.category as string) || undefined
+    const libraryPool = category ? quemSabeMaisLibrary.filter((q) => q.category === category) : quemSabeMaisLibrary
 
     // Não repete pergunta enquanto a sala estiver jogando este modo: guarda
     // quais ids já saíram em Room.config (sobrevive entre partidas na mesma
-    // sala). Se o que resta não for suficiente pra esta partida (biblioteca
-    // quase esgotada), reinicia o ciclo em vez de travar o início do jogo —
-    // melhor repetir de novo depois de dar a volta completa do que não
-    // conseguir iniciar.
+    // sala). Se o que resta não for suficiente pra esta partida (categoria
+    // ou biblioteca quase esgotada), reinicia o ciclo em vez de travar o
+    // início do jogo — melhor repetir de novo depois de dar a volta completa
+    // do que não conseguir iniciar.
     const previouslyUsed = (ctx.roomConfig.qsmUsedQuestionIds as string[] | undefined) ?? []
-    const excludeIds = quemSabeMaisLibrary.length - previouslyUsed.length >= rounds ? previouslyUsed : []
+    const excludeIds = libraryPool.length - previouslyUsed.filter((id) => libraryPool.some((q) => q.id === id)).length >= rounds
+      ? previouslyUsed
+      : []
     // Entre exclusão de sala, prefere perguntas menos usadas GLOBALMENTE
     // (todas as salas) — evita que salas diferentes caiam sempre no mesmo
     // subconjunto "sortudo" do banco (ver ctx.contentUsage).
-    const questions = drawQuestions(rounds, excludeIds, ctx.contentUsage)
+    const questions = drawQuestions(rounds, excludeIds, ctx.contentUsage, category)
 
     const assignments: RoleAssignment[] = ctx.players.map((p) => ({
       playerId: p.id,

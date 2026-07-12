@@ -3152,7 +3152,10 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://pt.wikipedia.org/wiki/Deserto_do_Saara',
     verifiedAt: '2026-07-12',
-  },]
+  },
+]
+
+export const quemSabeMaisCategories = [...new Set(quemSabeMaisLibrary.map((q) => q.category))]
 
 /**
  * Sorteia `count` perguntas sem repetir, respeitando `excludeIds` (exclusão
@@ -3167,8 +3170,10 @@ export function drawQuestions(
   count: number,
   excludeIds: string[] = [],
   usageCounts: Record<string, number> = {},
+  category?: string,
 ): QuemSabeMaisQuestion[] {
-  const pool = quemSabeMaisLibrary.filter((q) => !excludeIds.includes(q.id))
+  const byCategory = category ? quemSabeMaisLibrary.filter((q) => q.category === category) : quemSabeMaisLibrary
+  const pool = byCategory.filter((q) => !excludeIds.includes(q.id))
   if (count > pool.length) {
     throw new Error(`Não há perguntas suficientes: pedidas ${count}, disponíveis ${pool.length}`)
   }

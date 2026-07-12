@@ -5,7 +5,7 @@ import {
 } from '../engine'
 import { createTestRoom, cleanupTestRoom } from '../testing/db-helpers'
 import { PLACEMENT_COINS } from './quem-sabe-mais'
-import { quemSabeMaisLibrary } from '../content/library/quem-sabe-mais'
+import { quemSabeMaisLibrary, quemSabeMaisCategories } from '../content/library/quem-sabe-mais'
 
 async function currentAnswer(gameId: string): Promise<number> {
   const game = await prisma.game.findUnique({ where: { id: gameId } })
@@ -414,5 +414,37 @@ describe('quem-sabe-mais — palpite numérico + aposta final', () => {
     } finally {
       await prisma.contentUsage.deleteMany({ where: { id: { in: usedIds.map((id) => `quem-sabe-mais:${id}`) } } })
     }
+  })
+
+  it('respeita filtro de categoria — só sorteia perguntas daquela categoria', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+    const category = quemSabeMaisCategories[0]
+
+    const game = await startGame(room.code, players[0].id, {
+      modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 3, category,
+    })
+    const snap = (await prisma.game.findUnique({ where: { id: game.id } }))!.configSnap as Record<string, unknown>
+    const questions = snap.qsmRoundQuestions as { id: string }[]
+    const libraryById = new Map(quemSabeMaisLibrary.map((q) => [q.id, q]))
+    expect(questions.every((q) => libraryById.get(q.id)?.category === category)).toBe(true)
+  })
+
+  it('dá a volta o ciclo de categoria (não trava mesmo esgotando só aquela categoria)', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+    const category = quemSabeMaisCategories[0]
+    const categoryIds = quemSabeMaisLibrary.filter((q) => q.category === category).map((q) => q.id)
+
+    // Sala já usou quase todas as perguntas DAQUELA categoria (mas nada de
+    // outras categorias) — próxima partida ainda pede mais do que sobrou.
+    const almostAll = categoryIds.slice(0, categoryIds.length - 1)
+    await prisma.room.update({ where: { id: room.id }, data: { config: { qsmUsedQuestionIds: almostAll } } })
+
+    const game = await startGame(room.code, players[0].id, {
+      modeId: 'quem-sabe-mais', contentSource: 'library', rounds: Math.min(categoryIds.length, 3), category,
+    })
+    const snap = (await prisma.game.findUnique({ where: { id: game.id } }))!.configSnap as Record<string, unknown>
+    expect((snap.qsmRoundQuestions as unknown[]).length).toBe(Math.min(categoryIds.length, 3))
   })
 })
