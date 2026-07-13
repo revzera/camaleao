@@ -264,6 +264,13 @@ export async function getActiveGame(roomId: string) {
 }
 
 export async function getPublicGameState(gameId: string) {
+  // Chamado por CADA poll/refetch de CADA jogador — é aqui, e não num
+  // cron/processo separado (a Vercel não roda nenhum), que a expiração de
+  // votingExpiresAt/turnExpiresAt vira de fato uma transição de fase. Ver
+  // resolveExpiredTimers: sem host-gate (qualquer jogador pode disparar) e
+  // idempotente (a própria transição de fase impede reprocessar).
+  await resolveExpiredTimers(gameId)
+
   const game = await prisma.game.findUnique({
     where: { id: gameId },
     include: {
@@ -682,13 +689,12 @@ export async function advancePhase(gameId: string, hostPlayerId: string) {
 
 // ─── Pular turno (host) ───────────────────────────────────────────────────────
 
-export async function skipTurn(gameId: string, hostPlayerId: string) {
+async function skipTurnInternal(gameId: string) {
   const game = await prisma.game.findUnique({
     where: { id: gameId },
-    include: { clues: true, room: { select: { hostPlayerId: true } } },
+    include: { clues: true },
   })
   if (!game) throw new Error('Jogo não encontrado')
-  if (game.room.hostPlayerId !== hostPlayerId) throw new Error('Apenas o host pode pular turno')
   if (game.phase !== 'clueGiving') throw new Error('Não é fase de dicas')
 
   const snap = game.configSnap as Record<string, unknown>
@@ -716,6 +722,94 @@ export async function skipTurn(gameId: string, hostPlayerId: string) {
   }
 
   return { phaseChanged: null }
+}
+
+export async function skipTurn(gameId: string, hostPlayerId: string) {
+  const game = await prisma.game.findUnique({
+    where: { id: gameId },
+    include: { room: { select: { hostPlayerId: true } } },
+  })
+  if (!game) throw new Error('Jogo não encontrado')
+  if (game.room.hostPlayerId !== hostPlayerId) throw new Error('Apenas o host pode pular turno')
+  return skipTurnInternal(gameId)
+}
+
+// ─── Expiração preguiçosa de timers (voto/turno) ──────────────────────────────
+// Não há cron/processo em background na Vercel (serverless, ver CLAUDE.md §3)
+// — então em vez disso, QUALQUER poll de estado público (getPublicGameState)
+// verifica se o timer da fase atual já venceu e, se sim, aplica a mesma
+// transição que o host aplicaria manualmente (fechar votação / pular turno).
+// Não é gated em hostPlayerId: precisa disparar a partir do poll de QUALQUER
+// jogador, inclusive se o host caiu.
+//
+// Idempotência: cada "claim" roda dentro de uma transação com lock (SELECT
+// ... FOR UPDATE no Game) que primeiro CONFERE a fase/expiração e already
+// LIMPA o campo de expiração antes de qualquer efeito colateral (revealGame,
+// skipTurnInternal) — dois polls concorrentes disputam a mesma linha
+// travada; só o primeiro vê o timer ainda "armado" e ganha o direito de
+// disparar a transição, o segundo já vê o campo limpo e não faz nada.
+
+async function claimVotingExpiry(gameId: string): Promise<{ winRule: string } | null> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Game" WHERE id = ${gameId} FOR UPDATE`
+    const game = await tx.game.findUnique({ where: { id: gameId } })
+    if (!game || game.phase !== 'voting') return null
+    const snap = game.configSnap as Record<string, unknown>
+    const votingExpiresAt = snap.votingExpiresAt as number | undefined
+    if (!votingExpiresAt || Date.now() < votingExpiresAt) return null
+
+    const nextSnap = { ...snap }
+    delete nextSnap.votingExpiresAt
+    await tx.game.update({ where: { id: gameId }, data: { configSnap: j(nextSnap) } })
+    return { winRule: (snap.winRule as string) ?? '' }
+  })
+}
+
+async function claimTurnExpiry(gameId: string): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Game" WHERE id = ${gameId} FOR UPDATE`
+    const game = await tx.game.findUnique({ where: { id: gameId } })
+    if (!game || game.phase !== 'clueGiving') return false
+    const snap = game.configSnap as Record<string, unknown>
+    const turnExpiresAt = snap.turnExpiresAt as number | undefined
+    if (!turnExpiresAt || Date.now() < turnExpiresAt) return false
+
+    const nextSnap = { ...snap }
+    delete nextSnap.turnExpiresAt
+    await tx.game.update({ where: { id: gameId }, data: { configSnap: j(nextSnap) } })
+    return true
+  })
+}
+
+/**
+ * Verificação preguiçosa: se o deadline da fase atual (votação ou turno de
+ * dicas) já passou e ninguém (nenhum host) já fechou manualmente, resolve
+ * aqui mesmo — reaproveitando a MESMA lógica de fechamento que o host
+ * dispararia (`revealGame`/`skipTurnInternal`), só que sem exigir
+ * `hostPlayerId`. Chamado no topo de `getPublicGameState` (ver ali).
+ * Não lança em condições normais (nada expirado) — só propaga erros
+ * inesperados de banco.
+ */
+export async function resolveExpiredTimers(gameId: string): Promise<void> {
+  const game = await prisma.game.findUnique({ where: { id: gameId }, select: { phase: true, endedAt: true } })
+  if (!game || game.endedAt) return
+
+  if (game.phase === 'voting') {
+    const claimed = await claimVotingExpiry(gameId)
+    if (!claimed) return
+    if (claimed.winRule === 'IMPOSTOR_VOTED_BUT_GUESSES_WINS') {
+      await prisma.game.update({ where: { id: gameId }, data: { phase: 'impostorGuess' } })
+    } else {
+      await revealGame(gameId)
+    }
+    return
+  }
+
+  if (game.phase === 'clueGiving') {
+    const claimed = await claimTurnExpiry(gameId)
+    if (!claimed) return
+    await skipTurnInternal(gameId)
+  }
 }
 
 // ─── Voto ─────────────────────────────────────────────────────────────────────
@@ -926,6 +1020,22 @@ function dispatchWhoAmI(actionName: string) {
 
 export async function submitCharacterWrite(gameId: string, writerId: string, character: string) {
   return dispatchWhoAmI('submitCharacterWrite')(gameId, writerId, { character }) as Promise<{ phaseChanged: 'discussion' | null }>
+}
+
+// Escape hatch do host: se o escritor/votante sorteado pra vez nunca
+// responde, a fase de distribuição de personagens travava pra sempre sem
+// nenhum recurso (ver ADR — mesma família de skipPendingAnswers/
+// skipTeamAnswerPending). Precisa do mesmo lock transacional de
+// dispatchWhoAmI (estado compartilhado sensível a corrida), então passa
+// pelo host check ANTES de entrar na transação, e delega o resto pro modo.
+export async function skipPendingCharacterWrites(gameId: string, hostPlayerId: string) {
+  const game = await prisma.game.findUnique({
+    where: { id: gameId },
+    include: { room: { select: { hostPlayerId: true } } },
+  })
+  if (!game) throw new Error('Jogo não encontrado')
+  if (game.room.hostPlayerId !== hostPlayerId) throw new Error('Apenas o host pode pular')
+  return dispatchWhoAmI('skipPendingCharacterWrites')(gameId, hostPlayerId) as Promise<{ phaseChanged: 'discussion' | null }>
 }
 
 export async function submitCharacterVote(gameId: string, voterId: string, candidateIndex: number) {

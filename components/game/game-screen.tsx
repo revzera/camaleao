@@ -279,6 +279,14 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     refetch()
   }
 
+  async function skipCharacterWritePending() {
+    if (_devAssignment) return
+    setLoading(true)
+    await fetch(`/api/games/${gameId}/skip-character-write`, { method: 'POST' })
+    setLoading(false)
+    refetch()
+  }
+
   async function sendAdvanceReveal() {
     if (_devAssignment) return
     setLoading(true)
@@ -565,7 +573,12 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
 
         {/* ── Fase: characterAssign (who-am-i) ── */}
         {game.phase === 'characterAssign' && game.modeId === 'who-am-i' && (
-          <PhaseCharacterAssign gameId={gameId} roomCode={roomCode} />
+          <PhaseCharacterAssign
+            gameId={gameId}
+            roomCode={roomCode}
+            isHost={isHost}
+            onSkipPending={skipCharacterWritePending}
+          />
         )}
 
         {/* ── Fase: discussion ── */}

@@ -100,7 +100,17 @@ function WaitCard({ icon: Icon, title, body }: { icon: typeof PencilLine; title:
 }
 
 // ── Fase characterAssign ────────────────────────────────────────────────────
-export function PhaseCharacterAssign({ gameId, roomCode }: { gameId: string; roomCode: string }) {
+export function PhaseCharacterAssign({
+  gameId,
+  roomCode,
+  isHost = false,
+  onSkipPending,
+}: {
+  gameId: string
+  roomCode: string
+  isHost?: boolean
+  onSkipPending?: () => void
+}) {
   const [state, setState] = useState<WhoAmIState | null>(null)
   const [writeInput, setWriteInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -154,16 +164,34 @@ export function PhaseCharacterAssign({ gameId, roomCode }: { gameId: string; roo
 
   if (!state) return null
 
+  // Host-only: se o escritor/votante sorteado nunca responde (AFK, caiu a
+  // conexão), a distribuição de personagens travava pra sempre sem nenhum
+  // recurso — mesma família de botão "pular quem faltou" já usado em
+  // quem-sabe-mais/who-knows-you (ver skip-character-write/route.ts).
+  const pendingCount =
+    state.assignMethod === 'write'
+      ? state.pendingWriterCount
+      : Math.max(0, state.totalVoters - state.votedCount)
+  const hostSkipButton =
+    isHost && onSkipPending && pendingCount > 0 ? (
+      <Button variant="ghost" size="sm" fullWidth onClick={onSkipPending} disabled={loading} style={{ marginTop: 4 }}>
+        Pular quem não respondeu ({pendingCount})
+      </Button>
+    ) : null
+
   if (state.assignMethod === 'write') {
     if (!state.myWriteTarget) {
       return (
-        <Card variant="sunken" padding={0}>
-          <WaitCard
-            icon={PencilLine}
-            title="Alguém está escolhendo seu personagem…"
-            body="Você não vê nada até a revelação. Nem quem, nem o que escreveram."
-          />
-        </Card>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <Card variant="sunken" padding={0}>
+            <WaitCard
+              icon={PencilLine}
+              title="Alguém está escolhendo seu personagem…"
+              body="Você não vê nada até a revelação. Nem quem, nem o que escreveram."
+            />
+          </Card>
+          {hostSkipButton}
+        </div>
       )
     }
     return (
@@ -188,6 +216,7 @@ export function PhaseCharacterAssign({ gameId, roomCode }: { gameId: string; roo
         <Button variant="primary" size="lg" fullWidth onClick={submitWrite} disabled={loading || !writeInput.trim()}>
           Enviar
         </Button>
+        {hostSkipButton}
       </div>
     )
   }
@@ -195,25 +224,31 @@ export function PhaseCharacterAssign({ gameId, roomCode }: { gameId: string; roo
   // assignMethod === 'vote'
   if (state.isCurrentTarget) {
     return (
-      <Card variant="sunken" padding={0}>
-        <WaitCard
-          icon={ListChecks}
-          title="O grupo está votando no seu personagem…"
-          body="Você não vê nada até a revelação. Nem quem, nem as opções."
-        />
-      </Card>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <Card variant="sunken" padding={0}>
+          <WaitCard
+            icon={ListChecks}
+            title="O grupo está votando no seu personagem…"
+            body="Você não vê nada até a revelação. Nem quem, nem as opções."
+          />
+        </Card>
+        {hostSkipButton}
+      </div>
     )
   }
 
   if (state.alreadyVoted) {
     return (
-      <Card variant="sunken" padding={0}>
-        <WaitCard
-          icon={Clock}
-          title={`Aguardando o resto votar pra ${state.currentTargetNick}…`}
-          body={`${state.votedCount} de ${state.totalVoters} já votaram.`}
-        />
-      </Card>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <Card variant="sunken" padding={0}>
+          <WaitCard
+            icon={Clock}
+            title={`Aguardando o resto votar pra ${state.currentTargetNick}…`}
+            body={`${state.votedCount} de ${state.totalVoters} já votaram.`}
+          />
+        </Card>
+        {hostSkipButton}
+      </div>
     )
   }
 
@@ -261,6 +296,7 @@ export function PhaseCharacterAssign({ gameId, roomCode }: { gameId: string; roo
       <Button variant="primary" size="lg" fullWidth onClick={submitVote} disabled={loading || selectedIndex === null}>
         Confirmar voto
       </Button>
+      {hostSkipButton}
     </div>
   )
 }

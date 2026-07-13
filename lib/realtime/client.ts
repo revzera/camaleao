@@ -64,12 +64,28 @@ export function useAblyPresenceSync(
     const channel = client.channels.get(channelName)
     channel.presence.enter({ playerId: myPlayerId, nick: myNick })
 
-    function markPresence(playerId: string, connected: boolean) {
-      fetch(`/api/rooms/${roomCode}/presence`, {
+    function postPresence(playerId: string, connected: boolean): Promise<void> {
+      return fetch(`/api/rooms/${roomCode}/presence`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ playerId, connected }),
-      }).catch(() => null)
+      }).then((res) => {
+        if (!res.ok) throw new Error(`status ${res.status}`)
+      })
+    }
+
+    // Best-effort mirror do Postgres (a verdade é a presença Ably) — mas uma
+    // falha silenciosa aqui faz o roster divergir sem deixar rastro. Uma
+    // retentativa imediata cobre blips passageiros de rede; se as duas
+    // falharem, loga pra ao menos aparecer nos logs do navegador/servidor.
+    function markPresence(playerId: string, connected: boolean) {
+      postPresence(playerId, connected).catch(() =>
+        postPresence(playerId, connected).catch((err) => {
+          console.error('[presence] falha ao sincronizar presença após retry', {
+            roomCode, playerId, connected, err,
+          })
+        }),
+      )
     }
 
     const onEnter = (member: Ably.PresenceMessage) => {

@@ -124,6 +124,87 @@ async function submitCharacterVote(ctx: ModeActionContext): Promise<{ phaseChang
   return { phaseChanged: null }
 }
 
+/**
+ * Host força a distribuição de personagens a avançar quando alguém trava a
+ * fase (escritor sumido / voto que nunca fecha o quórum) — mesmo espírito de
+ * `skipPendingAnswers` (top10-duvido/quem-sabe-mais) e `skipTeamAnswerPending`
+ * (who-knows-you), adaptado ao shape de `characterAssign`.
+ *
+ * - `assignMethod: 'write'`: preenche TODOS os alvos ainda sem personagem
+ *   com um personagem de reserva da biblioteca (mesmo fallback usado em
+ *   onPlayerLeft quando o escritor sai) e avança pra discussion se, com
+ *   isso, todo mundo já tiver personagem.
+ * - `assignMethod: 'vote'`: fecha a rodada de votação do alvo atual com os
+ *   votos que já chegaram (quem não votou é tratado como abstenção, igual
+ *   ao empate normal de `submitCharacterVote`), e repete pra distribuição
+ *   seguinte se ainda houver fila.
+ */
+async function skipPendingCharacterWrites(ctx: ModeActionContext): Promise<{ phaseChanged: 'discussion' | null }> {
+  if (ctx.phase !== 'characterAssign') throw new Error('Não é fase de distribuição')
+  const assignMethod = (ctx.snap.assignMethod as string) ?? 'vote'
+
+  if (assignMethod === 'write') {
+    const allAssignments = await prisma.assignment.findMany({ where: { gameId: ctx.gameId } })
+    const pending = allAssignments.filter((a) => !(a.secret as Record<string, unknown>).character)
+    if (pending.length === 0) throw new Error('Ninguém está pendente')
+
+    for (const a of pending) {
+      const fallback = drawCandidates(1)[0]
+      await prisma.assignment.update({
+        where: { gameId_playerId: { gameId: ctx.gameId, playerId: a.playerId } },
+        data: { secret: j({ character: fallback.name, image: fallback.image }) },
+      })
+    }
+
+    await ctx.updatePhase('discussion')
+    return { phaseChanged: 'discussion' }
+  }
+
+  // assignMethod === 'vote'
+  const assignQueue = (ctx.snap.assignQueue as string[]) ?? []
+  const targetId = assignQueue[0]
+  if (!targetId) throw new Error('Ninguém está pendente')
+
+  const candidateOptions = (ctx.snap.candidateOptions as WhoAmICharacter[]) ?? []
+  const pendingVotes = (ctx.snap.pendingVotes as Record<string, number>) ?? {}
+  if (Object.keys(pendingVotes).length === 0) {
+    // Sem nenhum voto ainda: não tem base pra decidir — sorteia direto entre
+    // as opções sugeridas, em vez de travar esperando um voto que nunca chega.
+    const idx = Math.floor(Math.random() * candidateOptions.length)
+    pendingVotes[idx] = 1 // valor não usado, só pra reaproveitar a tally abaixo
+  }
+
+  const tally = new Map<number, number>()
+  for (const idx of Object.values(pendingVotes)) tally.set(idx, (tally.get(idx) ?? 0) + 1)
+  const maxVotes = Math.max(...tally.values())
+  const winners = [...tally.entries()].filter(([, count]) => count === maxVotes).map(([idx]) => idx)
+  const winningIndex = winners[Math.floor(Math.random() * winners.length)]
+  const winningCharacter = candidateOptions[winningIndex]
+
+  await prisma.assignment.update({
+    where: { gameId_playerId: { gameId: ctx.gameId, playerId: targetId } },
+    data: { secret: j({ character: winningCharacter.name, image: winningCharacter.image }) },
+  })
+
+  const usedCharacters = (ctx.snap.usedCharacters as string[]) ?? []
+  const nextQueue = assignQueue.slice(1)
+
+  if (nextQueue.length === 0) {
+    await ctx.updateSnap({ assignQueue: nextQueue, pendingVotes: {} })
+    await ctx.updatePhase('discussion')
+    return { phaseChanged: 'discussion' }
+  }
+
+  const nextCandidates = drawCandidates(3, usedCharacters)
+  await ctx.updateSnap({
+    assignQueue: nextQueue,
+    candidateOptions: nextCandidates,
+    usedCharacters: [...usedCharacters, ...nextCandidates.map((c) => c.name)],
+    pendingVotes: {},
+  })
+  return { phaseChanged: null }
+}
+
 /** Estado da distribuição de personagens, com visibilidade correta por jogador
  * (nunca revela candidatos pro próprio alvo, nem o mapa completo de quem
  * escreve pra quem). */
@@ -495,6 +576,7 @@ export const whoAmIMode: GameMode = {
   actions: {
     submitCharacterWrite,
     submitCharacterVote,
+    skipPendingCharacterWrites,
     getWhoAmIState,
     getOthersCharacters,
     submitCharacterGuess,
