@@ -162,38 +162,6 @@ describe('PhaseGuessing', () => {
     expect(screen.queryByRole('button', { name: /Pular quem faltou/ })).not.toBeInTheDocument()
   })
 
-  it('mostra a contagem regressiva quando o jogo tem turnExpiresAt/answerTimeSec', () => {
-    render(
-      <PhaseGuessing
-        game={makeGame({ turnExpiresAt: Date.now() + 12_000, answerTimeSec: 15 })}
-        currentPlayerId="p1"
-        guessInput=""
-        setGuessInput={vi.fn()}
-        onSend={vi.fn()}
-        loading={false}
-        isHost={false}
-        onSkipPending={vi.fn()}
-      />,
-    )
-    expect(screen.getByText(/s restantes/)).toBeInTheDocument()
-  })
-
-  it('não mostra contagem regressiva quando não há limite de tempo configurado', () => {
-    render(
-      <PhaseGuessing
-        game={makeGame({ turnExpiresAt: null, answerTimeSec: null })}
-        currentPlayerId="p1"
-        guessInput=""
-        setGuessInput={vi.fn()}
-        onSend={vi.fn()}
-        loading={false}
-        isHost={false}
-        onSkipPending={vi.fn()}
-      />,
-    )
-    expect(screen.queryByText(/s restantes/)).not.toBeInTheDocument()
-  })
-
   it('mostra tag de última pergunta quando é a rodada final', () => {
     render(
       <PhaseGuessing

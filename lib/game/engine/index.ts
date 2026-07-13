@@ -102,7 +102,7 @@ export interface GameConfig {
   playersPerTeam?: number
   scoringMode?: string
   contentRating?: string
-  /** word-hint/quem-sabe-mais: segundos por resposta na fase de perguntas/palpites (0 = sem limite). */
+  /** word-hint: segundos por resposta na fase de perguntas (0 = sem limite). */
   answerTimeSec?: number
 }
 
@@ -189,20 +189,9 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
   const firstPhase = mode.phases.filter((p) => p !== 'setup')[0] ?? 'discussion'
   const votingExpiresAt = firstPhase === 'voting' ? Date.now() + 30_000 : undefined
   // word-hint: timer por turno na fase de perguntas (0/indefinido = sem limite).
-  // quem-sabe-mais: mesmo campo/mecanismo (turnExpiresAt/answerTimeSec), só que
-  // controlando a fase 'answering' (palpite) em vez de 'clueGiving' — padrão de
-  // 15s quando o host não escolheu nada no lobby (word-hint não tem default
-  // aqui: sem limite se omitido, mantendo o comportamento já existente).
-  const effectiveAnswerTimeSec =
-    typeof config.answerTimeSec === 'number'
-      ? config.answerTimeSec
-      : firstPhase === 'answering' && config.modeId === 'quem-sabe-mais'
-      ? 15
-      : undefined
   const turnExpiresAt =
-    (firstPhase === 'clueGiving' || firstPhase === 'answering') &&
-    typeof effectiveAnswerTimeSec === 'number' && effectiveAnswerTimeSec > 0
-      ? Date.now() + effectiveAnswerTimeSec * 1000
+    firstPhase === 'clueGiving' && typeof config.answerTimeSec === 'number' && config.answerTimeSec > 0
+      ? Date.now() + config.answerTimeSec * 1000
       : undefined
 
   const game = await prisma.$transaction(async (tx) => {
@@ -213,11 +202,6 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
         phase: firstPhase,
         configSnap: j({
           ...config, turnOrder,
-          // Persiste o default aplicado (ex.: 15s do quem-sabe-mais) quando o
-          // host não escolheu nada — assim releituras futuras do timer (ex.:
-          // advanceReveal reabrindo 'answering' pra próxima rodada) usam o
-          // mesmo valor em vez de cair em "sem limite" por engano.
-          ...(typeof effectiveAnswerTimeSec === 'number' ? { answerTimeSec: effectiveAnswerTimeSec } : {}),
           ...(votingExpiresAt ? { votingExpiresAt } : {}),
           ...(turnExpiresAt ? { turnExpiresAt } : {}),
           ...setupMeta,
@@ -797,55 +781,13 @@ async function claimTurnExpiry(gameId: string): Promise<boolean> {
   })
 }
 
-async function claimAnsweringExpiry(gameId: string): Promise<boolean> {
-  return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "Game" WHERE id = ${gameId} FOR UPDATE`
-    const game = await tx.game.findUnique({ where: { id: gameId } })
-    if (!game || game.phase !== 'answering') return false
-    const snap = game.configSnap as Record<string, unknown>
-    const turnExpiresAt = snap.turnExpiresAt as number | undefined
-    if (!turnExpiresAt || Date.now() < turnExpiresAt) return false
-
-    const nextSnap = { ...snap }
-    delete nextSnap.turnExpiresAt
-    await tx.game.update({ where: { id: gameId }, data: { configSnap: j(nextSnap) } })
-    return true
-  })
-}
-
 /**
- * Fecha genericamente a rodada de "palpite pendente" de qualquer modo que
- * tenha fase 'answering' com timer e registre a ação `skipPendingAnswers` no
- * próprio registry (ex.: quem-sabe-mais) — igual ao que o host dispararia na
- * mão, só que sem exigir `hostPlayerId` (ver skipPendingAnswers exportado
- * acima, que é host-gated). O engine não conhece o shape interno do modo:
- * só sabe que "existe uma ação chamada assim, dispare-a" — nunca precisa de
- * `if (modeId === 'quem-sabe-mais')` aqui.
- */
-async function autoSkipPendingAnswers(gameId: string): Promise<void> {
-  const game = await prisma.game.findUnique({ where: { id: gameId } })
-  if (!game) return
-  const mode = getMode(game.modeId)
-  const action = mode.actions?.skipPendingAnswers
-  if (!action) return
-  const snap = game.configSnap as Record<string, unknown>
-  const helpers = buildRuntimeHelpers(gameId, snap)
-  try {
-    await action({ gameId, playerId: '', phase: game.phase, args: {}, ...helpers })
-  } catch {
-    // Idempotência: entre o claim (que já limpou turnExpiresAt) e esta chamada,
-    // outro poll concorrente ou o host podem ter fechado a rodada manualmente
-    // — skipPendingAnswers lança nesse caso ("nada pendente"), tratado como no-op.
-  }
-}
-
-/**
- * Verificação preguiçosa: se o deadline da fase atual (votação, turno de
- * dicas ou palpite) já passou e ninguém (nenhum host) já fechou manualmente,
- * resolve aqui mesmo — reaproveitando a MESMA lógica de fechamento que o host
- * dispararia (`revealGame`/`skipTurnInternal`/`skipPendingAnswers`), só que
- * sem exigir `hostPlayerId`. Chamado no topo de `getPublicGameState` (ver
- * ali). Não lança em condições normais (nada expirado) — só propaga erros
+ * Verificação preguiçosa: se o deadline da fase atual (votação ou turno de
+ * dicas) já passou e ninguém (nenhum host) já fechou manualmente, resolve
+ * aqui mesmo — reaproveitando a MESMA lógica de fechamento que o host
+ * dispararia (`revealGame`/`skipTurnInternal`), só que sem exigir
+ * `hostPlayerId`. Chamado no topo de `getPublicGameState` (ver ali).
+ * Não lança em condições normais (nada expirado) — só propaga erros
  * inesperados de banco.
  */
 export async function resolveExpiredTimers(gameId: string): Promise<void> {
@@ -867,13 +809,6 @@ export async function resolveExpiredTimers(gameId: string): Promise<void> {
     const claimed = await claimTurnExpiry(gameId)
     if (!claimed) return
     await skipTurnInternal(gameId)
-    return
-  }
-
-  if (game.phase === 'answering') {
-    const claimed = await claimAnsweringExpiry(gameId)
-    if (!claimed) return
-    await autoSkipPendingAnswers(gameId)
   }
 }
 
@@ -961,28 +896,7 @@ export async function advanceReveal(gameId: string, hostPlayerId: string) {
   if (!action) throw new Error('Ação não suportada por este modo')
   const snap = game.configSnap as Record<string, unknown>
   const helpers = buildRuntimeHelpers(gameId, snap)
-  const result = (await action({ gameId, playerId: hostPlayerId, phase: game.phase, args: {}, ...helpers })) as {
-    phaseChanged: 'roundReveal' | 'teamAnswering' | 'answering' | 'reveal' | null
-  }
-
-  // quem-sabe-mais (e qualquer modo futuro que reabra 'answering' com uma
-  // nova rodada a partir de advanceReveal): mesmo mecanismo genérico de
-  // turnExpiresAt/answerTimeSec já usado pra clueGiving — reiniciado aqui em
-  // vez de o arquivo do modo aprender a mexer nesse campo (mantém a fronteira
-  // engine/modo igual à que já existe pro resto do timer).
-  if (result.phaseChanged === 'answering') {
-    const freshSnap = await prisma.game.findUnique({ where: { id: gameId }, select: { configSnap: true } })
-    const s = (freshSnap?.configSnap ?? {}) as Record<string, unknown>
-    const answerTimeSec = s.answerTimeSec as number | undefined
-    if (typeof answerTimeSec === 'number' && answerTimeSec > 0) {
-      await prisma.game.update({
-        where: { id: gameId },
-        data: { configSnap: j({ ...s, turnExpiresAt: Date.now() + answerTimeSec * 1000 }) },
-      })
-    }
-  }
-
-  return result
+  return action({ gameId, playerId: hostPlayerId, phase: game.phase, args: {}, ...helpers }) as Promise<{ phaseChanged: 'roundReveal' | 'teamAnswering' | 'reveal' | null }>
 }
 
 export async function skipPendingAnswers(gameId: string, hostPlayerId: string) {
