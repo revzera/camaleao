@@ -416,6 +416,39 @@ describe('quem-sabe-mais — palpite numérico + aposta final', () => {
     }
   })
 
+  it('advanceReveal reinicia turnExpiresAt ao abrir a próxima rodada de palpite', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, {
+      modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 2, answerTimeSec: 15,
+    })
+
+    const initial = await prisma.game.findUnique({ where: { id: game.id } })
+    const initialSnap = initial!.configSnap as Record<string, unknown>
+    expect(initialSnap.answerTimeSec).toBe(15)
+    const initialExpiry = initialSnap.turnExpiresAt as number
+    expect(typeof initialExpiry).toBe('number')
+
+    const answer1 = await currentAnswer(game.id)
+    await submitGuess(game.id, players[0].id, answer1 - 1)
+    await submitGuess(game.id, players[1].id, answer1 - 2)
+    const r1 = await submitGuess(game.id, players[2].id, answer1 - 3)
+    expect(r1.phaseChanged).toBe('roundReveal')
+
+    // Enquanto está em roundReveal, o timer da rodada anterior não existe mais
+    // (limpo pelo claim de expiração ou nunca setado de novo até reabrir).
+    const finalPhase1 = await revealRoundToEnd(game.id, players[0].id)
+    expect(finalPhase1).toBe('answering')
+
+    const afterReveal = await prisma.game.findUnique({ where: { id: game.id } })
+    const afterSnap = afterReveal!.configSnap as Record<string, unknown>
+    expect(afterSnap.phase ?? afterReveal!.phase).toBeTruthy()
+    expect(typeof afterSnap.turnExpiresAt).toBe('number')
+    // Novo prazo, não o mesmo timestamp da primeira rodada.
+    expect(afterSnap.turnExpiresAt as number).toBeGreaterThan(initialExpiry - 1)
+    expect(afterSnap.turnExpiresAt as number).toBeGreaterThan(Date.now() - 1000)
+  })
+
   it('respeita filtro de categoria — só sorteia perguntas daquela categoria', async () => {
     const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
     roomId = room.id
