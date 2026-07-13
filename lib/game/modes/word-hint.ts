@@ -1,5 +1,5 @@
 import type { GameMode, SetupContext, SetupResult, OutcomeContext } from '../types'
-import { getRandomEntry } from '../content/library/word-hint'
+import { drawEntry, wordHintEntryId, wordHintLibrary } from '../content/library/word-hint'
 import { drawQuestions } from '../content/library/word-hint-questions'
 import { resolveWinRule } from '../win-rules'
 
@@ -77,6 +77,8 @@ export const wordHintMode: GameMode = {
   setup(ctx: SetupContext): SetupResult {
     let word: string
     let hint: string
+    let roomConfigPatch: Record<string, unknown> | undefined
+    let contentUsageIds: string[] | undefined
 
     if (ctx.contentSource === 'hostCustom') {
       word = String(ctx.config.customWord ?? '').trim()
@@ -84,9 +86,20 @@ export const wordHintMode: GameMode = {
       if (!word || !hint) throw new Error('Lugar e dica são obrigatórios no modo hostCustom')
     } else {
       const category = (ctx.config.category as string) || 'lugar'
-      const entry = getRandomEntry(category)
+      // Não repete a mesma palavra enquanto a sala estiver jogando este modo
+      // (mesmo padrão de quem-sabe-mais): exclusão dura só se ainda sobrar
+      // opção suficiente (aqui, 1 entrada) — senão reinicia o ciclo em vez de
+      // travar o início da partida.
+      const previouslyUsed = (ctx.roomConfig.whUsedWordIds as string[] | undefined) ?? []
+      const byCategory = wordHintLibrary.filter((e) => e.category === category)
+      const stillAvailable = byCategory.filter((e) => !previouslyUsed.includes(wordHintEntryId(e))).length
+      const excludeIds = stillAvailable >= 1 ? previouslyUsed : []
+      const entry = drawEntry(category, excludeIds, ctx.contentUsage)
       word = entry.word
       hint = entry.hint
+      const entryId = wordHintEntryId(entry)
+      roomConfigPatch = { whUsedWordIds: [...excludeIds, entryId] }
+      contentUsageIds = [entryId]
     }
 
     const count = Math.min(
@@ -119,6 +132,8 @@ export const wordHintMode: GameMode = {
         secret: impostorIds.has(p.id) ? { hint, label: 'dica' } : { word, label: 'palavra' },
       })),
       meta: { roundQuestions },
+      ...(roomConfigPatch ? { roomConfigPatch } : {}),
+      ...(contentUsageIds ? { contentUsageIds } : {}),
     }
   },
 

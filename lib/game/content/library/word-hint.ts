@@ -191,10 +191,51 @@ export const wordHintLibrary: WordHintEntry[] = [
 
 export const categories = [...new Set(wordHintLibrary.map((e) => e.category))]
 
+/** Id estável derivado da palavra (não há campo `id` na biblioteca — evita
+ *  reescrever centenas de entradas só pra rastrear repetição). */
+export function wordHintEntryId(entry: WordHintEntry): string {
+  return entry.word
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
 export function getRandomEntry(category?: string): WordHintEntry {
   const pool = category
     ? wordHintLibrary.filter((e) => e.category === category)
     : wordHintLibrary
   if (pool.length === 0) throw new Error(`Categoria sem entradas: ${category}`)
   return pool[Math.floor(Math.random() * pool.length)]
+}
+
+/**
+ * Sorteio ponderado: exclui `excludeIds` (repetição recente na mesma sala,
+ * ver `roomConfig.whUsedWordIds`) e, dentro do que sobra, prefere entradas
+ * menos usadas GLOBALMENTE (`usageCounts`, peso = 1/(timesUsed+1)) sem nunca
+ * excluir de vez as mais usadas — mesmo padrão de quem-sabe-mais/drawQuestions.
+ */
+export function drawEntry(
+  category: string | undefined,
+  excludeIds: string[] = [],
+  usageCounts: Record<string, number> = {},
+): WordHintEntry {
+  const byCategory = category ? wordHintLibrary.filter((e) => e.category === category) : wordHintLibrary
+  const pool = byCategory.filter((e) => !excludeIds.includes(wordHintEntryId(e)))
+  const finalPool = pool.length > 0 ? pool : byCategory
+  if (finalPool.length === 0) throw new Error(`Categoria sem entradas: ${category}`)
+
+  const weights = finalPool.map((e) => 1 / ((usageCounts[wordHintEntryId(e)] ?? 0) + 1))
+  const totalWeight = weights.reduce((sum, w) => sum + w, 0)
+  let roll = Math.random() * totalWeight
+  let idx = finalPool.length - 1
+  for (let i = 0; i < weights.length; i++) {
+    roll -= weights[i]
+    if (roll <= 0) {
+      idx = i
+      break
+    }
+  }
+  return finalPool[idx]
 }

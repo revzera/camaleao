@@ -3342,6 +3342,41 @@ export function getTop10ListById(id: string): Top10List | undefined {
 }
 
 /**
+ * Sorteio ponderado: exclui `excludeIds` (repetição recente na mesma sala,
+ * ver `roomConfig.t10UsedListIds`) e, dentro do que sobra, prefere listas
+ * menos usadas GLOBALMENTE (`usageCounts`, peso = 1/(timesUsed+1)) sem nunca
+ * excluir de vez as mais usadas — mesmo padrão de quem-sabe-mais/drawQuestions.
+ */
+export function drawTop10List(
+  category: string | undefined,
+  excludedCategories: string[] | undefined,
+  excludeIds: string[] = [],
+  usageCounts: Record<string, number> = {},
+): Top10List {
+  let byFilters = category ? top10Library.filter((l) => l.category === category) : top10Library
+  if (excludedCategories?.length) {
+    byFilters = byFilters.filter((l) => !excludedCategories.includes(l.category))
+  }
+  if (byFilters.length === 0) throw new Error('Nenhuma lista disponível com esses filtros')
+
+  const pool = byFilters.filter((l) => !excludeIds.includes(l.id))
+  const finalPool = pool.length > 0 ? pool : byFilters
+
+  const weights = finalPool.map((l) => 1 / ((usageCounts[l.id] ?? 0) + 1))
+  const totalWeight = weights.reduce((sum, w) => sum + w, 0)
+  let roll = Math.random() * totalWeight
+  let idx = finalPool.length - 1
+  for (let i = 0; i < weights.length; i++) {
+    roll -= weights[i]
+    if (roll <= 0) {
+      idx = i
+      break
+    }
+  }
+  return finalPool[idx]
+}
+
+/**
  * Metadados públicos (id/título/categoria), sem os itens da lista — seguros pra
  * expor ao cliente (o host escolher uma lista específica não pode vazar o
  * conteúdo dela). Nunca importar `top10Library` inteiro em código de cliente.

@@ -2,7 +2,7 @@ import type {
   GameMode, RoleAssignment, SetupContext, SetupResult, OutcomeContext,
   ModeActionContext, ModePlayerLeftContext, ModeRuntimeHelpers,
 } from '../types'
-import { getRandomTop10List, getTop10ListById, top10Categories } from '../content/library/top10'
+import { getTop10ListById, drawTop10List, top10Categories } from '../content/library/top10'
 import { fuzzyMatch, type MatchTarget } from '../content/library/fuzzy-match'
 import { prisma } from '@/lib/db/prisma'
 
@@ -246,6 +246,8 @@ export const top10DuvidoMode: GameMode = {
     let title: string
     let targets: MatchTarget[]
     let valueLabel: string | undefined
+    let roomConfigPatch: Record<string, unknown> | undefined
+    let contentUsageIds: string[] | undefined
 
     if (ctx.contentSource === 'hostCustom') {
       const raw = String(ctx.config.customItems ?? '')
@@ -261,7 +263,24 @@ export const top10DuvidoMode: GameMode = {
       const category = (ctx.config.category as string) || undefined
       const excludedCategories = (ctx.config.excludedCategories as string[]) || undefined
 
-      const list = listId ? getTop10ListById(listId) : getRandomTop10List(category, excludedCategories)
+      let list
+      if (listId) {
+        // Host escolheu a lista explicitamente — respeita a escolha, sem
+        // anti-repetição por cima.
+        list = getTop10ListById(listId)
+      } else {
+        // Não repete a mesma lista enquanto a sala estiver jogando este modo
+        // (mesmo padrão de quem-sabe-mais/word-hint/hidden-name).
+        const previouslyUsed = (ctx.roomConfig.t10UsedListIds as string[] | undefined) ?? []
+        list = drawTop10List(category, excludedCategories, previouslyUsed, ctx.contentUsage)
+        // Se a exclusão zerou a categoria filtrada, drawTop10List já caiu de
+        // volta pro pool cheio sozinho — reflete isso ao gravar o patch: só
+        // mantém a exclusão anterior se a lista sorteada não estava nela
+        // (senão o ciclo reinicia, igual ao wraparound dos outros modos).
+        const excludeIds = previouslyUsed.includes(list.id) ? [] : previouslyUsed
+        roomConfigPatch = { t10UsedListIds: [...excludeIds, list.id] }
+        contentUsageIds = [list.id]
+      }
       if (!list) throw new Error('Lista não encontrada')
 
       title = list.title
@@ -302,6 +321,8 @@ export const top10DuvidoMode: GameMode = {
         livesByPlayer,
         pendingAnswer: null,
       },
+      ...(roomConfigPatch ? { roomConfigPatch } : {}),
+      ...(contentUsageIds ? { contentUsageIds } : {}),
     }
   },
 

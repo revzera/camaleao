@@ -194,3 +194,14 @@
   @keyframes question-pop-online  { from { opacity: 0; } to { opacity: 1; } }
   @keyframes question-pop-local   { from { opacity: 0; } to { opacity: 1; } }
 }
+
+/* Pull-to-refresh (pulltorefreshjs) — recolorido pro tema Festa */
+.ptr--box {
+  background: var(--color-paper) !important;
+}
+.ptr--text {
+  color: var(--color-ink) !important;
+}
+.ptr--icon svg {
+  stroke: var(--color-marigold) !important;
+}

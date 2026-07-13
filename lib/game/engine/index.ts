@@ -294,20 +294,21 @@ export async function getPublicGameState(gameId: string) {
   const currentClueRoundIndex = Math.floor(game.clues.length / clueUniquePlayerCount)
   const currentClueQuestion = clueRoundQuestions ? (clueRoundQuestions[currentClueRoundIndex] ?? null) : null
 
-  const votes = await prisma.vote.findMany({ where: { gameId }, select: { voterId: true } })
+  // Três leituras independentes (não dependem uma da outra) — chamado a cada
+  // poll/refetch de CADA jogador durante a partida inteira, então rodar em
+  // paralelo em vez de sequencial corta 3 round-trips à Neon pra 1 aqui.
+  const [votes, eligibleVoters, answers] = await Promise.all([
+    prisma.vote.findMany({ where: { gameId }, select: { voterId: true } }),
+    prisma.assignment.count({ where: { gameId, isDealer: false } }),
+    // top10-duvido: histórico de respostas, sem revelar valid/matchedItem de
+    // respostas nunca duvidadas (ver §5 do CLAUDE.md — sigilo até a duvida acontecer).
+    prisma.answer.findMany({
+      where: { gameId },
+      orderBy: { order: 'asc' },
+      include: { player: { select: { nick: true } } },
+    }),
+  ])
   const voteCount = votes.length
-
-  const eligibleVoters = await prisma.assignment.count({
-    where: { gameId, isDealer: false },
-  })
-
-  // top10-duvido: histórico de respostas, sem revelar valid/matchedItem de
-  // respostas nunca duvidadas (ver §5 do CLAUDE.md — sigilo até a duvida acontecer).
-  const answers = await prisma.answer.findMany({
-    where: { gameId },
-    orderBy: { order: 'asc' },
-    include: { player: { select: { nick: true } } },
-  })
 
   const pendingAnswerSnap = snap.pendingAnswer as
     | { answerId: string; playerId: string; text: string }
