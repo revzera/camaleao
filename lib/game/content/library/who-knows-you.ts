@@ -59,7 +59,7 @@ export const whoKnowsYouLibrary: WhoKnowsQuestion[] = [
   // tipo free — sobre o time como bloco, resposta curta
   { id: 'filme-assistir', type: 'free', intensity: 'leve', text: 'Se o time fosse escolher um filme pra assistir juntos agora, qual seria?' },
   { id: 'comida-pedida', type: 'free', intensity: 'leve', text: 'Se o time pedisse comida agora, o que vocês pediriam?' },
-  { id: 'app-mais-usado', type: 'free', intensity: 'leve', text: 'Qual é o aplicativo que o time mais usa no celular?' },
+  { id: 'app-abandonar', type: 'free', intensity: 'leve', text: 'Se o time tivesse que abandonar um aplicativo pra sempre, qual seria o mais difícil de largar?' },
   { id: 'destino-viagem', type: 'free', intensity: 'leve', text: 'Se o time ganhasse uma viagem, pra onde vocês iriam?' },
   { id: 'musica-festa', type: 'free', intensity: 'leve', text: 'Qual música tocaria na festa perfeita do time?' },
   { id: 'zap-secreto', type: 'free', intensity: 'leve', text: 'Se o time tivesse um grupo de zap secreto, qual seria o nome?' },
@@ -70,6 +70,31 @@ export const whoKnowsYouLibrary: WhoKnowsQuestion[] = [
   { id: 'trofeu-do-time', type: 'free', intensity: 'leve', text: 'Se o time ganhasse um troféu, seria de quê?' },
   { id: 'apelido-gangue', type: 'free', intensity: 'leve', text: 'Qual seria o apelido do time se vocês fossem uma gangue?' },
   { id: 'bandeira-do-time', type: 'free', intensity: 'leve', text: 'Se o time tivesse que escolher uma bandeira, o que ela teria estampado?' },
+
+  // tipo free — escolha/hipotética pessoal (cada um responde por si; o time
+  // pontua se as respostas baterem). Cenário concreto e visual > pergunta
+  // factual/óbvia — variar entre leve, ácida e adulta.
+  { id: 'apagar-materia', type: 'free', intensity: 'leve', text: 'Se você pudesse apagar uma matéria da escola da existência, qual escolheria?' },
+  { id: 'dormir-famoso', type: 'free', intensity: 'adult', text: 'Escolha um famoso pra dormir com você essa noite.' },
+  { id: 'defesa-invasor', type: 'free', intensity: 'leve', text: 'Um invasor acabou de entrar no seu quarto. Escolha um objeto do quarto pra se defender.' },
+  { id: 'maior-defeito-humano', type: 'free', intensity: 'acida', text: 'Na sua opinião, qual é o maior defeito do ser humano?' },
+  { id: 'filme-pra-chorar', type: 'free', intensity: 'leve', text: 'Se bater vontade de chorar agora, qual filme você assistiria?' },
+  { id: 'pior-dia-semana', type: 'free', intensity: 'leve', text: 'Qual é o pior dia da semana, sem dúvida nenhuma?' },
+  { id: 'trocar-nome', type: 'free', intensity: 'leve', text: 'Se fossem te obrigar a trocar de nome amanhã, qual você escolheria?' },
+  { id: 'nome-nunca-escolheria', type: 'free', intensity: 'leve', text: 'E qual nome você jamais escolheria, nem sob ameaça?' },
+  { id: 'idioma-dominar', type: 'free', intensity: 'leve', text: 'Escolha um idioma pra dominar instantaneamente, sem precisar estudar.' },
+  { id: 'superpoder-sem-graca', type: 'free', intensity: 'leve', text: 'Se você ganhasse um superpoder completamente sem graça agora, qual seria?' },
+  { id: 'ultima-refeicao', type: 'free', intensity: 'leve', text: 'Se essa fosse sua última refeição na Terra, o que você pediria?' },
+  { id: 'mentira-pra-sair-agora', type: 'free', intensity: 'acida', text: 'Escolha uma mentira que você contaria agora mesmo pra sair dessa sala.' },
+  { id: 'arqui-inimigo-famoso', type: 'free', intensity: 'leve', text: 'Escolha uma celebridade pra ser sua arqui-inimiga declarada a partir de hoje.' },
+  { id: 'trocar-de-vida', type: 'free', intensity: 'leve', text: 'Se pudesse trocar de vida com alguém famoso por só um dia, quem seria?' },
+  { id: 'animal-estimacao-estranho', type: 'free', intensity: 'leve', text: 'Escolha o animal mais estranho possível pra ter de estimação.' },
+  { id: 'supersticao-boba', type: 'free', intensity: 'acida', text: 'Qual superstição boba você segue mesmo sabendo que não faz o menor sentido?' },
+  { id: 'desculpa-nao-ir-trabalho', type: 'free', intensity: 'leve', text: 'Escolha a desculpa mais absurda pra não ir trabalhar amanhã.' },
+  { id: 'figura-historica-jantar', type: 'free', intensity: 'leve', text: 'Escolha uma figura histórica pra convidar pro jantar de hoje.' },
+  { id: 'arrependimento-bobo', type: 'free', intensity: 'acida', text: 'Qual é o arrependimento mais bobo que você carrega até hoje?' },
+  { id: 'medo-irracional', type: 'free', intensity: 'acida', text: 'Qual é o medo mais irracional que você tem e não admite fácil?' },
+  { id: 'objeto-ilha-deserta', type: 'free', intensity: 'leve', text: 'Escolha um único objeto pra levar com você pra uma ilha deserta.' },
 
   // tipo freeAboutMember — sobre um colega sorteado, ele também responde sobre si mesmo
   { id: 'lugar-sumiu', type: 'freeAboutMember', intensity: 'leve', text: 'Se {target} sumisse agora, qual o lugar mais provável dele(a) estar?' },
