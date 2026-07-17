@@ -32,23 +32,18 @@ async function submitCharacterWrite(ctx: ModeActionContext): Promise<{ phaseChan
   const targetId = Object.keys(writerOf).find((target) => writerOf[target] === writerId)
   if (!targetId) throw new Error('Você não tem ninguém pra escrever agora')
 
-  const targetAssignment = await prisma.assignment.findUnique({
-    where: { gameId_playerId: { gameId: ctx.gameId, playerId: targetId } },
-  })
+  const targetAssignment = await ctx.findAssignment(targetId)
   if (!targetAssignment) throw new Error('Jogador alvo não encontrado')
-  if ((targetAssignment.secret as Record<string, unknown>).character) {
+  if (targetAssignment.secret.character) {
     throw new Error('Esse personagem já foi escrito')
   }
 
   const text = character.trim()
   if (!text) throw new Error('Escreva um personagem')
 
-  await prisma.assignment.update({
-    where: { gameId_playerId: { gameId: ctx.gameId, playerId: targetId } },
-    data: { secret: j({ character: text, image: null }) },
-  })
+  await ctx.updateAssignmentSecret(targetId, { character: text, image: null })
 
-  const allAssignments = await prisma.assignment.findMany({ where: { gameId: ctx.gameId } })
+  const allAssignments = await ctx.listAssignments()
   const allDone = allAssignments.every((a) => (a.secret as Record<string, unknown>).character)
   if (allDone) {
     await ctx.updatePhase('discussion')
@@ -100,10 +95,7 @@ async function submitCharacterVote(ctx: ModeActionContext): Promise<{ phaseChang
   const winningIndex = winners[Math.floor(Math.random() * winners.length)]
   const winningCharacter = candidateOptions[winningIndex]
 
-  await prisma.assignment.update({
-    where: { gameId_playerId: { gameId: ctx.gameId, playerId: targetId } },
-    data: { secret: j({ character: winningCharacter.name, image: winningCharacter.image }) },
-  })
+  await ctx.updateAssignmentSecret(targetId, { character: winningCharacter.name, image: winningCharacter.image })
 
   const usedCharacters = (ctx.snap.usedCharacters as string[]) ?? []
   const nextQueue = assignQueue.slice(1)
@@ -144,16 +136,13 @@ async function skipPendingCharacterWrites(ctx: ModeActionContext): Promise<{ pha
   const assignMethod = (ctx.snap.assignMethod as string) ?? 'vote'
 
   if (assignMethod === 'write') {
-    const allAssignments = await prisma.assignment.findMany({ where: { gameId: ctx.gameId } })
+    const allAssignments = await ctx.listAssignments()
     const pending = allAssignments.filter((a) => !(a.secret as Record<string, unknown>).character)
     if (pending.length === 0) throw new Error('Ninguém está pendente')
 
     for (const a of pending) {
       const fallback = drawCandidates(1)[0]
-      await prisma.assignment.update({
-        where: { gameId_playerId: { gameId: ctx.gameId, playerId: a.playerId } },
-        data: { secret: j({ character: fallback.name, image: fallback.image }) },
-      })
+      await ctx.updateAssignmentSecret(a.playerId, { character: fallback.name, image: fallback.image })
     }
 
     await ctx.updatePhase('discussion')
@@ -181,10 +170,7 @@ async function skipPendingCharacterWrites(ctx: ModeActionContext): Promise<{ pha
   const winningIndex = winners[Math.floor(Math.random() * winners.length)]
   const winningCharacter = candidateOptions[winningIndex]
 
-  await prisma.assignment.update({
-    where: { gameId_playerId: { gameId: ctx.gameId, playerId: targetId } },
-    data: { secret: j({ character: winningCharacter.name, image: winningCharacter.image }) },
-  })
+  await ctx.updateAssignmentSecret(targetId, { character: winningCharacter.name, image: winningCharacter.image })
 
   const usedCharacters = (ctx.snap.usedCharacters as string[]) ?? []
   const nextQueue = assignQueue.slice(1)
@@ -335,7 +321,16 @@ async function getGuessStatus(ctx: ModeActionContext) {
 /** Encerra a partida: monta o "quem era quem" (personagem + nota de cada
  * jogador) e delega o resto (resolveOutcome + gravar phase/result) pro
  * helper genérico do engine. Chamado tanto pela rota de avançar fase quanto,
- * indiretamente, por qualquer lugar que precise forçar o fim da brincadeira. */
+ * indiretamente, por qualquer lugar que precise forçar o fim da brincadeira.
+ * ATENÇÃO: quando chamado a partir de submitCharacterGuess (todo mundo
+ * acertou o próprio personagem), roda DENTRO da transação com lock de
+ * dispatchWhoAmI — os `prisma.*` diretos abaixo (precisam do join com Player
+ * e da tabela PlayerNote, que ModeRuntimeHelpers não cobre) arriscam o mesmo
+ * deadlock/exaustão de conexão documentado em buildRuntimeHelpers. Não
+ * reproduzido ainda (exige N jogadores acertando o palpite na mesma call),
+ * mas é a mesma classe de bug corrigida em submitCharacterVote/
+ * submitCharacterWrite/skipPendingCharacterWrites — se for mexer aqui de
+ * novo, considere estender ModeRuntimeHelpers em vez de acessar prisma direto. */
 async function resolveReveal(ctx: { gameId: string } & ModeRuntimeHelpers) {
   const assignments = await prisma.assignment.findMany({
     where: { gameId: ctx.gameId },

@@ -139,6 +139,11 @@ export interface ModeRuntimeHelpers {
   findAssignment(playerId: string): Promise<RoleAssignment | null>
   /** Lista todos os Assignments desta partida. */
   listAssignments(): Promise<RoleAssignment[]>
+  /** Atualiza o `secret` do Assignment de um jogador nesta partida. Igual a
+   *  `updatePhase`, roda no mesmo client transacional do dispatch — nunca
+   *  chamar `prisma.assignment.update` direto pra isso (deadlock/exaustão de
+   *  conexão contra o lock do dispatch, ver dispatchWhoAmI no engine). */
+  updateAssignmentSecret(playerId: string, secret: Record<string, unknown>): Promise<void>
   /**
    * Encerra a partida: roda resolveOutcome() do próprio modo (usando o
    * `config`, `votes`/`answers` passados), grava fase 'reveal' + result

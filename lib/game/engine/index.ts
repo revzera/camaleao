@@ -51,6 +51,9 @@ function buildRuntimeHelpers(gameId: string, snap: Record<string, unknown>, clie
       }
     },
     listAssignments,
+    async updateAssignmentSecret(playerId, secret) {
+      await client.assignment.update({ where: { gameId_playerId: { gameId, playerId } }, data: { secret: j(secret) } })
+    },
     async finalizeReveal(input) {
       // Re-busca fresco: um updateSnap pode ter rodado antes desta chamada
       // (na mesma ação), e resolveOutcome precisa ver esse estado mais
