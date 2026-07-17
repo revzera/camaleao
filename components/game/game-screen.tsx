@@ -156,7 +156,12 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     const interval = setInterval(async () => {
       refetch()
       try {
-        const res = await fetch(`/api/rooms/${roomCode}`)
+        // Endpoint enxuto (só {status}) em vez do GET /api/rooms/[code]
+        // completo — este só precisa saber se a sala voltou pro lobby, e o
+        // endpoint completo recalcularia getRoomStats (varredura do histórico
+        // inteiro da sala) a cada 6s, por jogador, à toa. Ver achado P0 da
+        // auditoria de performance.
+        const res = await fetch(`/api/rooms/${roomCode}/status`)
         if (res.ok) {
           const data = await res.json()
           if (data.status === 'LOBBY') router.refresh()
