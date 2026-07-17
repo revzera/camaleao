@@ -306,6 +306,25 @@ async function advanceReveal(ctx: ModeActionContext): Promise<{ phaseChanged: 'r
 
   const qsmRoundQuestions = (snap.qsmRoundQuestions as QuemSabeMaisQuestion[]) ?? []
   nextSnapPatch.qsmCurrentAnswer = qsmRoundQuestions[qsmCurrentRoundIndex]?.answer ?? null
+
+  // turnExpiresAt precisa entrar NESTA mesma escrita, junto da pergunta nova
+  // — nunca numa chamada separada depois. updateSnap/updatePhase são dois
+  // `UPDATE`s sequenciais (sem transação); se o timer fosse gravado só depois
+  // que a fase já virou 'answering', existiria uma janela real em que a fase
+  // já é 'answering' mas configSnap.turnExpiresAt ainda é o valor (já
+  // vencido) da rodada ANTERIOR. Qualquer poll de qualquer jogador durante
+  // essa janela dispara resolveExpiredTimers, que vê o prazo "vencido" e
+  // fecha a rodada nova instantaneamente, antes de alguém conseguir
+  // responder — bug real já visto em produção (rodada nova fechando sozinha,
+  // palpite de outros jogadores sumindo, timer aparecendo dessincronizado
+  // entre clientes conforme cada um pollava nessa janela).
+  const answerTimeSec = snap.answerTimeSec as number | undefined
+  if (typeof answerTimeSec === 'number' && answerTimeSec > 0) {
+    nextSnapPatch.turnExpiresAt = Date.now() + answerTimeSec * 1000
+  } else {
+    nextSnapPatch.turnExpiresAt = undefined
+  }
+
   await ctx.updateSnap(nextSnapPatch)
   await ctx.updatePhase('answering')
   return { phaseChanged: 'answering' }

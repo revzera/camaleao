@@ -1,5 +1,6 @@
 'use client'
 
+import { useCallback, useEffect, useState } from 'react'
 import { Lock, TrendingUp, Flame } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -7,6 +8,53 @@ import { Avatar } from '@/components/ui/avatar'
 import { Coins } from '@/components/ui/coin'
 import { Keypad } from '@/components/ui/keypad'
 import type { GameState } from '@/components/game/game-types'
+
+/** Barra de contagem regressiva do palpite — puramente visual, dirigida por
+ * `game.turnExpiresAt`/`game.answerTimeSec` (genéricos no engine). NUNCA
+ * dispara nada sozinha: quem fecha a rodada vencida é sempre o servidor
+ * (resolveExpiredTimers, chamado a cada poll de qualquer jogador). Um
+ * cliente disparando isso localmente já causou um bug real em produção —
+ * relógios de dispositivos diferentes desincronizam o fechamento e criam uma
+ * corrida com o próprio envio do palpite (ver [[project-quem-sabe-mais]]). */
+function GuessingCountdown({ expiresAt, totalSec }: { expiresAt: number; totalSec: number }) {
+  const getSecsLeft = useCallback(() => Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000)), [expiresAt])
+  const [secsLeft, setSecsLeft] = useState(getSecsLeft)
+
+  useEffect(() => {
+    // Estado inicial já vem certo de `useState(getSecsLeft)` — só precisa
+    // recalcular quando `expiresAt` mudar (nova rodada) via re-render normal
+    // do valor inicial do useState, então o intervalo só cuida do tick.
+    const id = setInterval(() => setSecsLeft(getSecsLeft()), 500)
+    return () => clearInterval(id)
+  }, [expiresAt, getSecsLeft])
+
+  const pct = totalSec > 0 ? Math.max(0, Math.min(100, (secsLeft / totalSec) * 100)) : 0
+  const urgent = secsLeft <= 5
+
+  return (
+    <div>
+      <div style={{ height: 6, background: 'var(--color-paper-3)', borderRadius: 99, overflow: 'hidden', border: '1.5px solid var(--color-ink)' }}>
+        <div style={{
+          height: '100%',
+          width: `${pct}%`,
+          background: urgent ? 'var(--color-tomato)' : 'var(--color-marigold)',
+          transition: 'width 0.5s linear, background 0.3s',
+          borderRadius: 99,
+        }} />
+      </div>
+      <p style={{
+        margin: '6px 0 0',
+        textAlign: 'center',
+        fontSize: 13,
+        fontWeight: 700,
+        color: urgent ? 'var(--color-tomato)' : 'var(--color-ink-soft)',
+        fontFamily: 'var(--font-display)',
+      }}>
+        {secsLeft}s restantes
+      </p>
+    </div>
+  )
+}
 
 /** Barra marigold com "Rodada X de Y", nome do modo e saldo de moedas do
  * jogador — usada tanto na fase de palpite quanto na de aposta. */
@@ -169,6 +217,9 @@ export function PhaseGuessing({
       <div style={{ display: 'flex', justifyContent: 'center' }}>
         <RuleChip />
       </div>
+      {!!game.turnExpiresAt && !!game.answerTimeSec && (
+        <GuessingCountdown key={game.turnExpiresAt} expiresAt={game.turnExpiresAt} totalSec={game.answerTimeSec} />
+      )}
       <Keypad value={guessInput} onChange={setGuessInput} unit={game.currentQuestionUnit ?? undefined} />
       <Button
         variant="primary"

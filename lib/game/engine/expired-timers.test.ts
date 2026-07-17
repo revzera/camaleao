@@ -1,7 +1,10 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { prisma } from '@/lib/db/prisma'
 import { Prisma } from '@/lib/db/generated/client'
-import { startGame, advancePhase, getPublicGameState, resolveExpiredTimers } from './index'
+import {
+  startGame, advancePhase, getPublicGameState, resolveExpiredTimers,
+  submitGuess, advanceReveal, skipPendingAnswers,
+} from './index'
 import { createTestRoom, cleanupTestRoom, playThroughClueGiving } from '../testing/db-helpers'
 
 const j = (v: unknown) => v as unknown as Prisma.InputJsonValue
@@ -151,5 +154,81 @@ describe('resolveExpiredTimers — expiração preguiçosa de votação/turno', 
     await resolveExpiredTimers(game.id)
     const clueCountAfter = await prisma.clue.count({ where: { gameId: game.id } })
     expect(clueCountAfter).toBe(clueCountBefore)
+  })
+
+  it('quem-sabe-mais: palpite com deadline vencido fecha sozinho ao ler o estado público, sem host', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+
+    const game = await startGame(room.code, players[0].id, {
+      modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 2, answerTimeSec: 20,
+    })
+
+    const before = await prisma.game.findUnique({ where: { id: game.id } })
+    expect(before?.phase).toBe('answering')
+    const snap = before!.configSnap as Record<string, unknown>
+    expect(snap.turnExpiresAt).toBeTypeOf('number')
+
+    await prisma.game.update({
+      where: { id: game.id },
+      data: { configSnap: j({ ...snap, turnExpiresAt: Date.now() - 1000 }) },
+    })
+
+    const state = await getPublicGameState(game.id)
+    expect(state?.phase).toBe('roundReveal')
+  })
+
+  it('quem-sabe-mais: default de 15s é aplicado quando o host não escolhe nada', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 1 })
+
+    const dbGame = await prisma.game.findUnique({ where: { id: game.id } })
+    const snap = dbGame!.configSnap as Record<string, unknown>
+    expect(snap.answerTimeSec).toBe(15)
+    const secsLeft = Math.round(((snap.turnExpiresAt as number) - Date.now()) / 1000)
+    expect(secsLeft).toBeGreaterThan(10)
+    expect(secsLeft).toBeLessThanOrEqual(15)
+  })
+
+  it('quem-sabe-mais: rodada nova reaberta por advanceReveal NÃO fecha sozinha assim que abre (regressão) — turnExpiresAt tem que valer pra rodada nova, nunca herdar deadline vencido da rodada anterior', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, {
+      modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 2, answerTimeSec: 15,
+    })
+
+    const before = await prisma.game.findUnique({ where: { id: game.id } })
+    const answer1 = (before!.configSnap as Record<string, unknown>).qsmCurrentAnswer as number
+
+    // Fecha a rodada 1 rápido (todo mundo respondeu) — o timer daquela
+    // rodada fica pra trás em configSnap sem ser explicitamente limpo.
+    await submitGuess(game.id, players[0].id, answer1 - 1)
+    const r1 = await submitGuess(game.id, players[1].id, answer1 - 2)
+    expect(r1.phaseChanged).toBe('roundReveal')
+
+    // Revela a rodada 1 até o fim — isso reabre a rodada 2 em 'answering'
+    // via mode.actions.advanceReveal.
+    let phaseChanged: string | null = null
+    for (let i = 0; i < 30 && !phaseChanged; i++) {
+      phaseChanged = (await advanceReveal(game.id, players[0].id)).phaseChanged
+    }
+    expect(phaseChanged).toBe('answering')
+
+    // Regressão: no exato instante em que a rodada 2 abre, qualquer poll
+    // (aqui simulado chamando resolveExpiredTimers direto, igual
+    // getPublicGameState faria) NÃO pode fechá-la — o prazo é da rodada NOVA,
+    // recém-armado, não pode já estar vencido.
+    await resolveExpiredTimers(game.id)
+    const dbGame = await prisma.game.findUnique({ where: { id: game.id } })
+    expect(dbGame?.phase).toBe('answering')
+
+    // E o palpite dos dois jogadores realmente é aceito na rodada nova.
+    const answer2 = (dbGame!.configSnap as Record<string, unknown>).qsmCurrentAnswer as number
+    await submitGuess(game.id, players[0].id, answer2 - 1)
+    const r2 = await submitGuess(game.id, players[1].id, answer2 - 2)
+    expect(r2.phaseChanged).toBe('betting')
+
+    await skipPendingAnswers(game.id, players[0].id)
   })
 })
