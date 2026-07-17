@@ -17,6 +17,11 @@ describe('who-am-i — distribuição "sistema + votação"', () => {
     roomId = null
   })
 
+  // Timeout ampliado: este teste é justamente o da MECÂNICA de votação, então
+  // roda o loop real (~12 transações interativas sequenciais com FOR UPDATE
+  // contra o Neon, ~28s) — não dá pra usar o atalho seedWhoAmIToDiscussion sem
+  // deixar de testar o que ele testa. Não é hang, é volume de round-trips.
+  // Ver [[project-prisma-neon-transaction-hang]].
   it('vota até todo mundo ter personagem e chega em discussion', async () => {
     const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio', 'Dudu'])
     roomId = room.id
@@ -47,7 +52,7 @@ describe('who-am-i — distribuição "sistema + votação"', () => {
     for (const a of assignments) {
       expect((a.secret as { character?: string }).character).toBeTruthy()
     }
-  })
+  }, 90_000)
 
   // Bug real de playtest (commit d6ee51e / a antes dele): quando um jogador
   // saía no meio da votação, o cálculo de "quantos votos faltam" não

@@ -79,7 +79,7 @@ describe('POST /api/games/[id]/vote', () => {
 
     const blocked = await call(game.id, { targetId: players[1].id })
     expect(blocked.status).toBe(429)
-  })
+  }, 60_000) // 21 round-trips reais ao Neon (não é hang, é soma de latência) — o default de 30s estoura por pouco
 
   it('sem sessão: 401', async () => {
     const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio', 'Dudu'])

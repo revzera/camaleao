@@ -3,7 +3,10 @@
 // onDelete: Cascade, então apagar a Room limpa tudo (Players, Games,
 // Assignments, Votes, Clues, Answers, PlayerNotes) numa chamada só.
 import { prisma } from '@/lib/db/prisma'
+import { Prisma } from '@/lib/db/generated/client'
 import { submitClue } from '@/lib/game/engine'
+
+const j = (v: unknown) => v as unknown as Prisma.InputJsonValue
 
 export interface TestRoom {
   room: Awaited<ReturnType<typeof prisma.room.create>>
@@ -33,6 +36,36 @@ export async function createTestRoom(
 
 export async function cleanupTestRoom(roomId: string): Promise<void> {
   await prisma.room.deleteMany({ where: { id: roomId } })
+}
+
+/** who-am-i: atalho de setup pra testes cujo objetivo NÃO é a votação de
+ * personagens em si (guess, "outros", segurança de payload). Atribui um
+ * personagem distinto a cada jogador direto no banco e pula pra `discussion`,
+ * evitando ~12 transações interativas sequenciais contra o Neon (que somam
+ * ~28s e flertam com o testTimeout — ver [[project-prisma-neon-transaction-hang]]).
+ * Os testes que de fato exercitam a mecânica de votação continuam usando o
+ * loop real. Retorna o mapa playerId → nome do personagem atribuído. */
+export async function seedWhoAmIToDiscussion(gameId: string): Promise<Record<string, string>> {
+  const assignments = await prisma.assignment.findMany({ where: { gameId } })
+  const byPlayer: Record<string, string> = {}
+  for (let i = 0; i < assignments.length; i++) {
+    const character = `Personagem Teste ${i + 1}`
+    byPlayer[assignments[i].playerId] = character
+    await prisma.assignment.update({
+      where: { id: assignments[i].id },
+      data: { secret: j({ character, image: null }) },
+    })
+  }
+  const game = await prisma.game.findUnique({ where: { id: gameId } })
+  const snap = (game!.configSnap as Record<string, unknown>) ?? {}
+  await prisma.game.update({
+    where: { id: gameId },
+    data: {
+      phase: 'discussion',
+      configSnap: j({ ...snap, assignQueue: [], pendingVotes: {} }),
+    },
+  })
+  return byPlayer
 }
 
 /** word-hint/hidden-name: dá uma dica por cada jogador da ordem de turno até

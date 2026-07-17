@@ -27,13 +27,11 @@ import {
   submitVote,
   submitAnswer,
   submitTeamAnswer,
-  submitCharacterVote,
   submitGuess,
   getPublicGameState,
-  getWhoAmIState,
 } from '@/lib/game/engine'
 import { setSessionPlayer, jsonRequest } from '@/lib/game/testing/route-helpers'
-import { createTestRoom, cleanupTestRoom, playThroughClueGiving } from '@/lib/game/testing/db-helpers'
+import { createTestRoom, cleanupTestRoom, playThroughClueGiving, seedWhoAmIToDiscussion } from '@/lib/game/testing/db-helpers'
 
 import { POST as roomsCreate } from '@/app/api/rooms/route'
 import { POST as roomsJoin } from '@/app/api/rooms/[code]/join/route'
@@ -567,22 +565,7 @@ describe('segurança de payloads publicados no canal Ably (CLAUDE.md §5)', () =
       const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio', 'Dudu'])
       roomId = room.id
       const game = await startGame(room.code, players[0].id, { modeId: 'who-am-i', contentSource: 'library' })
-
-      // Encerra characterAssign votando o candidato 0 pra todo mundo até virar discussion.
-      let iterations = 0
-      while (iterations < 20) {
-        iterations++
-        const g = await prisma.game.findUnique({ where: { id: game.id } })
-        if (g?.phase !== 'characterAssign') break
-        const snap = g.configSnap as Record<string, unknown>
-        const targetId = (snap.assignQueue as string[])[0]
-        const voters = players.filter((p) => p.id !== targetId)
-        for (const voter of voters) {
-          const state = (await getWhoAmIState(game.id, voter.id)) as { alreadyVoted?: boolean }
-          if (state.alreadyVoted) continue
-          await submitCharacterVote(game.id, voter.id, 0)
-        }
-      }
+      await seedWhoAmIToDiscussion(game.id)
 
       setSessionPlayer(players[0].id)
       const res = await gameCall(gamesCharacterGuess, game.id, { guess: 'um chute qualquer' })
@@ -592,7 +575,7 @@ describe('segurança de payloads publicados no canal Ably (CLAUDE.md §5)', () =
       const payload = lastPublishPayload()
       expect(keysOf(payload)).toEqual(['color', 'correct', 'gameId', 'nick', 'playerId'])
       expect(JSON.stringify(payload)).not.toContain('um chute qualquer')
-    })
+    }, 90_000)
   })
 
   // ── Fluxo quem-sabe-mais: submit-guess, submit-bet, skip-pending-guesses ──
