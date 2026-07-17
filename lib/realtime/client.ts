@@ -1,18 +1,29 @@
 'use client'
 
-import Ably from 'ably'
+// Variante modular (tree-shakable) do SDK do Ably: em vez de `import Ably from
+// 'ably'` (que arrasta o SDK inteiro — ~335KB, o maior chunk do app, incluindo
+// codec MsgPack, fallback XHR e tudo mais que não usamos), monta um cliente só
+// com o que o Camaleão precisa: WebSocket + FetchRequest (auth via token) +
+// presença. MsgPack fica de fora de propósito — nossos payloads são pequenos e
+// JSON basta, o codec binário não compensa o peso. Rest já entra implícito.
+// Ver auditoria de performance (achado P1 de bundle).
+import { BaseRealtime, WebSocketTransport, FetchRequest, RealtimePresence } from 'ably/modular'
+import type { RealtimeClient, Message, PresenceMessage, ConnectionStateChange } from 'ably'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 
-let _client: Ably.Realtime | null = null
+let _client: RealtimeClient | null = null
 
-function getClient(): Ably.Realtime {
+function getClient(): RealtimeClient {
   if (!_client) {
-    _client = new Ably.Realtime({ authUrl: '/api/ably/token' })
+    _client = new BaseRealtime({
+      authUrl: '/api/ably/token',
+      plugins: { WebSocketTransport, FetchRequest, RealtimePresence },
+    })
   }
   return _client
 }
 
-export function getAblyClient(): Ably.Realtime {
+export function getAblyClient(): RealtimeClient {
   return getClient()
 }
 
@@ -20,7 +31,7 @@ export function getAblyClient(): Ably.Realtime {
 export function useAblyEvent(
   channelName: string,
   eventName: string,
-  handler: (msg: Ably.Message) => void,
+  handler: (msg: Message) => void,
 ) {
   const handlerRef = useRef(handler)
   useLayoutEffect(() => {
@@ -29,7 +40,7 @@ export function useAblyEvent(
 
   useEffect(() => {
     const channel = getClient().channels.get(channelName)
-    const stable = (msg: Ably.Message) => handlerRef.current(msg)
+    const stable = (msg: Message) => handlerRef.current(msg)
     channel.subscribe(eventName, stable)
     return () => {
       channel.unsubscribe(eventName, stable)
@@ -88,13 +99,13 @@ export function useAblyPresenceSync(
       )
     }
 
-    const onEnter = (member: Ably.PresenceMessage) => {
+    const onEnter = (member: PresenceMessage) => {
       const d = member.data as { playerId?: string } | null
       if (!d?.playerId || d.playerId === myPlayerId) return
       markPresence(d.playerId, true)
     }
 
-    const onLeave = (member: Ably.PresenceMessage) => {
+    const onLeave = (member: PresenceMessage) => {
       const d = member.data as { playerId?: string } | null
       if (!d?.playerId || d.playerId === myPlayerId) return
       const leftId = d.playerId
@@ -117,7 +128,7 @@ export function useAblyPresenceSync(
     // Rastreia se a conexão já tinha caído para evitar disparar no connected inicial
     let hadDisconnect = false
 
-    const onConnectionChange = (change: Ably.ConnectionStateChange) => {
+    const onConnectionChange = (change: ConnectionStateChange) => {
       if (change.current === 'disconnected' || change.current === 'suspended') {
         hadDisconnect = true
       }
