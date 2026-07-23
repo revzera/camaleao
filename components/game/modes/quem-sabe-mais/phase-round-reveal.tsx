@@ -108,7 +108,9 @@ export function PhaseRoundReveal({
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 5, opacity: pr.coins ? 1 : 0.4 }}>
-                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20, color: 'var(--color-ink)' }}>+{pr.coins ?? 0}</span>
+                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20, color: 'var(--color-ink)' }}>
+                    {(pr.coins ?? 0) > 0 ? `+${pr.coins}` : (pr.coins ?? 0)}
+                  </span>
                   <Coin size={17} />
                 </div>
               </div>

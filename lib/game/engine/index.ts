@@ -107,6 +107,10 @@ export interface GameConfig {
   contentRating?: string
   /** word-hint/quem-sabe-mais: segundos por resposta na fase de perguntas/palpites (0 = sem limite). */
   answerTimeSec?: number
+  /** quem-sabe-mais: regra de pontuação escolhida pelo host — moedas por
+   * colocação (com aposta na final) ou +1/-1 por mais perto/mais longe (sem
+   * aposta). Ver setup() em lib/game/modes/quem-sabe-mais.ts. */
+  qsmScoringMode?: string
 }
 
 // ─── Start ────────────────────────────────────────────────────────────────────
@@ -466,6 +470,7 @@ export async function getPublicGameState(gameId: string) {
           qsmAnsweredPlayerIds: null, qsmBettedPlayerIds: null,
           qsmRevealOrder: null, qsmRevealStep: null,
           qsmCurrentRoundResult: null, qsmRoundHistory: null,
+          qsmScoringMode: null,
         }
       }
       const qsmCurrentRoundIndex = (snap.qsmCurrentRoundIndex as number | undefined) ?? 0
@@ -520,6 +525,7 @@ export async function getPublicGameState(gameId: string) {
         qsmRevealStep,
         qsmCurrentRoundResult,
         qsmRoundHistory: (snap.qsmRoundHistory as unknown[] | undefined) ?? null,
+        qsmScoringMode: (snap.qsmScoringMode as string | undefined) ?? 'coins',
       }
     })(),
   }

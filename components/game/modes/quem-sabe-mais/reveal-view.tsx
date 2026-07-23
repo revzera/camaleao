@@ -15,6 +15,7 @@ export function QuemSabeMaisRevealView({
   players,
   qsmPlayerCoins,
   qsmRoundHistory,
+  qsmScoringMode,
   currentPlayerId,
   isHost,
   onReset,
@@ -24,11 +25,13 @@ export function QuemSabeMaisRevealView({
   players: GameState['players']
   qsmPlayerCoins: Record<string, number> | null
   qsmRoundHistory: QsmRoundHistoryEntry[] | null
+  qsmScoringMode?: string | null
   currentPlayerId: string
   isHost: boolean
   onReset: () => void
   loading: boolean
 }) {
+  const isClosestFarthest = qsmScoringMode === 'closest-farthest'
   const isDraw = result.winner === 'draw'
   const coins = qsmPlayerCoins ?? {}
   const playersById = new Map(players.map((p) => [p.id, p]))
@@ -101,7 +104,9 @@ export function QuemSabeMaisRevealView({
       </div>
 
       <p style={{ textAlign: 'center', fontSize: 12.5, color: 'var(--color-ink-soft)', fontWeight: 500, margin: 0 }}>
-        Mais moedas vence. Empate no total termina empatado — sem desempate.
+        {isClosestFarthest
+          ? 'Mais pontos vence. Empate no total termina empatado — sem desempate.'
+          : 'Mais moedas vence. Empate no total termina empatado — sem desempate.'}
       </p>
 
       {qsmRoundHistory && qsmRoundHistory.length > 0 && (
@@ -126,9 +131,15 @@ export function QuemSabeMaisRevealView({
                         {p.nick}
                       </span>
                       <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-ink)', flex: 1 }}>
-                        {pr.guess === null ? <em style={{ color: 'var(--color-ink-faint)', fontWeight: 500 }}>não respondeu</em> : pr.qualified ? pr.guess : `${pr.guess} (estourou)`}
+                        {pr.guess === null
+                          ? <em style={{ color: 'var(--color-ink-faint)', fontWeight: 500 }}>não respondeu</em>
+                          : isClosestFarthest || pr.qualified
+                          ? pr.guess
+                          : `${pr.guess} (estourou)`}
                       </span>
-                      <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5, color: 'var(--color-ink-soft)' }}>+{pr.coins}</span>
+                      <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5, color: 'var(--color-ink-soft)' }}>
+                        {pr.coins > 0 ? `+${pr.coins}` : pr.coins}
+                      </span>
                     </div>
                   )
                 })}

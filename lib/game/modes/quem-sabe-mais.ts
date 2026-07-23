@@ -47,7 +47,7 @@ interface RoundResult {
  * empatados na mesma distância dividem a mesma colocação, e o próximo grupo
  * distinto ocupa a colocação seguinte (não pula números).
  */
-function rankRound(
+export function rankRound(
   activePlayerIds: string[],
   pending: Record<string, number>,
   answer: number,
@@ -71,6 +71,45 @@ function rankRound(
   return results
 }
 
+/**
+ * Rankeia os palpites de uma rodada pela regra "mais perto/mais longe":
+ * não existe desqualificação por estourar — todo mundo que enviou palpite
+ * conta, e a distância (pra mais ou pra menos) é o que importa. Quem tem a
+ * MENOR distância ganha +1 (todos os empatados no mínimo, se houver
+ * empate); quem tem a MAIOR distância perde -1 (idem, todos empatados no
+ * máximo). Caso especial: se todo mundo que jogou está empatado na mesma
+ * distância (mínimo == máximo), ninguém ganha nem perde — vira 0 líquido
+ * pra evitar dar +1 E -1 pro mesmo grupo de gente.
+ */
+export function rankRoundClosestFarthest(
+  activePlayerIds: string[],
+  pending: Record<string, number>,
+  answer: number,
+): RoundPlayerResult[] {
+  const results: RoundPlayerResult[] = activePlayerIds.map((playerId) => {
+    const guess = pending[playerId] ?? null
+    const qualified = guess !== null
+    return { playerId, guess, qualified, place: null, coins: 0 }
+  })
+
+  const withGuess = results.filter((r) => r.guess !== null)
+  if (withGuess.length === 0) return results
+
+  const distances = withGuess.map((r) => Math.abs(answer - (r.guess as number)))
+  const minDist = Math.min(...distances)
+  const maxDist = Math.max(...distances)
+
+  if (minDist === maxDist) return results // todo mundo empatado — net zero
+
+  for (const r of withGuess) {
+    const dist = Math.abs(answer - (r.guess as number))
+    if (dist === minDist) r.coins = 1
+    else if (dist === maxDist) r.coins = -1
+  }
+
+  return results
+}
+
 /** Fecha a rodada corrente (guessing ou, na última rodada, depois de betting):
  * calcula ranking/moedas, atualiza qsmPlayerCoins e abre a revelação
  * encenada (jogador a jogador), mas mantém o resultado oculto até
@@ -82,7 +121,10 @@ function closeRound(
   activePlayerIds: string[],
   bets?: { bettorId: string; targetPlayerId: string; amount: number }[],
 ): Record<string, unknown> {
-  const playerResults = rankRound(activePlayerIds, pending, question.answer)
+  const scoringMode = snap.qsmScoringMode === 'closest-farthest' ? 'closest-farthest' : 'coins'
+  const playerResults = scoringMode === 'closest-farthest'
+    ? rankRoundClosestFarthest(activePlayerIds, pending, question.answer)
+    : rankRound(activePlayerIds, pending, question.answer)
   const qsmPlayerCoins = { ...((snap.qsmPlayerCoins as Record<string, number>) ?? {}) }
   for (const r of playerResults) qsmPlayerCoins[r.playerId] = (qsmPlayerCoins[r.playerId] ?? 0) + r.coins
 
@@ -153,7 +195,10 @@ async function finishGuessing(
   const question = currentQuestion(snap)
   const active = activePlayers(snap)
 
-  if (isLastRound(snap)) {
+  // Regra "mais perto/mais longe" não tem fase de aposta — nem na rodada
+  // final. Toda rodada, inclusive a última, fecha direto pra roundReveal,
+  // igual ao caminho de uma rodada não-final de hoje.
+  if (isLastRound(snap) && snap.qsmScoringMode !== 'closest-farthest') {
     // Aposta acontece DEPOIS que os palpites já estão travados, mas ANTES da
     // revelação — guarda os palpites pendentes pra resolver a rodada só
     // quando as apostas também estiverem fechadas (ver submitBet/skipPendingAnswers).
@@ -363,6 +408,7 @@ export const quemSabeMaisMode: GameMode = {
     // (todas as salas) — evita que salas diferentes caiam sempre no mesmo
     // subconjunto "sortudo" do banco (ver ctx.contentUsage).
     const questions = drawQuestions(rounds, excludeIds, ctx.contentUsage, category)
+    const qsmScoringMode = ctx.config.qsmScoringMode === 'closest-farthest' ? 'closest-farthest' : 'coins'
 
     const assignments: RoleAssignment[] = ctx.players.map((p) => ({
       playerId: p.id,
@@ -380,6 +426,7 @@ export const quemSabeMaisMode: GameMode = {
       meta: {
         qsmRoundQuestions: questions,
         qsmRoundCount: rounds,
+        qsmScoringMode,
         qsmCurrentRoundIndex: 0,
         qsmPlayerCoins: Object.fromEntries(ctx.players.map((p) => [p.id, 0])),
         qsmPendingGuesses: {},

@@ -106,6 +106,39 @@ describe('QuemSabeMaisRevealView', () => {
     expect(onReset).toHaveBeenCalledTimes(1)
   })
 
+  it('regra closest-farthest: não mostra "(estourou)", mostra delta com sinal e copy de pontos', () => {
+    render(
+      <QuemSabeMaisRevealView
+        result={makeResult()}
+        players={PLAYERS}
+        qsmPlayerCoins={{ p1: 5, p2: -3, p3: 2 }}
+        qsmRoundHistory={[
+          {
+            questionId: 'q1',
+            questionText: 'Qual a altura do Cristiano Ronaldo?',
+            unit: 'cm',
+            answer: 187,
+            playerResults: [
+              { playerId: 'p1', guess: 190, qualified: true, place: null, coins: 1 },
+              { playerId: 'p2', guess: 100, qualified: true, place: null, coins: -1 },
+              { playerId: 'p3', guess: 150, qualified: true, place: null, coins: 0 },
+            ],
+          },
+        ]}
+        qsmScoringMode="closest-farthest"
+        currentPlayerId="p1"
+        isHost={true}
+        onReset={vi.fn()}
+        loading={false}
+      />,
+    )
+    expect(screen.queryByText(/estourou/)).not.toBeInTheDocument()
+    expect(screen.getByText('+1')).toBeInTheDocument()
+    expect(screen.getByText('-1')).toBeInTheDocument()
+    expect(screen.getByText('0')).toBeInTheDocument()
+    expect(screen.getByText(/Mais pontos vence/)).toBeInTheDocument()
+  })
+
   it('não-host não vê botão de voltar pro lobby', () => {
     render(
       <QuemSabeMaisRevealView

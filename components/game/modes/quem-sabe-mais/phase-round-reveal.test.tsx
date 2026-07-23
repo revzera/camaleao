@@ -127,6 +127,33 @@ describe('PhaseRoundReveal (quem-sabe-mais)', () => {
     expect(screen.getByText('revelando...')).toBeInTheDocument()
   })
 
+  it('regra closest-farthest: mostra delta negativo sem prefixo "+" e sem "Estourou"', () => {
+    render(
+      <PhaseRoundReveal
+        game={makeGame({
+          qsmRevealStep: 2,
+          qsmCurrentRoundResult: {
+            questionId: 'q1',
+            questionText: 'Qual a altura?',
+            unit: 'cm',
+            playerResults: [
+              { playerId: 'p1', guess: 180, qualified: true, place: null, coins: 1 },
+              { playerId: 'p2', guess: 300, qualified: true, place: null, coins: -1 },
+            ],
+            answer: null,
+            bets: null,
+          },
+        })}
+        isHost={true}
+        onAdvance={vi.fn()}
+        loading={false}
+      />,
+    )
+    expect(screen.queryByText('Estourou')).not.toBeInTheDocument()
+    expect(screen.getByText('+1')).toBeInTheDocument()
+    expect(screen.getByText('-1')).toBeInTheDocument()
+  })
+
   it('mostra a resposta certa quando tudo foi revelado', () => {
     render(
       <PhaseRoundReveal

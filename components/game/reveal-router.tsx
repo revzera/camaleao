@@ -23,6 +23,7 @@ export function PhaseReveal(props: {
   loading: boolean
   qsmPlayerCoins?: Record<string, number> | null
   qsmRoundHistory?: unknown[] | null
+  qsmScoringMode?: string | null
 }) {
   if (props.modeId === 'who-am-i') {
     return (
@@ -67,6 +68,7 @@ export function PhaseReveal(props: {
         players={props.players}
         qsmPlayerCoins={props.qsmPlayerCoins ?? null}
         qsmRoundHistory={(props.qsmRoundHistory as QsmRoundHistoryEntry[] | null | undefined) ?? null}
+        qsmScoringMode={props.qsmScoringMode ?? 'coins'}
         currentPlayerId={props.currentPlayerId}
         isHost={props.isHost}
         onReset={props.onReset}

@@ -744,6 +744,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             loading={loading}
             qsmPlayerCoins={game.qsmPlayerCoins}
             qsmRoundHistory={game.qsmRoundHistory}
+            qsmScoringMode={game.qsmScoringMode}
           />
         )}
 

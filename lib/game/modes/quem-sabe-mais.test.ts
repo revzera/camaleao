@@ -4,7 +4,7 @@ import {
   startGame, submitGuess, submitBet, advanceReveal, skipPendingAnswers, getPublicGameState, resetToLobby,
 } from '../engine'
 import { createTestRoom, cleanupTestRoom } from '../testing/db-helpers'
-import { PLACEMENT_COINS } from './quem-sabe-mais'
+import { PLACEMENT_COINS, rankRoundClosestFarthest } from './quem-sabe-mais'
 import { quemSabeMaisLibrary, quemSabeMaisCategories } from '../content/library/quem-sabe-mais'
 
 async function currentAnswer(gameId: string): Promise<number> {
@@ -446,5 +446,140 @@ describe('quem-sabe-mais — palpite numérico + aposta final', () => {
     })
     const snap = (await prisma.game.findUnique({ where: { id: game.id } }))!.configSnap as Record<string, unknown>
     expect((snap.qsmRoundQuestions as unknown[]).length).toBe(Math.min(categoryIds.length, 3))
+  })
+})
+
+describe('rankRoundClosestFarthest — regra "mais perto/mais longe"', () => {
+  it('quem chega mais perto ganha +1, quem chega mais longe perde -1, meio-termo fica 0', () => {
+    const answer = 100
+    const results = rankRoundClosestFarthest(['p1', 'p2', 'p3'], { p1: 98, p2: 80, p3: 95 }, answer)
+    // p1: dist 2 (menor) → +1 | p3: dist 5 (meio) → 0 | p2: dist 20 (maior) → -1
+    expect(results.find((r) => r.playerId === 'p1')!.coins).toBe(1)
+    expect(results.find((r) => r.playerId === 'p3')!.coins).toBe(0)
+    expect(results.find((r) => r.playerId === 'p2')!.coins).toBe(-1)
+    expect(results.every((r) => r.qualified)).toBe(true)
+    expect(results.every((r) => r.place === null)).toBe(true)
+  })
+
+  it('estourar (palpite acima da resposta) não desqualifica nem impede ganhar', () => {
+    const results = rankRoundClosestFarthest(['p1', 'p2'], { p1: 105, p2: 50 }, 100)
+    expect(results.find((r) => r.playerId === 'p1')!.coins).toBe(1) // dist 5, mais perto mesmo estourando
+    expect(results.find((r) => r.playerId === 'p2')!.coins).toBe(-1) // dist 50
+  })
+
+  it('empate na distância mínima: todos os empatados ganham +1', () => {
+    const results = rankRoundClosestFarthest(['p1', 'p2', 'p3'], { p1: 98, p2: 102, p3: 50 }, 100)
+    expect(results.find((r) => r.playerId === 'p1')!.coins).toBe(1)
+    expect(results.find((r) => r.playerId === 'p2')!.coins).toBe(1)
+    expect(results.find((r) => r.playerId === 'p3')!.coins).toBe(-1)
+  })
+
+  it('empate na distância máxima: todos os empatados perdem -1', () => {
+    const results = rankRoundClosestFarthest(['p1', 'p2', 'p3'], { p1: 99, p2: 50, p3: 150 }, 100)
+    expect(results.find((r) => r.playerId === 'p1')!.coins).toBe(1)
+    expect(results.find((r) => r.playerId === 'p2')!.coins).toBe(-1)
+    expect(results.find((r) => r.playerId === 'p3')!.coins).toBe(-1)
+  })
+
+  it('todo mundo empatado na mesma distância: net zero pra todos (não dá +1 e -1 pro mesmo grupo)', () => {
+    const results = rankRoundClosestFarthest(['p1', 'p2', 'p3'], { p1: 90, p2: 90, p3: 90 }, 100)
+    expect(results.every((r) => r.coins === 0)).toBe(true)
+  })
+
+  it('quem não enviou palpite fica com 0 e não entra no cálculo de mín/máx dos outros', () => {
+    const results = rankRoundClosestFarthest(['p1', 'p2', 'p3'], { p1: 99, p2: 50 }, 100)
+    const p3 = results.find((r) => r.playerId === 'p3')!
+    expect(p3.guess).toBeNull()
+    expect(p3.coins).toBe(0)
+    expect(results.find((r) => r.playerId === 'p1')!.coins).toBe(1)
+    expect(results.find((r) => r.playerId === 'p2')!.coins).toBe(-1)
+  })
+})
+
+describe('quem-sabe-mais — regra "mais perto/mais longe" (integração)', () => {
+  let roomId: string | null = null
+  afterEach(async () => {
+    if (roomId) await cleanupTestRoom(roomId)
+    roomId = null
+  })
+
+  it('setup(): qsmScoringMode default é "coins", aceita "closest-farthest", normaliza lixo pra "coins"', async () => {
+    const { room: roomA, players: playersA } = await createTestRoom(['Ana', 'Bia'])
+    const gameA = await startGame(roomA.code, playersA[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 1 })
+    const snapA = (await prisma.game.findUnique({ where: { id: gameA.id } }))!.configSnap as Record<string, unknown>
+    expect(snapA.qsmScoringMode).toBe('coins')
+    await cleanupTestRoom(roomA.id)
+
+    const { room: roomB, players: playersB } = await createTestRoom(['Ana', 'Bia'])
+    const gameB = await startGame(roomB.code, playersB[0].id, {
+      modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 1, qsmScoringMode: 'closest-farthest',
+    })
+    const snapB = (await prisma.game.findUnique({ where: { id: gameB.id } }))!.configSnap as Record<string, unknown>
+    expect(snapB.qsmScoringMode).toBe('closest-farthest')
+    await cleanupTestRoom(roomB.id)
+
+    const { room: roomC, players: playersC } = await createTestRoom(['Ana', 'Bia'])
+    roomId = roomC.id
+    const gameC = await startGame(roomC.code, playersC[0].id, {
+      modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 1, qsmScoringMode: 'nonsense',
+    })
+    const snapC = (await prisma.game.findUnique({ where: { id: gameC.id } }))!.configSnap as Record<string, unknown>
+    expect(snapC.qsmScoringMode).toBe('coins')
+  })
+
+  it('última rodada vai direto pra roundReveal (nunca betting) quando a regra é closest-farthest', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, {
+      modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 1, qsmScoringMode: 'closest-farthest',
+    })
+
+    const answer = await currentAnswer(game.id)
+    await submitGuess(game.id, players[0].id, answer - 1)
+    await submitGuess(game.id, players[1].id, answer - 2)
+    const r = await submitGuess(game.id, players[2].id, answer - 3)
+    expect(r.phaseChanged).toBe('roundReveal')
+    expect(r.phaseChanged).not.toBe('betting')
+
+    const state = await prisma.game.findUnique({ where: { id: game.id } })
+    expect(state?.phase).toBe('roundReveal')
+  })
+
+  it('closeRound acumula deltas +1/0/-1 em qsmPlayerCoins ao longo de múltiplas rodadas, podendo ficar negativo', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, {
+      modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 2, qsmScoringMode: 'closest-farthest',
+    })
+
+    // Rodada 1: Ana mais perto (+1), Bia meio-termo (0), Caio mais longe (-1).
+    const answer1 = await currentAnswer(game.id)
+    await submitGuess(game.id, players[0].id, answer1 - 1)
+    await submitGuess(game.id, players[1].id, answer1 - 5)
+    const r1 = await submitGuess(game.id, players[2].id, answer1 + 999)
+    expect(r1.phaseChanged).toBe('roundReveal')
+
+    const midGame = await prisma.game.findUnique({ where: { id: game.id } })
+    const midCoins = (midGame!.configSnap as Record<string, unknown>).qsmPlayerCoins as Record<string, number>
+    expect(midCoins[players[0].id]).toBe(1)
+    expect(midCoins[players[1].id]).toBe(0)
+    expect(midCoins[players[2].id]).toBe(-1)
+
+    const midPhase = await revealRoundToEnd(game.id, players[0].id)
+    expect(midPhase).toBe('answering')
+
+    // Rodada 2 (também última, mas closest-farthest não passa por betting):
+    // Caio agora mais perto, Ana mais longe.
+    const answer2 = await currentAnswer(game.id)
+    await submitGuess(game.id, players[0].id, answer2 + 999)
+    await submitGuess(game.id, players[1].id, answer2 - 5)
+    const r2 = await submitGuess(game.id, players[2].id, answer2 - 1)
+    expect(r2.phaseChanged).toBe('roundReveal')
+
+    const finalGame = await prisma.game.findUnique({ where: { id: game.id } })
+    const finalCoins = (finalGame!.configSnap as Record<string, unknown>).qsmPlayerCoins as Record<string, number>
+    expect(finalCoins[players[0].id]).toBe(0) // 1 - 1
+    expect(finalCoins[players[1].id]).toBe(0) // 0 + 0
+    expect(finalCoins[players[2].id]).toBe(0) // -1 + 1
   })
 })

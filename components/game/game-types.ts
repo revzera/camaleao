@@ -117,6 +117,7 @@ export interface GameState {
     bets: { bettorId: string; targetPlayerId: string; amount: number; correct: boolean }[] | null
   } | null
   qsmRoundHistory?: unknown[] | null
+  qsmScoringMode?: string | null
 }
 
 export interface QsmRoundHistoryEntry {

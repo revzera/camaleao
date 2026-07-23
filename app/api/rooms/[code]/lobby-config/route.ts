@@ -21,6 +21,7 @@ const bodySchema = z.object({
   scoringMode: z.enum(['mamao', 'melhores-amigos']).optional(),
   contentRating: z.enum(['family', 'roupa-suja']).optional(),
   answerTimeSec: z.number().int().min(0).max(120).optional(),
+  qsmScoringMode: z.enum(['coins', 'closest-farthest']).optional(),
   customFieldValues: z.record(z.string().max(60), z.string().max(2000)).optional(),
 })
 

@@ -38,6 +38,7 @@ const bodySchema = z.object({
   scoringMode: z.enum(['mamao', 'melhores-amigos']).optional(),
   contentRating: z.enum(['family', 'roupa-suja']).optional(),
   answerTimeSec: z.number().int().min(0).max(120).optional(),
+  qsmScoringMode: z.enum(['coins', 'closest-farthest']).optional(),
 })
 
 export async function POST(
@@ -74,6 +75,7 @@ export async function POST(
       scoringMode: parsed.data.scoringMode,
       contentRating: parsed.data.contentRating,
       answerTimeSec: parsed.data.answerTimeSec,
+      qsmScoringMode: parsed.data.qsmScoringMode,
     })
 
     try {

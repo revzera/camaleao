@@ -39,11 +39,16 @@ const WIN_RULES: { id: WinRuleId; name: string; desc: string }[] = [
   { id: 'TIE_NO_ELIMINATION',              name: 'Empate',         desc: 'Empate na votação → ninguém sai, revota.' },
 ]
 
-type PickerKey = 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'teams' | 'teamSize' | 'scoring' | 'session' | 'contentRating' | 'background' | 'answerTime' | null
+type PickerKey = 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'teams' | 'teamSize' | 'scoring' | 'session' | 'contentRating' | 'background' | 'answerTime' | 'qsmScoring' | null
 
 const SCORING_MODES = [
   { id: 'mamao', name: 'Mamão com açúcar', desc: '2 de 3 respostas iguais = 5 pts. As 3 iguais = 10 pts.' },
   { id: 'melhores-amigos', name: 'Melhores amigos', desc: 'Só pontua (10 pts) se os 3 acertarem juntos.' },
+] as const
+
+const QSM_SCORING_MODES = [
+  { id: 'coins', name: 'Moedas por colocação', desc: 'Pódio de moedas (1º/2º/3º) — aposte tudo na rodada final.' },
+  { id: 'closest-farthest', name: 'Mais perto / mais longe', desc: '+1 pra quem chega mais perto, -1 pra quem chuta mais longe. Sem aposta.' },
 ] as const
 
 const CONTENT_RATINGS = [
@@ -412,6 +417,9 @@ export function LobbyRealtime({
   const [answerTimeSec, setAnswerTimeSec] = useState(
     (cfg.answerTimeSec as number) ?? (initialMode.id === 'quem-sabe-mais' ? 15 : 45),
   )
+  const [qsmScoringMode, setQsmScoringMode] = useState<'coins' | 'closest-farthest'>(
+    (cfg.qsmScoringMode as 'coins' | 'closest-farthest') ?? 'coins',
+  )
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({})
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
@@ -501,6 +509,7 @@ export function LobbyRealtime({
     if (d.scoringMode === 'mamao' || d.scoringMode === 'melhores-amigos') setScoringMode(d.scoringMode)
     if (d.contentRating === 'family' || d.contentRating === 'roupa-suja') setContentRating(d.contentRating)
     if (typeof d.answerTimeSec === 'number') setAnswerTimeSec(d.answerTimeSec)
+    if (d.qsmScoringMode === 'coins' || d.qsmScoringMode === 'closest-farthest') setQsmScoringMode(d.qsmScoringMode)
     // customFieldValues (palavra/dica/termos custom) NUNCA vem nesse evento —
     // é o conteúdo secreto do modo hostCustom, filtrado no servidor antes de
     // publicar (ver §5 do CLAUDE.md). Cada jogador só vê o próprio quando o
@@ -514,7 +523,7 @@ export function LobbyRealtime({
     const payload = {
       modeId: selectedMode.id, winRule, contentSource, category, contentGranularity,
       selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer,
-      teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, customFieldValues,
+      teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
     }
     const t = setTimeout(() => {
       fetch(`/api/rooms/${roomCode}/lobby-config`, {
@@ -527,7 +536,7 @@ export function LobbyRealtime({
   }, [
     isHost, roomCode, selectedMode, winRule, contentSource, category, contentGranularity,
     selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer,
-    teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, customFieldValues,
+    teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
   ])
   useAblyEvent(`room:${roomCode}`, 'player:kicked', (msg) => {
     if (msg.data?.playerId === currentPlayerId) router.push('/')
@@ -568,6 +577,7 @@ export function LobbyRealtime({
     setSelectedListId(null)
     setExcludedCategories([])
     setAnswerTimeSec(mode.id === 'quem-sabe-mais' ? 15 : 45)
+    setQsmScoringMode('coins')
     const firstSupported = WIN_RULES.find((r) => mode.supportedWinRules.includes(r.id))
     if (firstSupported) setWinRule(firstSupported.id)
   }
@@ -614,7 +624,7 @@ export function LobbyRealtime({
     if (selectedMode.livesConfig) modeFields.livesPerPlayer = livesPerPlayer
     if (selectedMode.teamsConfig) { modeFields.teamsCount = teamsCount; modeFields.playersPerTeam = playersPerTeam; modeFields.scoringMode = scoringMode; modeFields.rounds = rounds; modeFields.contentRating = contentRating }
     if (selectedMode.id === 'word-hint' || selectedMode.id === 'quem-sabe-mais') modeFields.answerTimeSec = answerTimeSec
-    if (selectedMode.id === 'quem-sabe-mais') modeFields.rounds = rounds
+    if (selectedMode.id === 'quem-sabe-mais') { modeFields.rounds = rounds; modeFields.qsmScoringMode = qsmScoringMode }
     try {
       const body: Record<string, unknown> = { modeId: selectedMode.id, contentSource, ...modeFields }
       if (usesImpostors) { body.impostorCount = impostorCount; body.rounds = rounds }
@@ -652,6 +662,7 @@ export function LobbyRealtime({
   const contentRatingLabel = CONTENT_RATINGS.find((c) => c.id === contentRating)?.name ?? '—'
   const answerTimeLabel = (selectedMode.id === 'quem-sabe-mais' ? QSM_ANSWER_TIME_OPTIONS : ANSWER_TIME_OPTIONS)
     .find((t) => t.id === answerTimeSec)?.name ?? '—'
+  const qsmScoringLabel = QSM_SCORING_MODES.find((s) => s.id === qsmScoringMode)?.name ?? '—'
 
   // Win rules available for current mode
   const availableRules = WIN_RULES.filter((r) => selectedMode.supportedWinRules.includes(r.id))
@@ -777,6 +788,9 @@ export function LobbyRealtime({
             )}
             {(selectedMode.id === 'word-hint' || selectedMode.id === 'quem-sabe-mais') && (
               <SettingRow icon={Clock}        label="Tempo por resposta" value={answerTimeLabel} onClick={() => setPicker('answerTime')} disabled={!isHost} />
+            )}
+            {selectedMode.id === 'quem-sabe-mais' && (
+              <SettingRow icon={VenetianMask} label="Pontuação"  value={qsmScoringLabel} onClick={() => setPicker('qsmScoring')} disabled={!isHost} />
             )}
           </div>
           {selectedMode.teamsConfig && (
@@ -1220,6 +1234,23 @@ export function LobbyRealtime({
                 desc={t.desc}
                 on={answerTimeSec === t.id}
                 onClick={() => { setAnswerTimeSec(t.id); setPicker(null) }}
+              />
+            ))}
+          </div>
+        </Sheet>
+      )}
+
+      {/* ── QSM scoring sheet ── */}
+      {selectedMode.id === 'quem-sabe-mais' && (
+        <Sheet open={picker === 'qsmScoring'} onClose={() => setPicker(null)} title="Pontuação">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {QSM_SCORING_MODES.map((s) => (
+              <PickerRow
+                key={s.id}
+                name={s.name}
+                desc={s.desc}
+                on={qsmScoringMode === s.id}
+                onClick={() => { setQsmScoringMode(s.id); setPicker(null) }}
               />
             ))}
           </div>
