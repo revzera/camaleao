@@ -79,7 +79,7 @@ export default function LandingPage() {
             border: '2.5px solid var(--color-ink)',
             borderRadius: 14,
             overflow: 'hidden',
-            boxShadow: '3px 3px 0 var(--color-ink)',
+            boxShadow: '3px 3px 0 var(--color-shadow-ink)',
           }}
         >
           {(['create', 'join'] as const).map((t) => (
@@ -96,8 +96,8 @@ export default function LandingPage() {
                 cursor: 'pointer',
                 border: 'none',
                 borderRight: t === 'create' ? '2px solid var(--color-ink)' : 'none',
-                background: tab === t ? 'var(--color-ink)' : 'var(--color-paper)',
-                color: tab === t ? 'var(--color-paper)' : 'var(--color-ink)',
+                background: tab === t ? 'var(--color-selected-fill)' : 'var(--color-paper)',
+                color: 'var(--color-ink)',
                 transition: 'background 0.12s, color 0.12s',
               }}
             >
@@ -184,7 +184,7 @@ export default function LandingPage() {
                         border: '2.5px solid var(--color-ink)',
                         boxShadow: on
                           ? '0 0 0 3px var(--color-paper), 0 0 0 5.5px var(--color-ink)'
-                          : '3px 3px 0 var(--color-ink)',
+                          : '3px 3px 0 var(--color-shadow-ink)',
                         transform: on ? 'translate(-1px, -1px)' : 'none',
                         transition: 'transform 0.12s, box-shadow 0.12s',
                       }}
@@ -208,7 +208,7 @@ export default function LandingPage() {
                         padding: '11px 8px', cursor: 'pointer',
                         background: on ? 'var(--color-marigold)' : 'var(--color-paper)',
                         border: '2.5px solid var(--color-ink)', borderRadius: 14,
-                        boxShadow: on ? '3px 3px 0 var(--color-ink)' : '2px 2px 0 var(--color-ink)',
+                        boxShadow: on ? '3px 3px 0 var(--color-shadow-ink)' : '2px 2px 0 var(--color-shadow-ink)',
                         transform: on ? 'none' : 'translate(1px, 1px)',
                         transition: 'all 0.12s',
                       }}

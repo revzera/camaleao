@@ -18,6 +18,30 @@
   --color-ink-soft:  #7A6C57;
   --color-ink-faint: #A99A82;
 
+  /* Cor dedicada pra offset shadow "hard shadow" (usada solta em vários
+     componentes como `Npx Npx 0 var(--color-shadow-ink)`, fora dos tokens
+     --shadow-hard*). No claro é igual a --color-ink (sombra escura sobre
+     papel claro = mesmo tom da borda). No escuro DIVERGE de --color-ink
+     (que vira claro, pra continuar legível como borda) — a sombra precisa
+     continuar mais escura que a superfície pra dar profundidade, senão
+     todo card vira um contorno claro flutuando (ver globals.css §dark). */
+  --color-shadow-ink: #211B14;
+
+  /* % de cor do modo misturada em --color-paper pro card não-selecionado
+     do carrossel de modos (mode-carousel.tsx) — ver override no tema escuro. */
+  --mode-mix-pct: 16%;
+
+  /* Fill de "chip selecionado" (toggles, pills, dots de paginação): no
+     claro é --color-ink (pill escuro sólido, o efeito "invertido" original).
+     No escuro NÃO pode continuar sendo --color-ink (que virou claro) —
+     um chip de mesma cor clara ao lado de outro em --color-paper (escuro)
+     cria o efeito "pedaço de tema claro colado no meio do escuro" que
+     ficou ruim (ver globals.css §dark). Usa --color-marigold no escuro,
+     o mesmo acento que já funciona no toggle Presencial/Online. Texto
+     sobre este fill deve usar sempre --color-ink (nunca alternar pra
+     --color-paper), pra continuar legível nos dois temas. */
+  --color-selected-fill: var(--color-ink);
+
   /* ── Riso-ink accents ── */
   --color-tomato:   #E14B33;
   --color-marigold: #F4B53F;
@@ -74,6 +98,63 @@
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* ── Tema escuro — ativado via [data-theme="dark"] no <html> ──
+     A troca é feita por script em layout.tsx (persistida em localStorage,
+     com fallback pra prefers-color-scheme na primeira visita) — ver
+     components/ui/theme-toggle.tsx. NÃO é um invert 1:1 de paper/ink
+     (isso foi tentado antes e ficou com cara de "foto com filtro
+     invertido" — a sombra dura clara em cima de borda clara faz todo
+     card virar um contorno brilhante flutuando). A correção: a sombra
+     continua mais ESCURA que a superfície (dá a sensação de profundidade/
+     recesso, igual no claro, com folga maior de contraste que a primeira
+     tentativa); só a borda (--color-ink) fica clara, pra desenhar a
+     silhueta do card. Riso-accents ganham leve boost de luminância pra
+     manter contraste AA no escuro. */
+  :root[data-theme='dark'] {
+    --color-paper:    #1B1712;
+    --color-paper-2:  #262019;
+    --color-paper-3:  #332B1E;
+
+    --color-ink:       #EFE6D3;
+    --color-ink-soft:  #B7AA8E;
+    --color-ink-faint: #7C7057;
+    --color-shadow-ink: #000000;
+
+    /* mode-carousel.tsx mistura a cor do modo com --color-paper via
+       color-mix() pra tingir o card não-selecionado. Contra um paper
+       quase preto, uma mistura de 16% (o valor pensado pro papel claro)
+       some visualmente — o card fica idêntico ao fundo. Precisa de uma
+       fração bem maior de cor pra "furar" um fundo escuro. */
+    --mode-mix-pct: 38%;
+
+    --color-selected-fill: var(--color-marigold);
+
+    --color-tomato:   #F0674C;
+    --color-marigold: #F7C35C;
+    --color-teal:     #34AC8E;
+    --color-indigo:   #6672D6;
+    --color-plum:     #9B6FD6;
+
+    --color-player-tomato:   #F0674C;
+    --color-player-marigold: #F7C35C;
+    --color-player-teal:     #34AC8E;
+    --color-player-indigo:   #6672D6;
+    --color-player-magenta:  #DB6BAA;
+    --color-player-sky:      #63ABE8;
+    --color-player-plum:     #9B6FD6;
+    --color-player-olive:    #A9BB57;
+
+    --color-success: #34AC8E;
+    --color-danger:  #F0674C;
+    --color-warning: #F7C35C;
+    --color-info:    #6672D6;
+
+    --shadow-hard:    4px 4px 0 #000000;
+    --shadow-hard-sm: 2px 2px 0 #000000;
+    --shadow-hard-lg: 5px 5px 0 #000000;
+    --shadow-pressed: 1px 1px 0 #000000;
   }
 }
 

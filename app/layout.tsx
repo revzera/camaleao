@@ -34,16 +34,37 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#F6EDDC',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#F6EDDC' },
+    { media: '(prefers-color-scheme: dark)', color: '#1B1712' },
+  ],
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
 }
 
+// Roda ANTES da hidratação (bloqueante, no <head>) pra decidir claro/escuro
+// sem flash: lê a preferência salva (components/ui/theme-toggle.tsx) e, na
+// primeira visita (sem nada salvo), cai pro prefers-color-scheme do SO.
+const themeInitScript = `
+(function () {
+  try {
+    var stored = localStorage.getItem('cml-theme');
+    var theme = stored === 'light' || stored === 'dark'
+      ? stored
+      : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', theme);
+  } catch (e) {}
+})();
+`
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${bricolage.variable} ${hanken.variable} h-full`}>
+    <html lang="pt-BR" className={`${bricolage.variable} ${hanken.variable} h-full`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="min-h-full flex flex-col bg-paper">
         {children}
         <PullToRefresh />

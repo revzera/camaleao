@@ -276,7 +276,7 @@ export function PhaseCharacterAssign({
                 cursor: loading ? 'default' : 'pointer',
                 background: on ? 'var(--color-plum)' : 'var(--color-paper)', color: on ? 'var(--color-paper)' : 'var(--color-ink)',
                 border: '2.5px solid var(--color-ink)', borderRadius: 16,
-                boxShadow: on ? '4px 4px 0 var(--color-ink)' : '2px 2px 0 var(--color-ink)',
+                boxShadow: on ? '4px 4px 0 var(--color-shadow-ink)' : '2px 2px 0 var(--color-shadow-ink)',
                 transform: on ? 'translate(-1px,-1px)' : 'translate(2px,2px)',
                 padding: '14px 10px', transition: 'all .12s',
               }}

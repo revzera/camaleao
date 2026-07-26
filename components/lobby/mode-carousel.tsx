@@ -34,7 +34,7 @@ function ModeCard({
 }) {
   const on = selected
   const fullColor = `var(--color-${mode.color})`
-  const mutedBg = `color-mix(in oklch, var(--color-${mode.color}) 16%, var(--color-paper) 84%)`
+  const mutedBg = `color-mix(in oklch, var(--color-${mode.color}) var(--mode-mix-pct, 16%), var(--color-paper) calc(100% - var(--mode-mix-pct, 16%)))`
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (disabled) return
     if (e.key === 'Enter' || e.key === ' ') {
@@ -58,7 +58,7 @@ function ModeCard({
         display: 'flex', flexDirection: 'column',
         background: on ? fullColor : mutedBg, color: 'var(--color-ink)',
         border: '2.5px solid var(--color-ink)', borderRadius: 18,
-        boxShadow: on ? '4px 4px 0 var(--color-ink)' : '2px 2px 0 var(--color-ink)',
+        boxShadow: on ? '4px 4px 0 var(--color-shadow-ink)' : '2px 2px 0 var(--color-shadow-ink)',
         transform: on ? 'translate(-1px,-1px)' : 'translate(2px,2px)',
         padding: 15, transition: 'transform .16s ease, box-shadow .16s ease',
       }}
@@ -100,7 +100,7 @@ function ModeCard({
           position: 'relative', width: 42, height: 42, borderRadius: 12,
           border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          boxShadow: on ? '2px 2px 0 var(--color-ink)' : 'none', marginBottom: 12, flexShrink: 0,
+          boxShadow: on ? '2px 2px 0 var(--color-shadow-ink)' : 'none', marginBottom: 12, flexShrink: 0,
           cursor: 'pointer', padding: 0,
         }}
       >
@@ -196,10 +196,17 @@ export function ModeCarousel({ modes, selectedId, onSelect, icons, disabled = fa
       style={{
         display: 'flex', gap: 12, overflowX: 'auto', margin: '0 -18px', padding: '2px 18px 8px',
         WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none',
-        // Sem touchAction customizado: deixa o navegador decidir os dois eixos
-        // nativamente (horizontal rola o carrossel, vertical passa pra
-        // página) — é o comportamento padrão de um <div> com overflow-x,
-        // sem precisar de nenhum hack.
+        // touchAction: 'pan-x' — sem isso, touch-action fica 'auto' e o
+        // navegador precisa "adivinhar" o eixo do gesto a cada toque; num
+        // swipe levemente diagonal (quase sempre, na prática) ele às vezes
+        // resolve pro eixo errado e o carrossel não rola naquele toque —
+        // esse era o "às vezes falha" no mobile. 'pan-x' resolve o eixo de
+        // cara: qualquer toque que comece no carrossel já rola horizontal,
+        // sem ambiguidade. Troca-se a possibilidade de rolar a página
+        // verticalmente A PARTIR de dentro do carrossel (aceitável — ele é
+        // curto o bastante pra sempre ter página em volta) por consistência
+        // no swipe horizontal, que é o gesto principal aqui.
+        touchAction: 'pan-x',
         cursor: disabled ? 'default' : dragging ? 'grabbing' : 'grab',
         userSelect: dragging ? 'none' : undefined,
       }}

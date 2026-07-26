@@ -131,7 +131,7 @@ export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; tak
                         ? '0 0 0 3px var(--color-paper), 0 0 0 5.5px var(--color-ink)'
                         : taken
                           ? 'none'
-                          : '3px 3px 0 var(--color-ink)',
+                          : '3px 3px 0 var(--color-shadow-ink)',
                       transform: on ? 'translate(-1px, -1px)' : 'none',
                       transition: 'transform 0.12s, box-shadow 0.12s',
                     }}

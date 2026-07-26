@@ -362,7 +362,7 @@ export function TourHelpButton({ onClick }: { onClick: () => void }) {
       style={{
         width: 36, height: 36, borderRadius: 11, flexShrink: 0,
         border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
-        boxShadow: '2px 2px 0 var(--color-ink)',
+        boxShadow: '2px 2px 0 var(--color-shadow-ink)',
         cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}
     >
@@ -425,7 +425,7 @@ export function TourSheet({ open, onClose, tour }: { open: boolean; onClose: () 
             style={{
               width: 32, height: 32, borderRadius: 10,
               border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
-              boxShadow: '2px 2px 0 var(--color-ink)',
+              boxShadow: '2px 2px 0 var(--color-shadow-ink)',
               cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}
           >

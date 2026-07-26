@@ -168,8 +168,8 @@ export function PhaseBetting({
                 style={{
                   flex: 1, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5,
                   padding: '8px 0', borderRadius: 10, border: '2px solid var(--color-ink)',
-                  background: amount === q ? 'var(--color-ink)' : 'var(--color-paper)',
-                  color: amount === q ? 'var(--color-paper)' : 'var(--color-ink)', cursor: 'pointer',
+                  background: amount === q ? 'var(--color-selected-fill)' : 'var(--color-paper)',
+                  color: 'var(--color-ink)', cursor: 'pointer',
                 }}
               >
                 {i === 0 ? 'Nada' : i === 2 ? 'Tudo' : 'Metade'}

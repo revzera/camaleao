@@ -73,7 +73,7 @@ export function Sheet({ open, onClose, title, children, maxHeight = '72%', foote
             style={{
               width: 36, height: 36, borderRadius: 11,
               border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
-              boxShadow: '2px 2px 0 var(--color-ink)',
+              boxShadow: '2px 2px 0 var(--color-shadow-ink)',
               cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}
           >

@@ -18,6 +18,7 @@ import type { WinRuleId } from '@/lib/game/types'
 import { Lightbulb, Sparkles, CircleCheckBig, TriangleAlert, Wifi, MapPin, Image as ImageIcon, HeartHandshake, Clock, Drama } from 'lucide-react'
 import { CamaleaoBackground } from '@/components/ui/background'
 import { BackgroundSwatchPicker } from '@/components/ui/background-picker'
+import { ThemeSwitcher } from '@/components/ui/theme-toggle'
 import { useBackgroundVariant } from '@/lib/hooks/use-background-variant'
 import { TourSheet, MODE_TOURS } from '@/components/game/tour-sheet'
 
@@ -230,7 +231,7 @@ function SettingRow({
         display: 'flex', alignItems: 'center', gap: 13,
         width: '100%', textAlign: 'left', cursor: disabled ? 'default' : 'pointer',
         background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
-        borderRadius: 15, boxShadow: '2px 2px 0 var(--color-ink)',
+        borderRadius: 15, boxShadow: '2px 2px 0 var(--color-shadow-ink)',
         padding: '12px 14px', opacity: disabled ? 0.7 : 1,
       }}
     >
@@ -282,7 +283,7 @@ function PickerRow({
         width: '100%', textAlign: 'left', cursor: 'pointer',
         background: on ? 'var(--color-marigold)' : 'var(--color-paper)',
         border: '2.5px solid var(--color-ink)', borderRadius: 14,
-        boxShadow: on ? '3px 3px 0 var(--color-ink)' : '2px 2px 0 var(--color-ink)',
+        boxShadow: on ? '3px 3px 0 var(--color-shadow-ink)' : '2px 2px 0 var(--color-shadow-ink)',
         transform: on ? 'none' : 'translate(1px, 1px)',
         padding: 13, transition: 'all 0.12s',
       }}
@@ -327,7 +328,7 @@ function StepperRow({
   const btnStyle = (disabled: boolean): React.CSSProperties => ({
     width: 34, height: 34, borderRadius: 10,
     border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
-    boxShadow: disabled ? 'none' : '2px 2px 0 var(--color-ink)',
+    boxShadow: disabled ? 'none' : '2px 2px 0 var(--color-shadow-ink)',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     cursor: disabled ? 'not-allowed' : 'pointer',
     opacity: disabled ? 0.35 : 1,
@@ -336,7 +337,7 @@ function StepperRow({
     <div style={{
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       background: 'var(--color-paper-2)', border: '2.5px solid var(--color-ink)',
-      borderRadius: 14, padding: '14px 16px', boxShadow: '2px 2px 0 var(--color-ink)',
+      borderRadius: 14, padding: '14px 16px', boxShadow: '2px 2px 0 var(--color-shadow-ink)',
     }}>
       <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 18, color: 'var(--color-ink)' }}>
         {value}
@@ -702,7 +703,7 @@ export function LobbyRealtime({
             style={{
               width: 36, height: 36, borderRadius: 11, flexShrink: 0,
               border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
-              boxShadow: '2px 2px 0 var(--color-ink)',
+              boxShadow: '2px 2px 0 var(--color-shadow-ink)',
               cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}
           >
@@ -715,7 +716,7 @@ export function LobbyRealtime({
             style={{
               width: 36, height: 36, borderRadius: 11, flexShrink: 0,
               border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
-              boxShadow: '2px 2px 0 var(--color-ink)',
+              boxShadow: '2px 2px 0 var(--color-shadow-ink)',
               cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}
           >
@@ -822,7 +823,7 @@ export function LobbyRealtime({
             background: 'var(--color-paper-2)',
             border: '2.5px solid var(--color-ink)',
             borderRadius: 18, padding: '14px 16px',
-            boxShadow: '3px 3px 0 var(--color-ink)',
+            boxShadow: '3px 3px 0 var(--color-shadow-ink)',
           }}>
             <p style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--color-ink-soft)', margin: 0 }}>
               Aguardando o host iniciar a partida...
@@ -920,9 +921,9 @@ export function LobbyRealtime({
                 flex: 1, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5,
                 cursor: 'pointer', padding: '9px 10px', borderRadius: 11,
                 border: '2.5px solid var(--color-ink)',
-                background: contentGranularity === 'random' ? 'var(--color-ink)' : 'var(--color-paper)',
-                color: contentGranularity === 'random' ? 'var(--color-paper)' : 'var(--color-ink)',
-                boxShadow: contentGranularity === 'random' ? 'none' : '2px 2px 0 var(--color-ink)',
+                background: contentGranularity === 'random' ? 'var(--color-selected-fill)' : 'var(--color-paper)',
+                color: 'var(--color-ink)',
+                boxShadow: contentGranularity === 'random' ? 'none' : '2px 2px 0 var(--color-shadow-ink)',
                 transform: contentGranularity === 'random' ? 'translate(2px, 2px)' : 'none',
               }}
             >
@@ -935,9 +936,9 @@ export function LobbyRealtime({
                 flex: 1, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5,
                 cursor: 'pointer', padding: '9px 10px', borderRadius: 11,
                 border: '2.5px solid var(--color-ink)',
-                background: contentGranularity === 'specific' ? 'var(--color-ink)' : 'var(--color-paper)',
-                color: contentGranularity === 'specific' ? 'var(--color-paper)' : 'var(--color-ink)',
-                boxShadow: contentGranularity === 'specific' ? 'none' : '2px 2px 0 var(--color-ink)',
+                background: contentGranularity === 'specific' ? 'var(--color-selected-fill)' : 'var(--color-paper)',
+                color: 'var(--color-ink)',
+                boxShadow: contentGranularity === 'specific' ? 'none' : '2px 2px 0 var(--color-shadow-ink)',
                 transform: contentGranularity === 'specific' ? 'translate(2px, 2px)' : 'none',
               }}
             >
@@ -962,9 +963,9 @@ export function LobbyRealtime({
                     fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5,
                     cursor: 'pointer', padding: '8px 14px', borderRadius: 11,
                     border: '2.5px solid var(--color-ink)',
-                    background: category === c.value ? 'var(--color-ink)' : 'var(--color-paper)',
-                    color: category === c.value ? 'var(--color-paper)' : 'var(--color-ink)',
-                    boxShadow: category === c.value ? 'none' : '2px 2px 0 var(--color-ink)',
+                    background: category === c.value ? 'var(--color-selected-fill)' : 'var(--color-paper)',
+                    color: 'var(--color-ink)',
+                    boxShadow: category === c.value ? 'none' : '2px 2px 0 var(--color-shadow-ink)',
                     transform: category === c.value ? 'translate(2px, 2px)' : 'none',
                     transition: 'all 0.12s',
                   }}
@@ -1033,7 +1034,7 @@ export function LobbyRealtime({
                           padding: '9px 12px', borderRadius: 11,
                           border: '2.5px solid var(--color-ink)',
                           background: selectedListId === l.id ? 'var(--color-marigold)' : 'var(--color-paper)',
-                          boxShadow: selectedListId === l.id ? 'none' : '2px 2px 0 var(--color-ink)',
+                          boxShadow: selectedListId === l.id ? 'none' : '2px 2px 0 var(--color-shadow-ink)',
                           transform: selectedListId === l.id ? 'translate(2px, 2px)' : 'none',
                           color: 'var(--color-ink)',
                         }}
@@ -1259,7 +1260,15 @@ export function LobbyRealtime({
 
       {/* ── Background sheet ── */}
       <Sheet open={picker === 'background'} onClose={() => setPicker(null)} title="Fundo">
-        <BackgroundSwatchPicker value={bgVariant} onChange={(v) => { setBgVariant(v); setPicker(null) }} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+          <BackgroundSwatchPicker value={bgVariant} onChange={(v) => setBgVariant(v)} />
+          <div>
+            <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'var(--color-ink-soft)', margin: '0 0 10px', textAlign: 'center' }}>
+              Tema
+            </p>
+            <ThemeSwitcher />
+          </div>
+        </div>
       </Sheet>
 
       {/* ── Tour "como jogar" do modo — aberto pelo selo no card do carrossel ── */}
