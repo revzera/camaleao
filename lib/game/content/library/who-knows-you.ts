@@ -112,13 +112,57 @@ export const whoKnowsYouLibrary: WhoKnowsQuestion[] = [
   { id: 'podcast-do-target', type: 'freeAboutMember', intensity: 'leve', text: 'Se {target} tivesse um podcast, sobre o que ele(a) falaria sem parar?' },
 ]
 
-export function drawQuestions(count: number, allowedIntensities?: WhoKnowsIntensity[]): WhoKnowsQuestion[] {
+/**
+ * Sorteio ponderado: exclui `excludeIds` (repetição recente na mesma sala,
+ * ver `roomConfig.wkyUsedQuestionIds`) e, dentro do que sobra, prefere
+ * perguntas menos usadas GLOBALMENTE (`usageCounts`, peso = 1/(timesUsed+1))
+ * sem nunca excluir de vez as mais usadas — mesmo padrão de word-hint/top10.
+ * Se a exclusão zerar o pool antes de preencher `count`, completa com o que
+ * sobrou do pool completo (repete só o estritamente necessário).
+ */
+export function drawQuestions(
+  count: number,
+  allowedIntensities?: WhoKnowsIntensity[],
+  excludeIds: string[] = [],
+  usageCounts: Record<string, number> = {},
+): WhoKnowsQuestion[] {
   const pool = allowedIntensities
     ? whoKnowsYouLibrary.filter((q) => allowedIntensities.includes(q.intensity))
     : whoKnowsYouLibrary
   if (count > pool.length) {
     throw new Error(`Não há perguntas suficientes: pedidas ${count}, disponíveis ${pool.length}`)
   }
-  const shuffled = [...pool].sort(() => Math.random() - 0.5)
-  return shuffled.slice(0, count)
+
+  const fresh = pool.filter((q) => !excludeIds.includes(q.id))
+  const weightedPick = (from: WhoKnowsQuestion[]): WhoKnowsQuestion => {
+    const weights = from.map((q) => 1 / ((usageCounts[q.id] ?? 0) + 1))
+    const totalWeight = weights.reduce((sum, w) => sum + w, 0)
+    let roll = Math.random() * totalWeight
+    let idx = from.length - 1
+    for (let i = 0; i < weights.length; i++) {
+      roll -= weights[i]
+      if (roll <= 0) {
+        idx = i
+        break
+      }
+    }
+    return from[idx]
+  }
+
+  const picked: WhoKnowsQuestion[] = []
+  const remainingFresh = [...fresh]
+  while (picked.length < count && remainingFresh.length > 0) {
+    const q = weightedPick(remainingFresh)
+    picked.push(q)
+    remainingFresh.splice(remainingFresh.indexOf(q), 1)
+  }
+
+  if (picked.length < count) {
+    const pickedIds = new Set(picked.map((q) => q.id))
+    const fallback = pool.filter((q) => !pickedIds.has(q.id))
+    const shuffledFallback = [...fallback].sort(() => Math.random() - 0.5)
+    picked.push(...shuffledFallback.slice(0, count - picked.length))
+  }
+
+  return [...picked].sort(() => Math.random() - 0.5)
 }

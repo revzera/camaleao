@@ -466,7 +466,14 @@ export const whoKnowsYouMode: GameMode = {
     const allowedIntensities: WhoKnowsIntensity[] =
       contentRating === 'roupa-suja' ? ['leve', 'acida', 'dark', 'adult'] : ['leve']
 
-    const drawn = drawQuestions(roundCount, allowedIntensities)
+    // Não repete pergunta enquanto a sala estiver jogando este modo (mesmo
+    // padrão de word-hint/top10-duvido): memória de "já usadas" persistida em
+    // roomConfig, cruzando partidas na mesma sala.
+    const previouslyUsed = (ctx.roomConfig.wkyUsedQuestionIds as string[] | undefined) ?? []
+    const drawn = drawQuestions(roundCount, allowedIntensities, previouslyUsed, ctx.contentUsage)
+    const usedIds = [...new Set([...previouslyUsed, ...drawn.map((q) => q.id)])]
+    const roomConfigPatch = { wkyUsedQuestionIds: usedIds }
+    const contentUsageIds = drawn.map((q) => q.id)
     const roundQuestions = drawn.map((q) => {
       if (q.type !== 'freeAboutMember') return { ...q }
       const targetByTeam: Record<string, string> = {}
@@ -497,6 +504,8 @@ export const whoKnowsYouMode: GameMode = {
         revealStep: 0,
         departedPlayerIds: [],
       },
+      roomConfigPatch,
+      contentUsageIds,
     }
   },
 
