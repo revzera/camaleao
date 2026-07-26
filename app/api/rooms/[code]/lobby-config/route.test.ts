@@ -30,6 +30,24 @@ describe('POST /api/rooms/[code]/lobby-config', () => {
     expect(updated?.modeId).toBe('word-hint')
   })
 
+  it('preserva chaves de anti-repetição (ex.: qsmUsedQuestionIds) já gravadas em Room.config — não pode fazer overwrite total', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia'])
+    roomId = room.id
+    await prisma.room.update({
+      where: { id: room.id },
+      data: { config: { qsmUsedQuestionIds: ['pergunta-1', 'pergunta-2'] } },
+    })
+    setSessionPlayer(players[0].id)
+
+    const res = await call(room.code, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 5 })
+    expect(res.status).toBe(200)
+
+    const updated = await prisma.room.findUnique({ where: { id: room.id } })
+    const config = updated!.config as Record<string, unknown>
+    expect(config.qsmUsedQuestionIds).toEqual(['pergunta-1', 'pergunta-2'])
+    expect(config.rounds).toBe(5)
+  })
+
   it('não-host não pode alterar: 403', async () => {
     const { room, players } = await createTestRoom(['Ana', 'Bia'])
     roomId = room.id

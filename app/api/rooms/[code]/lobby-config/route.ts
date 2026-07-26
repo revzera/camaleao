@@ -48,9 +48,16 @@ export async function POST(
     return NextResponse.json({ error: 'Jogo já em andamento' }, { status: 400 })
   }
 
+  // Merge raso com o config já persistido — nunca overwrite total. Além do
+  // rascunho de lobby (o que este endpoint escreve), Room.config também
+  // guarda memória de anti-repetição entre partidas (ex.: qsmUsedQuestionIds,
+  // whUsedWordIds, t10UsedListIds, hnUsedSetIds, wkyUsedQuestionIds — ver
+  // SetupResult.roomConfigPatch). Um overwrite aqui apagava esse histórico
+  // toda vez que o host mexesse em qualquer campo do lobby entre partidas.
+  const existingConfig = (room.config as Record<string, unknown> | null) ?? {}
   await prisma.room.update({
     where: { id: room.id },
-    data: { modeId: parsed.data.modeId, config: parsed.data as unknown as Prisma.InputJsonValue },
+    data: { modeId: parsed.data.modeId, config: { ...existingConfig, ...parsed.data } as unknown as Prisma.InputJsonValue },
   })
 
   // customFieldValues carrega o conteúdo secreto do modo hostCustom (palavra,
