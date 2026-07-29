@@ -1,8 +1,12 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# Monorepo: padrões sem "/" no início casam em qualquer profundidade (raiz,
+# apps/web, apps/android, etc.) — não ancorar em "/algo" pra não perder o
+# match quando o diretório mudar de lugar (foi exatamente isso que quebrou
+# na migração pra apps/web, ver commit da reorganização em monorepo).
 
-# dependencies
-/node_modules
-/.pnp
+# dependencies (Node/pnpm — apps/web, packages/*)
+node_modules/
+.pnp
 .pnp.*
 .yarn/*
 !.yarn/patches
@@ -11,20 +15,20 @@
 !.yarn/versions
 
 # testing
-/coverage
+coverage/
 
-# playwright (e2e)
-/test-results/
-/playwright-report/
-/blob-report/
-/playwright/.cache/
+# playwright (e2e — apps/web)
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
 
-# next.js
-/.next/
-/out/
+# next.js (apps/web)
+.next/
+out/
 
 # production
-/build
+build/
 
 # misc
 .DS_Store
@@ -51,13 +55,25 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-/app/generated/prisma
+app/generated/prisma
 
 # Design system assets (referência local, não vai pro repo)
-/Camaleão Design System/
+Camaleão Design System/
 
 # Claude Code — configurações locais de permissão (específicas da máquina)
 .claude/settings.local.json
 
-.vercel
-.env*
+# iOS (apps/ios) — build products do Swift Package Manager / Xcode
+.build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+.swiftpm/
+
+# Android (apps/android) — build products do Gradle / Android Studio
+.gradle/
+gradle/wrapper/gradle-wrapper.jar
+local.properties
+*.iml
+.idea/
+captures/
