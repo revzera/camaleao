@@ -25,19 +25,49 @@ Fluxo de uso (estilo gartic/stop):
 A sala **persiste** entre partidas. Ao terminar uma rodada, todos voltam ao lobby e podem
 jogar de novo ou reconfigurar o modo.
 
+### 1.1 Multi-cliente: web + iOS + Android (🔒 decidido em 2026-07-28)
+
+O projeto é um **monorepo**: `apps/web` (Next.js — app web *e* backend/API),
+`apps/ios` (Swift/SwiftUI nativo) e `apps/android` (Kotlin/Jetpack Compose
+nativo). Os três consomem a **mesma API** em `apps/web/app/api/**` — não
+existe backend separado por plataforma. O contrato REST + realtime que
+todos seguem fica documentado em `packages/api-contract` (README +
+`openapi.yaml`); qualquer mudança de rota em `apps/web` que afete o
+contrato precisa atualizar esse pacote junto.
+
+**Auth entre plataformas:** a sessão anônima (ver §5 sobre Auth.js) já é um
+valor auto-assinado (`playerId.hmac`, gerado em `apps/web/lib/session.ts`)
+— não depende de lookup no servidor pra ser validado. Isso permite reusar o
+**mesmo token** nas duas formas de transporte:
+
+- Web: cookie httpOnly `camelao-pid` (como sempre foi).
+- iOS/Android: o mesmo valor devolvido como `token` no corpo de
+  `POST /api/rooms` e `POST /api/rooms/{code}/join`, guardado pelo cliente
+  em Keychain/EncryptedSharedPreferences e reenviado como
+  `Authorization: Bearer <token>`.
+
+`getPlayerId()` checa cookie primeiro, cai pro header Authorization depois.
+Não criar um segundo sistema de auth pros nativos — este é o padrão.
+
+Cada app nativo builda com sua própria toolchain (Xcode / Gradle), fora do
+workspace pnpm — ver `apps/ios/README.md` e `apps/android/README.md` pro
+que falta em cada um antes de virarem apps de loja de verdade.
+
 ---
 
 ## 2. Stack (decisões travadas 🔒)
 
 | Camada | Escolha | Observações |
 |---|---|---|
-| Framework | **Next.js (App Router)** + **TypeScript** | Deploy na Vercel |
-| Hospedagem | **Vercel** | ⚠️ serverless **não suporta WebSocket** — ver §4 |
+| Framework (web) | **Next.js (App Router)** + **TypeScript** | Deploy na Vercel. Vive em `apps/web` — ver §1.1 |
+| iOS | **Swift + SwiftUI** | `apps/ios`, Swift Package — ver `apps/ios/README.md` |
+| Android | **Kotlin + Jetpack Compose** | `apps/android`, Gradle — ver `apps/android/README.md` |
+| Hospedagem (web/API) | **Vercel** | ⚠️ serverless **não suporta WebSocket** — ver §4 |
 | Banco | **PostgreSQL no Neon** | Fonte única de verdade do estado |
-| ORM | **Prisma** | Schema em `/prisma/schema.prisma` |
-| Tempo real | **Ably** (pub/sub gerenciado) | Token auth, **nunca** API key no cliente |
-| Auth | **Auth.js (NextAuth v5)** | Nick anônimo é o padrão; login Google é opcional |
-| Estilo | **Tailwind CSS** | Seguir o `DESIGN.md` (ver §13) |
+| ORM | **Prisma** | Schema em `apps/web/prisma/schema.prisma` |
+| Tempo real | **Ably** (pub/sub gerenciado) | Token auth, **nunca** API key no cliente — mesmo endpoint de token pros 3 clientes |
+| Auth | **Auth.js (NextAuth v5)** | Nick anônimo é o padrão (token compartilhado entre plataformas, ver §1.1); login Google é opcional, só web por enquanto |
+| Estilo (web) | **Tailwind CSS** | Seguir o `apps/web/DESIGN.md` (ver §13) |
 | Validação | **Zod** | Em toda fronteira de API |
 | PWA | **Serwist** | Sucessor moderno do next-pwa, compatível com App Router |
 
@@ -350,30 +380,40 @@ enum RoomStatus { LOBBY IN_GAME }
 
 ## 13. Estrutura de pastas alvo
 
+Monorepo — ver §1.1. Layout completo:
+
 ```
-/app
-  /api
-    /rooms                 # criar/entrar em sala
-    /games                 # iniciar/ação/voto/reveal/reset
-    /games/[id]/me         # buscar SÓ o próprio segredo (ver §5)
-    /ably/token            # token auth do Ably
-    /auth/[...nextauth]    # Auth.js
-  /(routes)
-    /                      # landing: criar sala
-    /room/[code]           # lobby + UI de partida
-/lib
-  /game
-    /engine                # máquina de fases (agnóstica ao modo)
-    /modes                 # 1 arquivo por modo + index (registry)
-    /win-rules             # catálogo de regras de vitória (puras)
-    /content/library       # biblioteca PT-BR por categoria
-  /realtime                # cliente/servidor Ably
-  /db                      # prisma client (singleton)
-  /validation              # schemas Zod compartilhados
-/components
-/prisma
-  schema.prisma
-/public                    # manifest, ícones, assets PWA
+/apps
+  /web                     # Next.js — app web E backend/API (tudo abaixo é relativo a apps/web)
+    /app
+      /api
+        /rooms                 # criar/entrar em sala
+        /games                 # iniciar/ação/voto/reveal/reset
+        /games/[id]/me         # buscar SÓ o próprio segredo (ver §5)
+        /ably/token            # token auth do Ably
+        /auth/[...nextauth]    # Auth.js
+      /(routes)
+        /                      # landing: criar sala
+        /room/[code]           # lobby + UI de partida
+    /lib
+      /game
+        /engine                # máquina de fases (agnóstica ao modo)
+        /modes                 # 1 arquivo por modo + index (registry)
+        /win-rules             # catálogo de regras de vitória (puras)
+        /content/library       # biblioteca PT-BR por categoria
+      /realtime                # cliente/servidor Ably
+      /db                      # prisma client (singleton)
+      /validation              # schemas Zod compartilhados
+      /session.ts              # cookie (web) + bearer token (nativos) — ver §1.1
+    /components
+    /prisma
+      schema.prisma
+    /public                    # manifest, ícones, assets PWA
+    /e2e                       # Playwright
+  /ios                     # Swift Package (SwiftUI) — ver apps/ios/README.md
+  /android                 # Gradle/Kotlin (Jetpack Compose) — ver apps/android/README.md
+/packages
+  /api-contract            # contrato REST + realtime compartilhado (README.md + openapi.yaml)
 ```
 
 ---

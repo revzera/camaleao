@@ -1,0 +1,7 @@
+{
+  "name": "@camaleao/api-contract",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Documentação do contrato de API/realtime compartilhado entre web, iOS e Android. Não tem build — é só docs (openapi.yaml + README).",
+  "scripts": {}
+}

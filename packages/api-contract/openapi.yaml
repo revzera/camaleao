@@ -1,0 +1,161 @@
+openapi: 3.0.3
+info:
+  title: Camaleão API
+  version: 0.1.0
+  description: >
+    Contrato dos endpoints de identidade/sessão — o padrão a seguir ao
+    expandir este arquivo pros demais endpoints listados em README.md.
+    Não é o contrato completo ainda (ver README.md §6).
+servers:
+  - url: https://{host}/api
+    variables:
+      host:
+        default: localhost:8000
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: camelao-pid
+      description: Usado pelo cliente web. HttpOnly, setado pelo servidor.
+    sessionBearer:
+      type: http
+      scheme: bearer
+      description: >
+        Usado por clientes nativos (iOS/Android). Mesmo valor assinado
+        retornado em `token` por POST /rooms e POST /rooms/{code}/join.
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+    CreateOrJoinResponse:
+      type: object
+      properties:
+        roomCode:
+          type: string
+          example: 'AB3XQ'
+        playerId:
+          type: string
+        token:
+          type: string
+          description: >
+            Bearer token pra clientes nativos guardarem em armazenamento
+            seguro (Keychain/EncryptedSharedPreferences). Clientes web podem
+            ignorar — a cookie httpOnly já foi setada na mesma resposta.
+      required: [roomCode, playerId, token]
+paths:
+  /rooms:
+    post:
+      summary: Cria uma sala nova e o jogador host
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nick:
+                  type: string
+                  minLength: 1
+                  maxLength: 32
+                color:
+                  type: string
+                  description: Uma das cores em lib/game/content/player-colors.ts
+                sessionMode:
+                  type: string
+                  enum: [local, online]
+                  default: local
+              required: [nick]
+      responses:
+        '201':
+          description: Sala criada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateOrJoinResponse'
+        '400':
+          description: Corpo inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit (10 criações/min por IP)
+  /rooms/{code}/join:
+    post:
+      summary: Entra numa sala existente (ou reconecta, se já tiver sessão nela)
+      security: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nick:
+                  type: string
+                  minLength: 1
+                  maxLength: 32
+                color:
+                  type: string
+              required: [nick]
+      responses:
+        '200':
+          description: Reconectado a sessão existente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateOrJoinResponse'
+        '201':
+          description: Novo jogador entrou na sala
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateOrJoinResponse'
+        '404':
+          description: Sala não encontrada
+        '409':
+          description: Sala já em jogo, ou cor já em uso
+  /ably/token:
+    get:
+      summary: Emite um Ably TokenRequest pro jogador autenticado
+      security:
+        - sessionCookie: []
+        - sessionBearer: []
+      responses:
+        '200':
+          description: TokenRequest do Ably (usar com o SDK nativo/JS correspondente)
+        '401':
+          description: Sem sessão válida
+  /games/{id}/me:
+    get:
+      summary: >
+        ÚNICO endpoint que devolve o segredo do jogador autenticado
+        (papel, palavra, dica — nunca visível a mais ninguém). Ver
+        CLAUDE.md §5.
+      security:
+        - sessionCookie: []
+        - sessionBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Card secreto do jogador autenticado
+        '401':
+          description: Sem sessão válida
+        '403':
+          description: Jogador não participa desta partida
