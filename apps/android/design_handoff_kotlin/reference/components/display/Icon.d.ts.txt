@@ -1,0 +1,15 @@
+import * as React from 'react';
+
+export interface IconProps extends React.HTMLAttributes<HTMLSpanElement> {
+  /** Lucide icon name — matches a file in assets/icons (e.g. "crown", "venetian-mask", "vote"). */
+  name: string;
+  /** Square size in px. */
+  size?: number;
+  /** Tint color. Defaults to currentColor so it inherits the text ink. */
+  color?: string;
+  /** Relative path to the icons folder from the consuming file. */
+  basePath?: string;
+}
+
+/** Monochrome Lucide icon, tinted via CSS mask. The system's only icon style. */
+export function Icon(props: IconProps): React.ReactElement;

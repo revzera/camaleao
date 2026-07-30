@@ -1,0 +1,15 @@
+{
+  "//": "Trecho pronto para o manifest.webmanifest / manifest.json do Camaleão (PWA). Ajuste os caminhos ('/icons/...') para onde você servir os PNGs no app.",
+  "name": "Camaleão",
+  "short_name": "Camaleão",
+  "description": "Jogo de impostor presencial — crie uma sala e descubra quem está mentindo.",
+  "theme_color": "#E14B33",
+  "background_color": "#F6EDDC",
+  "display": "standalone",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

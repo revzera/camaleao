@@ -1,0 +1,13 @@
+import * as React from 'react';
+
+export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'> {
+  /** Controlled value. */
+  value?: string;
+  /** Show the danger border (validation failure). */
+  error?: boolean;
+  /** Text alignment — center is used for room codes. */
+  align?: 'left' | 'center';
+}
+
+/** "Sunken paper" text field — thick ink border, inset at rest, hard shadow on focus. Nick entry, custom words, room codes. */
+export function Input(props: InputProps): React.ReactElement;

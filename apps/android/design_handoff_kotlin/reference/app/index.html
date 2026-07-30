@@ -1,0 +1,100 @@
+<!-- @dsCard group="Camaleão App" viewport="430x880" name="Camaleão — app completo" subtitle="Landing → entrar → lobby → dicas → discussão → votação → palpite → resultado" -->
+<!-- @startingPoint section="Camaleão" subtitle="Fluxo completo do jogo no celular — todas as 8 telas" viewport="430x880" -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Camaleão — App</title>
+<link rel="stylesheet" href="../styles.css" />
+<style>
+  html, body { margin: 0; background: #1d1812; min-height: 100%; }
+  body { font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
+  * { box-sizing: border-box; }
+
+  .stage { min-height: 100vh; display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 36px 16px 60px; }
+  .flow { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; max-width: 470px; }
+  .flow button {
+    font-family: var(--font-display); font-size: 13px; font-weight: 700; letter-spacing: -0.01em;
+    padding: 7px 14px; border-radius: 10px; cursor: pointer;
+    background: var(--paper); color: var(--ink); border: 2px solid var(--ink);
+    box-shadow: 2px 2px 0 var(--ink); transition: all .12s;
+  }
+  .flow button:hover { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--ink); }
+  .flow button[data-on="true"] { background: var(--tomato); color: var(--paper); transform: translate(2px,2px); box-shadow: none; }
+
+  .screen-host { background: var(--paper); min-height: 100%; color: var(--ink); padding-top: 50px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../_ds_bundle.js"></script>
+<script type="text/babel" src="ios-frame.jsx"></script>
+<script type="text/babel" src="festa-a.jsx"></script>
+<script type="text/babel" src="festa-b.jsx"></script>
+<script type="text/babel">
+const { IOSDevice } = window;
+
+const me = { id: 'me', nick: 'Bia', color: 'indigo', role: 'civilian', word: 'Sabrina Carpenter', category: 'Pessoa', isHost: true, isMe: true, connected: true };
+const players = [
+  me,
+  { id: 'leo',  nick: 'Léo',  color: 'tomato',   connected: true },
+  { id: 'ana',  nick: 'Ana',  color: 'teal',     connected: true },
+  { id: 'rafa', nick: 'Rafa', color: 'marigold', connected: true },
+  { id: 'duda', nick: 'Duda', color: 'plum',     connected: false },
+];
+const others = players.filter((p) => p.id !== 'me');
+const clues = [
+  { nick: 'Bia', color: 'indigo', clue: 'cantora' },
+  { nick: 'Léo', color: 'tomato', clue: 'pop' },
+  { nick: 'Ana', color: 'teal',   clue: 'jovem' },
+];
+const result = {
+  winner: 'civilians',
+  reason: 'O impostor foi o mais votado. Pegou, perdeu!',
+  impostor: { nick: 'Léo', color: 'tomato' },
+  civilValue: 'Sabrina Carpenter',
+  impostorValue: 'diva pop',
+};
+
+const SCREENS = [
+  ['landing', 'Landing'], ['join', 'Entrar'], ['lobby', 'Lobby'], ['clue', 'Dicas'],
+  ['discussion', 'Discussão'], ['voting', 'Votação'], ['guess', 'Palpite'], ['reveal', 'Resultado'],
+];
+
+function App() {
+  const [screen, setScreen] = React.useState('landing');
+  const go = setScreen;
+  let view;
+  switch (screen) {
+    case 'landing':    view = <window.FLanding go={go} />; break;
+    case 'join':       view = <window.FJoin go={go} />; break;
+    case 'lobby':      view = <window.FLobby go={go} players={players} />; break;
+    case 'clue':       view = <window.FClue go={go} me={me} clues={clues} turnNick="Rafa" />; break;
+    case 'discussion': view = <window.FDiscussion go={go} clues={clues} />; break;
+    case 'voting':     view = <window.FVoting go={go} others={others} />; break;
+    case 'guess':      view = <window.FGuess go={go} isImpostor={false} />; break;
+    case 'reveal':     view = <window.FReveal go={go} result={result} />; break;
+    default:           view = null;
+  }
+  return (
+    <div className="stage">
+      <div className="flow">
+        {SCREENS.map(([id, label]) => (
+          <button key={id} data-on={screen === id} onClick={() => go(id)}>{label}</button>
+        ))}
+      </div>
+      <IOSDevice width={402} height={844}>
+        <div className="screen-host" style={{ minHeight: 844 - 50 }}>{view}</div>
+      </IOSDevice>
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

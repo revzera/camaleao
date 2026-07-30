@@ -1,0 +1,19 @@
+import * as React from 'react';
+
+export interface VoteOptionProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onSelect'> {
+  /** Candidate nickname. */
+  nick: string;
+  /** Player color token or CSS color. */
+  color?: string;
+  /** Selected state — fills with the player color, deeper shadow. */
+  selected?: boolean;
+  /** Live vote tally; null hides it (during secret voting). */
+  votes?: number | null;
+  /** Selection handler. */
+  onSelect?: () => void;
+  /** Playful avatar tilt in degrees. */
+  tilt?: number;
+}
+
+/** Big selectable candidate tile for the voting grid — sticker avatar over the nick; selected fills with the player color. */
+export function VoteOption(props: VoteOptionProps): React.ReactElement;

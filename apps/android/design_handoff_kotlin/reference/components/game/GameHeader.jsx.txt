@@ -1,0 +1,37 @@
+import React from 'react';
+
+/**
+ * Camaleão GameHeader ("Festa") — a bold colored header band with an ink
+ * bottom border: an uppercase eyebrow over a chunky display value, with an
+ * optional trailing action. Used atop room/game screens.
+ */
+export function GameHeader({ eyebrow = 'Sala', title, action = null, phase = null, color = 'var(--tomato)', onColor = 'var(--paper)', style, ...rest }) {
+  return (
+    <header
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12,
+        padding: '14px 20px',
+        background: color,
+        borderBottom: 'var(--border)',
+        ...style,
+      }}
+      {...rest}
+    >
+      <div style={{ minWidth: 0 }}>
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: onColor, opacity: 0.85 }}>
+          {eyebrow}
+        </div>
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 800, letterSpacing: '-0.01em', color: onColor, lineHeight: 1 }}>
+          {title}
+        </div>
+      </div>
+      {phase && (
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: 13, fontWeight: 700, color: onColor, opacity: 0.9 }}>{phase}</div>
+      )}
+      {action}
+    </header>
+  );
+}

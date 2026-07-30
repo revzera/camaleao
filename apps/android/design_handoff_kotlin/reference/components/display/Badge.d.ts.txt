@@ -1,0 +1,12 @@
+import * as React from 'react';
+
+export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
+  /** Color tone. gold = default label, impostor/danger = tomato, success = teal, info = indigo, neutral/paper = quiet. */
+  tone?: 'gold' | 'neutral' | 'impostor' | 'civilian' | 'success' | 'danger' | 'info' | 'paper';
+  /** Optional leading icon node (use <Icon> at ~11px). */
+  icon?: React.ReactNode;
+  children?: React.ReactNode;
+}
+
+/** Printed-label "tag" — bordered uppercase chip. The eyebrow motif (SALA, FASE, HOST) plus role/status labels. */
+export function Badge(props: BadgeProps): React.ReactElement;

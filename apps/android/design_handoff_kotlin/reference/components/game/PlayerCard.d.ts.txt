@@ -1,0 +1,25 @@
+import * as React from 'react';
+
+export interface PlayerCardProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** Player nickname. */
+  nick: string;
+  /** Player color token or CSS color (passed to the Avatar). */
+  color?: string;
+  /** Presence — teal dot when connected. */
+  connected?: boolean;
+  /** Mark as host (gold "Host" tag). */
+  isHost?: boolean;
+  /** Mark as the current viewer ("· você"). */
+  isMe?: boolean;
+  /** Highlight as the active turn (marigold fill). */
+  isTurn?: boolean;
+  /** Optional trailing node — a <Badge> for role/vote/status. */
+  badge?: React.ReactNode;
+  /** Playful avatar tilt in degrees. */
+  tilt?: number;
+  /** Relative path to assets/icons. */
+  iconBasePath?: string;
+}
+
+/** Roster row: avatar + presence, nick, host/turn markers, optional trailing badge. Used in lobby and game. */
+export function PlayerCard(props: PlayerCardProps): React.ReactElement;

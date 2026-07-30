@@ -1,0 +1,19 @@
+import * as React from 'react';
+
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  /** Visual style. primary = ink fill, accent = tomato, gold = marigold, teal = teal, secondary = paper outline, ghost = text. */
+  variant?: 'primary' | 'accent' | 'gold' | 'teal' | 'secondary' | 'ghost';
+  /** Pill size. md is the 46px touch-target default. */
+  size?: 'sm' | 'md' | 'lg';
+  /** Stretch to fill the container width. */
+  fullWidth?: boolean;
+  /** Show a loading label and block interaction. */
+  loading?: boolean;
+  children?: React.ReactNode;
+}
+
+/**
+ * Chunky tactile button — thick ink border, hard offset shadow, presses into its shadow.
+ * primary (ink) is the default CTA; accent (tomato) is the high-energy primary action.
+ */
+export function Button(props: ButtonProps): React.ReactElement;

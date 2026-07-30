@@ -1,0 +1,54 @@
+import React from 'react';
+
+/**
+ * Camaleão Input ("Festa") — a "sunken paper" text field: thick ink border,
+ * inset shadow at rest, hard offset shadow on focus.
+ */
+export function Input({
+  value,
+  onChange,
+  placeholder,
+  type = 'text',
+  maxLength,
+  disabled = false,
+  error = false,
+  autoFocus = false,
+  align = 'left',
+  style,
+  ...rest
+}) {
+  const [focused, setFocused] = React.useState(false);
+
+  return (
+    <input
+      type={type}
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder}
+      maxLength={maxLength}
+      disabled={disabled}
+      autoFocus={autoFocus}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      style={{
+        width: '100%',
+        boxSizing: 'border-box',
+        background: 'var(--paper)',
+        color: 'var(--ink)',
+        fontFamily: 'var(--font-body)',
+        fontWeight: 600,
+        fontSize: 16,
+        textAlign: align,
+        padding: '13px 16px',
+        borderRadius: 'var(--radius-input)',
+        border: `2.5px solid ${error ? 'var(--tomato)' : 'var(--ink)'}`,
+        boxShadow: focused ? 'var(--shadow-hard)' : 'var(--shadow-inset)',
+        outline: 'none',
+        opacity: disabled ? 0.5 : 1,
+        transition: 'box-shadow var(--dur-press) var(--ease)',
+        ...style,
+      }}
+      {...rest}
+    />
+  );
+}

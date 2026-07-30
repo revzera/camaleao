@@ -1,0 +1,50 @@
+import React from 'react';
+import { Avatar } from '../display/Avatar.jsx';
+import { Badge } from '../display/Badge.jsx';
+import { Icon } from '../display/Icon.jsx';
+
+/**
+ * Camaleão PlayerCard ("Festa") — a roster row: a sticker avatar, the nick,
+ * and host/turn/badge markers, on a bordered paper card with a hard shadow.
+ */
+export function PlayerCard({
+  nick,
+  color = 'tomato',
+  connected = true,
+  isHost = false,
+  isMe = false,
+  isTurn = false,
+  badge = null,
+  tilt = 0,
+  iconBasePath = '../../assets/icons',
+  style,
+  ...rest
+}) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 12,
+        background: isTurn ? 'var(--marigold)' : 'var(--paper)',
+        border: 'var(--border)',
+        borderRadius: 'var(--radius-card)',
+        boxShadow: isTurn ? 'var(--shadow-hard)' : 'var(--shadow-hard-sm)',
+        padding: 11,
+        boxSizing: 'border-box',
+        ...style,
+      }}
+      {...rest}
+    >
+      <Avatar nick={nick} color={color} size={40} shadow={false} connected={connected} tilt={tilt} />
+      <span style={{ flex: 1, minWidth: 0, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 17, letterSpacing: '-0.01em', color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {nick}
+        {isMe && <span style={{ color: 'var(--ink-soft)', fontWeight: 600, fontSize: 14 }}> · você</span>}
+      </span>
+      {isHost && (
+        <Badge tone="gold" icon={<Icon name="crown" size={11} color="var(--ink)" basePath={iconBasePath} />}>Host</Badge>
+      )}
+      {badge}
+    </div>
+  );
+}

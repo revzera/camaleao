@@ -1,0 +1,15 @@
+import * as React from 'react';
+
+export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  /** Paper squircle (surface), tomato (accent), or transparent (ghost). */
+  variant?: 'surface' | 'accent' | 'ghost';
+  /** Side length in px. 46 is the touch-target default. */
+  size?: number;
+  /** Accessible label (the button shows only an icon). */
+  label?: string;
+  /** The icon glyph — an <img> or inline SVG. */
+  children?: React.ReactNode;
+}
+
+/** Squircle icon action — close, copy, back, share. Pass the icon as children. */
+export function IconButton(props: IconButtonProps): React.ReactElement;

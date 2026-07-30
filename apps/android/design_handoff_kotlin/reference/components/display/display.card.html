@@ -1,0 +1,60 @@
+<!-- @dsCard group="Components" viewport="700x320" name="Display — Avatar, Badge, Card, Icon" subtitle="Sticker avatars, printed-label tags, bordered cards, masked icons" -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="../../styles.css" />
+<style>
+  body { margin: 0; background: var(--paper); padding: 28px; }
+  .grid { display: flex; flex-direction: column; gap: 22px; }
+  .row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .lbl { color: var(--ink-soft); font-family: var(--font-display); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script>
+<script type="text/babel">
+  const { Avatar, Badge, Card, Icon } = window.CamaleODesignSystem_e6cc17;
+  const ic = '../../assets/icons';
+  function Demo() {
+    return (
+      <div className="grid">
+        <div>
+          <div className="lbl">Avatars (stickers)</div>
+          <div className="row">
+            <Avatar nick="Bia" color="indigo" connected tilt={-5} />
+            <Avatar nick="Léo" color="tomato" connected tilt={4} />
+            <Avatar nick="Ana" color="teal" ring />
+            <Avatar nick="Du" color="plum" size={56} connected={false} />
+          </div>
+        </div>
+        <div>
+          <div className="lbl">Badges (tags)</div>
+          <div className="row">
+            <Badge tone="gold">Sala XK4P</Badge>
+            <Badge tone="impostor" icon={<Icon name="venetian-mask" size={11} color="var(--paper)" basePath={ic} />}>Impostor</Badge>
+            <Badge tone="success">Sua vez</Badge>
+            <Badge tone="neutral">5 na sala</Badge>
+            <Badge tone="info">Última chance</Badge>
+          </div>
+        </div>
+        <div>
+          <div className="lbl">Cards</div>
+          <div className="row">
+            <Card padding={16} style={{ width: 130 }}><div style={{ fontFamily: 'var(--font-display)', fontWeight: 800 }}>Paper</div><div style={{ fontSize: 13, color: 'var(--ink-soft)', marginTop: 2 }}>default</div></Card>
+            <Card variant="gold" padding={16} tilt={-2} style={{ width: 120 }}><div style={{ fontFamily: 'var(--font-display)', fontWeight: 800 }}>Gold</div></Card>
+            <Card variant="accent" padding={16} style={{ width: 120 }}><div style={{ fontFamily: 'var(--font-display)', fontWeight: 800 }}>Tomato</div></Card>
+            <Card variant="teal" padding={16} style={{ width: 110 }}><div style={{ fontFamily: 'var(--font-display)', fontWeight: 800 }}>Teal</div></Card>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(<Demo />);
+</script>
+</body>
+</html>

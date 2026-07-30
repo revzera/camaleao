@@ -1,0 +1,59 @@
+import React from 'react';
+
+/**
+ * Camaleão IconButton ("Festa") — a squircle icon action with a thick ink
+ * border + hard shadow that presses inward. Pass the icon as children.
+ */
+export function IconButton({
+  children,
+  variant = 'surface',
+  size = 46,
+  disabled = false,
+  label,
+  onClick,
+  style,
+  ...rest
+}) {
+  const [pressed, setPressed] = React.useState(false);
+
+  const variants = {
+    surface: { background: 'var(--paper)', border: 'var(--border)', shadow: true },
+    accent:  { background: 'var(--tomato)', border: 'var(--border)', shadow: true },
+    ghost:   { background: 'transparent', border: '2.5px solid transparent', shadow: false },
+  };
+  const v = variants[variant] || variants.surface;
+
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      onMouseDown={() => setPressed(true)}
+      onMouseUp={() => setPressed(false)}
+      onMouseLeave={() => setPressed(false)}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: size,
+        height: size,
+        flexShrink: 0,
+        color: 'var(--ink)',
+        background: v.background,
+        border: v.border,
+        borderRadius: Math.round(size * 0.3),
+        cursor: disabled ? 'not-allowed' : 'pointer',
+        opacity: disabled ? 0.45 : 1,
+        boxShadow: v.shadow ? (pressed && !disabled ? 'var(--shadow-pressed)' : 'var(--shadow-hard-sm)') : 'none',
+        transform: pressed && !disabled && v.shadow ? 'var(--press-shift)' : 'none',
+        transition: 'transform var(--dur-press) var(--ease), box-shadow var(--dur-press) var(--ease)',
+        WebkitTapHighlightColor: 'transparent',
+        ...style,
+      }}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}

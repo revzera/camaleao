@@ -1,0 +1,51 @@
+/* ──────────────────────────────────────────────────────────────
+   Camaleão — Spacing, radius, borders, elevation, motion  ·  "Festa"
+   The defining gesture: a THICK ink border + a HARD offset shadow
+   (no blur). Press pushes the element into its shadow. Chunky radii.
+   ────────────────────────────────────────────────────────────── */
+
+:root {
+  /* ── Spacing ── */
+  --sp-1:  4px;
+  --sp-2:  8px;
+  --sp-3:  12px;
+  --sp-4:  16px;
+  --sp-5:  20px;
+  --sp-6:  28px;
+  --sp-7:  40px;
+  --sp-8:  64px;
+
+  /* ── Border radius (chunky, rounded but sturdy) ── */
+  --radius-xs:    8px;   /* tags */
+  --radius-input: 13px;  /* inputs, chips */
+  --radius-btn:   14px;  /* buttons */
+  --radius-card:  18px;  /* default card */
+  --radius-lg:    22px;  /* playing-card / spotlight panels */
+  --radius-full:  9999px;/* presence dots */
+
+  /* ── Borders — the ink outline is structural, not decorative ── */
+  --border-w:      2.5px;
+  --border-w-thin: 2px;
+  --border:        2.5px solid var(--ink);
+  --border-thin:   2px solid var(--ink);
+
+  /* ── Elevation = hard offset shadow (no blur) ── */
+  --shadow-hard:    4px 4px 0 var(--ink);   /* @kind shadow */
+  --shadow-hard-sm: 2px 2px 0 var(--ink);   /* @kind shadow */
+  --shadow-hard-lg: 5px 5px 0 var(--ink);   /* @kind shadow */
+  --shadow-pressed: 1px 1px 0 var(--ink);   /* @kind shadow */
+  /* subtle inset on inputs to read as "sunken paper" */
+  --shadow-inset: inset 2px 2px 0 rgba(33, 27, 20, 0.06); /* @kind shadow */
+
+  /* ── Layout ── */
+  --phone-width: 390px;
+  --content-max: 400px;
+  --tap-min: 44px;
+
+  /* ── Motion — snappy & tactile, no easing flourish ── */
+  --dur-press: 0.12s; /* @kind other */
+  --dur-base:  0.18s; /* @kind other */
+  --ease: cubic-bezier(0.2, 0, 0.1, 1); /* @kind other */
+  /* The signature press gesture: translate(2px,2px) + shadow → pressed */
+  --press-shift: translate(2px, 2px); /* @kind other */
+}

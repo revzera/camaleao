@@ -1,0 +1,21 @@
+import * as React from 'react';
+
+export interface AvatarProps extends React.HTMLAttributes<HTMLSpanElement> {
+  /** Player nick — its first letter becomes the sticker initial. */
+  nick: string;
+  /** Side length in px. */
+  size?: number;
+  /** Player color — a token name ("tomato" | "marigold" | "teal" | "indigo" | "magenta" | "sky" | "plum" | "olive") or any CSS color. */
+  color?: string;
+  /** Draw the hard offset shadow. */
+  shadow?: boolean;
+  /** Presence dot: true = teal (connected), false = muted, null = no dot. */
+  connected?: boolean | null;
+  /** Thicker ink border to mark selection / active turn. */
+  ring?: boolean;
+  /** Playful rotation in degrees (sticker tilt). */
+  tilt?: number;
+}
+
+/** Squircle "sticker" avatar — colored tile + initial, thick ink border, optional hard shadow and presence dot. */
+export function Avatar(props: AvatarProps): React.ReactElement;

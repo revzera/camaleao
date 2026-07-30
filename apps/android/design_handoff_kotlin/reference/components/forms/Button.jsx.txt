@@ -1,0 +1,75 @@
+import React from 'react';
+
+/**
+ * Camaleão Button ("Festa") — a chunky tactile button: thick ink border,
+ * hard offset shadow, and a press that pushes it into its shadow.
+ * Variants map to the riso-ink palette.
+ */
+export function Button({
+  children,
+  variant = 'primary',
+  size = 'md',
+  fullWidth = false,
+  disabled = false,
+  loading = false,
+  type = 'button',
+  onClick,
+  style,
+  ...rest
+}) {
+  const [pressed, setPressed] = React.useState(false);
+
+  const sizes = {
+    sm: { padding: '8px 16px', fontSize: 14, minHeight: 38 },
+    md: { padding: '13px 22px', fontSize: 16, minHeight: 46 },
+    lg: { padding: '16px 26px', fontSize: 18, minHeight: 54 },
+  };
+
+  const skins = {
+    primary:   { background: 'var(--ink)',      color: 'var(--paper)' },
+    accent:    { background: 'var(--tomato)',   color: 'var(--ink)' },
+    gold:      { background: 'var(--marigold)', color: 'var(--ink)' },
+    teal:      { background: 'var(--teal)',     color: 'var(--paper)' },
+    secondary: { background: 'var(--paper)',    color: 'var(--ink)' },
+    ghost:     { background: 'transparent',     color: 'var(--ink-soft)', border: '2.5px solid transparent', noShadow: true },
+  };
+  const skin = skins[variant] || skins.primary;
+  const isDisabled = disabled || loading;
+  const showShadow = !skin.noShadow;
+
+  return (
+    <button
+      type={type}
+      disabled={isDisabled}
+      onClick={onClick}
+      onMouseDown={() => setPressed(true)}
+      onMouseUp={() => setPressed(false)}
+      onMouseLeave={() => setPressed(false)}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 8,
+        width: fullWidth ? '100%' : 'auto',
+        fontFamily: 'var(--font-display)',
+        fontWeight: 700,
+        letterSpacing: '-0.01em',
+        border: skin.border || 'var(--border)',
+        borderRadius: 'var(--radius-btn)',
+        cursor: isDisabled ? 'not-allowed' : 'pointer',
+        opacity: isDisabled ? 0.45 : 1,
+        boxShadow: showShadow ? (pressed && !isDisabled ? 'var(--shadow-pressed)' : 'var(--shadow-hard)') : 'none',
+        transform: pressed && !isDisabled && showShadow ? 'var(--press-shift)' : 'none',
+        transition: 'transform var(--dur-press) var(--ease), box-shadow var(--dur-press) var(--ease)',
+        boxSizing: 'border-box',
+        WebkitTapHighlightColor: 'transparent',
+        ...sizes[size],
+        ...skin,
+        ...style,
+      }}
+      {...rest}
+    >
+      {loading ? 'Carregando...' : children}
+    </button>
+  );
+}

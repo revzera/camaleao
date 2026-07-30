@@ -1,0 +1,68 @@
+/* ──────────────────────────────────────────────────────────────
+   Camaleão — Typography tokens  ·  "Festa"
+   A characterful chunky grotesque (Bricolage Grotesque) for display
+   + headlines, paired with a friendly workhorse (Hanken Grotesk) for
+   body. Hierarchy is carried by WEIGHT (700/800) + size; uppercase
+   wide-tracked tags are the recurring printed-label motif.
+   ────────────────────────────────────────────────────────────── */
+
+:root {
+  /* ── Families ── */
+  --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-body:    'Hanken Grotesk', system-ui, sans-serif;
+
+  /* ── Weights ── */
+  --fw-medium:   500; /* @kind other */
+  --fw-semibold: 600; /* @kind other */
+  --fw-bold:     700; /* @kind other */
+  --fw-black:    800; /* @kind other */
+
+  /* ── Display scale (Bricolage, chunky, tight tracking) ── */
+  --type-display-xl-size: clamp(54px, 15vw, 78px); /* hero wordmark */
+  --type-display-xl-weight: 800;
+  --type-display-xl-line: 0.92;
+  --type-display-xl-track: -0.04em;
+
+  --type-display-lg-size: 38px; /* screen titles */
+  --type-display-lg-weight: 800;
+  --type-display-lg-line: 1.0;
+  --type-display-lg-track: -0.03em;
+
+  --type-display-md-size: 30px; /* the secret word, verdicts */
+  --type-display-md-weight: 800;
+  --type-display-md-line: 1.04;
+  --type-display-md-track: -0.03em;
+
+  /* ── Headline (Bricolage 700) ── */
+  --type-headline-size: 19px;
+  --type-headline-weight: 700;
+  --type-headline-line: 1.15;
+  --type-headline-track: -0.02em;
+
+  /* ── Body (Hanken) ── */
+  --type-body-lg-size: 17px;
+  --type-body-lg-weight: 500;
+  --type-body-lg-line: 1.42;
+  --type-body-lg-track: 0;
+
+  --type-body-size: 15px;
+  --type-body-weight: 500;
+  --type-body-line: 1.4;
+  --type-body-track: 0;
+
+  --type-body-sm-size: 14px;
+  --type-body-sm-weight: 600;
+  --type-body-sm-line: 1.4;
+  --type-body-sm-track: 0;
+
+  /* ── Tag / eyebrow — the printed-label motif (Bricolage, uppercase) ── */
+  --type-tag-size: 11px;
+  --type-tag-weight: 700;
+  --type-tag-line: 1.2;
+  --type-tag-track: 0.1em;
+
+  --type-caption-size: 13px;
+  --type-caption-weight: 600;
+  --type-caption-line: 1.3;
+  --type-caption-track: 0;
+}

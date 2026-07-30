@@ -1,0 +1,66 @@
+import React from 'react';
+
+const PLAYER_COLORS = {
+  tomato:   '#E14B33',
+  marigold: '#F4B53F',
+  teal:     '#1E8F76',
+  indigo:   '#3A47A6',
+  magenta:  '#C0418A',
+  sky:      '#3E8FD0',
+  plum:     '#7A4FB5',
+  olive:    '#8A9A3B',
+};
+
+/**
+ * Camaleão Avatar ("Festa") — a squircle "sticker" tile: a player color
+ * filled behind the nick's initial, thick ink border, optional hard shadow
+ * and presence dot. Identity is the initial + chosen color (no photos).
+ */
+export function Avatar({ nick = '?', size = 44, color = 'tomato', shadow = true, connected = null, ring = false, tilt = 0, style, ...rest }) {
+  const init = (nick || '?').slice(0, 1).toUpperCase();
+  const hex = PLAYER_COLORS[color] || color || '#E14B33';
+  const dot = Math.max(11, Math.round(size * 0.3));
+  const sh = Math.max(2, Math.round(size * 0.07));
+
+  return (
+    <span style={{ position: 'relative', display: 'inline-block', flexShrink: 0, width: size, height: size, transform: tilt ? `rotate(${tilt}deg)` : 'none', ...style }} {...rest}>
+      <span
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: size,
+          height: size,
+          boxSizing: 'border-box',
+          background: hex,
+          color: 'var(--ink)',
+          border: ring ? '3px solid var(--ink)' : 'var(--border)',
+          borderRadius: Math.round(size * 0.32),
+          boxShadow: shadow ? `${sh}px ${sh}px 0 var(--ink)` : 'none',
+          fontFamily: 'var(--font-display)',
+          fontWeight: 800,
+          fontSize: Math.round(size * 0.42),
+          letterSpacing: '-0.02em',
+        }}
+      >
+        {init}
+      </span>
+      {connected !== null && (
+        <span
+          style={{
+            position: 'absolute',
+            right: -3,
+            bottom: -3,
+            width: dot,
+            height: dot,
+            borderRadius: 'var(--radius-full)',
+            background: connected ? 'var(--teal)' : 'var(--paper-3)',
+            border: '2px solid var(--ink)',
+          }}
+        />
+      )}
+    </span>
+  );
+}
+
+Avatar.colors = PLAYER_COLORS;

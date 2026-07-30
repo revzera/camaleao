@@ -1,0 +1,18 @@
+import * as React from 'react';
+
+export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** default = paper, sunken = paper-2 (lighter shadow), accent = tomato, gold = marigold, teal = teal. */
+  variant?: 'default' | 'sunken' | 'accent' | 'gold' | 'teal';
+  /** Adds press affordance (pushes into shadow) for clickable cards. */
+  interactive?: boolean;
+  /** Interior padding in px. */
+  padding?: number;
+  /** Playful rotation in degrees. */
+  tilt?: number;
+  /** Set false to drop the hard shadow. */
+  shadow?: boolean;
+  children?: React.ReactNode;
+}
+
+/** Bordered paper container with a hard offset shadow. The base surface for everything. */
+export function Card(props: CardProps): React.ReactElement;

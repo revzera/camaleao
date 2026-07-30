@@ -1,0 +1,27 @@
+import React from 'react';
+
+/**
+ * Camaleão Icon — renders a Lucide SVG from assets/icons via CSS mask so it
+ * tints to `color` (defaults to currentColor / ink). Monochrome, stroke-style.
+ * `name` matches a file in assets/icons (e.g. "crown", "venetian-mask").
+ */
+export function Icon({ name, size = 20, color = 'currentColor', basePath = '../../assets/icons', style, ...rest }) {
+  const url = `url(${basePath}/${name}.svg)`;
+  return (
+    <span
+      role="img"
+      aria-hidden="true"
+      style={{
+        display: 'inline-block',
+        width: size,
+        height: size,
+        flexShrink: 0,
+        backgroundColor: color,
+        WebkitMask: `${url} center / contain no-repeat`,
+        mask: `${url} center / contain no-repeat`,
+        ...style,
+      }}
+      {...rest}
+    />
+  );
+}

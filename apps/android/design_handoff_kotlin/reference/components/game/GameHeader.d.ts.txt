@@ -1,0 +1,19 @@
+import * as React from 'react';
+
+export interface GameHeaderProps extends React.HTMLAttributes<HTMLElement> {
+  /** Uppercase eyebrow label (e.g. "Sala", "Fase"). */
+  eyebrow?: string;
+  /** Chunky display value beneath the eyebrow (room code, phase title). */
+  title: React.ReactNode;
+  /** Optional phase text on the right. */
+  phase?: React.ReactNode;
+  /** Trailing action node (e.g. a copy <Button>). */
+  action?: React.ReactNode;
+  /** Band fill color (default tomato). */
+  color?: string;
+  /** Text color on the band. */
+  onColor?: string;
+}
+
+/** Bold colored header band with an ink bottom border: uppercase eyebrow over a chunky display value. */
+export function GameHeader(props: GameHeaderProps): React.ReactElement;

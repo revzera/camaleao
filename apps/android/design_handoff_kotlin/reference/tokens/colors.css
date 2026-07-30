@@ -1,0 +1,53 @@
+/* ──────────────────────────────────────────────────────────────
+   Camaleão — Color tokens  ·  "Festa" (risograph / board-game night)
+   Warm printed-paper canvas, ink-black, and a saturated riso-ink
+   accent family. Depth is a hard offset shadow + thick ink border,
+   never a soft glow. There is no dark mode — this system is LIGHT.
+   ────────────────────────────────────────────────────────────── */
+
+:root {
+  /* ── Paper surfaces (warm cream, three deepenings) ── */
+  --paper:    #F6EDDC; /* page — warm bone */
+  --paper-2:  #EFE3C9; /* card alt / sunken panel */
+  --paper-3:  #E2D2AE; /* deepest tint — neutral chips, wells */
+
+  /* ── Ink ── */
+  --ink:       #211B14; /* near-black warm — text, borders, shadow */
+  --ink-soft:  #7A6C57; /* muted warm — secondary text */
+  --ink-faint: #A99A82; /* placeholder / disabled */
+
+  /* ── Riso-ink accents (the printed palette) ── */
+  --tomato:   #E14B33; /* primary accent · impostor · danger */
+  --marigold: #F4B53F; /* highlight · tags · "selected" */
+  --teal:     #1E8F76; /* success · presence · civilian win */
+  --indigo:   #3A47A6; /* cool accent · info */
+
+  /* ── Player identity colors (8-swatch picker on join) ── */
+  --player-tomato:   #E14B33;
+  --player-marigold: #F4B53F;
+  --player-teal:     #1E8F76;
+  --player-indigo:   #3A47A6;
+  --player-magenta:  #C0418A;
+  --player-sky:      #3E8FD0;
+  --player-plum:     #7A4FB5;
+  --player-olive:    #8A9A3B;
+
+  /* ── Semantic ── */
+  --success: var(--teal);
+  --danger:  var(--tomato);
+  --warning: var(--marigold);
+  --info:    var(--indigo);
+
+  /* ── Semantic role colors ── */
+  --role-civilian: var(--marigold); /* civilians hold the word */
+  --role-impostor: var(--tomato);   /* the chameleon hiding in plain sight */
+
+  /* ── Semantic aliases (use these in components) ── */
+  --bg-page:        var(--paper);
+  --bg-card:        var(--paper);
+  --bg-card-sunken: var(--paper-2);
+  --bg-well:        var(--paper-3);
+  --text-primary:   var(--ink);
+  --text-secondary: var(--ink-soft);
+  --border-default: var(--ink);
+}

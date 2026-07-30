@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Camaleão — Modo "Quem te Conhece Melhor"</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper:#F6EDDC; --paper-2:#EFE3C9; --paper-3:#E2D2AE;
+    --ink:#211B14; --ink-soft:#7A6C57; --ink-faint:#A99A82;
+    --tomato:#E14B33; --marigold:#F4B53F; --teal:#1E8F76; --indigo:#3A47A6;
+    --p-tomato:#E14B33; --p-marigold:#F4B53F; --p-teal:#1E8F76; --p-indigo:#3A47A6;
+    --p-magenta:#C0418A; --p-sky:#3E8FD0; --p-plum:#7A4FB5; --p-olive:#8A9A3B;
+    --font-display:'Bricolage Grotesque',system-ui,sans-serif;
+    --font-body:'Hanken Grotesk',system-ui,sans-serif;
+    --texture-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #1d1812; min-height: 100vh; font-family: var(--font-body); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .stage { min-height: 100vh; display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 30px 16px 60px; }
+
+  .titlebar { width: 100%; max-width: 720px; color: var(--paper); }
+  .titlebar h1 { font-family: var(--font-display); font-weight: 800; font-size: 30px; letter-spacing: -0.03em; margin: 0; }
+  .titlebar p { font-family: var(--font-body); font-weight: 500; font-size: 14px; color: #c9bda2; margin: 8px 0 0; line-height: 1.5; }
+
+  .flow { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; max-width: 720px; }
+  .flow button { font-family: var(--font-display); font-size: 12.5px; font-weight: 700; letter-spacing: -0.01em; padding: 7px 13px; border-radius: 10px; cursor: pointer; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); transition: all .12s; }
+  .flow button:hover { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--ink); }
+  .flow button[data-on="true"] { background: var(--tomato); color: var(--paper); transform: translate(2px,2px); box-shadow: none; }
+
+  .phone { width: 402px; height: 824px; background: var(--paper); border: 3px solid var(--ink); border-radius: 46px; position: relative; overflow: hidden; box-shadow: 8px 8px 0 rgba(0,0,0,0.45); }
+  .screen { position: absolute; inset: 7px; border-radius: 39px; overflow: hidden; background: var(--paper); }
+  .grain { position: absolute; inset: 7px; pointer-events: none; background-image: var(--texture-grain); background-size: 160px 160px; opacity: 0.07; mix-blend-mode: multiply; z-index: 60; border-radius: 39px; }
+  .scrollarea::-webkit-scrollbar { width: 0; height: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="titlebar">
+    <h1>Modo · Quem te Conhece Melhor</h1>
+    <p>Times fixos de 3. Todos respondem em paralelo, o servidor julga sozinho, e o host revela um time por vez pra plateia reagir. Clique nas telas pra navegar o fluxo.</p>
+  </div>
+  <div class="flow" id="flow"></div>
+  <div class="phone"><div class="screen" id="root"></div><div class="grain"></div></div>
+</div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script type="text/babel" src="modo-quem-conhece.jsx"></script>
+</body>
+</html>

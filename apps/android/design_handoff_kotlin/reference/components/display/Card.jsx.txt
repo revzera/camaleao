@@ -1,0 +1,45 @@
+import React from 'react';
+
+/**
+ * Camaleão Card ("Festa") — a bordered paper container with a hard offset
+ * shadow. variant: default (paper), sunken (paper-2, lighter shadow),
+ * accent (tomato), gold (marigold). Optional playful tilt.
+ */
+export function Card({ children, variant = 'default', interactive = false, padding = 16, tilt = 0, shadow, style, onClick, ...rest }) {
+  const [pressed, setPressed] = React.useState(false);
+
+  const variants = {
+    default: { background: 'var(--paper)',   color: 'var(--ink)',   shadow: 'var(--shadow-hard)' },
+    sunken:  { background: 'var(--paper-2)', color: 'var(--ink)',   shadow: 'var(--shadow-hard-sm)' },
+    accent:  { background: 'var(--tomato)',  color: 'var(--paper)', shadow: 'var(--shadow-hard)' },
+    gold:    { background: 'var(--marigold)',color: 'var(--ink)',   shadow: 'var(--shadow-hard)' },
+    teal:    { background: 'var(--teal)',    color: 'var(--paper)', shadow: 'var(--shadow-hard)' },
+  };
+  const v = variants[variant] || variants.default;
+  const resolvedShadow = shadow === false ? 'none' : v.shadow;
+
+  return (
+    <div
+      onClick={onClick}
+      onMouseDown={() => interactive && setPressed(true)}
+      onMouseUp={() => setPressed(false)}
+      onMouseLeave={() => setPressed(false)}
+      style={{
+        background: v.background,
+        color: v.color,
+        border: 'var(--border)',
+        borderRadius: 'var(--radius-card)',
+        boxShadow: pressed && interactive ? 'var(--shadow-pressed)' : resolvedShadow,
+        transform: `${tilt ? `rotate(${tilt}deg)` : ''} ${pressed && interactive ? 'var(--press-shift)' : ''}`.trim() || 'none',
+        padding,
+        boxSizing: 'border-box',
+        cursor: interactive ? 'pointer' : 'default',
+        transition: 'transform var(--dur-press) var(--ease), box-shadow var(--dur-press) var(--ease)',
+        ...style,
+      }}
+      {...rest}
+    >
+      {children}
+    </div>
+  );
+}
