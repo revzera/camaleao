@@ -122,17 +122,18 @@ export function PhaseAnswering({
         </Card>
       )}
 
+      {/* Timer do turno — visível pra todo mundo, não só quem está respondendo,
+          já que o resto da mesa também acompanha o tempo esgotando. */}
+      {!!game.turnExpiresAt && !!game.answerTimeSec && (
+        <AnswerCountdownBar key={game.turnExpiresAt} expiresAt={game.turnExpiresAt} totalSec={game.answerTimeSec} />
+      )}
+
       {/* Vez de responder — independente de haver ou não uma pendente acima */}
       {isMyTurn ? (
         <div>
           <div style={{ marginBottom: 10, textAlign: 'center' }}>
             <Badge tone="success">Sua vez!</Badge>
           </div>
-          {!!game.turnExpiresAt && !!game.answerTimeSec && (
-            <div style={{ marginBottom: 10 }}>
-              <AnswerCountdownBar key={game.turnExpiresAt} expiresAt={game.turnExpiresAt} totalSec={game.answerTimeSec} />
-            </div>
-          )}
           <div style={{ display: 'flex', gap: 9 }}>
             <Input
               value={answerInput}

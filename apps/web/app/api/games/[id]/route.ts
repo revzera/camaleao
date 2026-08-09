@@ -18,5 +18,12 @@ export async function GET(
   const inRoom = state.players.some((p) => p.id === playerId)
   if (!inRoom) return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
 
-  return NextResponse.json(state)
+  // `serverNow` deixa o cliente calcular o quanto o próprio relógio do
+  // aparelho está dessincronizado do servidor — ver ajuste em game-screen.tsx.
+  // Sem isso, a barra/anel de contagem regressiva (turnExpiresAt/votingExpiresAt)
+  // usa Date.now() cru do dispositivo: um celular com o relógio atrasado
+  // mostra "sobra tempo" quando o prazo real (sempre decidido pelo servidor,
+  // nunca pelo cliente) já venceu — foi visto em produção no timer do
+  // top10-duvido (ver [[project-top10-duvido-timer]]).
+  return NextResponse.json({ ...state, serverNow: Date.now() })
 }
