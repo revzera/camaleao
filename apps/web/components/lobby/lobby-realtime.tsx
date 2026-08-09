@@ -75,6 +75,22 @@ const QSM_ANSWER_TIME_OPTIONS = [
   { id: 0, name: 'Sem limite', desc: 'Ninguém é desqualificado automaticamente — o host fecha a rodada na mão se quiser.' },
 ] as const
 
+// top10-duvido: um turno é só "dizer 1 item da lista", então as opções são
+// mais longas que as do word-hint/quem-sabe-mais — dá tempo de puxar da
+// memória sem travar quem já respondeu tudo que sabia.
+const TOP10_ANSWER_TIME_OPTIONS = [
+  { id: 45, name: '45s', desc: 'Rápido — mantém o ritmo do jogo.' },
+  { id: 60, name: '1min', desc: 'O padrão — dá tempo de pensar num item novo.' },
+  { id: 90, name: '1min30s', desc: 'Bem tranquilo, pra grupos mais lentos.' },
+  { id: 0, name: 'Sem tempo', desc: 'Ninguém é pulado automaticamente — o turno espera o quanto for preciso.' },
+] as const
+
+function answerTimeOptionsFor(modeId: string) {
+  if (modeId === 'quem-sabe-mais') return QSM_ANSWER_TIME_OPTIONS
+  if (modeId === 'top10-duvido') return TOP10_ANSWER_TIME_OPTIONS
+  return ANSWER_TIME_OPTIONS
+}
+
 const TEAM_SIZE_OPTIONS = [
   { id: 2, name: '2 por time', desc: 'Times mais enxutos — dá pra jogar com só 4 pessoas.' },
   { id: 3, name: '3 por time', desc: 'O padrão original do Bronexão.' },
@@ -416,7 +432,8 @@ export function LobbyRealtime({
     (cfg.contentRating as 'family' | 'roupa-suja') ?? 'family',
   )
   const [answerTimeSec, setAnswerTimeSec] = useState(
-    (cfg.answerTimeSec as number) ?? (initialMode.id === 'quem-sabe-mais' ? 15 : 45),
+    (cfg.answerTimeSec as number) ??
+      (initialMode.id === 'quem-sabe-mais' ? 15 : initialMode.id === 'top10-duvido' ? 60 : 45),
   )
   const [qsmScoringMode, setQsmScoringMode] = useState<'coins' | 'closest-farthest'>(
     (cfg.qsmScoringMode as 'coins' | 'closest-farthest') ?? 'coins',
@@ -624,7 +641,7 @@ export function LobbyRealtime({
     }
     if (selectedMode.livesConfig) modeFields.livesPerPlayer = livesPerPlayer
     if (selectedMode.teamsConfig) { modeFields.teamsCount = teamsCount; modeFields.playersPerTeam = playersPerTeam; modeFields.scoringMode = scoringMode; modeFields.rounds = rounds; modeFields.contentRating = contentRating }
-    if (selectedMode.id === 'word-hint' || selectedMode.id === 'quem-sabe-mais') modeFields.answerTimeSec = answerTimeSec
+    if (selectedMode.id === 'word-hint' || selectedMode.id === 'quem-sabe-mais' || selectedMode.id === 'top10-duvido') modeFields.answerTimeSec = answerTimeSec
     if (selectedMode.id === 'quem-sabe-mais') { modeFields.rounds = rounds; modeFields.qsmScoringMode = qsmScoringMode }
     try {
       const body: Record<string, unknown> = { modeId: selectedMode.id, contentSource, ...modeFields }
@@ -661,8 +678,7 @@ export function LobbyRealtime({
   const teamSizeLabel = TEAM_SIZE_OPTIONS.find((t) => t.id === playersPerTeam)?.name ?? `${playersPerTeam} por time`
   const scoringLabel = SCORING_MODES.find((s) => s.id === scoringMode)?.name ?? '—'
   const contentRatingLabel = CONTENT_RATINGS.find((c) => c.id === contentRating)?.name ?? '—'
-  const answerTimeLabel = (selectedMode.id === 'quem-sabe-mais' ? QSM_ANSWER_TIME_OPTIONS : ANSWER_TIME_OPTIONS)
-    .find((t) => t.id === answerTimeSec)?.name ?? '—'
+  const answerTimeLabel = answerTimeOptionsFor(selectedMode.id).find((t) => t.id === answerTimeSec)?.name ?? '—'
   const qsmScoringLabel = QSM_SCORING_MODES.find((s) => s.id === qsmScoringMode)?.name ?? '—'
 
   // Win rules available for current mode
@@ -787,7 +803,7 @@ export function LobbyRealtime({
             {selectedMode.teamsConfig && (
               <SettingRow icon={VenetianMask} label="Conteúdo"   value={contentRatingLabel} onClick={() => setPicker('contentRating')} disabled={!isHost} />
             )}
-            {(selectedMode.id === 'word-hint' || selectedMode.id === 'quem-sabe-mais') && (
+            {(selectedMode.id === 'word-hint' || selectedMode.id === 'quem-sabe-mais' || selectedMode.id === 'top10-duvido') && (
               <SettingRow icon={Clock}        label="Tempo por resposta" value={answerTimeLabel} onClick={() => setPicker('answerTime')} disabled={!isHost} />
             )}
             {selectedMode.id === 'quem-sabe-mais' && (
@@ -1225,10 +1241,10 @@ export function LobbyRealtime({
       )}
 
       {/* ── Answer time sheet ── */}
-      {(selectedMode.id === 'word-hint' || selectedMode.id === 'quem-sabe-mais') && (
+      {(selectedMode.id === 'word-hint' || selectedMode.id === 'quem-sabe-mais' || selectedMode.id === 'top10-duvido') && (
         <Sheet open={picker === 'answerTime'} onClose={() => setPicker(null)} title="Tempo por resposta">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-            {(selectedMode.id === 'quem-sabe-mais' ? QSM_ANSWER_TIME_OPTIONS : ANSWER_TIME_OPTIONS).map((t) => (
+            {answerTimeOptionsFor(selectedMode.id).map((t) => (
               <PickerRow
                 key={t.id}
                 name={t.name}

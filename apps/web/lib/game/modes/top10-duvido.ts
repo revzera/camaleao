@@ -26,6 +26,16 @@ function nextLivingTurnPlayer(
   return null
 }
 
+/** Prazo opcional pro turno de resposta (host escolhe no lobby, campo
+ * genérico `answerTimeSec` do engine — 0/indefinido = sem limite). Recalcula
+ * um novo prazo a partir de agora; usado sempre que o turno muda de mão. */
+function nextTurnExpiresAt(snap: Record<string, unknown>): number | undefined {
+  const answerTimeSec = snap.answerTimeSec as number | undefined
+  return typeof answerTimeSec === 'number' && answerTimeSec > 0
+    ? Date.now() + answerTimeSec * 1000
+    : undefined
+}
+
 /** Fecha a partida: monta o log/targets da revelação a partir das respostas
  * já gravadas e delega o resto (resolveOutcome + gravar phase/result) pro
  * helper genérico do engine. */
@@ -121,6 +131,7 @@ async function submitAnswer(ctx: ModeActionContext): Promise<{ ok: true }> {
   await ctx.updateSnap({
     pendingAnswer: { answerId: answer.id, playerId: ctx.playerId, text: text.trim() },
     currentTurnPlayerId: nextTurn,
+    turnExpiresAt: nextTurnExpiresAt(ctx.snap),
   })
 
   return { ok: true }
@@ -159,12 +170,38 @@ async function submitChallenge(ctx: ModeActionContext): Promise<{ phaseChanged: 
   // "esperando" ele responder depois de já ter duvidado. Se for outra pessoa
   // duvidando (fora de turno), não mexe em nada — o turno segue de quem já era.
   let currentTurn = ctx.snap.currentTurnPlayerId as string | null
+  let turnExpiresAt = ctx.snap.turnExpiresAt as number | undefined
   if (currentTurn === challengerId) {
     currentTurn = nextLivingTurnPlayer(turnOrder, challengerId, lives)
+    turnExpiresAt = nextTurnExpiresAt(ctx.snap)
   }
 
-  await ctx.updateSnap({ livesByPlayer: lives, pendingAnswer: null, currentTurnPlayerId: currentTurn })
+  await ctx.updateSnap({ livesByPlayer: lives, pendingAnswer: null, currentTurnPlayerId: currentTurn, turnExpiresAt })
   return { phaseChanged: null }
+}
+
+/**
+ * Timeout do turno de resposta (host escolheu um prazo no lobby): ninguém
+ * perde vida por isso — só pula pro próximo jogador vivo, igual um "pulou"
+ * manual. Despachada pelo engine via `resolveExpiredTimers` quando
+ * `turnExpiresAt` vence (ver autoSkipPendingAnswers no engine) — nome do
+ * método é o mesmo usado por quem-sabe-mais, mas aqui o efeito é "pular vez",
+ * não "fechar rodada de palpites".
+ */
+async function skipPendingAnswers(ctx: ModeActionContext): Promise<{ ok: true }> {
+  if (ctx.phase !== 'answering') throw new Error('Não é fase de respostas')
+  const current = ctx.snap.currentTurnPlayerId as string | null
+  if (!current) throw new Error('Nenhum turno em aberto')
+
+  const lives = (ctx.snap.livesByPlayer as Record<string, number>) ?? {}
+  const turnOrder = (ctx.snap.answerTurnOrder as string[]) ?? []
+  const nextTurn = nextLivingTurnPlayer(turnOrder, current, lives)
+
+  await ctx.updateSnap({
+    currentTurnPlayerId: nextTurn,
+    turnExpiresAt: nextTurnExpiresAt(ctx.snap),
+  })
+  return { ok: true }
 }
 
 // top10-duvido: turno de respostas — trata quem saiu como eliminado (0 vidas)
@@ -342,6 +379,6 @@ export const top10DuvidoMode: GameMode = {
     }
   },
 
-  actions: { submitAnswer, submitChallenge },
+  actions: { submitAnswer, submitChallenge, skipPendingAnswers },
   onPlayerLeft,
 }
