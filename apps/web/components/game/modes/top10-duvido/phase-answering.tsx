@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 import { Avatar } from '@/components/ui/avatar'
+import { AnswerCountdownBar } from '@/components/game/shared/answer-countdown-bar'
 import type { GameState } from '@/components/game/game-types'
 
 function LivesRow({ game, currentPlayerId }: { game: GameState; currentPlayerId: string }) {
@@ -127,6 +128,11 @@ export function PhaseAnswering({
           <div style={{ marginBottom: 10, textAlign: 'center' }}>
             <Badge tone="success">Sua vez!</Badge>
           </div>
+          {!!game.turnExpiresAt && !!game.answerTimeSec && (
+            <div style={{ marginBottom: 10 }}>
+              <AnswerCountdownBar key={game.turnExpiresAt} expiresAt={game.turnExpiresAt} totalSec={game.answerTimeSec} />
+            </div>
+          )}
           <div style={{ display: 'flex', gap: 9 }}>
             <Input
               value={answerInput}

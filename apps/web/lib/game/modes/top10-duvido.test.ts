@@ -1,7 +1,10 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { prisma } from '@/lib/db/prisma'
-import { startGame, submitAnswer, getPublicGameState } from '../engine'
+import { Prisma } from '@/lib/db/generated/client'
+import { startGame, submitAnswer, submitChallenge, getPublicGameState, resolveExpiredTimers } from '../engine'
 import { createTestRoom, cleanupTestRoom } from '../testing/db-helpers'
+
+const j = (v: unknown) => v as unknown as Prisma.InputJsonValue
 
 // Bug real de playtest: o 2º jogador não conseguia responder nem via a tela
 // atualizar. A causa era só client-side (falta de fallback de polling, ver
@@ -77,5 +80,108 @@ describe('top10-duvido — passagem de turno', () => {
     const answers = await prisma.answer.findMany({ where: { gameId: game.id }, orderBy: { order: 'asc' } })
     expect(answers).toHaveLength(2)
     expect(answers[1].valid).toBe(false)
+  })
+})
+
+describe('top10-duvido — timer opcional por turno', () => {
+  let roomId: string | null = null
+
+  afterEach(async () => {
+    if (roomId) await cleanupTestRoom(roomId)
+    roomId = null
+  })
+
+  it('sem host escolher tempo, o turno não tem deadline', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+
+    const game = await startGame(room.code, players[0].id, {
+      modeId: 'top10-duvido',
+      contentSource: 'library',
+      livesPerPlayer: 2,
+    })
+
+    const state = await getPublicGameState(game.id)
+    expect(state?.turnExpiresAt).toBeNull()
+  })
+
+  it('host escolhe um tempo: cada turno novo (resposta e duvido) recebe um novo deadline', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+
+    const game = await startGame(room.code, players[0].id, {
+      modeId: 'top10-duvido',
+      contentSource: 'library',
+      livesPerPlayer: 2,
+      answerTimeSec: 45,
+    })
+
+    const state1 = await getPublicGameState(game.id)
+    expect(state1?.answerTimeSec).toBe(45)
+    expect(typeof state1?.turnExpiresAt).toBe('number')
+    const firstDeadline = state1!.turnExpiresAt!
+
+    await submitAnswer(game.id, state1!.currentTurnPlayerId!, 'resposta 1')
+    const state2 = await getPublicGameState(game.id)
+    expect(typeof state2?.turnExpiresAt).toBe('number')
+    expect(state2!.turnExpiresAt).not.toBe(firstDeadline)
+  })
+
+  it('turno vencido pula sozinho pro próximo jogador vivo, sem custar vida a ninguém', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+
+    const game = await startGame(room.code, players[0].id, {
+      modeId: 'top10-duvido',
+      contentSource: 'library',
+      livesPerPlayer: 2,
+      answerTimeSec: 45,
+    })
+
+    const before = await getPublicGameState(game.id)
+    const first = before!.currentTurnPlayerId!
+    const livesBefore = before!.livesByPlayer?.[first]
+
+    const dbGame = await prisma.game.findUnique({ where: { id: game.id } })
+    const snap = dbGame!.configSnap as Record<string, unknown>
+    await prisma.game.update({
+      where: { id: game.id },
+      data: { configSnap: j({ ...snap, turnExpiresAt: Date.now() - 1000 }) },
+    })
+
+    await resolveExpiredTimers(game.id)
+
+    const after = await getPublicGameState(game.id)
+    expect(after?.currentTurnPlayerId).not.toBe(first)
+    expect(after?.livesByPlayer?.[first]).toBe(livesBefore)
+    expect(await prisma.answer.count({ where: { gameId: game.id } })).toBe(0)
+    expect(typeof after?.turnExpiresAt).toBe('number')
+  })
+
+  it('duvidar de quem estava na vez também renova o deadline pro próximo turno', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+
+    const game = await startGame(room.code, players[0].id, {
+      modeId: 'top10-duvido',
+      contentSource: 'library',
+      livesPerPlayer: 2,
+      answerTimeSec: 45,
+    })
+
+    const state1 = await getPublicGameState(game.id)
+    const first = state1!.currentTurnPlayerId!
+    await submitAnswer(game.id, first, 'resposta qualquer')
+
+    const state2 = await getPublicGameState(game.id)
+    const second = state2!.currentTurnPlayerId!
+    const deadlineBeforeChallenge = state2!.turnExpiresAt!
+
+    await submitChallenge(game.id, second)
+
+    const state3 = await getPublicGameState(game.id)
+    expect(state3?.currentTurnPlayerId).not.toBe(second)
+    expect(typeof state3?.turnExpiresAt).toBe('number')
+    expect(state3!.turnExpiresAt).not.toBe(deadlineBeforeChallenge)
   })
 })
