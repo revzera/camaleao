@@ -38,6 +38,11 @@ export interface GameState {
   votingExpiresAt: number | null
   turnExpiresAt: number | null
   answerTimeSec: number | null
+  /** Timestamp do servidor no momento da resposta (só em `/api/games/[id]`,
+   * usado pra corrigir votingExpiresAt/turnExpiresAt contra o relógio do
+   * dispositivo — ver `refetch` em game-screen.tsx). Ausente no estado inicial
+   * (SSR) e em mocks de teste; nesses casos não há ajuste a fazer. */
+  serverNow?: number
   livesByPlayer: Record<string, number> | null
   pendingAnswer: { playerId: string; text: string } | null
   answers: Top10Answer[]

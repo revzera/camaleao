@@ -62,4 +62,26 @@ describe('GET /api/games/[id]', () => {
     const res = await call('nao-existe')
     expect(res.status).toBe(404)
   })
+
+  // serverNow existe pro cliente conseguir corrigir votingExpiresAt/turnExpiresAt
+  // contra o relógio do próprio aparelho (ver ajuste em game-screen.tsx) — sem
+  // isso, um celular com relógio atrasado mostra tempo sobrando na barra/anel de
+  // contagem mesmo depois do prazo real (decidido sempre pelo servidor) já ter
+  // vencido. Bug visto em produção no timer do top10-duvido.
+  it('inclui serverNow no estado público, pra correção de relógio no cliente', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, { modeId: 'top10-duvido', contentSource: 'library', livesPerPlayer: 2 })
+    setSessionPlayer(players[0].id)
+
+    const before = Date.now()
+    const res = await call(game.id)
+    const after = Date.now()
+    expect(res.status).toBe(200)
+
+    const body = await res.json()
+    expect(typeof body.serverNow).toBe('number')
+    expect(body.serverNow).toBeGreaterThanOrEqual(before)
+    expect(body.serverNow).toBeLessThanOrEqual(after)
+  })
 })

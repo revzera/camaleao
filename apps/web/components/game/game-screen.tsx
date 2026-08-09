@@ -20,6 +20,7 @@ import { ImpostorFlash } from '@/components/game/impostor-flash'
 import { PhaseCharacterAssign, WhoAmIMainScreen } from '@/components/game/who-am-i-panel'
 
 import type { GameState, MyAssignment } from '@/components/game/game-types'
+import { adjustExpiryTimestampsForClockOffset } from '@/components/game/clock-offset'
 import { phaseLabel, phaseTitleShort } from '@/components/game/phase-copy'
 import { PhaseReveal } from '@/components/game/reveal-router'
 import { PhaseVoting } from '@/components/game/shared/phase-voting'
@@ -92,7 +93,10 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const refetch = useCallback(async () => {
     if (_devAssignment) return
     const res = await fetch(`/api/games/${gameId}`)
-    if (res.ok) setGame(await res.json())
+    if (!res.ok) return
+    const data = await res.json()
+    adjustExpiryTimestampsForClockOffset(data)
+    setGame(data)
   }, [gameId, _devAssignment])
 
   useEffect(() => {
