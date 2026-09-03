@@ -181,27 +181,39 @@ async function submitChallenge(ctx: ModeActionContext): Promise<{ phaseChanged: 
 }
 
 /**
- * Timeout do turno de resposta (host escolheu um prazo no lobby): ninguém
- * perde vida por isso — só pula pro próximo jogador vivo, igual um "pulou"
- * manual. Despachada pelo engine via `resolveExpiredTimers` quando
- * `turnExpiresAt` vence (ver autoSkipPendingAnswers no engine) — nome do
- * método é o mesmo usado por quem-sabe-mais, mas aqui o efeito é "pular vez",
+ * Timeout do turno de resposta (host escolheu um prazo no lobby): quem
+ * estava na vez e não respondeu a tempo perde 1 vida, igual perder um
+ * "duvido" — se não sabia (ou não digitou) a tempo, é o mesmo custo de errar.
+ * Despachada pelo engine via `resolveExpiredTimers` quando `turnExpiresAt`
+ * vence (ver autoSkipPendingAnswers no engine) — nome do método é o mesmo
+ * usado por quem-sabe-mais, mas aqui o efeito é "perder vida e pular vez",
  * não "fechar rodada de palpites".
  */
-async function skipPendingAnswers(ctx: ModeActionContext): Promise<{ ok: true }> {
+async function skipPendingAnswers(ctx: ModeActionContext): Promise<{ phaseChanged: 'reveal' | null }> {
   if (ctx.phase !== 'answering') throw new Error('Não é fase de respostas')
   const current = ctx.snap.currentTurnPlayerId as string | null
   if (!current) throw new Error('Nenhum turno em aberto')
 
-  const lives = (ctx.snap.livesByPlayer as Record<string, number>) ?? {}
+  const lives = { ...((ctx.snap.livesByPlayer as Record<string, number>) ?? {}) }
+  lives[current] = Math.max(0, (lives[current] ?? 0) - 1)
+
   const turnOrder = (ctx.snap.answerTurnOrder as string[]) ?? []
+  const livingCount = turnOrder.filter((id) => (lives[id] ?? 0) > 0).length
+
+  if (livingCount <= 1) {
+    await ctx.updateSnap({ livesByPlayer: lives, pendingAnswer: null })
+    await finalizeTop10Reveal(ctx)
+    return { phaseChanged: 'reveal' }
+  }
+
   const nextTurn = nextLivingTurnPlayer(turnOrder, current, lives)
 
   await ctx.updateSnap({
+    livesByPlayer: lives,
     currentTurnPlayerId: nextTurn,
     turnExpiresAt: nextTurnExpiresAt(ctx.snap),
   })
-  return { ok: true }
+  return { phaseChanged: null }
 }
 
 // top10-duvido: turno de respostas — trata quem saiu como eliminado (0 vidas)
