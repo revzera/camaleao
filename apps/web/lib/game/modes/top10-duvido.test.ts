@@ -127,7 +127,7 @@ describe('top10-duvido — timer opcional por turno', () => {
     expect(state2!.turnExpiresAt).not.toBe(firstDeadline)
   })
 
-  it('turno vencido pula sozinho pro próximo jogador vivo, sem custar vida a ninguém', async () => {
+  it('turno vencido custa 1 vida de quem estava na vez e pula pro próximo jogador vivo', async () => {
     const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
     roomId = room.id
 
@@ -140,7 +140,7 @@ describe('top10-duvido — timer opcional por turno', () => {
 
     const before = await getPublicGameState(game.id)
     const first = before!.currentTurnPlayerId!
-    const livesBefore = before!.livesByPlayer?.[first]
+    const livesBefore = before!.livesByPlayer?.[first] ?? 0
 
     const dbGame = await prisma.game.findUnique({ where: { id: game.id } })
     const snap = dbGame!.configSnap as Record<string, unknown>
@@ -153,9 +153,44 @@ describe('top10-duvido — timer opcional por turno', () => {
 
     const after = await getPublicGameState(game.id)
     expect(after?.currentTurnPlayerId).not.toBe(first)
-    expect(after?.livesByPlayer?.[first]).toBe(livesBefore)
+    expect(after?.livesByPlayer?.[first]).toBe(livesBefore - 1)
     expect(await prisma.answer.count({ where: { gameId: game.id } })).toBe(0)
     expect(typeof after?.turnExpiresAt).toBe('number')
+  })
+
+  it('turno vencido que zera a última vida de quem estava na vez encerra a partida (reveal)', async () => {
+    // hostCustom: o host vira dealer (não joga), deixando só 2 respondentes
+    // elegíveis — com 1 vida cada, eliminar um já encerra a partida.
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+
+    const game = await startGame(room.code, players[0].id, {
+      modeId: 'top10-duvido',
+      contentSource: 'hostCustom',
+      customItems: Array.from({ length: 10 }, (_, i) => `Item ${i + 1}`).join('\n'),
+      livesPerPlayer: 1,
+      answerTimeSec: 45,
+    })
+
+    const before = await getPublicGameState(game.id)
+    const first = before!.currentTurnPlayerId!
+
+    const dbGame = await prisma.game.findUnique({ where: { id: game.id } })
+    const snap = dbGame!.configSnap as Record<string, unknown>
+    await prisma.game.update({
+      where: { id: game.id },
+      data: { configSnap: j({ ...snap, turnExpiresAt: Date.now() - 1000 }) },
+    })
+
+    await resolveExpiredTimers(game.id)
+
+    const after = await prisma.game.findUnique({ where: { id: game.id } })
+    expect(after?.phase).toBe('reveal')
+    expect(after?.result).not.toBeNull()
+
+    const state = after!.configSnap as Record<string, unknown>
+    const lives = state.livesByPlayer as Record<string, number>
+    expect(lives[first]).toBe(0)
   })
 
   it('duvidar de quem estava na vez também renova o deadline pro próximo turno', async () => {
