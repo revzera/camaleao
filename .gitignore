@@ -60,8 +60,9 @@ app/generated/prisma
 # Design system assets (referência local, não vai pro repo)
 Camaleão Design System/
 
-# Claude Code — configurações locais de permissão (específicas da máquina)
-.claude/settings.local.json
+# configurações locais de ferramentas (ficam só na máquina)
+.claude/
+CLAUDE.md
 
 # iOS (apps/ios) — build products do Swift Package Manager / Xcode
 .build/
