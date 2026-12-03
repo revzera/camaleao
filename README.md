@@ -1,9 +1,10 @@
 # Camaleão
 
 Jogo de impostor presencial/por voz, instalável como PWA — indo pra três
-frentes: web, iOS e Android nativos. Ver `CLAUDE.md` (fonte de verdade
-arquitetural, leia antes de mexer em qualquer coisa) e
-`packages/api-contract` (contrato entre os clientes e o backend).
+frentes: web, iOS e Android nativos. Ver `packages/api-contract` (contrato
+entre os clientes e o backend).
+
+🎮 **Jogue agora:** https://camaleao-alpha.vercel.app
 
 ## Estrutura do monorepo
 
@@ -25,8 +26,8 @@ packages/
 
 `ios` e `android` são projetos nativos de verdade (Swift/Kotlin) — não tem
 como e não faz sentido colocá-los no workspace pnpm. Eles vivem no mesmo
-repositório pela conveniência de compartilhar `packages/api-contract` e
-histórico de decisão (`CLAUDE.md`), mas cada um builda com sua própria
+repositório pela conveniência de compartilhar `packages/api-contract` e o
+histórico de decisões, mas cada um builda com sua própria
 toolchain (Xcode / Gradle), fora do pnpm.
 
 ## Rodando o web

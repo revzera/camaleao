@@ -55,7 +55,7 @@ porta do `pnpm dev` em `apps/web`) — trocar antes de apontar pra produção.
 
 - Cliente Ably real (`Realtime/`) — SDK `ably-cocoa`, ver §4 do contrato.
 - Telas de lobby, distribuição de papel (`/games/{id}/me`), fases do jogo —
-  uma por vez, seguindo os modos já descritos em `CLAUDE.md` §11.
+  uma por vez, seguindo os modos já implementados no web (`apps/web/lib/game/modes`).
 - Ícone, launch screen, `Info.plist` com as permissões/capabilities reais —
   isso só existe depois do passo 1-3 acima (projeto Xcode de verdade criado
   no Mac).
