@@ -1,8 +1,8 @@
 # @camaleao/api-contract
 
 Fonte única de verdade sobre como **qualquer cliente** (web, iOS, Android) fala
-com o backend (`apps/web`, que também é a API — ver `CLAUDE.md` na raiz pra
-entender por que a Vercel força esse desenho). Este pacote não builda nada,
+com o backend (`apps/web`, que também é a API — a Vercel não mantém WebSocket,
+por isso o realtime vai pelo Ably). Este pacote não builda nada,
 é só documentação — mas é a documentação que os apps nativos vão seguir, então
 qualquer mudança de contrato aqui precisa acompanhar a mudança de verdade
 em `apps/web/app/api/**`.
@@ -49,7 +49,7 @@ seguro do OS, nunca em UserDefaults/SharedPreferences plano.
 
 ## 3. Regra inegociável: segredos nunca vão pro realtime
 
-Ver `CLAUDE.md` §5. Papel/palavra secreta/dica só saem por
+Papel/palavra secreta/dica só saem por
 `GET /api/games/{id}/me` (autenticado, só o próprio jogador). O canal Ably
 (`room:{roomCode}`) só carrega "algo mudou, dê refetch" — isso vale pros
 nativos exatamente como vale hoje pro web: **nunca cachear nem logar payload
@@ -63,7 +63,7 @@ de evento Ably esperando achar segredo nele, porque não tem**.
   nenhuma plataforma): `GET /api/ably/token` (autenticado com a sessão do
   player, cookie ou bearer) devolve um `TokenRequest` que o SDK Ably usa pra
   se autenticar. Mesmo endpoint pra web/iOS/Android.
-- Canal: `room:{roomCode}`. Eventos (nomes estáveis, ver `CLAUDE.md` §4):
+- Canal: `room:{roomCode}`. Eventos (nomes estáveis):
   `player:joined`, `player:left`, `lobby:config-updated`, `game:started`,
   `phase:changed`, `turn:changed`, `vote:opened`, `vote:cast`,
   `game:revealed`, `game:reset-to-lobby`.
@@ -88,7 +88,7 @@ bearer), 🔑👑 precisa ser o host da sala.
 | POST | `/api/rooms/{code}/leave` | 🔑 | Sai da sala. |
 | POST | `/api/rooms/{code}/kick` | 🔑👑 | Remove outro jogador. |
 | POST | `/api/rooms/{code}/transfer-host` | 🔑👑 | Passa o papel de host pra outro jogador. |
-| POST | `/api/rooms/{code}/presence` | 🔑 | Heartbeat de presença (liveness — roster canônico continua sendo o Postgres, ver `CLAUDE.md` §4). |
+| POST | `/api/rooms/{code}/presence` | 🔑 | Heartbeat de presença (liveness — roster canônico continua sendo o Postgres). |
 | POST | `/api/rooms/{code}/session-mode` | 🔑👑 | Alterna modo presencial/online da sala. |
 | POST | `/api/rooms/{code}/lobby-config` | 🔑👑 | Atualiza rascunho de config do modo escolhido (merge raso — ver commit que corrigiu o bug de apagar anti-repetição). |
 | POST | `/api/rooms/{code}/start` | 🔑👑 | Inicia a partida com a config enviada no corpo. |

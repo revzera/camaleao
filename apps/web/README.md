@@ -5,9 +5,6 @@ Neon, Ably, Serwist. Também é o **backend** de todo o Camaleão: os apps
 nativos (`../ios`, `../android`) consomem as mesmas rotas em `app/api/**`
 (contrato documentado em `../../packages/api-contract`).
 
-Ver `../../CLAUDE.md` (raiz do monorepo) pra arquitetura completa antes de
-mexer aqui.
-
 ## Rodando localmente
 
 Da raiz do monorepo (o `pnpm-workspace.yaml` cobre este pacote):
@@ -35,5 +32,5 @@ processos `node` órfãos — prefira sempre `pnpm dev:safe` (ou
 
 ## Variáveis de ambiente
 
-Ver `.env.local` (não versionado) e §15 de `../../CLAUDE.md` pra lista
+Ver `.env.local` (não versionado) pra lista
 completa (`DATABASE_URL`, `ABLY_API_KEY`, `AUTH_SECRET`, etc.).

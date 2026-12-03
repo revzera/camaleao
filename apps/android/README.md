@@ -48,7 +48,7 @@ na mesma rede, trocar pelo IP da máquina.
 
 - Cliente Ably real (`realtime/`) — SDK `ably-java`, ver §4 do contrato.
 - Telas de lobby, distribuição de papel (`/games/{id}/me`), fases do jogo —
-  uma por vez, seguindo os modos já descritos em `CLAUDE.md` §11.
+  uma por vez, seguindo os modos já implementados no web (`apps/web/lib/game/modes`).
 - Ícone (`mipmap`), splash screen, tema Material 3 alinhado ao design
   "Festa" do web (`apps/web/DESIGN.md`) — sem inventar identidade visual
   nova pro Android, adaptar a mesma.
