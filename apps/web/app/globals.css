@@ -102,7 +102,7 @@
 
   /* ── Tema escuro — ativado via [data-theme="dark"] no <html> ──
      A troca é feita por script em layout.tsx (persistida em localStorage,
-     escuro é o padrão na primeira visita) — ver
+     claro é o padrão na primeira visita) — ver
      components/ui/theme-toggle.tsx. NÃO é um invert 1:1 de paper/ink
      (isso foi tentado antes e ficou com cara de "foto com filtro
      invertido" — a sombra dura clara em cima de borda clara faz todo

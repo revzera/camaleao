@@ -2,21 +2,21 @@
 
 import { useEffect, useState } from 'react'
 
-/** Abaixo disso o desenho vira borrão: fica a inicial. */
-const PEEP_MIN_SIZE = 40
+/** Abaixo disso o rosto vira borrão: fica a inicial. */
+const FACE_MIN_SIZE = 28
 
 /** O gerador só carrega quando precisa; até lá (ou sem rede) aparece a inicial. */
-function usePeep(nick: string, enabled: boolean): string | null {
-  const [peep, setPeep] = useState<{ nick: string; uri: string } | null>(null)
+function useFace(nick: string, enabled: boolean): string | null {
+  const [face, setFace] = useState<{ nick: string; uri: string } | null>(null)
   useEffect(() => {
     if (!enabled) return
     let cancelled = false
-    import('@/lib/peep')
-      .then(({ peepFor }) => { if (!cancelled) setPeep({ nick, uri: peepFor(nick) }) })
+    import('@/lib/face')
+      .then(({ faceFor }) => { if (!cancelled) setFace({ nick, uri: faceFor(nick) }) })
       .catch(() => {})
     return () => { cancelled = true }
   }, [nick, enabled])
-  return enabled && peep?.nick === nick ? peep.uri : null
+  return enabled && face?.nick === nick ? face.uri : null
 }
 
 interface AvatarProps {
@@ -53,7 +53,7 @@ export function Avatar({
   shadow = true,
   drawing = true,
 }: AvatarProps) {
-  const peep = usePeep(nick, drawing && size >= PEEP_MIN_SIZE)
+  const face = useFace(nick, drawing && size >= FACE_MIN_SIZE)
   const initial = nick[0]?.toUpperCase() ?? '?'
   const radius = Math.round(size * 0.32)
   const baseBorder = size >= 64 ? 3.5 : 2.5
@@ -78,9 +78,9 @@ export function Avatar({
           overflow: 'hidden',
         }}
       >
-        {peep ? (
+        {face ? (
           // eslint-disable-next-line @next/next/no-img-element -- SVG gerado na hora, sem o que otimizar
-          <img src={peep} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block' }} />
+          <img src={face} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block' }} />
         ) : (
         <span
           style={{

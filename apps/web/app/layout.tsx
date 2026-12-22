@@ -34,7 +34,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#1B1712',
+  themeColor: '#F6EDDC',
   width: 'device-width',
   initialScale: 1,
   // Ocupa a tela toda no iPhone; as barras compensam com env(safe-area-inset-*).
@@ -42,12 +42,12 @@ export const viewport: Viewport = {
 }
 
 // Roda ANTES da hidratação (bloqueante, no <head>) pra não piscar claro. O
-// padrão do jogo é o ESCURO; claro só pra quem escolheu (theme-toggle.tsx).
+// padrão do jogo é o CLARO; escuro só pra quem escolheu (theme-toggle.tsx).
 const themeInitScript = `
 (function () {
   try {
     var stored = localStorage.getItem('cml-theme');
-    var theme = stored === 'light' ? 'light' : 'dark';
+    var theme = stored === 'dark' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', theme);
   } catch (e) {}
 })();
@@ -55,7 +55,7 @@ const themeInitScript = `
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" data-theme="dark" className={`${bricolage.variable} ${hanken.variable} h-full`} suppressHydrationWarning>
+    <html lang="pt-BR" data-theme="light" className={`${bricolage.variable} ${hanken.variable} h-full`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>

@@ -1230,6 +1230,10 @@ export function LobbyRealtime({
             <ThemeSwitcher />
           </div>
           <SoundToggle />
+          <p style={{ margin: 0, textAlign: 'center', fontSize: 12.5, fontWeight: 600, color: 'var(--color-ink-soft)' }}>
+            Rostos: <a href="https://www.figma.com/community/file/968125295144990435" target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>Fun Emoji Set</a>, de Davis Uche (
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>CC BY 4.0</a>), adaptados
+          </p>
         </div>
       </Sheet>
 
