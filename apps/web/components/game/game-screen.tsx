@@ -453,7 +453,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         {game.modeId === 'top10-duvido' && game.top10Title && (
           <Card variant="gold" padding={14} style={{ textAlign: 'center' }}>
             <p style={{ margin: 0, fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-ink-soft)' }}>
-              A lista é
+              {(game.top10ListNumber ?? 1) > 1 ? `Saíram os 10! Lista ${game.top10ListNumber}` : 'A lista é'}
             </p>
             <p style={{ margin: '4px 0 0', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20, letterSpacing: '-0.02em', color: 'var(--color-ink)' }}>
               {game.top10Title}

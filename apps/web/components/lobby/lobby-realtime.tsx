@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input'
 import { Avatar } from '@/components/ui/avatar'
 import { modesMeta, type ModeMeta } from '@/lib/game/modes/meta'
 import type { WinRuleId } from '@/lib/game/types'
-import { Lightbulb, Sparkles, CircleCheckBig, TriangleAlert, Wifi, MapPin, Image as ImageIcon, HeartHandshake, Clock, Drama, Coins, HelpCircle } from 'lucide-react'
+import { Lightbulb, Sparkles, CircleCheckBig, TriangleAlert, Wifi, MapPin, Image as ImageIcon, HeartHandshake, Clock, Drama, Coins, HelpCircle, Flag } from 'lucide-react'
 import { CamaleaoBackground } from '@/components/ui/background'
 import { BackgroundSwatchPicker } from '@/components/ui/background-picker'
 import { SoundToggle } from '@/components/ui/sound-toggle'
@@ -44,11 +44,16 @@ const WIN_RULES: { id: WinRuleId; name: string; desc: string }[] = [
   { id: 'TIE_NO_ELIMINATION',              name: 'Empate',         desc: 'Empate na votação → ninguém sai, revota.' },
 ]
 
-type PickerKey = 'mode' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'background' | 'answerTime' | 'qsmScoring' | null
+type PickerKey = 'mode' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'endRule' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'background' | 'answerTime' | 'qsmScoring' | null
 
 const SCORING_MODES = [
   { id: 'mamao', name: 'Mamão com açúcar', desc: '2 de 3 respostas iguais = 5 pts. As 3 iguais = 10 pts.' },
   { id: 'melhores-amigos', name: 'Melhores amigos', desc: 'Só pontua (10 pts) se os 3 acertarem juntos.' },
+] as const
+
+const TOP10_END_RULES = [
+  { id: 'lives', name: 'Até acabar as vidas', desc: 'Joga até sobrar um. Se os 10 itens saírem antes, vem outra lista e as vidas continuam.' },
+  { id: 'list', name: 'Fim da lista', desc: 'Saíram os 10 itens, acabou. Ganha quem tiver mais vidas; empate divide a vitória.' },
 ] as const
 
 const QSM_SCORING_MODES = [
@@ -83,10 +88,10 @@ const QSM_ANSWER_TIME_OPTIONS = [
 // mais longas que as do word-hint/quem-sabe-mais — dá tempo de puxar da
 // memória sem travar quem já respondeu tudo que sabia.
 const TOP10_ANSWER_TIME_OPTIONS = [
-  { id: 45, name: '45s', desc: 'Rápido — mantém o ritmo do jogo.' },
-  { id: 60, name: '1min', desc: 'O padrão — dá tempo de pensar num item novo.' },
-  { id: 90, name: '1min30s', desc: 'Bem tranquilo, pra grupos mais lentos.' },
-  { id: 0, name: 'Sem tempo', desc: 'Ninguém é pulado automaticamente — o turno espera o quanto for preciso.' },
+  { id: 45, name: '45s', desc: 'Rápido. Estourou, perde uma vida.' },
+  { id: 60, name: '1min', desc: 'Dá tempo de pensar num item novo. Estourou, perde uma vida.' },
+  { id: 90, name: '1min30s', desc: 'Bem tranquilo. Estourou, perde uma vida.' },
+  { id: 0, name: 'Sem tempo', desc: 'Ninguém perde vida por demorar: o turno espera o quanto for preciso.' },
 ] as const
 
 function answerTimeOptionsFor(modeId: string) {
@@ -394,6 +399,7 @@ export function LobbyRealtime({
     (cfg.answerTimeSec as number) ??
       (initialMode.id === 'quem-sabe-mais' ? 15 : initialMode.id === 'top10-duvido' ? 60 : 45),
   )
+  const [top10EndRule, setTop10EndRule] = useState<'lives' | 'list'>(cfg.top10EndRule === 'list' ? 'list' : 'lives')
   const [qsmScoringMode, setQsmScoringMode] = useState<'coins' | 'closest-farthest'>(
     (cfg.qsmScoringMode as 'coins' | 'closest-farthest') ?? 'coins',
   )
@@ -485,6 +491,7 @@ export function LobbyRealtime({
     if (typeof d.rounds === 'number') setRounds(d.rounds)
     if (typeof d.impostorCount === 'number') setImpostorCount(d.impostorCount)
     if (typeof d.livesPerPlayer === 'number') setLivesPerPlayer(d.livesPerPlayer)
+    if (d.top10EndRule === 'lives' || d.top10EndRule === 'list') setTop10EndRule(d.top10EndRule)
     if (typeof d.teamsCount === 'number') setTeamsCount(d.teamsCount)
     if (typeof d.playersPerTeam === 'number') setPlayersPerTeam(d.playersPerTeam)
     if (d.scoringMode === 'mamao' || d.scoringMode === 'melhores-amigos') setScoringMode(d.scoringMode)
@@ -503,7 +510,7 @@ export function LobbyRealtime({
     if (!isHost) return
     const payload = {
       modeId: selectedMode.id, winRule, contentSource, category, contentGranularity,
-      selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer,
+      selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer, top10EndRule,
       teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
     }
     const t = setTimeout(() => {
@@ -516,7 +523,7 @@ export function LobbyRealtime({
     return () => clearTimeout(t)
   }, [
     isHost, roomCode, selectedMode, winRule, contentSource, category, contentGranularity,
-    selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer,
+    selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer, top10EndRule,
     teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
   ])
   useAblyEvent(`room:${roomCode}`, 'player:kicked', (msg) => {
@@ -558,6 +565,7 @@ export function LobbyRealtime({
     setImpostorCount(mode.defaultImpostors)
     setRounds(mode.teamsConfig ? 10 : 3)
     setLivesPerPlayer(mode.livesConfig?.defaultValue ?? 1)
+    setTop10EndRule('lives')
     setTeamsCount(mode.teamsConfig?.defaultValue ?? 2)
     setPlayersPerTeam(mode.teamsConfig?.playersPerTeam ?? 3)
     setScoringMode('mamao')
@@ -610,6 +618,7 @@ export function LobbyRealtime({
       if (isTop10 && excludedCategories.length > 0) modeFields.excludedCategories = excludedCategories
     }
     if (selectedMode.livesConfig) modeFields.livesPerPlayer = livesPerPlayer
+    if (isTop10) modeFields.top10EndRule = top10EndRule
     if (selectedMode.teamsConfig) { modeFields.teamsCount = teamsCount; modeFields.playersPerTeam = playersPerTeam; modeFields.scoringMode = scoringMode; modeFields.rounds = rounds; modeFields.contentRating = contentRating }
     if (selectedMode.id === 'word-hint' || selectedMode.id === 'quem-sabe-mais' || selectedMode.id === 'top10-duvido') modeFields.answerTimeSec = answerTimeSec
     if (selectedMode.id === 'quem-sabe-mais') { modeFields.rounds = rounds; modeFields.qsmScoringMode = qsmScoringMode }
@@ -749,6 +758,9 @@ export function LobbyRealtime({
             )}
             {selectedMode.livesConfig && (
               <SettingRow icon={Users}        label="Vidas"      value={livesLabel}     onClick={() => setPicker('lives')} disabled={!isHost} />
+            )}
+            {isTop10 && (
+              <SettingRow icon={Flag}         label="Quando acaba" value={top10EndRule === 'list' ? 'Fim da lista' : 'Fim das vidas'} onClick={() => setPicker('endRule')} disabled={!isHost} />
             )}
             {selectedMode.teamsConfig && (
               <SettingRow icon={Users}        label="Times"      value={teamsLabel}     onClick={() => setPicker('teams')} disabled={!isHost} />
@@ -1126,6 +1138,22 @@ export function LobbyRealtime({
             min={selectedMode.livesConfig.min}
             max={selectedMode.livesConfig.max}
           />
+        </Sheet>
+      )}
+
+      {isTop10 && (
+        <Sheet open={picker === 'endRule'} onClose={() => setPicker(null)} title="Quando acaba">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {TOP10_END_RULES.map((r) => (
+              <PickerRow
+                key={r.id}
+                name={r.name}
+                desc={r.desc}
+                on={top10EndRule === r.id}
+                onClick={() => { setTop10EndRule(r.id); setPicker(null) }}
+              />
+            ))}
+          </div>
         </Sheet>
       )}
 

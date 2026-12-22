@@ -112,7 +112,7 @@
      tentativa); só a borda (--color-ink) fica clara, pra desenhar a
      silhueta do card. Riso-accents ganham leve boost de luminância pra
      manter contraste AA no escuro. */
-  :root[data-theme='dark'] {
+  :root:is([data-theme='dark'], [data-theme='night']) {
     --color-paper:    #1B1712;
     --color-paper-2:  #262019;
     --color-paper-3:  #332B1E;
@@ -155,6 +155,15 @@
     --shadow-hard-sm: 2px 2px 0 #000000;
     --shadow-hard-lg: 5px 5px 0 #000000;
     --shadow-pressed: 1px 1px 0 #000000;
+  }
+
+  /* Azul-noite: o mesmo tema escuro, só troca o papel. */
+  :root[data-theme='night'] {
+    --color-paper:   #171A2E;
+    --color-paper-2: #20243D;
+    --color-paper-3: #323859;
+    --color-ink-soft:  #B9B6C4;
+    --color-ink-faint: #9C9AB0;
   }
 }
 

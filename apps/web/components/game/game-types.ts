@@ -35,6 +35,8 @@ export interface GameState {
   clueRound?: number
   currentTurnPlayerId: string | null
   top10Title: string | null
+  /** 1 na primeira lista; sobe quando os 10 itens saem e vem outra. */
+  top10ListNumber?: number
   currentClueQuestion: string | null
   clueRoundQuestions: string[] | null
   clues: Clue[]
@@ -67,6 +69,7 @@ export interface GameState {
     }
     top10Reveal?: {
       title: string
+      finishedTitles?: string[]
       valueLabel: string | null
       targets: { rank: number; id: string; names: string[]; value: string | null }[]
       log: {
@@ -83,7 +86,7 @@ export interface GameState {
     teamScores?: Record<string, number>
     voteLog?: { voterId: string; targetId: string }[]
     // who-am-i
-    characters?: { playerId: string; nick: string; color: string; character: string | null; image: string | null; note: string; solved?: boolean; solvedOrder?: number | null }[]
+    characters?: { playerId: string; nick: string; color: string; character: string | null; image: string | null; note: string; solved?: boolean; solvedOrder?: number | null; points?: number }[]
   } | null
   players: Player[]
   // who-knows-you

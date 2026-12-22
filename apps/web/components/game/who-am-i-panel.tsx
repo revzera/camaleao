@@ -643,6 +643,7 @@ interface WhoAmICharacterReveal {
   note: string
   solved?: boolean
   solvedOrder?: number | null
+  points?: number
 }
 
 const MEDAL = ['🥇', '🥈', '🥉']
@@ -686,10 +687,10 @@ export function WhoAmIRevealView({
                 </div>
                 {c.solved && (
                   <span style={{
-                    fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 12.5,
+                    fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: c.points ? 21 : 13,
                     color: isMe ? 'var(--color-paper)' : 'var(--color-ink-soft)', whiteSpace: 'nowrap',
                   }}>
-                    {c.solvedOrder && c.solvedOrder <= 3 ? MEDAL[c.solvedOrder - 1] : '✓'} descobriu
+                    {c.points && c.solvedOrder ? `${MEDAL[c.solvedOrder - 1]} +${c.points}` : '✓ descobriu'}
                   </span>
                 )}
               </div>

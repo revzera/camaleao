@@ -123,7 +123,7 @@ export const modesMeta: ModeMeta[] = [
     minutes: '5 a 15',
     group: 'sabe-mais',
     fullDescription:
-      'Existe uma lista secreta de 10 itens (ex: "10 cidades mais populosas do mundo") que só o servidor conhece. Em turnos, cada jogador diz um item que acha que está na lista. Qualquer outro pode duvidar — quem errar perde uma vida. Se ninguém duvidar, ninguém descobre se era verdade. Último de pé vence.',
+      'Existe uma lista secreta de 10 itens (ex: "10 cidades mais populosas do mundo") que só o servidor conhece. Em turnos, cada jogador diz um item que acha que está na lista. Qualquer outro pode duvidar — quem errar perde uma vida. Estourar o tempo também custa uma. Se ninguém duvidar, ninguém descobre se era verdade. O host escolhe quando acaba: quando sobrar um só, ou quando saírem os 10 itens (ganha quem tiver mais vidas).',
     minPlayers: 3,
     maxPlayers: 12,
     defaultImpostors: 0,
@@ -187,7 +187,7 @@ export const modesMeta: ModeMeta[] = [
     minutes: '15 a 25',
     group: 'se-conhecem',
     fullDescription:
-      'Cada jogador recebe um personagem que só os outros veem — nunca ele mesmo. O host escolhe como distribuir: os próprios jogadores escrevem o personagem de um colega (sorteio de ciclo surpresa) ou o sistema sugere 3 opções por vez e o grupo vota. Depois, todo mundo faz perguntas de sim/não em voz alta pros colegas pra descobrir quem é — o app não participa disso. Cada jogador pode ir anotando, só pra si mesmo, o que descobre. Sem placar, sem votação final: o host encerra quando quiser e todo mundo descobre quem era quem.',
+      'Cada jogador recebe um personagem que só os outros veem — nunca ele mesmo. O host escolhe como distribuir: os próprios jogadores escrevem o personagem de um colega (sorteio de ciclo surpresa) ou o sistema sugere 3 opções por vez e o grupo vota. Depois, todo mundo faz perguntas de sim/não em voz alta pros colegas pra descobrir quem é — o app não participa disso. Cada jogador pode ir anotando, só pra si mesmo, o que descobre. Os três primeiros a acertar fazem 3, 2 e 1 pontos. A partida acaba quando todo mundo acertar ou quando o host encerrar.',
     minPlayers: 3,
     maxPlayers: 20,
     defaultImpostors: 0,

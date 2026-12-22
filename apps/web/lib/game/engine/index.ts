@@ -227,6 +227,7 @@ export interface GameConfig {
   // top10-duvido
   customItems?: string
   livesPerPlayer?: number
+  top10EndRule?: 'lives' | 'list'
   listId?: string
   excludedCategories?: string[]
   // who-knows-you
@@ -544,6 +545,7 @@ export async function getPublicGameState(gameId: string) {
     // O tema/categoria é público (precisa ser, senão ninguém sabe o que responder) —
     // só os 10 itens da lista (top10Targets) são segredo e nunca saem daqui.
     top10Title: (snap.top10Title as string | undefined) ?? null,
+    top10ListNumber: ((snap.top10FinishedTitles as string[] | undefined)?.length ?? 0) + 1,
     currentClueQuestion,
     clueRoundQuestions: clueRoundQuestions,
     turnOrder,
@@ -574,7 +576,7 @@ export async function getPublicGameState(gameId: string) {
     pendingAnswer: pendingAnswerSnap
       ? { playerId: pendingAnswerSnap.playerId, text: pendingAnswerSnap.text }
       : null,
-    answers: answers.map((a) => ({
+    answers: answers.filter((a) => a.order >= ((snap.top10ListStart as number | undefined) ?? 0)).map((a) => ({
       playerId: a.playerId,
       nick: a.player.nick,
       text: a.text,
@@ -955,7 +957,7 @@ export async function submitVote(gameId: string, voterId: string, targetId: stri
 // confere host quando preciso e despacha.
 
 export function submitAnswer(gameId: string, playerId: string, text: string) {
-  return dispatchAction<{ ok: true }>(gameId, playerId, 'submitAnswer', { text })
+  return dispatchAction<{ ok: true; phaseChanged: 'reveal' | null }>(gameId, playerId, 'submitAnswer', { text })
 }
 
 export function submitChallenge(gameId: string, challengerId: string) {

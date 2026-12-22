@@ -24,8 +24,8 @@ export function Top10RevealView({
   loading: boolean
   hostNick?: string
 }) {
-  const winnerId = result.winnerPlayerIds?.[0]
-  const winner = winnerId ? players.find((p) => p.id === winnerId) : null
+  const winners = players.filter((p) => result.winnerPlayerIds?.includes(p.id))
+  const names = new Intl.ListFormat('pt-BR').format(winners.map((w) => w.nick))
   const reveal = result.top10Reveal
 
   useEffect(() => {
@@ -46,9 +46,9 @@ export function Top10RevealView({
         padding={24}
         style={{ textAlign: 'center', animation: 'reveal-pop 0.44s cubic-bezier(0.2,0,0.1,1) both' }}
       >
-        {winner && (
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
-            <Avatar nick={winner.nick} color={winner.color} size={56} tilt={-4} />
+        {winners.length > 0 && (
+          <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+            {winners.map((w) => <Avatar key={w.id} nick={w.nick} color={w.color} size={56} tilt={-4} />)}
           </div>
         )}
         <h1
@@ -62,7 +62,7 @@ export function Top10RevealView({
             color: '#211B14',
           }}
         >
-          {winner ? `${winner.nick} venceu!` : 'Empate!'}
+          {winners.length === 0 ? 'Empate!' : `${names} ${winners.length > 1 ? 'venceram' : 'venceu'}!`}
         </h1>
         <p style={{ margin: '10px auto 0', maxWidth: 280, fontSize: 14.5, fontWeight: 600, lineHeight: 1.4, color: '#211B14' }}>
           {result.reason}
@@ -114,6 +114,11 @@ export function Top10RevealView({
               )
             })}
           </div>
+          {!!reveal.finishedTitles?.length && (
+            <p style={{ margin: '8px 2px 0', fontSize: 13, fontWeight: 600, color: 'var(--color-ink-soft)' }}>
+              Completas antes desta: {reveal.finishedTitles.join('; ')}
+            </p>
+          )}
           {reveal.valueLabel && (
             <p style={{ margin: '8px 2px 0', fontSize: 11, fontWeight: 600, color: 'var(--color-ink-faint)' }}>
               Valor: {reveal.valueLabel}

@@ -14,6 +14,16 @@ import { fuzzyMatch } from '../content/library/fuzzy-match'
 
 interface WhoAmIGuessRecord { attempts: number; solved: boolean; solvedOrder: number | null }
 
+const PODIUM_POINTS = [3, 2, 1]
+
+/** Lugar de cada um que acertou (1º, 2º...). Quem saiu da sala não ocupa lugar. */
+function podium(playerIds: string[], guesses: Record<string, WhoAmIGuessRecord>): Map<string, number> {
+  const solved = playerIds
+    .filter((id) => guesses[id]?.solved)
+    .sort((a, b) => (guesses[a].solvedOrder ?? Infinity) - (guesses[b].solvedOrder ?? Infinity))
+  return new Map(solved.map((id, i) => [id, i + 1]))
+}
+
 /**
  * Método "jogadores escrevem": writerId escreve o personagem de quem lhe
  * coube no ciclo sorteado no setup(). Quando todo mundo tiver personagem,
@@ -266,6 +276,18 @@ async function getOthersCharacters(ctx: ModeActionContext) {
   }
 }
 
+/** Todos que ainda estão na sala acertaram? Quem saiu não conta dos dois lados:
+ *  nem segura a partida, nem o acerto dele vale pelo de quem ainda joga. */
+async function everyoneSolved(
+  ctx: ModeRuntimeHelpers,
+  guesses: Record<string, WhoAmIGuessRecord>,
+  departedPlayerId?: string,
+): Promise<boolean> {
+  const departed = new Set([...((ctx.snap.departedPlayerIds as string[] | undefined) ?? []), departedPlayerId])
+  const present = (await ctx.listAssignments()).filter((a) => !departed.has(a.playerId))
+  return present.length > 0 && present.every((a) => guesses[a.playerId]?.solved)
+}
+
 async function submitCharacterGuess(ctx: ModeActionContext): Promise<{ correct: boolean; alreadySolved: boolean; attempts?: number; phaseChanged?: 'reveal' }> {
   if (ctx.phase !== 'discussion') throw new Error('Não é hora de palpitar')
   const guess = String(ctx.args.guess ?? '')
@@ -284,9 +306,9 @@ async function submitCharacterGuess(ctx: ModeActionContext): Promise<{ correct: 
 
   mine.attempts += 1
   if (correct) {
-    const solvedCountSoFar = Object.values(guesses).filter((g) => g.solved).length
+    // Maior ordem + 1, não a contagem: alguém que acertou pode ter saído.
     mine.solved = true
-    mine.solvedOrder = solvedCountSoFar + 1
+    mine.solvedOrder = Math.max(0, ...Object.values(guesses).map((g) => g.solvedOrder ?? 0)) + 1
   }
   guesses[ctx.playerId] = mine
 
@@ -296,14 +318,9 @@ async function submitCharacterGuess(ctx: ModeActionContext): Promise<{ correct: 
   // sem esperar o host apertar "encerrar" — não tem mais graça continuar.
   // Quem já saiu da sala nunca vai palpitar, então não entra nessa conta
   // (ver onPlayerLeft) — senão o auto-encerramento nunca dispara.
-  if (correct) {
-    const departed = new Set((ctx.snap.departedPlayerIds as string[] | undefined) ?? [])
-    const totalAssignments = (await ctx.listAssignments()).filter((a) => !departed.has(a.playerId)).length
-    const solvedCount = Object.values(guesses).filter((g) => g.solved).length
-    if (totalAssignments > 0 && solvedCount >= totalAssignments) {
-      await resolveReveal(ctx, guesses)
-      return { correct, alreadySolved: false, attempts: mine.attempts, phaseChanged: 'reveal' }
-    }
+  if (correct && (await everyoneSolved(ctx, guesses))) {
+    await resolveReveal(ctx, guesses)
+    return { correct, alreadySolved: false, attempts: mine.attempts, phaseChanged: 'reveal' }
   }
 
   return { correct, alreadySolved: false, attempts: mine.attempts }
@@ -334,9 +351,10 @@ async function resolveReveal(
   const noteByPlayer = new Map(notes.map((n) => [n.playerId, n.text]))
   const guesses = latestGuesses ?? (ctx.snap.guesses as Record<string, WhoAmIGuessRecord> | undefined) ?? {}
 
+  const places = podium(assignments.map((a) => a.playerId), guesses)
   const characters = assignments.map((a) => {
     const secret = a.secret as Record<string, unknown>
-    const guess = guesses[a.playerId]
+    const place = places.get(a.playerId) ?? null
     return {
       playerId: a.playerId,
       nick: a.player.nick,
@@ -344,8 +362,9 @@ async function resolveReveal(
       character: secret.character as string | null,
       image: (secret.image as string | null | undefined) ?? null,
       note: noteByPlayer.get(a.playerId) ?? '',
-      solved: guess?.solved ?? false,
-      solvedOrder: guess?.solvedOrder ?? null,
+      solved: place !== null,
+      solvedOrder: place,
+      points: place ? (PODIUM_POINTS[place - 1] ?? 0) : 0,
     }
   })
 
@@ -360,7 +379,12 @@ async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
     // automático quando "todo mundo acerta" (submitCharacterGuess) esperaria
     // pra sempre o palpite de alguém que já foi embora e nunca mais vai jogar.
     const departedPlayerIds = [...new Set([...((ctx.snap.departedPlayerIds as string[] | undefined) ?? []), ctx.departedPlayerId])]
-    await ctx.updateSnap({ departedPlayerIds })
+    // Só faltava ele acertar: não há mais ninguém pra esperar. O palpite de quem
+    // saiu sai junto, pra não ocupar lugar no pódio.
+    const guesses = { ...((ctx.snap.guesses as Record<string, WhoAmIGuessRecord> | undefined) ?? {}) }
+    delete guesses[ctx.departedPlayerId]
+    await ctx.updateSnap({ departedPlayerIds, guesses })
+    if (await everyoneSolved(ctx, guesses, ctx.departedPlayerId)) await resolveReveal(ctx, guesses)
     return
   }
   if (ctx.phase !== 'characterAssign') return
@@ -547,12 +571,16 @@ export const whoAmIMode: GameMode = {
     }
   },
 
-  resolveOutcome(_ctx: OutcomeContext) {
+  resolveOutcome(ctx: OutcomeContext) {
+    const guesses = (ctx.config.guesses as Record<string, WhoAmIGuessRecord> | undefined) ?? {}
+    const places = podium(ctx.assignments.map((a) => a.playerId), guesses)
+    const winnerPlayerIds = [...places].filter(([, place]) => place === 1).map(([id]) => id)
     return {
-      winner: 'none',
+      winner: winnerPlayerIds.length > 0 ? 'players' : 'none',
       impostorIds: [],
       eliminatedId: null,
-      reason: 'Quem Sou Eu não tem vencedor — só o final da brincadeira!',
+      reason: winnerPlayerIds.length > 0 ? 'Primeiro a descobrir quem era' : 'Ninguém descobriu quem era',
+      winnerPlayerIds,
     }
   },
 

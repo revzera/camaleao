@@ -6,8 +6,10 @@ import {
   getWhoAmIState,
   submitCharacterGuess,
   handlePlayerLeftGame,
+  getPublicGameState,
+  getRoomStats,
 } from '../engine'
-import { createTestRoom, cleanupTestRoom } from '../testing/db-helpers'
+import { createTestRoom, cleanupTestRoom, seedWhoAmIToDiscussion } from '../testing/db-helpers'
 
 describe('who-am-i — distribuição "sistema + votação"', () => {
   let roomId: string | null = null
@@ -122,5 +124,59 @@ describe('who-am-i — distribuição "sistema + votação"', () => {
 
     const final = await prisma.game.findUnique({ where: { id: game.id } })
     expect(final?.phase).toBe('reveal')
+  })
+})
+
+describe('who-am-i — pódio 3, 2 e 1', () => {
+  let roomId: string | null = null
+
+  afterEach(async () => {
+    if (roomId) await cleanupTestRoom(roomId)
+    roomId = null
+  })
+
+  it('os três primeiros pontuam, o quarto não, e o primeiro leva a vitória', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio', 'Dudu'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, { modeId: 'who-am-i', contentSource: 'library' })
+    const characters = await seedWhoAmIToDiscussion(game.id)
+    const order = [2, 0, 3, 1].map((i) => players[i].id)
+    for (const id of order) await submitCharacterGuess(game.id, id, characters[id])
+
+    const result = (await getPublicGameState(game.id))!.result as unknown as {
+      winner: string; winnerPlayerIds: string[]; characters: { playerId: string; points: number }[]
+    }
+    expect(result.winner).toBe('players')
+    expect(result.winnerPlayerIds).toEqual([order[0]])
+    expect(order.map((id) => result.characters.find((c) => c.playerId === id)!.points)).toEqual([3, 2, 1, 0])
+    expect((await getRoomStats(room.id))[order[0]].wins).toBe(1)
+  })
+
+  it('quem acertou e saiu da sala não segura lugar no pódio', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio', 'Dudu'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, { modeId: 'who-am-i', contentSource: 'library' })
+    const characters = await seedWhoAmIToDiscussion(game.id)
+    const ids = players.map((p) => p.id)
+    await submitCharacterGuess(game.id, ids[3], characters[ids[3]])
+    await handlePlayerLeftGame(game.id, ids[3], { removePlayer: true })
+    for (const id of ids.slice(0, 3)) await submitCharacterGuess(game.id, id, characters[id])
+
+    const state = await getPublicGameState(game.id)
+    expect(state?.phase).toBe('reveal')
+    expect(state?.result).toMatchObject({ winnerPlayerIds: [ids[0]] })
+  })
+
+  it('sai o único que faltava acertar: a partida encerra sozinha', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, { modeId: 'who-am-i', contentSource: 'library' })
+    const characters = await seedWhoAmIToDiscussion(game.id)
+    const ids = players.map((p) => p.id)
+    await submitCharacterGuess(game.id, ids[0], characters[ids[0]])
+    await submitCharacterGuess(game.id, ids[1], characters[ids[1]])
+    await handlePlayerLeftGame(game.id, ids[2], { removePlayer: true })
+
+    expect((await getPublicGameState(game.id))?.phase).toBe('reveal')
   })
 })

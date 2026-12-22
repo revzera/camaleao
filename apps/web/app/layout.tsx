@@ -47,7 +47,7 @@ const themeInitScript = `
 (function () {
   try {
     var stored = localStorage.getItem('cml-theme');
-    var theme = stored === 'dark' ? 'dark' : 'light';
+    var theme = stored === 'dark' || stored === 'night' ? stored : 'light';
     document.documentElement.setAttribute('data-theme', theme);
   } catch (e) {}
 })();

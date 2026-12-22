@@ -26,7 +26,7 @@ export async function generateUniqueRoomCode(maxAttempts = 10): Promise<string> 
 // campo novo nasce escondido até alguém decidir que ele é público.
 const PUBLIC_CONFIG_KEYS = [
   'modeId', 'winRule', 'contentSource', 'category', 'contentGranularity', 'selectedListId',
-  'excludedCategories', 'rounds', 'impostorCount', 'livesPerPlayer', 'teamsCount', 'playersPerTeam',
+  'excludedCategories', 'rounds', 'impostorCount', 'livesPerPlayer', 'top10EndRule', 'teamsCount', 'playersPerTeam',
   'scoringMode', 'contentRating', 'answerTimeSec', 'qsmScoringMode',
 ] as const
 

@@ -320,8 +320,8 @@ export const MODE_TOURS: Record<string, ModeTour> = {
     steps: [
       { icon: EyeOff, tag: 'O jogo', title: 'Uma lista secreta', body: 'Um tema é revelado a todos (ex.: cidades mais populosas). Os 10 itens da lista só o servidor conhece.', art: 'list10' },
       { icon: Megaphone, tag: 'Sua vez', title: 'Diga um item', body: 'Em turnos, cada um fala um item que acha que está na lista. Ninguém sabe se é verdade — nem o servidor revela na hora.', art: 'pending' },
-      { icon: ShieldAlert, tag: 'Duvido!', title: 'Aposte que é blefe', body: 'A qualquer momento, com uma resposta pendente, alguém pode gritar "Duvido!". Errou a aposta, perde uma vida — dos dois lados.', art: 'doubt' },
-      { icon: Heart, tag: 'As vidas', title: 'Última vida, fora', body: 'Cada um começa com vidas (padrão 1). Quem fica de pé vence — e no fim a lista inteira é revelada, com quem blefou e quem caiu.', art: 'lives' },
+      { icon: ShieldAlert, tag: 'Duvido!', title: 'Aposte que é blefe', body: 'A qualquer momento, com uma resposta pendente, alguém pode gritar "Duvido!". Errou a aposta, perde uma vida — dos dois lados. Estourar o tempo também custa uma.', art: 'doubt' },
+      { icon: Heart, tag: 'As vidas', title: 'Última vida, fora', body: 'O host escolhe o fim: até sobrar um (saíram os 10, vem outra lista) ou até a lista acabar, e aí ganha quem tiver mais vidas.', art: 'lives' },
     ],
   },
   'quem-sabe-mais': {
@@ -347,7 +347,7 @@ export const MODE_TOURS: Record<string, ModeTour> = {
       { icon: ListChecks, tag: 'Como recebe', title: 'Duas formas de distribuir', body: 'O host escolhe: os próprios jogadores escrevem o personagem de um colega, ou saem 3 opções pra votação do grupo.', art: 'methods' },
       { icon: Volume2, tag: 'As perguntas', title: 'Tudo em voz alta', body: 'Pergunte pros seus colegas — sim ou não. É tudo ao vivo, sem registro e sem ninguém arbitrando.', art: 'ask' },
       { icon: NotebookPen, tag: 'Suas pistas', title: 'Anotações privadas', body: 'Vá anotando o que descobrir sobre você mesmo. Só você vê — nem os outros jogadores, nem o servidor.', art: 'notes' },
-      { icon: Eye, tag: 'O final', title: 'Revelação sem placar', body: 'O host encerra quando achar que rendeu o suficiente. No final, todo mundo vê quem era quem — e suas próprias anotações também.', art: 'whoreveal' },
+      { icon: Eye, tag: 'O final', title: 'Pódio: 3, 2 e 1', body: 'Os três primeiros a descobrir fazem 3, 2 e 1 pontos. No final, todo mundo vê quem era quem, com as anotações de cada um.', art: 'whoreveal' },
     ],
   },
 }

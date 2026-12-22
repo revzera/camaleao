@@ -16,6 +16,7 @@ const bodySchema = z.object({
   rounds: z.number().int().min(1).max(20).optional(),
   impostorCount: z.number().int().min(0).max(8).optional(),
   livesPerPlayer: z.number().int().min(1).max(9).optional(),
+  top10EndRule: z.enum(['lives', 'list']).optional(),
   teamsCount: z.number().int().min(2).max(12).optional(),
   playersPerTeam: z.number().int().min(2).max(3).optional(),
   scoringMode: z.enum(['mamao', 'melhores-amigos']).optional(),

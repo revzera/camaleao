@@ -20,13 +20,14 @@ export async function POST(
   if (!parsed.success) return NextResponse.json({ error: 'Texto inválido' }, { status: 400 })
 
   try {
-    await submitAnswer(gameId, playerId, parsed.data.text)
+    const { phaseChanged } = await submitAnswer(gameId, playerId, parsed.data.text)
 
     const game = await prisma.game.findUnique({ where: { id: gameId }, select: { room: { select: { code: true } } } })
     const roomCode = game?.room?.code
     if (roomCode) {
       try {
         await getRoomChannel(roomCode).publish('answer:submitted', { gameId })
+        if (phaseChanged) await getRoomChannel(roomCode).publish('phase:changed', { phase: phaseChanged, gameId })
       } catch { /* Ably indisponível */ }
     }
 

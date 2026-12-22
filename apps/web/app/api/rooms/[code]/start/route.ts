@@ -30,6 +30,7 @@ const bodySchema = z.object({
   // top10-duvido
   customItems: z.string().max(2000).optional(),
   livesPerPlayer: z.number().int().min(1).max(9).optional(),
+  top10EndRule: z.enum(['lives', 'list']).optional(),
   listId: z.string().optional(),
   excludedCategories: z.array(z.string()).optional(),
   // who-knows-you
@@ -68,6 +69,7 @@ export async function POST(
       outlierTerm: parsed.data.outlierTerm,
       customItems: parsed.data.customItems,
       livesPerPlayer: parsed.data.livesPerPlayer,
+      top10EndRule: parsed.data.top10EndRule,
       listId: parsed.data.listId,
       excludedCategories: parsed.data.excludedCategories,
       teamsCount: parsed.data.teamsCount,

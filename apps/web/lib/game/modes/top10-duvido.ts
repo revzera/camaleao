@@ -2,7 +2,7 @@ import type {
   GameMode, RoleAssignment, SetupContext, SetupResult, OutcomeContext,
   ModeActionContext, ModePlayerLeftContext, ModeRuntimeHelpers,
 } from '../types'
-import { getTop10ListById, drawTop10List, top10Categories } from '../content/library/top10'
+import { getTop10ListById, drawTop10List, top10Categories, type Top10List } from '../content/library/top10'
 import { fuzzyMatch, type MatchTarget } from '../content/library/fuzzy-match'
 
 // Answer é uma tabela dedicada a este modo (nenhum outro modo a usa), então
@@ -35,12 +35,55 @@ function nextTurnExpiresAt(snap: Record<string, unknown>): number | undefined {
     : undefined
 }
 
+/** Respostas da lista atual. Uma partida pode passar por várias listas, e o
+ *  mesmo item ("Brasil") pode existir em mais de uma. */
+function currentListAnswers(ctx: { gameId: string; snap: Record<string, unknown> }) {
+  return { gameId: ctx.gameId, order: { gte: (ctx.snap.top10ListStart as number | undefined) ?? 0 } }
+}
+
+/** "Até acabar as vidas": os 10 itens saíram e ainda há gente viva. Sorteia
+ *  outra lista, mantém as vidas e a vez. */
+async function nextListPatch(ctx: ModeActionContext, nextOrder: number) {
+  const used = (ctx.snap.top10UsedIds as string[] | undefined) ?? []
+  const list = drawTop10List(
+    (ctx.snap.top10Category as string | undefined) || undefined,
+    ctx.snap.top10Excluded as string[] | undefined,
+    used,
+  )
+  const usedIds = [...used.filter((id) => id !== list.id), list.id]
+
+  // Pra próxima partida da sala não repetir. Direto em SQL porque só toca nesta
+  // chave: ler e regravar o config inteiro apagaria o que mudou no meio.
+  const game = await ctx.db.game.findUniqueOrThrow({ where: { id: ctx.gameId }, select: { roomId: true } })
+  await ctx.db.$executeRaw`
+    UPDATE "Room"
+    SET config = jsonb_set(COALESCE(config, '{}'::jsonb), '{t10UsedListIds}', ${JSON.stringify(usedIds)}::jsonb)
+    WHERE id = ${game.roomId}`
+
+  return {
+    top10Title: list.title,
+    top10ValueLabel: list.valueLabel ?? null,
+    top10Targets: toTargets(list),
+    top10UsedIds: usedIds,
+    top10ListStart: nextOrder,
+    top10FinishedTitles: [...((ctx.snap.top10FinishedTitles as string[] | undefined) ?? []), ctx.snap.top10Title as string],
+  }
+}
+
+function toTargets(list: Top10List): MatchTarget[] {
+  return list.items.map((item) => ({
+    id: item.name,
+    names: [item.name, ...(item.aliases ?? [])],
+    value: item.value,
+  }))
+}
+
 /** Fecha a partida: monta o log/targets da revelação a partir das respostas
  * já gravadas e delega o resto (resolveOutcome + gravar phase/result) pro
  * helper genérico do engine. */
 async function finalizeTop10Reveal(ctx: { gameId: string } & ModeRuntimeHelpers) {
   const answers = await ctx.db.answer.findMany({
-    where: { gameId: ctx.gameId },
+    where: currentListAnswers(ctx),
     orderBy: { order: 'asc' },
     include: { player: { select: { nick: true } } },
   })
@@ -53,6 +96,7 @@ async function finalizeTop10Reveal(ctx: { gameId: string } & ModeRuntimeHelpers)
   const rawTargets = (ctx.snap.top10Targets as { id: string; names: string[]; value?: string }[]) ?? []
   const top10Reveal = {
     title: ctx.snap.top10Title as string,
+    finishedTitles: (ctx.snap.top10FinishedTitles as string[] | undefined) ?? [],
     valueLabel: (ctx.snap.top10ValueLabel as string | null) ?? null,
     targets: rawTargets.map((t, i) => ({ rank: i + 1, id: t.id, names: t.names, value: t.value ?? null })),
     log: answers.map((a) => ({
@@ -85,7 +129,7 @@ async function finalizeTop10Reveal(ctx: { gameId: string } & ModeRuntimeHelpers)
  * segue sem revelar nada, exatamente como se o tempo tivesse "acabado" sozinho.
  * Duvidar continua disponível a qualquer momento até a próxima resposta ser dada.
  */
-async function submitAnswer(ctx: ModeActionContext): Promise<{ ok: true }> {
+async function submitAnswer(ctx: ModeActionContext): Promise<{ ok: true; phaseChanged: 'reveal' | null }> {
   if (ctx.phase !== 'answering') throw new Error('Não é fase de respostas')
   const text = String(ctx.args.text ?? '')
   if (ctx.snap.currentTurnPlayerId !== ctx.playerId) throw new Error('Não é a sua vez')
@@ -98,7 +142,7 @@ async function submitAnswer(ctx: ModeActionContext): Promise<{ ok: true }> {
     // Bloqueia repetir literalmente o que já foi dito — isso é visível a todo
     // mundo no log de respostas, não é segredo nenhum, então é justo invalidar
     // (ninguém precisa de conhecimento oculto pra perceber que é repetido).
-    const priorAnswers = await ctx.db.answer.findMany({ where: { gameId: ctx.gameId }, select: { text: true } })
+    const priorAnswers = await ctx.db.answer.findMany({ where: currentListAnswers(ctx), select: { text: true } })
     const priorTexts: MatchTarget[] = priorAnswers.map((a, i) => ({ id: String(i), names: [a.text] }))
     if (fuzzyMatch(text, priorTexts) !== null) valid = false
   }
@@ -111,7 +155,7 @@ async function submitAnswer(ctx: ModeActionContext): Promise<{ ok: true }> {
     // duvidada ou não — não vaza nada (valid/matchedItem continuam ocultos até
     // alguém duvidar desta resposta específica).
     const alreadyClaimed = await ctx.db.answer.findFirst({
-      where: { gameId: ctx.gameId, matchedItem, valid: true },
+      where: { ...currentListAnswers(ctx), matchedItem, valid: true },
     })
     if (alreadyClaimed) valid = false
   }
@@ -128,6 +172,26 @@ async function submitAnswer(ctx: ModeActionContext): Promise<{ ok: true }> {
   const turnOrder = (ctx.snap.answerTurnOrder as string[]) ?? []
   const nextTurn = nextLivingTurnPlayer(turnOrder, ctx.playerId, lives)
 
+  // Saiu o último dos 10. Só respostas certas contam aqui, e nenhuma delas pode
+  // ser derrubada por um "duvido": dá pra fechar a lista na hora.
+  if (valid) {
+    const found = await ctx.db.answer.count({ where: { ...currentListAnswers(ctx), valid: true } })
+    if (found >= targets.length) {
+      if (ctx.snap.top10EndRule === 'list') {
+        await ctx.updateSnap({ pendingAnswer: null })
+        await finalizeTop10Reveal(ctx)
+        return { ok: true, phaseChanged: 'reveal' }
+      }
+      await ctx.updateSnap({
+        ...(await nextListPatch(ctx, order + 1)),
+        pendingAnswer: null,
+        currentTurnPlayerId: nextTurn,
+        turnExpiresAt: nextTurnExpiresAt(ctx.snap),
+      })
+      return { ok: true, phaseChanged: null }
+    }
+  }
+
   // "pending": nenhum campo de verdade (valid/matchedItem) sai daqui — só é
   // revelado se alguém duvidar (ver getPublicGameState).
   await ctx.updateSnap({
@@ -136,7 +200,7 @@ async function submitAnswer(ctx: ModeActionContext): Promise<{ ok: true }> {
     turnExpiresAt: nextTurnExpiresAt(ctx.snap),
   })
 
-  return { ok: true }
+  return { ok: true, phaseChanged: null }
 }
 
 async function submitChallenge(ctx: ModeActionContext): Promise<{ phaseChanged: 'reveal' | null }> {
@@ -183,27 +247,31 @@ async function submitChallenge(ctx: ModeActionContext): Promise<{ phaseChanged: 
 }
 
 /**
- * Timeout do turno de resposta (host escolheu um prazo no lobby): ninguém
- * perde vida por isso — só pula pro próximo jogador vivo, igual um "pulou"
- * manual. Despachada pelo engine via `resolveExpiredTimers` quando
- * `turnExpiresAt` vence (ver autoSkipPendingAnswers no engine) — nome do
- * método é o mesmo usado por quem-sabe-mais, mas aqui o efeito é "pular vez",
- * não "fechar rodada de palpites".
+ * Tempo esgotado: quem estava na vez perde 1 vida, igual perder um "duvido".
+ * Despachada pelo engine via `resolveExpiredTimers` quando `turnExpiresAt`
+ * vence, ou pelo host ao pular quem travou.
  */
-async function skipPendingAnswers(ctx: ModeActionContext): Promise<{ ok: true }> {
+async function skipPendingAnswers(ctx: ModeActionContext): Promise<{ phaseChanged: 'reveal' | null }> {
   if (ctx.phase !== 'answering') throw new Error('Não é fase de respostas')
   const current = ctx.snap.currentTurnPlayerId as string | null
   if (!current) throw new Error('Nenhum turno em aberto')
 
-  const lives = (ctx.snap.livesByPlayer as Record<string, number>) ?? {}
+  const lives = { ...((ctx.snap.livesByPlayer as Record<string, number>) ?? {}) }
+  lives[current] = Math.max(0, (lives[current] ?? 0) - 1)
+
   const turnOrder = (ctx.snap.answerTurnOrder as string[]) ?? []
-  const nextTurn = nextLivingTurnPlayer(turnOrder, current, lives)
+  if (turnOrder.filter((id) => (lives[id] ?? 0) > 0).length <= 1) {
+    await ctx.updateSnap({ livesByPlayer: lives, pendingAnswer: null })
+    await finalizeTop10Reveal(ctx)
+    return { phaseChanged: 'reveal' }
+  }
 
   await ctx.updateSnap({
-    currentTurnPlayerId: nextTurn,
+    livesByPlayer: lives,
+    currentTurnPlayerId: nextLivingTurnPlayer(turnOrder, current, lives),
     turnExpiresAt: nextTurnExpiresAt(ctx.snap),
   })
-  return { ok: true }
+  return { phaseChanged: null }
 }
 
 // top10-duvido: turno de respostas — trata quem saiu como eliminado (0 vidas)
@@ -279,6 +347,16 @@ export const top10DuvidoMode: GameMode = {
       defaultValue: 1,
       required: true,
     },
+    {
+      key: 'top10EndRule',
+      label: 'Quando acaba',
+      type: 'select',
+      options: [
+        { value: 'lives', label: 'Até acabar as vidas' },
+        { value: 'list', label: 'Fim da lista' },
+      ],
+      defaultValue: 'lives',
+    },
   ],
 
   supportedWinRules: [],
@@ -292,6 +370,8 @@ export const top10DuvidoMode: GameMode = {
     let valueLabel: string | undefined
     let roomConfigPatch: Record<string, unknown> | undefined
     let contentUsageIds: string[] | undefined
+    let usedIds = (ctx.roomConfig.t10UsedListIds as string[] | undefined) ?? []
+    let listCategory: string | undefined
 
     if (ctx.contentSource === 'hostCustom') {
       const raw = String(ctx.config.customItems ?? '')
@@ -329,11 +409,9 @@ export const top10DuvidoMode: GameMode = {
 
       title = list.title
       valueLabel = list.valueLabel
-      targets = list.items.map((item) => ({
-        id: item.name,
-        names: [item.name, ...(item.aliases ?? [])],
-        value: item.value,
-      }))
+      targets = toTargets(list)
+      usedIds = [...((ctx.roomConfig.t10UsedListIds as string[] | undefined) ?? []).filter((id) => id !== list.id), list.id]
+      listCategory = category ?? (listId ? list.category : undefined)
     }
 
     // hostCustom: o host escolheu a lista, então ele vira dealer e não joga
@@ -360,6 +438,11 @@ export const top10DuvidoMode: GameMode = {
         top10Title: title,
         top10ValueLabel: valueLabel ?? null,
         top10Targets: targets,
+        top10EndRule: ctx.config.top10EndRule === 'list' ? 'list' : 'lives',
+        // Pra sortear a próxima lista sem repetir (regra "até acabar as vidas").
+        top10UsedIds: usedIds,
+        top10Category: listCategory ?? null,
+        top10Excluded: (ctx.config.excludedCategories as string[] | undefined) ?? [],
         answerTurnOrder,
         currentTurnPlayerId: answerTurnOrder[0] ?? null,
         livesByPlayer,
@@ -372,17 +455,23 @@ export const top10DuvidoMode: GameMode = {
 
   resolveOutcome(ctx: OutcomeContext) {
     const lives = (ctx.config.livesByPlayer ?? {}) as Record<string, number>
-    const livingIds = ctx.assignments
-      .filter((a) => !a.isDealer && (lives[a.playerId] ?? 0) > 0)
-      .map((a) => a.playerId)
+    const alive = ctx.assignments.filter((a) => !a.isDealer && (lives[a.playerId] ?? 0) > 0)
+    const most = Math.max(0, ...alive.map((a) => lives[a.playerId]))
+    // Mais de um vivo só acontece na regra "fim da lista": ganha quem tem mais
+    // vidas, e quem empatou divide.
+    const winnerPlayerIds = alive.filter((a) => lives[a.playerId] === most).map((a) => a.playerId)
+    const livesText = most === 1 ? '1 vida' : `${most} vidas`
 
-    const winnerId = livingIds[0] ?? null
     return {
-      winner: winnerId ? 'players' : 'draw',
+      winner: winnerPlayerIds.length > 0 ? 'players' : 'draw',
       impostorIds: [],
       eliminatedId: null,
-      reason: winnerId ? 'Último jogador de pé venceu' : 'Todos eliminados — empate',
-      winnerPlayerIds: winnerId ? [winnerId] : [],
+      reason:
+        winnerPlayerIds.length === 0 ? 'Todos eliminados — empate'
+        : alive.length === 1 ? 'Último jogador de pé venceu'
+        : winnerPlayerIds.length === 1 ? `A lista acabou, e ninguém tinha mais vidas (${livesText})`
+        : `A lista acabou com ${livesText} pra cada`,
+      winnerPlayerIds,
     }
   },
 

@@ -1,39 +1,41 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 
-export type Theme = 'light' | 'dark'
+export type Theme = 'light' | 'dark' | 'night'
 
 const STORAGE_KEY = 'cml-theme'
 
-function applyTheme(theme: Theme) {
-  document.documentElement.setAttribute('data-theme', theme)
-  const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', theme === 'dark' ? '#1B1712' : '#F6EDDC')
+const THEME_OPTIONS: { id: Theme; name: string; paper: string }[] = [
+  { id: 'light', name: 'Claro', paper: '#F6EDDC' },
+  { id: 'dark', name: 'Preto', paper: '#1B1712' },
+  { id: 'night', name: 'Azul-noite', paper: '#171A2E' },
+]
+
+// O tema mora no <html>, posto lá antes da hidratação (ver layout.tsx).
+const listeners = new Set<() => void>()
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
+function currentTheme(): Theme {
+  const id = document.documentElement.getAttribute('data-theme')
+  return THEME_OPTIONS.find((t) => t.id === id)?.id ?? 'light'
 }
 
-/** Preferência salva pelo usuário; null = nunca escolheu manualmente (segue o SO). */
 export function useTheme() {
-  const [theme, setThemeState] = useState<Theme>('light')
-
-  useEffect(() => {
-    const current = document.documentElement.getAttribute('data-theme')
-    setThemeState(current === 'dark' ? 'dark' : 'light')
-  }, [])
+  const theme = useSyncExternalStore<Theme>(subscribe, currentTheme, () => 'light')
 
   function setTheme(next: Theme) {
-    setThemeState(next)
     localStorage.setItem(STORAGE_KEY, next)
-    applyTheme(next)
+    document.documentElement.setAttribute('data-theme', next)
+    const paper = THEME_OPTIONS.find((t) => t.id === next)!.paper
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', paper)
+    listeners.forEach((l) => l())
   }
 
   return { theme, setTheme }
 }
-
-const THEME_OPTIONS: { id: Theme; name: string }[] = [
-  { id: 'light', name: 'Claro' },
-  { id: 'dark', name: 'Escuro' },
-]
 
 export function ThemeSwitcher() {
   const { theme, setTheme } = useTheme()
