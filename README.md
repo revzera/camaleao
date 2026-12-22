@@ -1,10 +1,27 @@
 # Camaleão
 
-Jogo de impostor presencial/por voz, instalável como PWA — indo pra três
-frentes: web, iOS e Android nativos. Ver `packages/api-contract` (contrato
-entre os clientes e o backend).
+Jogo pra jogar com os amigos, no mesmo lugar ou em chamada. Alguém cria a sala,
+manda o código e cada um entra pelo próprio celular. Não precisa de cadastro nem
+de baixar nada.
 
-🎮 **Jogue agora:** https://camaleao-alpha.vercel.app
+**Jogar:** https://camaleao-alpha.vercel.app
+
+## Modos
+
+- **Camaleão** (3 a 12 jogadores): todos sabem o lugar secreto, menos o
+  impostor, que só recebe uma dica. Cada um responde às perguntas e depois o
+  grupo vota em quem está fingindo.
+- **Impostor Disfarçado** (3 a 12): todo mundo recebe o mesmo nome, menos uma
+  pessoa, que não sabe que o dela é diferente.
+- **Top 10 & Duvido** (3 a 12): existe uma lista secreta de 10 itens. Na sua
+  vez, diga um que está nela, ou blefe. Quem erra o duvido perde vida.
+- **Bronexão** (4 a 36, em times): o time pontua quando as respostas batem.
+- **Quem Sou Eu?** (3 a 20): todos veem o seu personagem, menos você.
+- **Quem Sabe Mais?** (2 a 20): chute o valor mais perto do certo sem passar.
+  Na última rodada dá pra apostar as moedas.
+
+O app web é a versão que funciona hoje. Os apps de iOS e Android estão no
+começo.
 
 ## Estrutura do monorepo
 
