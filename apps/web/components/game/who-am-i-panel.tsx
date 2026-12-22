@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 import { Avatar } from '@/components/ui/avatar'
 import { useAblyEvent } from '@/lib/realtime/client'
+import { postAction } from '@/lib/hooks/use-game-action'
+import { ActionError } from '@/components/ui/action-error'
 
 interface Candidate { name: string; image: string }
 
@@ -116,12 +118,20 @@ export function PhaseCharacterAssign({
   const [loading, setLoading] = useState(false)
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
 
+  const [error, setError] = useState<string | null>(null)
+
   const refetch = useCallback(async () => {
-    const res = await fetch(`/api/games/${gameId}/who-am-i-state`)
-    if (res.ok) setState(await res.json())
+    const res = await fetch(`/api/games/${gameId}/who-am-i-state`).catch(() => null)
+    if (res?.ok) setState(await res.json())
   }, [gameId])
 
-  useEffect(() => { setTimeout(refetch, 0) }, [refetch])
+  // Reserva do Ably: sem o intervalo, um evento perdido prendia a pessoa em
+  // "aguardando" até recarregar.
+  useEffect(() => {
+    const first = setTimeout(refetch, 0)
+    const id = setInterval(refetch, 6000)
+    return () => { clearTimeout(first); clearInterval(id) }
+  }, [refetch])
   useAblyEvent(`room:${roomCode}`, 'character:assigned', refetch)
   useAblyEvent(`room:${roomCode}`, 'character:vote-cast', refetch)
   useAblyEvent(`room:${roomCode}`, 'phase:changed', refetch)
@@ -133,33 +143,23 @@ export function PhaseCharacterAssign({
   async function submitWrite() {
     if (!writeInput.trim()) return
     setLoading(true)
-    try {
-      await fetch(`/api/games/${gameId}/character-write`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ character: writeInput.trim() }),
-      })
-      setWriteInput('')
-      await refetch()
-    } finally {
-      setLoading(false)
-    }
+    setError(null)
+    const result = await postAction(`/api/games/${gameId}/character-write`, { character: writeInput.trim() })
+    if (result.ok) setWriteInput('')
+    else setError(result.error)
+    await refetch()
+    setLoading(false)
   }
 
   async function submitVote() {
     if (selectedIndex === null) return
     setLoading(true)
-    try {
-      await fetch(`/api/games/${gameId}/character-vote`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ candidateIndex: selectedIndex }),
-      })
-      setSelectedIndex(null)
-      await refetch()
-    } finally {
-      setLoading(false)
-    }
+    setError(null)
+    const result = await postAction(`/api/games/${gameId}/character-vote`, { candidateIndex: selectedIndex })
+    if (result.ok) setSelectedIndex(null)
+    else setError(result.error)
+    await refetch()
+    setLoading(false)
   }
 
   if (!state) return null
@@ -196,6 +196,7 @@ export function PhaseCharacterAssign({
     }
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <ActionError message={error} onClose={() => setError(null)} />
         <Badge style={PLUM_BADGE}>Distribuindo personagens</Badge>
         <div style={{ textAlign: 'center' }}>
           <p style={{ fontSize: 13, color: 'var(--color-ink-soft)', fontWeight: 600, margin: '0 0 14px' }}>
@@ -254,6 +255,7 @@ export function PhaseCharacterAssign({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <ActionError message={error} onClose={() => setError(null)} />
       <Badge style={PLUM_BADGE}>Distribuindo personagens</Badge>
       <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 24, letterSpacing: '-0.03em', color: 'var(--color-ink)', margin: 0, textAlign: 'center' }}>
         Vote pra {state.currentTargetNick}
@@ -431,6 +433,8 @@ export function WhoAmIMainScreen({
         setLastAttempts(data.attempts ?? 0)
         setGuessWrong(true)
       }
+    } catch {
+      setGuessError('Não enviou. Confira a internet e tente de novo.')
     } finally {
       setGuessLoading(false)
     }

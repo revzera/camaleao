@@ -38,8 +38,12 @@ export async function POST(
     const activeGame = await getActiveGame(room.id)
     if (activeGame) {
       try {
-        await handlePlayerLeftGame(activeGame.id, playerId)
-      } catch { /* não trava a saída do jogador se isso falhar */ }
+        await handlePlayerLeftGame(activeGame.id, playerId, { removePlayer: true })
+      } catch (err) {
+        // A saída continua (o deleteMany abaixo cobre), mas sem sumir do log:
+        // é aqui que uma partida travaria.
+        console.error('[leave] falha ao ajustar a partida', { gameId: activeGame.id, err })
+      }
     }
   }
 

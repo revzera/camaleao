@@ -11,12 +11,16 @@ export function PhaseGuess({
   setGuessInput,
   onGuess,
   loading,
+  isHost = false,
+  onSkip,
 }: {
   isImpostor: boolean
   guessInput: string
   setGuessInput: (v: string) => void
   onGuess: () => void
   loading: boolean
+  isHost?: boolean
+  onSkip?: () => void
 }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 0 }}>
@@ -122,8 +126,13 @@ export function PhaseGuess({
               fontSize: 14,
             }}
           >
-            <Clock size={15} /> Aguardando o palpite
+            <Clock size={15} /> Aguardando o palpite (até 1 minuto)
           </div>
+          {isHost && onSkip && (
+            <Button variant="ghost" size="md" fullWidth onClick={onSkip} disabled={loading} style={{ marginTop: 20 }}>
+              Encerrar sem palpite
+            </Button>
+          )}
         </>
       )}
     </div>

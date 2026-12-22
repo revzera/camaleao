@@ -4,14 +4,11 @@ import type {
 } from '../types'
 import { drawQuestions, type WhoKnowsIntensity } from '../content/library/who-knows-you'
 import { fuzzyMatch } from '../content/library/fuzzy-match'
-import { prisma } from '@/lib/db/prisma'
-import { Prisma } from '@/lib/db/generated/client'
-
-const j = (v: unknown) => v as unknown as Prisma.InputJsonValue
+import type { Prisma } from '@/lib/db/generated/client'
 
 // Player.nick não faz parte dos helpers genéricos do engine (mesmo motivo do
 // who-am-i: ModeRuntimeHelpers só cobre o shape RoleAssignment, sem join com
-// Player) — a leitura de nick pro log de respostas usa prisma direto aqui.
+// Player) — a leitura de nick pro log de respostas usa `ctx.db` aqui.
 
 function rotateArray<T>(arr: T[], startIndex: number): T[] {
   const n = arr.length
@@ -68,6 +65,7 @@ function pointsFor(scoringMode: string, matchCount: number, teamSize: number): n
  * o time (o time é avaliado só pelos membros que ainda estão na sala).
  */
 async function closeWhoKnowsRound(
+  db: Prisma.TransactionClient,
   snap: Record<string, unknown>,
   teamMembers: Record<string, string[]>,
   question: { id: string; type: string; text: string; targetByTeam?: Record<string, string> },
@@ -79,7 +77,7 @@ async function closeWhoKnowsRound(
   // precisa virar nick pra exibição — inclusive se por acaso for o de
   // alguém que já saiu.
   const allPlayerIds = Object.values(teamMembers).flat()
-  const playerRows = await prisma.player.findMany({
+  const playerRows = await db.player.findMany({
     where: { id: { in: allPlayerIds } },
     select: { id: true, nick: true },
   })
@@ -146,10 +144,7 @@ async function switchTeam(ctx: ModeActionContext): Promise<void> {
   }
   teamMembers[targetTeamId] = [...teamMembers[targetTeamId], ctx.playerId]
 
-  await prisma.assignment.update({
-    where: { gameId_playerId: { gameId: ctx.gameId, playerId: ctx.playerId } },
-    data: { secret: j({ teamId: targetTeamId }) },
-  })
+  await ctx.updateAssignmentSecret(ctx.playerId, { teamId: targetTeamId })
   await ctx.updateSnap({ teamMembers })
 }
 
@@ -192,12 +187,12 @@ async function confirmTeams(ctx: ModeActionContext): Promise<void> {
   })
 
   await ctx.updateSnap({ roundQuestions: nextRoundQuestions })
-  await prisma.game.update({ where: { id: ctx.gameId }, data: { phase: 'teamAnswering' } })
+  await ctx.updatePhase('teamAnswering')
 }
 
 async function submitTeamAnswer(ctx: ModeActionContext): Promise<{ phaseChanged: 'roundReveal' | null }> {
   if (ctx.phase !== 'teamAnswering') throw new Error('Não é fase de respostas')
-  const { gameId, playerId, snap } = ctx
+  const { playerId, snap } = ctx
   const value = String(ctx.args.value ?? '')
 
   const teamMembers = (snap.teamMembers as Record<string, string[]>) ?? {}
@@ -237,9 +232,9 @@ async function submitTeamAnswer(ctx: ModeActionContext): Promise<{ phaseChanged:
     return { phaseChanged: null }
   }
 
-  const nextSnap = await closeWhoKnowsRound(snap, teamMembers, question, pending, departed)
+  const nextSnap = await closeWhoKnowsRound(ctx.db, snap, teamMembers, question, pending, departed)
   await ctx.updateSnap(nextSnap)
-  await prisma.game.update({ where: { id: gameId }, data: { phase: 'roundReveal' } })
+  await ctx.updatePhase('roundReveal')
 
   return { phaseChanged: 'roundReveal' }
 }
@@ -250,7 +245,7 @@ async function submitTeamAnswer(ctx: ModeActionContext): Promise<{ phaseChanged:
  * pelo engine antes de despachar aqui. */
 async function skipPendingAnswers(ctx: ModeActionContext): Promise<{ phaseChanged: 'roundReveal' | null }> {
   if (ctx.phase !== 'teamAnswering') throw new Error('Não é fase de respostas')
-  const { gameId, snap } = ctx
+  const { snap } = ctx
 
   const teamMembers = (snap.teamMembers as Record<string, string[]>) ?? {}
   const roundQuestions = (snap.roundQuestions as { id: string; type: string; text: string; targetByTeam?: Record<string, string> }[]) ?? []
@@ -266,9 +261,9 @@ async function skipPendingAnswers(ctx: ModeActionContext): Promise<{ phaseChange
   if (stillMissing.length === 0) throw new Error('Todo mundo já respondeu')
   for (const id of stillMissing) pending[id] = ''
 
-  const nextSnap = await closeWhoKnowsRound(snap, teamMembers, question, pending, departed)
+  const nextSnap = await closeWhoKnowsRound(ctx.db, snap, teamMembers, question, pending, departed)
   await ctx.updateSnap(nextSnap)
-  await prisma.game.update({ where: { id: gameId }, data: { phase: 'roundReveal' } })
+  await ctx.updatePhase('roundReveal')
 
   return { phaseChanged: 'roundReveal' }
 }
@@ -322,7 +317,7 @@ async function advanceReveal(ctx: ModeActionContext): Promise<{ phaseChanged: 'r
   }
 
   await ctx.updateSnap(nextSnapPatch)
-  await prisma.game.update({ where: { id: ctx.gameId }, data: { phase: 'teamAnswering' } })
+  await ctx.updatePhase('teamAnswering')
   return { phaseChanged: 'teamAnswering' }
 }
 
@@ -339,6 +334,12 @@ async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
       }
     }
     if (changed) await ctx.updateSnap({ teamMembers })
+    return
+  }
+  if (ctx.phase === 'roundReveal') {
+    // A rodada já foi apurada; só garante que a próxima não espere quem saiu.
+    const departedPlayerIds = [...new Set([...((ctx.snap.departedPlayerIds as string[] | undefined) ?? []), ctx.departedPlayerId])]
+    await ctx.updateSnap({ departedPlayerIds })
     return
   }
   if (ctx.phase !== 'teamAnswering') return
@@ -364,9 +365,9 @@ async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
   const question = roundQuestions[currentRoundIndex]
   if (!question) return
 
-  const nextSnap = await closeWhoKnowsRound(snap, teamMembers, question, pending, departed)
+  const nextSnap = await closeWhoKnowsRound(ctx.db, snap, teamMembers, question, pending, departed)
   await ctx.updateSnap(nextSnap)
-  await prisma.game.update({ where: { id: ctx.gameId }, data: { phase: 'roundReveal' } })
+  await ctx.updatePhase('roundReveal')
 }
 
 export const whoKnowsYouMode: GameMode = {

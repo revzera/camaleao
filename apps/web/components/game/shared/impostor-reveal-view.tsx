@@ -32,6 +32,8 @@ export function ImpostorRevealView({
   loading: boolean
 }) {
   const civ = result.winner === 'civilian'
+  // Partida anulada: o impostor saiu ou sobrou pouca gente.
+  const voided = result.winner === 'none'
   const impostorPlayer = result.impostorIds.length > 0
     ? players.find((p) => p.id === result.impostorIds[0])
     : null
@@ -63,6 +65,7 @@ export function ImpostorRevealView({
     const burst = (opts: Parameters<typeof confetti>[0]) =>
       confetti({ disableForReducedMotion: true, ...opts })
 
+    if (voided) return
     if (civ) {
       burst({ particleCount: 90, spread: 65, origin: { y: 0.55 }, colors: ['#1E8F76', '#F4B53F', '#F6EDDC', '#3A47A6'] })
       setTimeout(() => {
@@ -112,7 +115,7 @@ export function ImpostorRevealView({
             color: 'var(--color-paper)',
           }}
         >
-          {civ ? 'Civis venceram!' : 'Impostor venceu!'}
+          {voided ? 'Partida anulada' : civ ? 'Civis venceram!' : 'Impostor venceu!'}
         </h1>
         <p
           style={{
@@ -146,7 +149,7 @@ export function ImpostorRevealView({
               margin: '4px 0 0',
             }}
           >
-            {impostorNicks}
+            {voided && !impostorPlayer ? 'Quem saiu da sala' : impostorNicks}
           </p>
         </div>
       </Card>

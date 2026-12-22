@@ -60,10 +60,12 @@ export function ClueList({
   // Rodada mais recente primeiro, pra ver as respostas da pergunta atual sem
   // precisar rolar por baixo das rodadas anteriores.
   if (questions && questions.length > 0 && uniquePlayerCount) {
-    const rounds: { index: number; clues: Clue[] }[] = []
-    for (let i = 0; i < clues.length; i += uniquePlayerCount) {
-      rounds.push({ index: rounds.length, clues: clues.slice(i, i + uniquePlayerCount) })
-    }
+    const byRound = new Map<number, Clue[]>()
+    clues.forEach((c, i) => {
+      const round = c.round ?? Math.floor(i / uniquePlayerCount)
+      byRound.set(round, [...(byRound.get(round) ?? []), c])
+    })
+    const rounds = [...byRound].sort(([a], [b]) => a - b).map(([index, roundClues]) => ({ index, clues: roundClues }))
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         {[...rounds].reverse().map(({ index, clues: roundClues }) => (
@@ -168,13 +170,15 @@ export function TurnReel({ game, isHost, onTimeout }: { game: GameState; isHost:
     .filter((p): p is Player => !!p && !seen.has(p.id) && !!(seen.add(p.id)))
 
   const uniqueCount = uniqueOrdered.length || game.players.length
-  const totalRounds = game.turnOrder.length / uniqueCount
-  const currentRound = Math.floor(game.clues.length / uniqueCount) + 1
-  const currentRoundStart = (currentRound - 1) * uniqueCount
+  const countById = new Map<string, number>()
+  for (const id of game.turnOrder) countById.set(id, (countById.get(id) ?? 0) + 1)
+  const totalRounds = Math.max(1, ...countById.values())
+  const roundIndex = game.clueRound ?? Math.floor(game.clues.length / uniqueCount)
+  const currentRound = roundIndex + 1
 
   // IDs que já deram dica nesta rodada
   const cluedThisRound = new Set(
-    game.clues.filter((c) => c.order >= currentRoundStart).map((c) => c.playerId),
+    game.clues.filter((c) => (c.round ?? Math.floor(c.order / uniqueCount)) === roundIndex).map((c) => c.playerId),
   )
 
   const currentPlayer = game.players.find((p) => p.id === game.currentTurnPlayerId)

@@ -1,6 +1,6 @@
 import type {
   GameMode, RoleAssignment, SetupContext, SetupResult, OutcomeContext,
-  ModeActionContext,
+  ModeActionContext, ModePlayerLeftContext,
 } from '../types'
 import { drawQuestions, quemSabeMaisLibrary, type QuemSabeMaisQuestion } from '../content/library/quem-sabe-mais'
 
@@ -247,6 +247,7 @@ async function submitBet(ctx: ModeActionContext): Promise<{ phaseChanged: 'round
   if (!Number.isFinite(amount) || amount < 0 || !Number.isInteger(amount)) throw new Error('Valor de aposta inválido')
 
   const active = activePlayers(snap)
+  if (!active.includes(playerId)) throw new Error('Jogador não participa deste jogo')
   if (!active.includes(targetPlayerId)) throw new Error('Jogador-alvo inválido')
 
   const qsmPlayerCoins = (snap.qsmPlayerCoins as Record<string, number>) ?? {}
@@ -375,6 +376,39 @@ async function advanceReveal(ctx: ModeActionContext): Promise<{ phaseChanged: 'r
   return { phaseChanged: 'answering' }
 }
 
+/** Quem saiu deixa de ser esperado. Se era quem faltava, a rodada fecha; se
+ *  sobrou uma pessoa só, a partida acaba. */
+async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
+  const departed = new Set((ctx.snap.qsmDepartedPlayerIds as string[] | undefined) ?? [])
+  departed.add(ctx.departedPlayerId)
+
+  const guesses = { ...((ctx.snap.qsmPendingGuesses as Record<string, number>) ?? {}) }
+  delete guesses[ctx.departedPlayerId]
+  // Aposta em quem saiu é devolvida: a pessoa pode apostar de novo.
+  const bets = Object.fromEntries(
+    Object.entries((ctx.snap.qsmPendingBets as Record<string, { targetPlayerId: string; amount: number }>) ?? {})
+      .filter(([bettorId, b]) => bettorId !== ctx.departedPlayerId && b.targetPlayerId !== ctx.departedPlayerId),
+  )
+  const patch = { qsmDepartedPlayerIds: [...departed], qsmPendingGuesses: guesses, qsmPendingBets: bets }
+  const snap = { ...ctx.snap, ...patch }
+  await ctx.updateSnap(patch)
+
+  const active = activePlayers(snap)
+  if (active.length < 2) {
+    await ctx.finalizeReveal()
+    return
+  }
+
+  const actionCtx: ModeActionContext = {
+    ...ctx, snap, playerId: '', args: {},
+  }
+  if (ctx.phase === 'answering' && active.every((id) => guesses[id] !== undefined)) {
+    await finishGuessing(actionCtx, guesses)
+  } else if (ctx.phase === 'betting' && active.every((id) => bets[id] !== undefined)) {
+    await closeBettingRound(actionCtx, bets)
+  }
+}
+
 export const quemSabeMaisMode: GameMode = {
   id: 'quem-sabe-mais',
   name: 'Quem Sabe Mais?',
@@ -444,7 +478,8 @@ export const quemSabeMaisMode: GameMode = {
 
   resolveOutcome(ctx: OutcomeContext) {
     const playerCoins = (ctx.config.qsmPlayerCoins ?? {}) as Record<string, number>
-    const entries = Object.entries(playerCoins)
+    const departed = new Set((ctx.config.qsmDepartedPlayerIds as string[] | undefined) ?? [])
+    const entries = Object.entries(playerCoins).filter(([id]) => !departed.has(id))
     if (entries.length === 0) {
       return { winner: 'draw', impostorIds: [], eliminatedId: null, reason: 'Ninguém pontuou' }
     }
@@ -470,4 +505,5 @@ export const quemSabeMaisMode: GameMode = {
   },
 
   actions: { submitGuess, submitBet, advanceReveal, skipPendingAnswers },
+  onPlayerLeft,
 }

@@ -4,7 +4,6 @@ import type {
 } from '../types'
 import { getTop10ListById, drawTop10List, top10Categories } from '../content/library/top10'
 import { fuzzyMatch, type MatchTarget } from '../content/library/fuzzy-match'
-import { prisma } from '@/lib/db/prisma'
 
 // Answer é uma tabela dedicada a este modo (nenhum outro modo a usa), então
 // acessá-la direto aqui não reintroduz o acoplamento que o ADR-004 resolve —
@@ -40,7 +39,7 @@ function nextTurnExpiresAt(snap: Record<string, unknown>): number | undefined {
  * já gravadas e delega o resto (resolveOutcome + gravar phase/result) pro
  * helper genérico do engine. */
 async function finalizeTop10Reveal(ctx: { gameId: string } & ModeRuntimeHelpers) {
-  const answers = await prisma.answer.findMany({
+  const answers = await ctx.db.answer.findMany({
     where: { gameId: ctx.gameId },
     orderBy: { order: 'asc' },
     include: { player: { select: { nick: true } } },
@@ -99,7 +98,7 @@ async function submitAnswer(ctx: ModeActionContext): Promise<{ ok: true }> {
     // Bloqueia repetir literalmente o que já foi dito — isso é visível a todo
     // mundo no log de respostas, não é segredo nenhum, então é justo invalidar
     // (ninguém precisa de conhecimento oculto pra perceber que é repetido).
-    const priorAnswers = await prisma.answer.findMany({ where: { gameId: ctx.gameId }, select: { text: true } })
+    const priorAnswers = await ctx.db.answer.findMany({ where: { gameId: ctx.gameId }, select: { text: true } })
     const priorTexts: MatchTarget[] = priorAnswers.map((a, i) => ({ id: String(i), names: [a.text] }))
     if (fuzzyMatch(text, priorTexts) !== null) valid = false
   }
@@ -111,14 +110,17 @@ async function submitAnswer(ctx: ModeActionContext): Promise<{ ok: true }> {
     // repetir o texto literal. Não importa se a reivindicação anterior já foi
     // duvidada ou não — não vaza nada (valid/matchedItem continuam ocultos até
     // alguém duvidar desta resposta específica).
-    const alreadyClaimed = await prisma.answer.findFirst({
+    const alreadyClaimed = await ctx.db.answer.findFirst({
       where: { gameId: ctx.gameId, matchedItem, valid: true },
     })
     if (alreadyClaimed) valid = false
   }
 
-  const order = await prisma.answer.count({ where: { gameId: ctx.gameId } })
-  const answer = await prisma.answer.create({
+  // Maior ordem + 1, não a contagem: sair da sala apaga respostas, e contar
+  // devolveria uma posição já usada.
+  const last = await ctx.db.answer.aggregate({ where: { gameId: ctx.gameId }, _max: { order: true } })
+  const order = (last._max.order ?? -1) + 1
+  const answer = await ctx.db.answer.create({
     data: { gameId: ctx.gameId, playerId: ctx.playerId, text: text.trim(), matchedItem, valid, order },
   })
 
@@ -148,7 +150,7 @@ async function submitChallenge(ctx: ModeActionContext): Promise<{ phaseChanged: 
   const lives = { ...((ctx.snap.livesByPlayer as Record<string, number>) ?? {}) }
   if ((lives[challengerId] ?? 0) <= 0) throw new Error('Jogador eliminado não pode duvidar')
 
-  const answer = await prisma.answer.update({
+  const answer = await ctx.db.answer.update({
     where: { id: pending.answerId },
     data: { challengedBy: challengerId },
   })
@@ -216,9 +218,14 @@ async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
   const livingCount = turnOrder.filter((id) => (lives[id] ?? 0) > 0).length
 
   let currentTurn = (ctx.snap.currentTurnPlayerId as string | null | undefined) ?? null
+  let turnExpiresAt = ctx.snap.turnExpiresAt as number | undefined
   if (currentTurn === ctx.departedPlayerId) {
     currentTurn = nextLivingTurnPlayer(turnOrder, ctx.departedPlayerId, lives)
+    turnExpiresAt = nextTurnExpiresAt(ctx.snap)
   }
+  // A resposta de quem saiu é apagada junto: não sobra o que duvidar.
+  const pending = ctx.snap.pendingAnswer as { playerId: string } | null | undefined
+  const pendingAnswer = pending?.playerId === ctx.departedPlayerId ? null : (pending ?? null)
 
   if (livingCount <= 1) {
     await ctx.updateSnap({ livesByPlayer: lives, pendingAnswer: null })
@@ -226,7 +233,7 @@ async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
     return
   }
 
-  await ctx.updateSnap({ livesByPlayer: lives, currentTurnPlayerId: currentTurn })
+  await ctx.updateSnap({ livesByPlayer: lives, currentTurnPlayerId: currentTurn, turnExpiresAt, pendingAnswer })
 }
 
 export const top10DuvidoMode: GameMode = {

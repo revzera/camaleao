@@ -8,7 +8,9 @@ import {
   LogOut,
   Settings,
 } from 'lucide-react'
-import { useAblyEvent, useAblyPresenceSync } from '@/lib/realtime/client'
+import { useAblyEvent, useAblyPresenceSync, resetRealtime } from '@/lib/realtime/client'
+import { useGameAction } from '@/lib/hooks/use-game-action'
+import { ActionError } from '@/components/ui/action-error'
 import { GameHeader } from '@/components/ui/game-header'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -56,7 +58,10 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const [teamAnswerInput, setTeamAnswerInput] = useState('')
   const [qsmGuessInput, setQsmGuessInput] = useState('')
   const [votedFor, setVotedFor] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
+  const { loading, error: actionError, clearError, run } = useGameAction()
+  const [assignmentFailed, setAssignmentFailed] = useState(false)
+  const [assignmentTry, setAssignmentTry] = useState(0)
+  const [confirmLeave, setConfirmLeave] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [confirmEndMatch, setConfirmEndMatch] = useState(false)
   const [flagStatus, setFlagStatus] = useState<'idle' | 'sending' | 'done'>('idle')
@@ -110,10 +115,11 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         if (data?.role) { setMyAssignment(data); return }
       }
       if (attempt < 5) setTimeout(() => tryFetch(attempt + 1), attempt * 600)
+      else setAssignmentFailed(true)
     }
     tryFetch()
     return () => { cancelled = true }
-  }, [gameId, _devAssignment])
+  }, [gameId, _devAssignment, assignmentTry])
 
   useEffect(() => {
     if (_devAssignment) return
@@ -144,7 +150,10 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   useAblyEvent(`room:${roomCode}`, 'player:left', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:joined', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:kicked', (msg) => {
-    if (msg.data?.playerId === currentPlayerId) router.push('/')
+    if (msg.data?.playerId === currentPlayerId) {
+      resetRealtime()
+      router.push('/')
+    }
   })
   useAblyEvent(`room:${roomCode}`, 'host:transferred', () => router.refresh())
   useAblyEvent(`room:${roomCode}`, 'game:reset-to-lobby', () => router.refresh())
@@ -196,192 +205,74 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     handleReconnect,
   )
 
-  async function sendClue() {
-    if (_devAssignment || !clueInput.trim()) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/clue`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: clueInput.trim() }),
-    })
-    setClueInput('')
-    setLoading(false)
+  /** Envia uma ação da partida e atualiza a tela. Devolve se deu certo: só
+   *  limpar o que a pessoa digitou quando for `true`. */
+  async function act(action: string, body?: unknown): Promise<boolean> {
+    if (_devAssignment) return false
+    const result = await run(`/api/games/${gameId}/${action}`, body)
     refetch()
+    return result.ok
+  }
+
+  async function sendClue() {
+    if (!clueInput.trim()) return
+    if (await act('clue', { text: clueInput.trim() })) setClueInput('')
   }
 
   async function sendVote(targetId: string) {
-    if (_devAssignment) return
-    setLoading(true)
-    const res = await fetch(`/api/games/${gameId}/vote`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ targetId }),
-    })
-    if (res.ok) setVotedFor(targetId)
-    setLoading(false)
-    refetch()
+    if (await act('vote', { targetId })) setVotedFor(targetId)
   }
 
   async function sendAnswer() {
-    if (_devAssignment || !answerInput.trim()) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/answer`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: answerInput.trim() }),
-    })
-    setAnswerInput('')
-    setLoading(false)
-    refetch()
-  }
-
-  async function sendChallenge() {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/challenge`, { method: 'POST' })
-    setLoading(false)
-    refetch()
-  }
-
-  async function sendSwitchTeam(teamId: string) {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/switch-team`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ teamId }),
-    })
-    setLoading(false)
-    refetch()
-  }
-
-  async function sendRenameTeam(teamId: string, name: string) {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/rename-team`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ teamId, name }),
-    })
-    setLoading(false)
-    refetch()
+    if (!answerInput.trim()) return
+    if (await act('answer', { text: answerInput.trim() })) setAnswerInput('')
   }
 
   async function sendTeamAnswer(value: string) {
-    if (_devAssignment || !value.trim()) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/team-answer`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ value: value.trim() }),
-    })
-    setTeamAnswerInput('')
-    setLoading(false)
-    refetch()
-  }
-
-  async function skipTeamAnswerPending() {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/skip-team-answer`, { method: 'POST' })
-    setLoading(false)
-    refetch()
-  }
-
-  async function skipCharacterWritePending() {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/skip-character-write`, { method: 'POST' })
-    setLoading(false)
-    refetch()
-  }
-
-  async function sendAdvanceReveal() {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/advance-reveal`, { method: 'POST' })
-    setLoading(false)
-    refetch()
+    if (!value.trim()) return
+    if (await act('team-answer', { value: value.trim() })) setTeamAnswerInput('')
   }
 
   async function sendGuess() {
-    if (_devAssignment || !guessInput.trim()) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/guess`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ guess: guessInput.trim() }),
-    })
-    setLoading(false)
-    refetch()
+    if (!guessInput.trim()) return
+    if (await act('guess', { guess: guessInput.trim() })) setGuessInput('')
   }
 
   async function sendQsmGuess(value: number) {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/submit-guess`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ value }),
-    })
-    setQsmGuessInput('')
-    setLoading(false)
-    refetch()
+    if (await act('submit-guess', { value })) setQsmGuessInput('')
   }
 
-  async function sendQsmBet(targetPlayerId: string, amount: number) {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/submit-bet`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ targetPlayerId, amount }),
-    })
-    setLoading(false)
-    refetch()
-  }
-
-  async function skipPendingGuesses() {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/skip-pending-guesses`, { method: 'POST' })
-    setLoading(false)
-    refetch()
-  }
-
-  async function nextPhase() {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/next-phase`, { method: 'POST' })
-    setLoading(false)
-    refetch()
-  }
+  const sendChallenge = () => act('challenge')
+  const sendSwitchTeam = (teamId: string) => act('switch-team', { teamId })
+  const sendRenameTeam = (teamId: string, name: string) => act('rename-team', { teamId, name })
+  const sendQsmBet = (targetPlayerId: string, amount: number) => act('submit-bet', { targetPlayerId, amount })
+  const sendAdvanceReveal = () => act('advance-reveal')
+  const skipTeamAnswerPending = () => act('skip-team-answer')
+  const skipCharacterWritePending = () => act('skip-character-write')
+  const skipPendingGuesses = () => act('skip-pending-guesses')
+  // A fase e o turno que o host está VENDO vão junto: um segundo toque atrasado
+  // não pula a fase nem o jogador seguintes.
+  const nextPhase = () => act('next-phase', { fromPhase: game.phase })
+  const skipTurn = () => act('skip-turn', { turn: game.turnIndex })
 
   async function resetGame() {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/reset`, { method: 'POST' })
-    setLoading(false)
-    router.refresh()
-  }
-
-  async function skipTurn() {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/skip-turn`, { method: 'POST' })
-    setLoading(false)
-    refetch()
+    if (await act('reset')) router.refresh()
   }
 
   async function claimHost() {
-    setLoading(true)
-    await fetch(`/api/rooms/${roomCode}/transfer-host`, { method: 'POST' })
-    setLoading(false)
-    router.refresh()
+    const result = await run(`/api/rooms/${roomCode}/transfer-host`)
+    if (result.ok) router.refresh()
   }
 
   async function leaveGame() {
-    await fetch(`/api/rooms/${roomCode}/leave`, { method: 'POST' })
+    // Um esbarrão tirava a pessoa da partida, e não dá pra voltar antes do fim.
+    if (!confirmLeave) {
+      setConfirmLeave(true)
+      return
+    }
+    const result = await run(`/api/rooms/${roomCode}/leave`)
+    if (!result.ok) return
+    resetRealtime()
     router.push('/')
   }
 
@@ -410,7 +301,9 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const uniquePlayerCount = new Set(game.turnOrder).size || game.players.length
   const currentRoundStart = Math.floor(game.clues.length / uniquePlayerCount) * uniquePlayerCount
   const alreadyClued = game.clues.some(
-    (c) => c.playerId === currentPlayerId && c.order >= currentRoundStart,
+    (c) =>
+      c.playerId === currentPlayerId &&
+      (c.round !== undefined && game.clueRound !== undefined ? c.round === game.clueRound : c.order >= currentRoundStart),
   )
 
   // Tab title + vibração quando é a vez do jogador
@@ -469,6 +362,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         flexDirection: 'column',
       }}
     >
+      <ActionError message={actionError} onClose={clearError} />
       <GameHeader
         eyebrow={`${roomCode} · ${phaseLabel(game.phase, game.modeId)}`}
         title={phaseTitleShort(game.phase, game.modeId)}
@@ -538,6 +432,18 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
 
         {/* Flash "Você é o Impostor" — só word-hint + sessão online (§6) */}
         <ImpostorFlash show={showImpostorFlash} onDone={() => setShowImpostorFlash(false)} />
+
+        {/* Sem o card a pessoa jogaria sem saber a palavra: avisa e deixa tentar. */}
+        {!myAssignment && assignmentFailed && game.phase !== 'reveal' && (
+          <Card variant="gold" padding={14}>
+            <p style={{ margin: '0 0 10px', fontSize: 15, fontWeight: 700, color: 'var(--color-ink)' }}>
+              Não consegui buscar seu card.
+            </p>
+            <Button variant="primary" size="md" fullWidth onClick={() => { setAssignmentFailed(false); setAssignmentTry((n) => n + 1) }}>
+              Tentar de novo
+            </Button>
+          </Card>
+        )}
 
         {/* Card secreto — anel pulsante quando é minha vez. top10-duvido e
             who-knows-you não têm segredo pessoal (tema/pergunta são públicos).
@@ -722,7 +628,9 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         {/* ── Fase: impostorGuess ── */}
         {game.phase === 'impostorGuess' && (
           <PhaseGuess
-            isImpostor={myAssignment?.role === 'impostor'}
+            isImpostor={game.guesserId ? game.guesserId === currentPlayerId : myAssignment?.role === 'impostor'}
+            isHost={isHost}
+            onSkip={nextPhase}
             guessInput={guessInput}
             setGuessInput={setGuessInput}
             onGuess={sendGuess}
@@ -755,8 +663,13 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         {/* Sair da partida — sempre visível */}
         <div style={{ marginTop: 8 }}>
           <Button variant="ghost" size="sm" fullWidth onClick={leaveGame}>
-            <LogOut size={15} /> Sair da partida
+            <LogOut size={15} /> {confirmLeave ? 'Sair mesmo? Não dá pra voltar' : 'Sair da partida'}
           </Button>
+          {confirmLeave && (
+            <Button variant="secondary" size="md" fullWidth onClick={() => setConfirmLeave(false)} style={{ marginTop: 8 }}>
+              Continuar jogando
+            </Button>
+          )}
         </div>
       </div>
 

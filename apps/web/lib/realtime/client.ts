@@ -12,8 +12,19 @@ import type { RealtimeClient, Message, PresenceMessage, ConnectionStateChange } 
 import { useEffect, useLayoutEffect, useRef } from 'react'
 
 let _client: RealtimeClient | null = null
+let _channelName: string | null = null
 
-function getClient(): RealtimeClient {
+/** Encerra a conexão. Chamar ao sair da sala: o token vale só para aquela sala
+ *  e aquele jogador, então a próxima sala precisa de uma conexão nova. */
+export function resetRealtime() {
+  _client?.close()
+  _client = null
+  _channelName = null
+}
+
+function getClient(channelName: string): RealtimeClient {
+  if (_client && _channelName !== channelName) resetRealtime()
+  _channelName = channelName
   if (!_client) {
     _client = new BaseRealtime({
       authUrl: '/api/ably/token',
@@ -21,10 +32,6 @@ function getClient(): RealtimeClient {
     })
   }
   return _client
-}
-
-export function getAblyClient(): RealtimeClient {
-  return getClient()
 }
 
 /** Subscreve a um evento de um canal Ably. Limpa a subscrição ao desmontar. */
@@ -39,7 +46,7 @@ export function useAblyEvent(
   })
 
   useEffect(() => {
-    const channel = getClient().channels.get(channelName)
+    const channel = getClient(channelName).channels.get(channelName)
     const stable = (msg: Message) => handlerRef.current(msg)
     channel.subscribe(eventName, stable)
     return () => {
@@ -71,7 +78,7 @@ export function useAblyPresenceSync(
   useEffect(() => {
     if (disabled) return
 
-    const client = getClient()
+    const client = getClient(channelName)
     const channel = client.channels.get(channelName)
     channel.presence.enter({ playerId: myPlayerId, nick: myNick })
 

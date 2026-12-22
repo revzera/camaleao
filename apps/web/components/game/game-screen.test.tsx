@@ -12,6 +12,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 vi.mock('@/lib/realtime/client', () => ({
+  resetRealtime: vi.fn(),
   useAblyEvent: vi.fn(),
   useAblyPresenceSync: vi.fn(),
 }))
@@ -223,8 +224,11 @@ describe('GameScreen', () => {
       />,
     )
     await userEvent.click(screen.getByText('Sair da partida'))
+    // O primeiro toque só pede confirmação.
+    expect(fetch).not.toHaveBeenCalledWith('/api/rooms/AB12/leave', expect.anything())
+    await userEvent.click(screen.getByText(/Sair mesmo/))
     await waitFor(() => {
-      expect(fetch).toHaveBeenCalledWith('/api/rooms/AB12/leave', { method: 'POST' })
+      expect(fetch).toHaveBeenCalledWith('/api/rooms/AB12/leave', expect.objectContaining({ method: 'POST' }))
     })
     expect(push).toHaveBeenCalledWith('/')
   })

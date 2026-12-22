@@ -11,6 +11,8 @@ export interface Clue {
   nick: string
   text: string
   order: number
+  /** Rodada (a partir de 0), calculada no servidor. */
+  round?: number
 }
 
 export interface Top10Answer {
@@ -27,6 +29,10 @@ export interface GameState {
   phase: string
   modeId: string
   turnOrder: string[]
+  /** Posição atual em turnOrder. Não usar clues.length: sair da sala apaga dicas. */
+  turnIndex?: number
+  /** Rodada de dicas atual, a partir de 0. */
+  clueRound?: number
   currentTurnPlayerId: string | null
   top10Title: string | null
   currentClueQuestion: string | null
@@ -37,6 +43,9 @@ export interface GameState {
   eligibleVoters: number
   votingExpiresAt: number | null
   turnExpiresAt: number | null
+  /** Última chance: quem pode palpitar e até quando. */
+  guesserId?: string | null
+  guessExpiresAt?: number | null
   answerTimeSec: number | null
   /** Timestamp do servidor no momento da resposta (só em `/api/games/[id]`,
    * usado pra corrigir votingExpiresAt/turnExpiresAt contra o relógio do

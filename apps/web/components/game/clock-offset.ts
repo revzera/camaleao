@@ -14,9 +14,11 @@ export function adjustExpiryTimestampsForClockOffset(data: {
   serverNow?: unknown
   votingExpiresAt?: unknown
   turnExpiresAt?: unknown
+  guessExpiresAt?: unknown
 }): void {
   if (typeof data.serverNow !== 'number') return
   const clockOffset = data.serverNow - Date.now()
   if (typeof data.votingExpiresAt === 'number') data.votingExpiresAt -= clockOffset
   if (typeof data.turnExpiresAt === 'number') data.turnExpiresAt -= clockOffset
+  if (typeof data.guessExpiresAt === 'number') data.guessExpiresAt -= clockOffset
 }

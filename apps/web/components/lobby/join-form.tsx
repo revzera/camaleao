@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Avatar } from '@/components/ui/avatar'
 import { CamaleaoBackground } from '@/components/ui/background'
+import { postAction } from '@/lib/hooks/use-game-action'
 import { useBackgroundVariant } from '@/lib/hooks/use-background-variant'
 
 function firstFreeColor(takenColors: string[]): string {
@@ -28,15 +29,9 @@ export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; tak
     setLoading(true)
     setError(null)
 
-    const res = await fetch(`/api/rooms/${roomCode}/join`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nick: nick.trim(), color }),
-    })
-
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}))
-      setError(data.error ?? 'Erro ao entrar na sala')
+    const result = await postAction(`/api/rooms/${roomCode}/join`, { nick: nick.trim(), color })
+    if (!result.ok) {
+      setError(result.error)
       setLoading(false)
       return
     }

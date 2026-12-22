@@ -11,6 +11,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 vi.mock('@/lib/realtime/client', () => ({
+  resetRealtime: vi.fn(),
   useAblyEvent: vi.fn(),
   useAblyPresenceSync: vi.fn(),
 }))
@@ -187,7 +188,7 @@ describe('LobbyRealtime', () => {
     )
     await userEvent.click(screen.getByText('Sair da sala'))
     await waitFor(() => {
-      expect(fetch).toHaveBeenCalledWith('/api/rooms/AB12/leave', { method: 'POST' })
+      expect(fetch).toHaveBeenCalledWith('/api/rooms/AB12/leave', expect.objectContaining({ method: 'POST' }))
     })
     expect(push).toHaveBeenCalledWith('/')
   })

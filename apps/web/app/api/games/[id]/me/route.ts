@@ -36,7 +36,9 @@ export async function GET(
   // "name" até a fase de reveal.
   if (game?.modeId === 'hidden-name' && game.phase !== 'reveal') {
     const secret = assignment.secret as Record<string, unknown>
-    return NextResponse.json({ ...assignment, secret: { name: secret.name } })
+    // `role` também é segredo aqui: dizer 'impostor' a quem não sabe que é o
+    // impostor entrega o jogo pra quem olhar a resposta da rede.
+    return NextResponse.json({ ...assignment, role: 'civilian', secret: { name: secret.name } })
   }
 
   return NextResponse.json(assignment)

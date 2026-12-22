@@ -6,7 +6,8 @@ import {
   Play, LogOut, Copy, Check, Users, VenetianMask,
   Link as LinkIcon, Repeat2, Minus, Plus, X, Trophy, Crown,
 } from 'lucide-react'
-import { useAblyEvent, useAblyPresenceSync } from '@/lib/realtime/client'
+import { useAblyEvent, useAblyPresenceSync, resetRealtime } from '@/lib/realtime/client'
+import { postAction } from '@/lib/hooks/use-game-action'
 import { ModeCarousel } from './mode-carousel'
 import { Sheet } from '@/components/ui/sheet'
 import { Badge } from '@/components/ui/badge'
@@ -557,8 +558,10 @@ export function LobbyRealtime({
     teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
   ])
   useAblyEvent(`room:${roomCode}`, 'player:kicked', (msg) => {
-    if (msg.data?.playerId === currentPlayerId) router.push('/')
-    else refetch()
+    if (msg.data?.playerId === currentPlayerId) {
+      resetRealtime()
+      router.push('/')
+    } else refetch()
   })
   useAblyEvent(`room:${roomCode}`, 'game:started', () => {
     router.refresh()
@@ -576,7 +579,12 @@ export function LobbyRealtime({
   }
 
   async function handleLeave() {
-    await fetch(`/api/rooms/${roomCode}/leave`, { method: 'POST' })
+    const result = await postAction(`/api/rooms/${roomCode}/leave`)
+    if (!result.ok) {
+      setStartError(result.error)
+      return
+    }
+    resetRealtime()
     router.push('/')
   }
 
