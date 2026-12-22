@@ -19,6 +19,8 @@ import type { WinRuleId } from '@/lib/game/types'
 import { Lightbulb, Sparkles, CircleCheckBig, TriangleAlert, Wifi, MapPin, Image as ImageIcon, HeartHandshake, Clock, Drama, Coins, HelpCircle } from 'lucide-react'
 import { CamaleaoBackground } from '@/components/ui/background'
 import { BackgroundSwatchPicker } from '@/components/ui/background-picker'
+import { SoundToggle } from '@/components/ui/sound-toggle'
+import { useGameSounds } from '@/lib/hooks/use-game-sounds'
 import { ThemeSwitcher } from '@/components/ui/theme-toggle'
 import { useBackgroundVariant } from '@/lib/hooks/use-background-variant'
 import { TourSheet, MODE_TOURS } from '@/components/game/tour-sheet'
@@ -457,7 +459,11 @@ export function LobbyRealtime({
   }
 
   useAblyPresenceSync(`room:${roomCode}`, roomCode, currentPlayerId, currentNick, false, refetch)
-  useAblyEvent(`room:${roomCode}`, 'player:joined', refetch)
+  const play = useGameSounds()
+  useAblyEvent(`room:${roomCode}`, 'player:joined', () => {
+    refetch()
+    if (isHost) play('entrou')
+  })
   useAblyEvent(`room:${roomCode}`, 'player:left', refetch)
   useAblyEvent(`room:${roomCode}`, 'room:settings-updated', (msg) => {
     if (msg.data?.sessionMode) setSessionMode(msg.data.sessionMode)
@@ -786,7 +792,7 @@ export function LobbyRealtime({
         <div style={{ marginTop: 22, display: 'flex', flexDirection: 'column', gap: 9 }}>
           <h2 className="cml-label" style={{ margin: '0 0 2px' }}>Sala</h2>
           <SettingRow icon={sessionMode === 'online' ? Wifi : MapPin} label="Sessão" value={sessionMode === 'online' ? 'Online' : 'Presencial'} onClick={() => setPicker('session')} />
-          <SettingRow icon={ImageIcon} label="Visual" value="Tema e fundo" onClick={() => setPicker('background')} />
+          <SettingRow icon={ImageIcon} label="Visual e som" value="Tema e fundo" onClick={() => setPicker('background')} />
           <Button variant="ghost" size="md" fullWidth onClick={handleLeave} style={{ marginTop: 6 }}>
             <LogOut size={17} /> Sair da sala
           </Button>
@@ -1214,7 +1220,7 @@ export function LobbyRealtime({
       )}
 
       {/* ── Background sheet ── */}
-      <Sheet open={picker === 'background'} onClose={() => setPicker(null)} title="Visual">
+      <Sheet open={picker === 'background'} onClose={() => setPicker(null)} title="Visual e som">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <BackgroundSwatchPicker value={bgVariant} onChange={(v) => setBgVariant(v)} />
           <div>
@@ -1223,6 +1229,7 @@ export function LobbyRealtime({
             </p>
             <ThemeSwitcher />
           </div>
+          <SoundToggle />
         </div>
       </Sheet>
 

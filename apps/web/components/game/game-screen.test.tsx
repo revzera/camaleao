@@ -270,4 +270,20 @@ describe('GameScreen', () => {
     // Card secreto some na fase clueGiving? Não — só reveal esconde. Confere PhaseClue renderizado.
     expect(screen.getByTestId('phase-clue')).toBeInTheDocument()
   })
+
+  it('avisa quando a internet cai', async () => {
+    render(
+      <GameScreen roomCode="AB12" gameId="g1" initialState={baseGame({ currentTurnPlayerId: 'p2' })} currentPlayerId="p1" isHost={false} />,
+    )
+    expect(screen.queryByText(/Sem conexão/)).not.toBeInTheDocument()
+    window.dispatchEvent(new Event('offline'))
+    expect(await screen.findByText(/Sem conexão/)).toBeInTheDocument()
+  })
+
+  it('na minha vez o topo vira "SUA VEZ!"', async () => {
+    render(
+      <GameScreen roomCode="AB12" gameId="g1" initialState={baseGame()} currentPlayerId="p1" isHost={false} />,
+    )
+    expect(await screen.findByText('SUA VEZ!')).toBeInTheDocument()
+  })
 })

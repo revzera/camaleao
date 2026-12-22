@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   RotateCcw,
@@ -18,6 +18,8 @@ import { SecretCard } from '@/components/ui/secret-card'
 import { Sheet } from '@/components/ui/sheet'
 import { CamaleaoBackground } from '@/components/ui/background'
 import { useBackgroundVariant } from '@/lib/hooks/use-background-variant'
+import { useGameSounds } from '@/lib/hooks/use-game-sounds'
+import { SoundToggle } from '@/components/ui/sound-toggle'
 import { useWakeLock } from '@/lib/hooks/use-wake-lock'
 import { TourSheet, TourHelpButton, MODE_TOURS, hasSeenTour } from '@/components/game/tour-sheet'
 import { ImpostorFlash } from '@/components/game/impostor-flash'
@@ -234,7 +236,9 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   }
 
   async function sendVote(targetId: string) {
-    if (await act('vote', { targetId })) setVotedFor(targetId)
+    if (!(await act('vote', { targetId }))) return
+    setVotedFor(targetId)
+    playRef.current('voto')
   }
 
   async function sendAnswer() {
@@ -367,6 +371,22 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     try { navigator.vibrate?.([100, 50, 100]) } catch { /* sem suporte */ }
     return () => { document.title = 'Camaleão' }
   }, [mustAct])
+
+  // Presencial: o que é de todo mundo toca só no celular do host, senão a mesa
+  // inteira apita junto. "Sua vez" e "votei" tocam só no celular da pessoa.
+  const play = useGameSounds()
+  const playRef = useRef(play)
+  useEffect(() => { playRef.current = play }, [play])
+  useEffect(() => { if (mustAct) playRef.current('vez') }, [mustAct])
+  const playsShared = isHost || sessionMode === 'online'
+  const lastPhase = useRef(game.phase)
+  useEffect(() => {
+    if (lastPhase.current === game.phase) return
+    lastPhase.current = game.phase
+    if (!playsShared) return
+    if (game.phase === 'voting') playRef.current('votacao')
+    if (game.phase === 'reveal') playRef.current('fim')
+  }, [game.phase, playsShared])
 
   useWakeLock(!_devAssignment)
   const [bgVariant] = useBackgroundVariant()
@@ -678,8 +698,9 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         open={settingsOpen}
         onClose={() => { setSettingsOpen(false); setConfirmEndMatch(false); setFlagStatus('idle') }}
         title="Opções"
-        maxHeight="44%"
+        maxHeight="60%"
       >
+        <div style={{ marginBottom: 14 }}><SoundToggle /></div>
         {myAssignment && (
           <div style={{ marginBottom: 14, paddingBottom: 14, borderBottom: '2px dashed var(--color-paper-3)' }}>
             <Button

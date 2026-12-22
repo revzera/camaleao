@@ -17,6 +17,8 @@
     "test:e2e:headed": "playwright test --headed"
   },
   "dependencies": {
+    "@dicebear/core": "9.4.2",
+    "@dicebear/open-peeps": "9.4.2",
     "@neondatabase/serverless": "^1.1.0",
     "@prisma/adapter-neon": "^7.8.0",
     "@prisma/client": "^7.8.0",
@@ -33,6 +35,7 @@
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "serwist": "^9.5.11",
+    "use-sound": "5.0.0",
     "vaul": "^1.1.2",
     "zod": "^4.4.3"
   },
