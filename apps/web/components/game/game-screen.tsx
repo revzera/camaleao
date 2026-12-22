@@ -20,6 +20,7 @@ import { CamaleaoBackground } from '@/components/ui/background'
 import { useBackgroundVariant } from '@/lib/hooks/use-background-variant'
 import { useGameSounds } from '@/lib/hooks/use-game-sounds'
 import { SoundToggle } from '@/components/ui/sound-toggle'
+import { PlayerFaces } from '@/components/ui/player-faces'
 import { useWakeLock } from '@/lib/hooks/use-wake-lock'
 import { TourSheet, TourHelpButton, MODE_TOURS, hasSeenTour } from '@/components/game/tour-sheet'
 import { ImpostorFlash } from '@/components/game/impostor-flash'
@@ -392,6 +393,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const [bgVariant] = useBackgroundVariant()
 
   return (
+    <PlayerFaces players={game.players}>
     <div
       style={{
         position: 'relative',
@@ -756,6 +758,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
 
       {tour && <TourSheet open={tourOpen} onClose={() => setTourOpen(false)} tour={tour} />}
     </div>
+    </PlayerFaces>
   )
 }
 

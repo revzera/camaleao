@@ -7,12 +7,16 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Avatar } from '@/components/ui/avatar'
+import { FaceButton, FacePicker } from '@/components/lobby/face-picker'
+import { useMyFace } from '@/lib/hooks/use-my-face'
 import { PLAYER_COLORS } from '@/lib/game/content/player-colors'
 
 export default function LandingPage() {
   const router = useRouter()
   const [nick, setNick] = useState('')
   const [color, setColor] = useState(PLAYER_COLORS[0])
+  const [face, setFace] = useMyFace()
+  const [facesOpen, setFacesOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [joinCode, setJoinCode] = useState('')
@@ -28,7 +32,7 @@ export default function LandingPage() {
     const res = await fetch('/api/rooms', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nick: nick.trim(), color, sessionMode }),
+      body: JSON.stringify({ nick: nick.trim(), color, face, sessionMode }),
     })
 
     if (!res.ok) {
@@ -57,10 +61,10 @@ export default function LandingPage() {
     >
       {/* Decorative sticker avatars */}
       <div style={{ position: 'absolute', top: 40, left: 26, pointerEvents: 'none' }}>
-        <Avatar nick="A" color="#F4B53F" size={50} tilt={-12} />
+        <Avatar nick="A" face="micah-09" color="#F4B53F" size={50} tilt={-12} />
       </div>
       <div style={{ position: 'absolute', top: 96, right: 28, pointerEvents: 'none' }}>
-        <Avatar nick="Z" color="#1E8F76" size={44} tilt={10} />
+        <Avatar nick="Z" face="adv-04" color="#1E8F76" size={44} tilt={10} />
       </div>
       <div style={{ position: 'absolute', bottom: 70, right: 34, pointerEvents: 'none' }}>
         <Avatar nick="?" color="#3A47A6" size={40} tilt={-8} />
@@ -145,15 +149,18 @@ export default function LandingPage() {
               onSubmit={handleCreate}
               style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
             >
-              <Input
-                type="text"
-                placeholder="Seu nome"
-                value={nick}
-                onChange={(e) => setNick(e.target.value)}
-                maxLength={32}
-                align="center"
-                autoFocus
-              />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                <FaceButton nick={nick} color={color} face={face} size={56} onClick={() => setFacesOpen(true)} />
+                <Input
+                  type="text"
+                  placeholder="Seu nome"
+                  value={nick}
+                  onChange={(e) => setNick(e.target.value)}
+                  maxLength={32}
+                  style={{ flex: 1, minWidth: 0 }}
+                  autoFocus
+                />
+              </div>
 
               {/* Color picker */}
               <div
@@ -282,6 +289,7 @@ export default function LandingPage() {
           </form>
         )}
       </div>
+      <FacePicker open={facesOpen} onClose={() => setFacesOpen(false)} color={color} value={face} onChange={setFace} />
     </main>
   )
 }

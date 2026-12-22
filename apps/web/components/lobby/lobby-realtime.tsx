@@ -10,6 +10,9 @@ import { useAblyEvent, useAblyPresenceSync, resetRealtime } from '@/lib/realtime
 import { postAction } from '@/lib/hooks/use-game-action'
 import { ModeFacts, ModePicker } from './mode-picker'
 import { InviteButtons } from './invite'
+import { FacePicker } from './face-picker'
+import { PlayerFaces } from '@/components/ui/player-faces'
+import { useMyFace } from '@/lib/hooks/use-my-face'
 import { Sheet } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -44,7 +47,7 @@ const WIN_RULES: { id: WinRuleId; name: string; desc: string }[] = [
   { id: 'TIE_NO_ELIMINATION',              name: 'Empate',         desc: 'Empate na votação → ninguém sai, revota.' },
 ]
 
-type PickerKey = 'mode' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'endRule' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'background' | 'answerTime' | 'qsmScoring' | null
+type PickerKey = 'mode' | 'face' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'endRule' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'background' | 'answerTime' | 'qsmScoring' | null
 
 const SCORING_MODES = [
   { id: 'mamao', name: 'Mamão com açúcar', desc: '2 de 3 respostas iguais = 5 pts. As 3 iguais = 10 pts.' },
@@ -106,6 +109,7 @@ interface Player {
   id: string
   nick: string
   color: string
+  face?: string | null
   isHost: boolean
   connected: boolean
 }
@@ -155,16 +159,18 @@ function RosterStrip({
         const wins = entry?.wins ?? 0
         const gamesPlayed = entry?.games ?? 0
         const isChampion = maxWins > 0 && wins === maxWins
-        const canRemove = isHost && !p.isHost && p.id !== currentPlayerId
+        const isMe = p.id === currentPlayerId
+        const canRemove = isHost && !p.isHost && !isMe
+        const canTap = isMe || canRemove
         return (
           <button
             type="button"
             key={p.id}
-            disabled={!canRemove}
-            aria-label={canRemove ? `Opções de ${p.nick}` : undefined}
+            disabled={!canTap}
+            aria-label={isMe ? 'Trocar meu rosto' : canRemove ? `Opções de ${p.nick}` : undefined}
             onClick={() => onPick(p.id)}
             title={`${p.nick} — ${wins} vitória${wins === 1 ? '' : 's'} em ${gamesPlayed} partida${gamesPlayed === 1 ? '' : 's'}`}
-            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, flexShrink: 0, width: 58, padding: 0, background: 'none', border: 'none', color: 'inherit', cursor: canRemove ? 'pointer' : 'default' }}
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, flexShrink: 0, width: 58, padding: 0, background: 'none', border: 'none', color: 'inherit', cursor: canTap ? 'pointer' : 'default' }}
           >
             <div style={{ position: 'relative' }}>
               {isChampion && (
@@ -471,6 +477,7 @@ export function LobbyRealtime({
     if (isHost) play('entrou')
   })
   useAblyEvent(`room:${roomCode}`, 'player:left', refetch)
+  useAblyEvent(`room:${roomCode}`, 'player:updated', refetch)
   useAblyEvent(`room:${roomCode}`, 'room:settings-updated', (msg) => {
     if (msg.data?.sessionMode) setSessionMode(msg.data.sessionMode)
   })
@@ -537,6 +544,18 @@ export function LobbyRealtime({
     setTimeout(() => router.refresh(), 700)
     setTimeout(() => router.refresh(), 2000)
   })
+
+  const [, rememberFace] = useMyFace()
+  async function handleFace(face: string) {
+    rememberFace(face)
+    const previous = players
+    setPlayers((all) => all.map((p) => (p.id === currentPlayerId ? { ...p, face } : p)))
+    const result = await postAction(`/api/rooms/${roomCode}/face`, { face })
+    if (!result.ok) {
+      setPlayers(previous)
+      setStartError(result.error)
+    }
+  }
 
   async function handleKick(targetPlayerId: string) {
     await fetch(`/api/rooms/${roomCode}/kick`, {
@@ -663,6 +682,7 @@ export function LobbyRealtime({
   const availableRules = WIN_RULES.filter((r) => selectedMode.supportedWinRules.includes(r.id))
 
   const ModeIcon = MODE_ICONS[selectedMode.id]
+  const me = players.find((p) => p.id === currentPlayerId)
   const kickTarget = players.find((p) => p.id === kickId)
   function openTour(mode: ModeMeta) {
     setPicker(null)
@@ -671,6 +691,7 @@ export function LobbyRealtime({
   }
 
   return (
+    <PlayerFaces players={players}>
     <div style={{ position: 'relative', zIndex: 0, height: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--color-paper)' }}>
       <CamaleaoBackground variant={bgVariant} />
 
@@ -702,7 +723,11 @@ export function LobbyRealtime({
           players={players}
           currentPlayerId={currentPlayerId}
           isHost={isHost}
-          onPick={(id) => { setKickId(id); setPicker('kick') }}
+          onPick={(id) => {
+            if (id === currentPlayerId) { setPicker('face'); return }
+            setKickId(id)
+            setPicker('kick')
+          }}
           stats={stats}
         />
 
@@ -854,6 +879,14 @@ export function LobbyRealtime({
           onHowTo={openTour}
         />
       )}
+
+      <FacePicker
+        open={picker === 'face'}
+        onClose={() => setPicker(null)}
+        color={me?.color ?? '#F4B53F'}
+        value={me?.face ?? null}
+        onChange={handleFace}
+      />
 
       <Sheet open={picker === 'kick'} onClose={() => setPicker(null)} title={kickTarget?.nick ?? ''}>
         {kickTarget && (
@@ -1259,8 +1292,8 @@ export function LobbyRealtime({
           </div>
           <SoundToggle />
           <p style={{ margin: 0, textAlign: 'center', fontSize: 12.5, fontWeight: 600, color: 'var(--color-ink-soft)' }}>
-            Rostos: <a href="https://www.figma.com/community/file/968125295144990435" target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>Fun Emoji Set</a>, de Davis Uche (
-            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>CC BY 4.0</a>), adaptados
+            Rostos de Davis Uche, Micah Lanier, Lisa Wischofsky e Ashley Seo, adaptados (
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>CC BY 4.0</a>)
           </p>
         </div>
       </Sheet>
@@ -1295,5 +1328,6 @@ export function LobbyRealtime({
         )}
       </Sheet>
     </div>
+    </PlayerFaces>
   )
 }

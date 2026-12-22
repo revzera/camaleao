@@ -62,6 +62,7 @@ export async function getRoomPublicState(code: string, viewerPlayerId?: string |
           id: true,
           nick: true,
           color: true,
+          face: true,
           isHost: true,
           connected: true,
           joinedAt: true,

@@ -443,7 +443,7 @@ export async function getPublicGameState(gameId: string) {
       room: {
         include: {
           players: {
-            select: { id: true, nick: true, color: true, isHost: true, connected: true },
+            select: { id: true, nick: true, color: true, face: true, isHost: true, connected: true },
             orderBy: { joinedAt: 'asc' },
           },
         },

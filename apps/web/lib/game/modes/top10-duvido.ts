@@ -139,15 +139,8 @@ async function submitAnswer(ctx: ModeActionContext): Promise<{ ok: true; phaseCh
   let valid = matchedItem !== null
 
   if (valid) {
-    // Bloqueia repetir literalmente o que já foi dito — isso é visível a todo
-    // mundo no log de respostas, não é segredo nenhum, então é justo invalidar
-    // (ninguém precisa de conhecimento oculto pra perceber que é repetido).
-    const priorAnswers = await ctx.db.answer.findMany({ where: currentListAnswers(ctx), select: { text: true } })
-    const priorTexts: MatchTarget[] = priorAnswers.map((a, i) => ({ id: String(i), names: [a.text] }))
-    if (fuzzyMatch(text, priorTexts) !== null) valid = false
-  }
-
-  if (valid) {
+    // Compara o ITEM, nunca o texto: "PlayStation 2" depois de "PlayStation 4"
+    // é parecido no texto e é outra resposta certa.
     // A lista só tem 1 unidade de cada item — se outra resposta válida já
     // reivindicou esse mesmo item antes (mesmo com grafia diferente, ex.:
     // "Aurora" vs "Bela Adormecida"), essa aqui é repetida e inválida, igual

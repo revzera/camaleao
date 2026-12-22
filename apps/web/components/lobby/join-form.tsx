@@ -6,7 +6,8 @@ import { PLAYER_COLORS } from '@/lib/game/content/player-colors'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Avatar } from '@/components/ui/avatar'
+import { FaceButton, FacePicker } from './face-picker'
+import { useMyFace } from '@/lib/hooks/use-my-face'
 import { CamaleaoBackground } from '@/components/ui/background'
 import { postAction } from '@/lib/hooks/use-game-action'
 import { useBackgroundVariant } from '@/lib/hooks/use-background-variant'
@@ -21,6 +22,8 @@ export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; tak
   const [color, setColor] = useState(() => firstFreeColor(takenColors))
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [face, setFace] = useMyFace()
+  const [facesOpen, setFacesOpen] = useState(false)
   const [bgVariant] = useBackgroundVariant()
   const someColorIsFree = PLAYER_COLORS.some((c) => !takenColors.includes(c))
 
@@ -30,7 +33,7 @@ export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; tak
     setLoading(true)
     setError(null)
 
-    const result = await postAction(`/api/rooms/${roomCode}/join`, { nick: nick.trim(), color })
+    const result = await postAction(`/api/rooms/${roomCode}/join`, { nick: nick.trim(), color, face })
     if (!result.ok) {
       setError(result.error)
       setLoading(false)
@@ -77,7 +80,7 @@ export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; tak
 
         {/* Avatar preview */}
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
-          <Avatar nick={nick || '?'} color={color} size={72} tilt={-4} />
+          <FaceButton nick={nick} color={color} face={face} size={84} onClick={() => setFacesOpen(true)} />
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -170,6 +173,7 @@ export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; tak
           </Button>
         </form>
       </div>
+      <FacePicker open={facesOpen} onClose={() => setFacesOpen(false)} color={color} value={face} onChange={setFace} />
     </main>
   )
 }

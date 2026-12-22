@@ -1,23 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
+import { defaultFace, faceUrl } from '@/lib/game/content/player-faces'
+import { useChosenFace } from './player-faces'
 
 /** Abaixo disso o rosto vira borrão: fica a inicial. */
 const FACE_MIN_SIZE = 28
-
-/** O gerador só carrega quando precisa; até lá (ou sem rede) aparece a inicial. */
-function useFace(nick: string, enabled: boolean): string | null {
-  const [face, setFace] = useState<{ nick: string; uri: string } | null>(null)
-  useEffect(() => {
-    if (!enabled) return
-    let cancelled = false
-    import('@/lib/face')
-      .then(({ faceFor }) => { if (!cancelled) setFace({ nick, uri: faceFor(nick) }) })
-      .catch(() => {})
-    return () => { cancelled = true }
-  }, [nick, enabled])
-  return enabled && face?.nick === nick ? face.uri : null
-}
 
 interface AvatarProps {
   nick: string
@@ -27,8 +15,8 @@ interface AvatarProps {
   connected?: boolean
   ring?: boolean
   shadow?: boolean
-  /** false = sempre a inicial */
-  drawing?: boolean
+  /** Rosto da galeria. Sem isto, vale o que a pessoa escolheu na sala. */
+  face?: string
 }
 
 /** Letra escura sobre cor clara e clara sobre cor escura. Cor que não é hex
@@ -51,9 +39,17 @@ export function Avatar({
   connected,
   ring = false,
   shadow = true,
-  drawing = true,
+  face,
 }: AvatarProps) {
-  const face = useFace(nick, drawing && size >= FACE_MIN_SIZE)
+  const chosen = useChosenFace(nick, color)
+  const src = size >= FACE_MIN_SIZE ? faceUrl(face ?? chosen ?? defaultFace(nick)) : null
+  // Até o arquivo chegar (ou se não chegar), aparece a inicial.
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null)
+  const checkLoaded = useCallback((img: HTMLImageElement | null) => {
+    // No HTML vindo do servidor a imagem pode carregar antes do React assumir.
+    if (img?.complete && img.naturalWidth > 0) setLoadedSrc(img.getAttribute('src'))
+  }, [])
+  const showFace = src !== null && loadedSrc === src
   const initial = nick[0]?.toUpperCase() ?? '?'
   const radius = Math.round(size * 0.32)
   const baseBorder = size >= 64 ? 3.5 : 2.5
@@ -78,10 +74,19 @@ export function Avatar({
           overflow: 'hidden',
         }}
       >
-        {face ? (
-          // eslint-disable-next-line @next/next/no-img-element -- SVG gerado na hora, sem o que otimizar
-          <img src={face} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block' }} />
-        ) : (
+        {src && (
+          // eslint-disable-next-line @next/next/no-img-element -- SVG pequeno e estático
+          <img
+            key={src}
+            ref={checkLoaded}
+            src={src}
+            alt=""
+            draggable={false}
+            onLoad={() => setLoadedSrc(src)}
+            style={{ position: showFace ? 'static' : 'absolute', opacity: showFace ? 1 : 0, width: '100%', height: '100%', display: 'block' }}
+          />
+        )}
+        {!showFace && (
         <span
           style={{
             fontFamily: 'var(--font-display)',

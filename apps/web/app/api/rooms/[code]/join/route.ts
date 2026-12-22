@@ -6,11 +6,13 @@ import { getRoomPublicState } from '@/lib/game/rooms'
 import { setPlayerIdCookie, getPlayerId, issuePlayerToken } from '@/lib/session'
 import { getRoomChannel } from '@/lib/realtime/server'
 import { PLAYER_COLORS } from '@/lib/game/content/player-colors'
+import { PLAYER_FACES } from '@/lib/game/content/player-faces'
 import { rateLimit } from '@/lib/rate-limit'
 
 const bodySchema = z.object({
   nick: z.string().min(1).max(32).trim(),
   color: z.string().refine((c) => PLAYER_COLORS.includes(c), { message: 'Cor inválida' }).optional(),
+  face: z.string().refine((f) => PLAYER_FACES.includes(f), { message: 'Rosto inválido' }).optional(),
 })
 
 export async function POST(
@@ -32,7 +34,7 @@ export async function POST(
     return NextResponse.json({ error: 'Nick inválido' }, { status: 400 })
   }
 
-  const { nick, color = PLAYER_COLORS[Math.floor(Math.random() * PLAYER_COLORS.length)] } = parsed.data
+  const { nick, face, color = PLAYER_COLORS[Math.floor(Math.random() * PLAYER_COLORS.length)] } = parsed.data
   const room = await getRoomPublicState(code)
 
   if (!room) {
@@ -65,7 +67,7 @@ export async function POST(
   }
 
   const player = await prisma.player.create({
-    data: { roomId: room.id, nick, color, isHost: false, connected: true },
+    data: { roomId: room.id, nick, color, face, isHost: false, connected: true },
   })
 
   const cookieStore = await cookies()

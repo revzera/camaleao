@@ -2,6 +2,7 @@ export interface Player {
   id: string
   nick: string
   color: string
+  face?: string | null
   isHost: boolean
   connected: boolean
 }

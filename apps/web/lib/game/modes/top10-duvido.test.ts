@@ -286,4 +286,12 @@ describe('top10-duvido — fim da partida', () => {
     const last = await prisma.answer.findFirstOrThrow({ where: { gameId }, orderBy: { order: 'desc' } })
     expect(last.valid).toBe(true)
   })
+
+  it('itens parecidos são respostas diferentes: PlayStation, 2, 3 e 4', async () => {
+    const { gameId } = await start({ top10EndRule: 'list', listId: 'consoles-mais-vendidos' })
+    await completeList(gameId)
+    const answers = await prisma.answer.findMany({ where: { gameId } })
+    expect(answers.map((a) => a.valid)).toEqual(Array(10).fill(true))
+    expect((await getPublicGameState(gameId))?.phase).toBe('reveal')
+  })
 })
