@@ -46,6 +46,7 @@ export function ThemeSwitcher() {
             key={opt.id}
             type="button"
             onClick={() => setTheme(opt.id)}
+            className={on ? 'on-accent' : undefined}
             style={{
               flex: 1, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5,
               cursor: 'pointer', padding: '9px 10px', borderRadius: 11,

@@ -3,20 +3,20 @@
 import { useState, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import {
-  Play, LogOut, Copy, Check, Users, VenetianMask,
+  Play, LogOut, Check, Users, VenetianMask,
   Link as LinkIcon, Repeat2, Minus, Plus, X, Trophy, Crown,
 } from 'lucide-react'
 import { useAblyEvent, useAblyPresenceSync, resetRealtime } from '@/lib/realtime/client'
 import { postAction } from '@/lib/hooks/use-game-action'
-import { ModeCarousel } from './mode-carousel'
+import { ModeFacts, ModePicker } from './mode-picker'
+import { InviteButtons } from './invite'
 import { Sheet } from '@/components/ui/sheet'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Avatar } from '@/components/ui/avatar'
 import { modesMeta, type ModeMeta } from '@/lib/game/modes/meta'
 import type { WinRuleId } from '@/lib/game/types'
-import { Lightbulb, Sparkles, CircleCheckBig, TriangleAlert, Wifi, MapPin, Image as ImageIcon, HeartHandshake, Clock, Drama } from 'lucide-react'
+import { Lightbulb, Sparkles, CircleCheckBig, TriangleAlert, Wifi, MapPin, Image as ImageIcon, HeartHandshake, Clock, Drama, Coins, HelpCircle } from 'lucide-react'
 import { CamaleaoBackground } from '@/components/ui/background'
 import { BackgroundSwatchPicker } from '@/components/ui/background-picker'
 import { ThemeSwitcher } from '@/components/ui/theme-toggle'
@@ -31,6 +31,7 @@ const MODE_ICONS: Record<string, LucideIcon> = {
   'top10-duvido':  Sparkles,
   'who-knows-you': HeartHandshake,
   'who-am-i':      Drama,
+  'quem-sabe-mais': Coins,
 }
 
 // ── win rule catalogue ───────────────────────────────────────────
@@ -41,7 +42,7 @@ const WIN_RULES: { id: WinRuleId; name: string; desc: string }[] = [
   { id: 'TIE_NO_ELIMINATION',              name: 'Empate',         desc: 'Empate na votação → ninguém sai, revota.' },
 ]
 
-type PickerKey = 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'teams' | 'teamSize' | 'scoring' | 'session' | 'contentRating' | 'background' | 'answerTime' | 'qsmScoring' | null
+type PickerKey = 'mode' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'background' | 'answerTime' | 'qsmScoring' | null
 
 const SCORING_MODES = [
   { id: 'mamao', name: 'Mamão com açúcar', desc: '2 de 3 respostas iguais = 5 pts. As 3 iguais = 10 pts.' },
@@ -92,10 +93,6 @@ function answerTimeOptionsFor(modeId: string) {
   return ANSWER_TIME_OPTIONS
 }
 
-const TEAM_SIZE_OPTIONS = [
-  { id: 2, name: '2 por time', desc: 'Times mais enxutos — dá pra jogar com só 4 pessoas.' },
-  { id: 3, name: '3 por time', desc: 'O padrão original do Bronexão.' },
-] as const
 type Top10ListSummary = { id: string; title: string; category: string }
 
 interface Player {
@@ -128,47 +125,39 @@ const SESSION_MODES = [
 
 // ── sub-components ───────────────────────────────────────────────
 
-function SectionLabel({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 11 }}>
-      <Badge tone="neutral">{children}</Badge>
-      {right && (
-        <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12, color: 'var(--color-ink-soft)' }}>
-          {right}
-        </span>
-      )}
-    </div>
-  )
-}
-
 function RosterStrip({
   players,
   currentPlayerId,
   isHost,
-  onKick,
+  onPick,
   stats,
 }: {
   players: Player[]
   currentPlayerId: string
   isHost: boolean
-  onKick: (id: string) => void
+  onPick: (id: string) => void
   stats: RoomStats
 }) {
   // Campeão = quem tem mais vitórias na sala (empate mostra coroa nos dois)
   const maxWins = Math.max(0, ...players.map((p) => stats[p.id]?.wins ?? 0))
 
   return (
-    <div style={{ display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 4, scrollbarWidth: 'none' }}>
+    <div style={{ display: 'flex', gap: 12, overflowX: 'auto', padding: '14px 4px 6px', scrollbarWidth: 'none' }}>
       {players.map((p, i) => {
         const entry = stats[p.id]
         const wins = entry?.wins ?? 0
         const gamesPlayed = entry?.games ?? 0
         const isChampion = maxWins > 0 && wins === maxWins
+        const canRemove = isHost && !p.isHost && p.id !== currentPlayerId
         return (
-          <div
+          <button
+            type="button"
             key={p.id}
+            disabled={!canRemove}
+            aria-label={canRemove ? `Opções de ${p.nick}` : undefined}
+            onClick={() => onPick(p.id)}
             title={`${p.nick} — ${wins} vitória${wins === 1 ? '' : 's'} em ${gamesPlayed} partida${gamesPlayed === 1 ? '' : 's'}`}
-            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, flexShrink: 0, width: 54 }}
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, flexShrink: 0, width: 58, padding: 0, background: 'none', border: 'none', color: 'inherit', cursor: canRemove ? 'pointer' : 'default' }}
           >
             <div style={{ position: 'relative' }}>
               {isChampion && (
@@ -180,24 +169,6 @@ function RosterStrip({
                 />
               )}
               <Avatar nick={p.nick} color={p.color} size={48} connected={p.connected} tilt={i % 2 ? 5 : -5} />
-              {/* Kick button — host sees X on non-host players */}
-              {isHost && !p.isHost && p.id !== currentPlayerId && (
-                <button
-                  type="button"
-                  onClick={() => onKick(p.id)}
-                  aria-label={`Kick ${p.nick}`}
-                  style={{
-                    position: 'absolute', top: -5, right: -5,
-                    width: 18, height: 18, borderRadius: '50%',
-                    border: '2px solid var(--color-ink)',
-                    background: 'var(--color-paper)',
-                    cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  }}
-                >
-                  <X size={9} />
-                </button>
-              )}
               {wins > 0 && (
                 <div style={{
                   position: 'absolute', bottom: -4, right: -6,
@@ -213,13 +184,13 @@ function RosterStrip({
               )}
             </div>
             <span style={{
-              fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12,
+              fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13,
               color: 'var(--color-ink)',
-              maxWidth: 54, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+              maxWidth: 58, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
             }}>
-              {p.nick}{p.id === currentPlayerId ? '*' : ''}
+              {p.id === currentPlayerId ? 'Você' : p.nick}
             </span>
-          </div>
+          </button>
         )
       })}
     </div>
@@ -295,6 +266,8 @@ function PickerRow({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={on}
+      className={on ? 'on-accent' : undefined}
       style={{
         display: 'flex', alignItems: 'center', gap: 12,
         width: '100%', textAlign: 'left', cursor: 'pointer',
@@ -343,7 +316,7 @@ function StepperRow({
   const atMin = disabled || value <= min
   const atMax = disabled || value >= max
   const btnStyle = (disabled: boolean): React.CSSProperties => ({
-    width: 34, height: 34, borderRadius: 10,
+    width: 46, height: 46, borderRadius: 12,
     border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
     boxShadow: disabled ? 'none' : '2px 2px 0 var(--color-shadow-ink)',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -371,24 +344,6 @@ function StepperRow({
   )
 }
 
-// ── Copy button with tick feedback ───────────────────────────────
-function CopyBtn({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false)
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(value)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch { /* ignore */ }
-  }
-  return (
-    <Button variant="secondary" size="sm" onClick={handleCopy}>
-      {copied ? <Check size={15} /> : <Copy size={15} />}
-      {copied ? 'Copiado' : 'Copiar'}
-    </Button>
-  )
-}
-
 // ══ Main component ════════════════════════════════════════════════
 
 export function LobbyRealtime({
@@ -412,6 +367,7 @@ export function LobbyRealtime({
   const [bgVariant, setBgVariant] = useBackgroundVariant()
   const [tourModeId, setTourModeId] = useState<string | null>(null)
   const [tourOpen, setTourOpen] = useState(false)
+  const [kickId, setKickId] = useState<string | null>(null)
   const [changingSessionMode, setChangingSessionMode] = useState(false)
   const [selectedMode, setSelectedMode] = useState<ModeMeta>(initialMode)
   const [contentSource, setContentSource] = useState<'library' | 'hostCustom'>(
@@ -614,7 +570,7 @@ export function LobbyRealtime({
     )
   }
 
-  const hasCluePhase = selectedMode.phases.includes('Dicas')
+  const hasCluePhase = selectedMode.phases.some((p) => p === 'Dicas' || p === 'Perguntas') && selectedMode.usesImpostors !== false
   const showRounds = hasCluePhase || !!selectedMode.teamsConfig || selectedMode.id === 'quem-sabe-mais'
   const usesImpostors = selectedMode.usesImpostors !== false
   const maxImpostors = Math.max(1, Math.floor((players.length - 1) / 2))
@@ -624,7 +580,7 @@ export function LobbyRealtime({
     !isTop10 || contentSource !== 'library' || contentGranularity !== 'specific' || !!selectedListId
   const customFieldsValid =
     contentSource === 'library' ||
-    selectedMode.hostCustomFields.every((f) => (customFieldValues[f.key] ?? '').trim())
+    selectedMode.hostCustomFields.every((f) => f.optional || (customFieldValues[f.key] ?? '').trim())
   // Não precisa mais bater um múltiplo exato de playersPerTeam — só o
   // mínimo de 2 por time. O motor distribui o mais parelho possível e os
   // jogadores ainda podem trocar de time manualmente antes de começar (fase
@@ -683,7 +639,6 @@ export function LobbyRealtime({
   const roundsLabel = `${rounds}×`
   const livesLabel = `${livesPerPlayer}`
   const teamsLabel = `${teamsCount}`
-  const teamSizeLabel = TEAM_SIZE_OPTIONS.find((t) => t.id === playersPerTeam)?.name ?? `${playersPerTeam} por time`
   const scoringLabel = SCORING_MODES.find((s) => s.id === scoringMode)?.name ?? '—'
   const contentRatingLabel = CONTENT_RATINGS.find((c) => c.id === contentRating)?.name ?? '—'
   const answerTimeLabel = answerTimeOptionsFor(selectedMode.id).find((t) => t.id === answerTimeSec)?.name ?? '—'
@@ -692,97 +647,87 @@ export function LobbyRealtime({
   // Win rules available for current mode
   const availableRules = WIN_RULES.filter((r) => selectedMode.supportedWinRules.includes(r.id))
 
+  const ModeIcon = MODE_ICONS[selectedMode.id]
+  const kickTarget = players.find((p) => p.id === kickId)
+  function openTour(mode: ModeMeta) {
+    setPicker(null)
+    setTourModeId(mode.id)
+    setTourOpen(true)
+  }
+
   return (
-    <div style={{ position: 'relative', zIndex: 0, minHeight: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--color-paper)' }}>
+    <div style={{ position: 'relative', zIndex: 0, height: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--color-paper)' }}>
       <CamaleaoBackground variant={bgVariant} />
 
-      {/* ── Header band (tomato) ── */}
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '12px 18px',
-        background: 'var(--color-tomato)', borderBottom: '2.5px solid var(--color-ink)',
-        flexShrink: 0,
+      <header style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
+        padding: 'calc(12px + env(safe-area-inset-top)) 18px 12px',
+        background: 'var(--color-paper)', borderBottom: '2.5px solid var(--color-ink)', flexShrink: 0,
       }}>
         <div>
-          <div style={{
-            fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 11,
-            letterSpacing: '0.12em', textTransform: 'uppercase',
-            color: 'var(--color-paper)', opacity: 0.85,
-          }}>
-            Sala
-          </div>
-          <div style={{
-            fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 28,
-            letterSpacing: '0.01em', color: 'var(--color-paper)', lineHeight: 1,
-          }}>
+          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13, color: 'var(--color-ink-soft)' }}>Sala</div>
+          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 26, letterSpacing: '0.01em', color: 'var(--color-ink)', lineHeight: 1 }}>
             {roomCode}
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {inviteUrl && <CopyBtn value={inviteUrl} />}
-          <button
-            type="button"
-            onClick={() => setPicker('background')}
-            aria-label="Fundo"
-            style={{
-              width: 36, height: 36, borderRadius: 11, flexShrink: 0,
-              border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
-              boxShadow: '2px 2px 0 var(--color-shadow-ink)',
-              cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}
-          >
-            <ImageIcon size={17} />
-          </button>
-          <button
-            type="button"
-            onClick={() => setPicker('session')}
-            aria-label="Sessão"
-            style={{
-              width: 36, height: 36, borderRadius: 11, flexShrink: 0,
-              border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
-              boxShadow: '2px 2px 0 var(--color-shadow-ink)',
-              cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}
-          >
-            {sessionMode === 'online' ? <Wifi size={17} /> : <MapPin size={17} />}
-          </button>
-        </div>
-      </div>
+        {inviteUrl && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+            <InviteButtons url={inviteUrl} roomCode={roomCode} />
+          </div>
+        )}
+      </header>
 
       {/* ── Scrollable content ── */}
-      <div style={{ flex: 1, overflowY: 'auto' }}>
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
       <div style={{ maxWidth: 430, margin: '0 auto', padding: 18 }}>
 
         {/* Roster — troféu de vitórias + coroa do campeão por jogador */}
-        <SectionLabel right={`${players.length} na sala`}>Jogadores</SectionLabel>
+        <h2 className="cml-label" style={{ margin: 0 }}>Na sala: {players.length}</h2>
         <RosterStrip
           players={players}
           currentPlayerId={currentPlayerId}
           isHost={isHost}
-          onKick={handleKick}
+          onPick={(id) => { setKickId(id); setPicker('kick') }}
           stats={stats}
         />
 
-        {/* Mode carousel — visível pra todos; só o host pode trocar */}
-        <div style={{ marginTop: 24 }}>
-          <SectionLabel right={isHost ? 'arraste →' : undefined}>Modo de jogo</SectionLabel>
-          <ModeCarousel
-            modes={modesMeta}
-            selectedId={selectedMode.id}
-            onSelect={handleSelectMode}
-            onInfoClick={(mode) => { setTourModeId(mode.id); setTourOpen(true) }}
-            icons={MODE_ICONS}
-            disabled={!isHost}
-          />
-          <p style={{ fontSize: 12, color: 'var(--color-ink-faint)', fontWeight: 600, margin: '8px 0 0' }}>
-            Toque no ícone do modo pra ver como jogar.
-          </p>
+        <div style={{ marginTop: 18 }}>
+          <h2 className="cml-label">Jogo da vez</h2>
+          <div
+            className={`cml-fill-${selectedMode.color}`}
+            style={{ border: '2.5px solid var(--color-ink)', borderRadius: 20, boxShadow: 'var(--shadow-hard-lg)', padding: 16 }}
+          >
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <p style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 27, letterSpacing: '-0.03em', lineHeight: 1.02 }}>
+                  {selectedMode.name}
+                </p>
+                <p style={{ margin: '8px 0 10px', fontSize: 15.5, fontWeight: 600, lineHeight: 1.35 }}>{selectedMode.hook}</p>
+                <ModeFacts mode={selectedMode} />
+              </div>
+              {ModeIcon && (
+                <span style={{ width: 60, height: 60, flexShrink: 0, display: 'grid', placeItems: 'center', borderRadius: 18, background: '#211B14', color: '#F6EDDC', transform: 'rotate(6deg)' }}>
+                  <ModeIcon size={34} />
+                </span>
+              )}
+            </div>
+            <div style={{ display: 'flex', gap: 9, marginTop: 14 }}>
+              {isHost && (
+                <button type="button" className="cml-btn cml-hero-btn" onClick={() => setPicker('mode')}>
+                  <Repeat2 size={17} /> Trocar jogo
+                </button>
+              )}
+              <button type="button" className="cml-btn cml-hero-btn" onClick={() => openTour(selectedMode)}>
+                <HelpCircle size={17} /> Como joga
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* Setting rows inline — mesma tela pro host e pros demais, só que
             os não-host não conseguem abrir os sheets pra alterar. */}
         <div style={{ marginTop: 20 }}>
-          <SectionLabel>Ajustes da partida</SectionLabel>
+          <h2 className="cml-label">Ajustes</h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
             {availableRules.length > 0 && (
               <SettingRow icon={VenetianMask} label="Regra"      value={ruleLabel}      onClick={() => setPicker('rule')} disabled={!isHost} />
@@ -802,9 +747,6 @@ export function LobbyRealtime({
             {selectedMode.teamsConfig && (
               <SettingRow icon={Users}        label="Times"      value={teamsLabel}     onClick={() => setPicker('teams')} disabled={!isHost} />
             )}
-            {selectedMode.teamsConfig?.playersPerTeamOptions && (
-              <SettingRow icon={Users}        label="Tamanho do time" value={teamSizeLabel} onClick={() => setPicker('teamSize')} disabled={!isHost} />
-            )}
             {selectedMode.teamsConfig && (
               <SettingRow icon={VenetianMask} label="Pontuação"  value={scoringLabel}   onClick={() => setPicker('scoring')} disabled={!isHost} />
             )}
@@ -821,7 +763,7 @@ export function LobbyRealtime({
           {selectedMode.teamsConfig && (
             <div style={{
               display: 'flex', alignItems: 'center', gap: 8, marginTop: 10,
-              padding: '9px 12px', borderRadius: 11,
+              padding: '9px 12px', minHeight: 44, borderRadius: 11,
               border: `2px solid ${teamsValid ? 'var(--color-teal)' : 'var(--color-tomato)'}`,
               background: teamsValid ? 'rgba(30,143,118,0.1)' : 'rgba(225,75,51,0.1)',
             }}>
@@ -841,61 +783,67 @@ export function LobbyRealtime({
           )}
         </div>
 
-        {!isHost && (
-          <div style={{
-            marginTop: 16, textAlign: 'center',
-            background: 'var(--color-paper-2)',
-            border: '2.5px solid var(--color-ink)',
-            borderRadius: 18, padding: '14px 16px',
-            boxShadow: '3px 3px 0 var(--color-shadow-ink)',
-          }}>
-            <p style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--color-ink-soft)', margin: 0 }}>
-              Aguardando o host iniciar a partida...
-            </p>
-          </div>
-        )}
+        <div style={{ marginTop: 22, display: 'flex', flexDirection: 'column', gap: 9 }}>
+          <h2 className="cml-label" style={{ margin: '0 0 2px' }}>Sala</h2>
+          <SettingRow icon={sessionMode === 'online' ? Wifi : MapPin} label="Sessão" value={sessionMode === 'online' ? 'Online' : 'Presencial'} onClick={() => setPicker('session')} />
+          <SettingRow icon={ImageIcon} label="Visual" value="Tema e fundo" onClick={() => setPicker('background')} />
+          <Button variant="ghost" size="md" fullWidth onClick={handleLeave} style={{ marginTop: 6 }}>
+            <LogOut size={17} /> Sair da sala
+          </Button>
+        </div>
       </div>{/* /centered */}
       </div>{/* /scrollable */}
 
-      {/* ── Footer ── */}
-      <div style={{ position: 'relative', flexShrink: 0, borderTop: '2px solid var(--color-paper-3)', background: 'var(--color-paper)' }}>
-      <div style={{ maxWidth: 430, margin: '0 auto', padding: '12px 18px 18px' }}>
-        {isHost && (
-          <>
-            {startError && (
-              <p style={{ fontSize: 13, color: 'var(--color-tomato)', fontWeight: 600, margin: '0 0 10px' }}>
-                {startError}
-              </p>
-            )}
+      <div style={{ flexShrink: 0, borderTop: '2.5px solid var(--color-ink)', background: 'var(--color-paper)' }}>
+      <div style={{ maxWidth: 430, margin: '0 auto', padding: '12px 18px calc(12px + env(safe-area-inset-bottom))' }}>
+        {startError && (
+          <p role="alert" style={{ fontSize: 15, color: 'var(--color-ink)', fontWeight: 700, margin: '0 0 10px' }}>
+            {startError}
+          </p>
+        )}
+        {isHost ? (
             <Button
               variant="accent"
               size="lg"
               fullWidth
               onClick={handleStart}
               disabled={starting || !canStart}
-              style={{ marginBottom: 10 }}
+              style={{ minHeight: 58 }}
             >
               {starting
                 ? 'Iniciando...'
                 : players.length < selectedMode.minPlayers
-                ? `Aguardando jogadores (mín. ${selectedMode.minPlayers})`
+                ? selectedMode.minPlayers - players.length === 1 ? 'Falta 1 pessoa' : `Faltam ${selectedMode.minPlayers - players.length} pessoas`
                 : !teamsValid
-                ? `Precisa de pelo menos ${teamsCount * 2} jogadores pra ${teamsCount} times (há ${players.length})`
-                : 'Começar o jogo'}
+                ? `Faltam ${teamsCount * 2 - players.length} pra ${teamsCount} times`
+                : `Começar com ${players.length}`}
               {!starting && canStart && <Play size={18} />}
             </Button>
-          </>
+        ) : (
+          <p className="cml-bar-note">Esperando {players.find((p) => p.isHost)?.nick ?? 'o host'} começar</p>
         )}
-        <Button
-          variant="ghost"
-          size="sm"
-          fullWidth
-          onClick={handleLeave}
-        >
-          <LogOut size={15} /> Sair da sala
-        </Button>
       </div>{/* /footer-inner */}
       </div>{/* /footer-outer */}
+
+      {isHost && (
+        <ModePicker
+          open={picker === 'mode'}
+          onClose={() => setPicker(null)}
+          selectedId={selectedMode.id}
+          playerCount={players.length}
+          icons={MODE_ICONS}
+          onSelect={(mode) => { if (mode.id !== selectedMode.id) handleSelectMode(mode); setPicker(null) }}
+          onHowTo={openTour}
+        />
+      )}
+
+      <Sheet open={picker === 'kick'} onClose={() => setPicker(null)} title={kickTarget?.nick ?? ''}>
+        {kickTarget && (
+          <Button variant="accent" size="lg" fullWidth onClick={() => { handleKick(kickTarget.id); setPicker(null) }}>
+            <X size={18} /> Remover {kickTarget.nick} da sala
+          </Button>
+        )}
+      </Sheet>
 
       {/* ── Rule sheet ── */}
       <Sheet open={picker === 'rule'} onClose={() => setPicker(null)} title="Regra de vitória">
@@ -943,10 +891,10 @@ export function LobbyRealtime({
               onClick={() => setContentGranularity('random')}
               style={{
                 flex: 1, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5,
-                cursor: 'pointer', padding: '9px 10px', borderRadius: 11,
+                cursor: 'pointer', padding: '9px 10px', minHeight: 44, borderRadius: 11,
                 border: '2.5px solid var(--color-ink)',
                 background: contentGranularity === 'random' ? 'var(--color-selected-fill)' : 'var(--color-paper)',
-                color: 'var(--color-ink)',
+                color: contentGranularity === 'random' ? '#211B14' : 'var(--color-ink)',
                 boxShadow: contentGranularity === 'random' ? 'none' : '2px 2px 0 var(--color-shadow-ink)',
                 transform: contentGranularity === 'random' ? 'translate(2px, 2px)' : 'none',
               }}
@@ -958,10 +906,10 @@ export function LobbyRealtime({
               onClick={() => setContentGranularity('specific')}
               style={{
                 flex: 1, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5,
-                cursor: 'pointer', padding: '9px 10px', borderRadius: 11,
+                cursor: 'pointer', padding: '9px 10px', minHeight: 44, borderRadius: 11,
                 border: '2.5px solid var(--color-ink)',
                 background: contentGranularity === 'specific' ? 'var(--color-selected-fill)' : 'var(--color-paper)',
-                color: 'var(--color-ink)',
+                color: contentGranularity === 'specific' ? '#211B14' : 'var(--color-ink)',
                 boxShadow: contentGranularity === 'specific' ? 'none' : '2px 2px 0 var(--color-shadow-ink)',
                 transform: contentGranularity === 'specific' ? 'translate(2px, 2px)' : 'none',
               }}
@@ -985,10 +933,10 @@ export function LobbyRealtime({
                   onClick={() => setCategory(c.value)}
                   style={{
                     fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5,
-                    cursor: 'pointer', padding: '8px 14px', borderRadius: 11,
+                    cursor: 'pointer', padding: '8px 14px', minHeight: 44, borderRadius: 11,
                     border: '2.5px solid var(--color-ink)',
                     background: category === c.value ? 'var(--color-selected-fill)' : 'var(--color-paper)',
-                    color: 'var(--color-ink)',
+                    color: category === c.value ? '#211B14' : 'var(--color-ink)',
                     boxShadow: category === c.value ? 'none' : '2px 2px 0 var(--color-shadow-ink)',
                     transform: category === c.value ? 'translate(2px, 2px)' : 'none',
                     transition: 'all 0.12s',
@@ -1015,10 +963,10 @@ export function LobbyRealtime({
                         onClick={() => toggleExcludedCategory(c.value)}
                         style={{
                           fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13,
-                          cursor: 'pointer', padding: '7px 12px', borderRadius: 11,
+                          cursor: 'pointer', padding: '7px 12px', minHeight: 44, borderRadius: 11,
                           border: '2.5px solid var(--color-ink)',
                           background: excluded ? 'var(--color-paper-2)' : 'var(--color-teal)',
-                          color: excluded ? 'var(--color-ink-faint)' : 'var(--color-paper)',
+                          color: excluded ? 'var(--color-ink-faint)' : '#211B14',
                           textDecoration: excluded ? 'line-through' : 'none',
                           opacity: excluded ? 0.6 : 1,
                           transition: 'all 0.12s',
@@ -1055,12 +1003,12 @@ export function LobbyRealtime({
                           display: 'flex', alignItems: 'center', gap: 8,
                           width: '100%', textAlign: 'left', cursor: 'pointer',
                           fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5,
-                          padding: '9px 12px', borderRadius: 11,
+                          padding: '9px 12px', minHeight: 44, borderRadius: 11,
                           border: '2.5px solid var(--color-ink)',
                           background: selectedListId === l.id ? 'var(--color-marigold)' : 'var(--color-paper)',
                           boxShadow: selectedListId === l.id ? 'none' : '2px 2px 0 var(--color-shadow-ink)',
                           transform: selectedListId === l.id ? 'translate(2px, 2px)' : 'none',
-                          color: 'var(--color-ink)',
+                          color: selectedListId === l.id ? '#211B14' : 'var(--color-ink)',
                         }}
                       >
                         {selectedListId === l.id && <Check size={14} />}
@@ -1197,23 +1145,6 @@ export function LobbyRealtime({
         </Sheet>
       )}
 
-      {/* ── Team size sheet ── */}
-      {selectedMode.teamsConfig?.playersPerTeamOptions && (
-        <Sheet open={picker === 'teamSize'} onClose={() => setPicker(null)} title="Tamanho do time">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-            {TEAM_SIZE_OPTIONS.filter((t) => selectedMode.teamsConfig!.playersPerTeamOptions!.includes(t.id)).map((t) => (
-              <PickerRow
-                key={t.id}
-                name={t.name}
-                desc={t.desc}
-                on={playersPerTeam === t.id}
-                onClick={() => { setPlayersPerTeam(t.id); setPicker(null) }}
-              />
-            ))}
-          </div>
-        </Sheet>
-      )}
-
       {/* ── Scoring sheet ── */}
       {selectedMode.teamsConfig && (
         <Sheet open={picker === 'scoring'} onClose={() => setPicker(null)} title="Pontuação">
@@ -1283,7 +1214,7 @@ export function LobbyRealtime({
       )}
 
       {/* ── Background sheet ── */}
-      <Sheet open={picker === 'background'} onClose={() => setPicker(null)} title="Fundo">
+      <Sheet open={picker === 'background'} onClose={() => setPicker(null)} title="Visual">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <BackgroundSwatchPicker value={bgVariant} onChange={(v) => setBgVariant(v)} />
           <div>

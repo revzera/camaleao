@@ -4,9 +4,6 @@ import type {
 } from '../types'
 import { drawCandidates, type WhoAmICharacter } from '../content/library/who-am-i'
 import { fuzzyMatch } from '../content/library/fuzzy-match'
-import { Prisma } from '@/lib/db/generated/client'
-
-const j = (v: unknown) => v as unknown as Prisma.InputJsonValue
 
 // Assignment.secret e Player.nick/color não fazem parte dos helpers
 // genéricos do engine (ModeRuntimeHelpers só cobre o shape RoleAssignment,

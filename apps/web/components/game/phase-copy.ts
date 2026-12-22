@@ -16,7 +16,7 @@ export function phaseLabel(phase: string, modeId?: string): string {
 }
 
 export function phaseTitleShort(phase: string, modeId?: string): string {
-  if (phase === 'clueGiving') return modeId === 'word-hint' ? 'Fase de perguntas' : 'Fase de dicas'
+  if (phase === 'clueGiving') return modeId === 'word-hint' ? 'Perguntas' : 'Dicas'
   if (phase === 'answering' && modeId === 'quem-sabe-mais') return 'Quem Sabe Mais?'
   if (phase === 'roundReveal' && modeId === 'quem-sabe-mais') return 'Revelação'
   const labels: Record<string, string> = {

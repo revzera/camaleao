@@ -3,12 +3,27 @@ export interface HostCustomField {
   label: string
   placeholder: string
   multiline?: boolean
+  optional?: boolean
 }
+
+export type ModeGroupId = 'impostor' | 'sabe-mais' | 'se-conhecem'
+
+/** Grupos por tipo de diversão, na ordem em que aparecem na escolha. */
+export const MODE_GROUPS: { id: ModeGroupId; name: string }[] = [
+  { id: 'impostor', name: 'Caça ao impostor' },
+  { id: 'sabe-mais', name: 'Quem sabe mais' },
+  { id: 'se-conhecem', name: 'Quanto vocês se conhecem' },
+]
 
 export interface ModeMeta {
   id: string
   name: string
   description: string
+  /** Uma frase do que rola, pra escolher o jogo batendo o olho. */
+  hook: string
+  /** Duração típica, em minutos (estimativa). */
+  minutes: string
+  group: ModeGroupId
   fullDescription: string
   minPlayers: number
   maxPlayers: number
@@ -41,6 +56,9 @@ export const modesMeta: ModeMeta[] = [
     id: 'word-hint',
     name: 'Camaleão',
     description: 'Civis recebem o lugar. O impostor, só uma dica.',
+    hook: 'Alguém aqui não sabe a palavra e tá fingindo.',
+    minutes: '10 a 15',
+    group: 'impostor',
     fullDescription:
       'Cada civil recebe um lugar secreto (ex: "Batcaverna"). O impostor recebe apenas uma dica sobre ele (ex: "esconderijo de operações secretas"). A cada rodada, o servidor sorteia uma pergunta coringa (ex: "o que você levaria no bolso?") e todo mundo responde por escrito, incluindo o impostor — que tenta se virar com base nas respostas dos outros. A ordem de quem responde primeiro gira a cada rodada. Depois discutem e votam em quem acham que é o impostor.',
     minPlayers: 3,
@@ -58,6 +76,7 @@ export const modesMeta: ModeMeta[] = [
         label: 'Perguntas coringa (uma por linha, opcional)',
         placeholder: 'O que você levaria no bolso?\nQue animal encontraria aí?\n...',
         multiline: true,
+        optional: true,
       },
     ],
     supportedWinRules: [
@@ -74,6 +93,9 @@ export const modesMeta: ModeMeta[] = [
     id: 'hidden-name',
     name: 'Impostor Disfarçado',
     description: 'Todos recebem um nome. Um destoa — e nem sabe.',
+    hook: 'Um nome é diferente. Pode ser o seu.',
+    minutes: '8 a 12',
+    group: 'impostor',
     fullDescription:
       'Cada civil recebe o mesmo nome (ex: "Messi"). O impostor recebe um nome relacionado mas diferente (ex: "LeBron James") — e não sabe que é o impostor. Os jogadores fazem perguntas entre si ao vivo para descobrir quem tem o nome destoante.',
     minPlayers: 3,
@@ -97,6 +119,9 @@ export const modesMeta: ModeMeta[] = [
     id: 'top10-duvido',
     name: 'Top 10 & Duvido',
     description: 'Uma lista secreta de 10 itens. Blefe ou duvide.',
+    hook: 'Diga um item da lista ou duvide de quem blefou.',
+    minutes: '5 a 15',
+    group: 'sabe-mais',
     fullDescription:
       'Existe uma lista secreta de 10 itens (ex: "10 cidades mais populosas do mundo") que só o servidor conhece. Em turnos, cada jogador diz um item que acha que está na lista. Qualquer outro pode duvidar — quem errar perde uma vida. Se ninguém duvidar, ninguém descobre se era verdade. Último de pé vence.',
     minPlayers: 3,
@@ -137,6 +162,9 @@ export const modesMeta: ModeMeta[] = [
     id: 'who-knows-you',
     name: 'Bronexão',
     description: 'Times de 2 ou 3. Quem te conhece de verdade?',
+    hook: 'Pense igual ao seu time pra pontuar.',
+    minutes: '10 a 20',
+    group: 'se-conhecem',
     fullDescription:
       'Jogadores divididos em times fixos (2 ou 3 por time, à escolha do host). A cada rodada, uma pergunta (ex.: "quem do time é o mais inteligente?") — cada jogador responde citando um colega do próprio time. Se as respostas do time baterem, pontua. O host revela um time por vez, alternando a ordem a cada rodada. No final, o time com mais pontos vence.',
     minPlayers: 4,
@@ -149,12 +177,15 @@ export const modesMeta: ModeMeta[] = [
     hostCustomFields: [],
     supportedWinRules: [],
     usesImpostors: false,
-    teamsConfig: { min: 2, max: 12, defaultValue: 2, playersPerTeam: 3, playersPerTeamOptions: [2, 3] },
+    teamsConfig: { min: 2, max: 12, defaultValue: 2, playersPerTeam: 3 },
   },
   {
     id: 'who-am-i',
     name: 'Quem Sou Eu?',
     description: 'Todo mundo vê seu personagem secreto — menos você.',
+    hook: 'Todo mundo sabe quem você é, menos você.',
+    minutes: '15 a 25',
+    group: 'se-conhecem',
     fullDescription:
       'Cada jogador recebe um personagem que só os outros veem — nunca ele mesmo. O host escolhe como distribuir: os próprios jogadores escrevem o personagem de um colega (sorteio de ciclo surpresa) ou o sistema sugere 3 opções por vez e o grupo vota. Depois, todo mundo faz perguntas de sim/não em voz alta pros colegas pra descobrir quem é — o app não participa disso. Cada jogador pode ir anotando, só pra si mesmo, o que descobre. Sem placar, sem votação final: o host encerra quando quiser e todo mundo descobre quem era quem.',
     minPlayers: 3,
@@ -172,6 +203,9 @@ export const modesMeta: ModeMeta[] = [
     id: 'quem-sabe-mais',
     name: 'Quem Sabe Mais?',
     description: 'Palpite o valor certo sem estourar. Aposte tudo na rodada final.',
+    hook: 'Chute o número mais perto e aposte tudo no fim.',
+    minutes: '8 a 12',
+    group: 'sabe-mais',
     fullDescription:
       'Inspirado no "Preço Certo": o servidor faz uma pergunta numérica (ex: "qual a altura do Cristiano Ronaldo?") e todo mundo envia um palpite. Quem chega mais perto sem estourar o valor real vence a rodada e ganha moedas — os 3 primeiros colocados pontuam. Na última rodada, antes do resultado sair, cada jogador aposta moedas em quem acha que vai vencer (pode apostar em si mesmo) — acertar dobra a aposta, errar perde o valor. Quem termina com mais moedas vence a partida.',
     minPlayers: 2,

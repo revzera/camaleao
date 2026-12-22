@@ -16,7 +16,7 @@ const STYLES: Record<BackgroundVariant, React.CSSProperties> = {
       'radial-gradient(ellipse 260px 260px at 0% 100%, black 0%, transparent 70%)',
   },
   'dot-grid': {
-    position: 'absolute', inset: 0, zIndex: -1, pointerEvents: 'none', opacity: 0.35,
+    position: 'absolute', inset: 0, zIndex: -1, pointerEvents: 'none', opacity: 0.55,
     backgroundImage: 'radial-gradient(circle, var(--color-ink-faint) 1px, transparent 1.3px)',
     backgroundSize: '22px 22px',
   },

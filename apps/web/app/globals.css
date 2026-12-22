@@ -15,8 +15,8 @@
 
   /* ── Ink ── */
   --color-ink:       #211B14;
-  --color-ink-soft:  #7A6C57;
-  --color-ink-faint: #A99A82;
+  --color-ink-soft:  #65583F;
+  --color-ink-faint: #75684F;
 
   /* Cor dedicada pra offset shadow "hard shadow" (usada solta em vários
      componentes como `Npx Npx 0 var(--color-shadow-ink)`, fora dos tokens
@@ -40,12 +40,12 @@
      o mesmo acento que já funciona no toggle Presencial/Online. Texto
      sobre este fill deve usar sempre --color-ink (nunca alternar pra
      --color-paper), pra continuar legível nos dois temas. */
-  --color-selected-fill: var(--color-ink);
+  --color-selected-fill: var(--color-marigold);
 
   /* ── Riso-ink accents ── */
-  --color-tomato:   #E14B33;
+  --color-tomato:   #EA5A41;
   --color-marigold: #F4B53F;
-  --color-teal:     #1E8F76;
+  --color-teal:     #23A083;
   --color-indigo:   #3A47A6;
   --color-plum:     #7A4FB5;
 
@@ -102,7 +102,7 @@
 
   /* ── Tema escuro — ativado via [data-theme="dark"] no <html> ──
      A troca é feita por script em layout.tsx (persistida em localStorage,
-     com fallback pra prefers-color-scheme na primeira visita) — ver
+     escuro é o padrão na primeira visita) — ver
      components/ui/theme-toggle.tsx. NÃO é um invert 1:1 de paper/ink
      (isso foi tentado antes e ficou com cara de "foto com filtro
      invertido" — a sombra dura clara em cima de borda clara faz todo
@@ -119,7 +119,7 @@
 
     --color-ink:       #EFE6D3;
     --color-ink-soft:  #B7AA8E;
-    --color-ink-faint: #7C7057;
+    --color-ink-faint: #A0927A;
     --color-shadow-ink: #000000;
 
     /* mode-carousel.tsx mistura a cor do modo com --color-paper via
@@ -134,8 +134,8 @@
     --color-tomato:   #F0674C;
     --color-marigold: #F7C35C;
     --color-teal:     #34AC8E;
-    --color-indigo:   #6672D6;
-    --color-plum:     #9B6FD6;
+    --color-indigo:   #4D59B8;
+    --color-plum:     #8055BD;
 
     --color-player-tomato:   #F0674C;
     --color-player-marigold: #F7C35C;
@@ -165,12 +165,12 @@
     align-items: center;
     gap: 5px;
     font-family: var(--font-display);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     line-height: 1.2;
-    color: var(--color-ink);
+    color: #211B14;
     background: var(--color-marigold);
     border: 2px solid var(--color-ink);
     border-radius: var(--radius-tag);
@@ -220,12 +220,63 @@
                 box-shadow 0.12s cubic-bezier(0.2, 0, 0.1, 1);
   }
   .cml-btn:active { transform: translate(2px, 2px); box-shadow: var(--shadow-pressed); }
-  .cml-btn--accent   { background: var(--color-tomato); color: var(--color-ink); }
-  .cml-btn--gold     { background: var(--color-marigold); color: var(--color-ink); }
-  .cml-btn--teal     { background: var(--color-teal); color: var(--color-paper); }
+  .cml-btn--accent   { background: var(--color-tomato); color: #211B14; }
+  .cml-btn--gold     { background: var(--color-marigold); color: #211B14; }
+  .cml-btn--teal     { background: var(--color-teal); color: #211B14; }
+  .cml-btn--big      { width: 100%; min-height: 58px; font-size: 18px; }
+  .cml-btn:disabled  { opacity: .45; cursor: not-allowed; }
   .cml-btn--outline  { background: var(--color-paper); color: var(--color-ink); }
   .cml-btn--ghost    { background: transparent; box-shadow: none; border-color: var(--color-ink-soft); color: var(--color-ink-soft); }
   .cml-btn--ghost:active { box-shadow: none; }
+
+  /* Dentro de um fundo colorido claro (amarelo, tomate, verde) valem sempre os
+     tons do tema claro. Sem isso, no tema escuro o --color-ink vira claro e o
+     texto some no amarelo. */
+  .on-accent {
+    --color-ink: #211B14;
+    --color-ink-soft: #3F3421;
+    --color-ink-faint: #4B4028;
+    --color-paper: #F6EDDC;
+    --color-paper-2: #EFE3C9;
+    --color-paper-3: #E2D2AE;
+    color: var(--color-ink);
+  }
+
+  .cml-action-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    margin: auto calc(var(--spacing-gutter) * -1) 0;
+    padding: 12px var(--spacing-gutter) calc(12px + env(safe-area-inset-bottom));
+    background: var(--color-paper);
+    border-top: 2.5px solid var(--color-ink);
+  }
+  .cml-offline { margin: 0; padding: 9px 16px; text-align: center; font-size: 14px; font-weight: 700; background: #211B14; color: #F6EDDC; border-bottom: 2.5px solid var(--color-ink); }
+  .cml-bar-note { margin: 0; padding: 12px 0; text-align: center; font-size: 15px; font-weight: 700; color: var(--color-ink-soft); }
+
+  .cml-hero-btn { flex: 1; min-height: 46px; padding: 0 10px; font-size: 15px; white-space: nowrap; background: #F6EDDC; color: #211B14; }
+  .cml-label { margin: 0 0 11px; font-family: var(--font-display); font-weight: 800; font-size: 14px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--color-ink-soft); }
+
+  .cml-icon-btn {
+    width: 44px; height: 44px; flex-shrink: 0; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--color-ink); background: var(--color-paper);
+    border: 2.5px solid var(--color-ink); border-radius: 13px;
+    box-shadow: 2px 2px 0 var(--color-shadow-ink); cursor: pointer;
+  }
+
+  .cml-fill-tomato   { background: var(--color-tomato);   color: #211B14; }
+  .cml-fill-marigold { background: var(--color-marigold); color: #211B14; }
+  .cml-fill-teal     { background: var(--color-teal);     color: #211B14; }
+  .cml-fill-indigo   { background: var(--color-indigo);   color: #F6EDDC; }
+  .cml-fill-plum     { background: var(--color-plum);     color: #F6EDDC; }
+
+  .cml-mode { display: flex; align-items: stretch; background: var(--color-paper); border: 2.5px solid var(--color-ink); border-radius: 17px; box-shadow: 2px 2px 0 var(--color-shadow-ink); }
+  .cml-mode--on { background: var(--color-marigold); box-shadow: 4px 4px 0 var(--color-shadow-ink); }
+  .cml-mode-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 13px; padding: 12px 4px 12px 12px; text-align: left; background: none; border: none; color: inherit; cursor: pointer; font-family: var(--font-body); }
+  .cml-mode-icon { width: 52px; height: 52px; flex-shrink: 0; display: grid; place-items: center; border: 2.5px solid var(--color-ink); border-radius: 15px; }
+  .cml-mode-name { display: flex; align-items: center; gap: 7px; font-family: var(--font-display); font-weight: 800; font-size: 18px; letter-spacing: -0.01em; line-height: 1.1; }
+  .cml-mode-help { width: 48px; flex-shrink: 0; display: grid; place-items: center; background: none; border: none; color: inherit; cursor: pointer; }
 
   @media (prefers-reduced-motion: reduce) {
     .cml-btn { transition: none; }

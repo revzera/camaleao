@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { RotateCcw } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { ReplayBar } from '@/components/ui/action-bar'
 import { Card } from '@/components/ui/card'
 import { Avatar } from '@/components/ui/avatar'
 import type { GameState, Player } from '@/components/game/game-types'
@@ -15,12 +15,14 @@ export function Top10RevealView({
   isHost,
   onReset,
   loading,
+  hostNick,
 }: {
   result: NonNullable<GameState['result']>
   players: Player[]
   isHost: boolean
   onReset: () => void
   loading: boolean
+  hostNick?: string
 }) {
   const winnerId = result.winnerPlayerIds?.[0]
   const winner = winnerId ? players.find((p) => p.id === winnerId) : null
@@ -57,12 +59,12 @@ export function Top10RevealView({
             fontSize: 32,
             letterSpacing: '-0.035em',
             lineHeight: 1.02,
-            color: 'var(--color-paper)',
+            color: '#211B14',
           }}
         >
           {winner ? `${winner.nick} venceu!` : 'Empate!'}
         </h1>
-        <p style={{ margin: '10px auto 0', maxWidth: 280, fontSize: 14.5, fontWeight: 600, lineHeight: 1.4, color: 'var(--color-paper)', opacity: 0.9 }}>
+        <p style={{ margin: '10px auto 0', maxWidth: 280, fontSize: 14.5, fontWeight: 600, lineHeight: 1.4, color: '#211B14' }}>
           {result.reason}
         </p>
       </Card>
@@ -83,7 +85,7 @@ export function Top10RevealView({
                     padding: '8px 10px', borderRadius: 12,
                     border: '2px solid var(--color-ink)',
                     background: foundNick ? 'var(--color-teal)' : 'var(--color-paper-2)',
-                    color: foundNick ? 'var(--color-paper)' : 'var(--color-ink)',
+                    color: foundNick ? '#211B14' : 'var(--color-ink)',
                   }}
                 >
                   <span style={{
@@ -145,11 +147,9 @@ export function Top10RevealView({
         </Card>
       )}
 
-      {isHost && (
-        <Button variant="primary" size="lg" fullWidth onClick={onReset} disabled={loading}>
-          <RotateCcw size={18} /> Jogar de novo
-        </Button>
-      )}
+      <ReplayBar isHost={isHost} hostNick={hostNick} onReset={onReset} loading={loading}>
+        <RotateCcw size={19} /> Jogar de novo
+      </ReplayBar>
     </div>
   )
 }

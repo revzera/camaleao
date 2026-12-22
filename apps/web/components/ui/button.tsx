@@ -19,7 +19,7 @@ const variantClass: Record<Variant, string> = {
 }
 
 const sizeStyle: Record<Size, React.CSSProperties> = {
-  sm: { padding: '8px 16px', fontSize: '13px' },
+  sm: { padding: '8px 16px', fontSize: '14px', minHeight: 44 },
   md: { padding: '13px 22px', fontSize: '15px' },
   lg: { padding: '15px 26px', fontSize: '16px' },
 }

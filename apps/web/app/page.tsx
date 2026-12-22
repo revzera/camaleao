@@ -75,7 +75,7 @@ export default function LandingPage() {
           style={{
             display: 'flex',
             gap: 0,
-            marginBottom: 28,
+            marginBottom: 20,
             border: '2.5px solid var(--color-ink)',
             borderRadius: 14,
             overflow: 'hidden',
@@ -87,12 +87,14 @@ export default function LandingPage() {
               key={t}
               type="button"
               onClick={() => { setTab(t); setError(null) }}
+              aria-pressed={tab === t}
+              className={tab === t ? 'on-accent' : undefined}
               style={{
                 flex: 1,
-                padding: '11px 0',
+                padding: '13px 0',
                 fontFamily: 'var(--font-display)',
                 fontWeight: 700,
-                fontSize: 14,
+                fontSize: 16,
                 cursor: 'pointer',
                 border: 'none',
                 borderRight: t === 'create' ? '2px solid var(--color-ink)' : 'none',
@@ -107,14 +109,14 @@ export default function LandingPage() {
         </div>
 
         {/* Hero */}
-        <div style={{ marginBottom: 32 }}>
+        <div style={{ marginBottom: 18 }}>
           <Badge tone="impostor">Jogos de festa</Badge>
           <h1
             style={{
               margin: '14px 0 0',
               fontFamily: 'var(--font-display)',
               fontWeight: 800,
-              fontSize: 'clamp(56px, 16vw, 72px)',
+              fontSize: 'clamp(48px, 14vw, 68px)',
               lineHeight: 0.92,
               letterSpacing: '-0.04em',
               color: 'var(--color-ink)',
@@ -124,8 +126,8 @@ export default function LandingPage() {
           </h1>
           <p
             style={{
-              margin: '16px 0 0',
-              fontSize: 17,
+              margin: '10px 0 0',
+              fontSize: 16,
               lineHeight: 1.42,
               color: 'var(--color-ink-soft)',
               fontWeight: 500,
@@ -138,11 +140,6 @@ export default function LandingPage() {
 
         {tab === 'create' ? (
           <>
-            {/* Avatar preview */}
-            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}>
-              <Avatar nick={nick || '?'} color={color} size={80} tilt={-4} />
-            </div>
-
             {/* Form criar */}
             <form
               onSubmit={handleCreate}
@@ -176,8 +173,8 @@ export default function LandingPage() {
                       onClick={() => setColor(c)}
                       aria-label={c}
                       style={{
-                        width: 42,
-                        height: 42,
+                        width: 44,
+                        height: 44,
                         borderRadius: 13,
                         cursor: 'pointer',
                         background: c,
@@ -202,7 +199,9 @@ export default function LandingPage() {
                     <button
                       key={m}
                       type="button"
-                      onClick={() => setSessionMode(m)}
+                        onClick={() => setSessionMode(m)}
+                      aria-pressed={on}
+                      className={on ? 'on-accent' : undefined}
                       style={{
                         flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5,
                         padding: '11px 8px', cursor: 'pointer',

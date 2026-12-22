@@ -15,7 +15,7 @@ describe('CamaleaoBackground', () => {
     const { container } = render(<CamaleaoBackground variant="dot-grid" />)
     const el = container.querySelector('div')
     expect(el).toBeInTheDocument()
-    expect(el?.getAttribute('style')).toContain('opacity: 0.35')
+    expect(el?.getAttribute('style')).toContain('opacity: 0.55')
   })
 
   it('estilos diferem entre variantes', () => {

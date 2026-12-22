@@ -31,14 +31,14 @@ export function SecretCard({
   // Card fica neutro (papel) enquanto oculto — só muda de cor ao revelar,
   // para que ninguém veja a cor diferente pelo celular do outro antes da hora
   const cardBg = revealed && isImpostor ? 'var(--color-tomato)' : 'var(--color-paper)'
-  const textColor = revealed && isImpostor ? 'var(--color-paper)' : 'var(--color-ink)'
-  const mutedColor = revealed && isImpostor ? 'rgba(246,237,220,0.75)' : 'var(--color-ink-soft)'
+  const textColor = revealed && isImpostor ? '#211B14' : 'var(--color-ink)'
+  const mutedColor = revealed && isImpostor ? '#211B14' : 'var(--color-ink-soft)'
 
   function renderSecret() {
     if (modeId === 'hidden-name') {
       return (
         <div>
-          <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: mutedColor, margin: '0 0 4px' }}>
+          <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: mutedColor, margin: '0 0 4px' }}>
             Seu nome
           </p>
           <p style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: compact ? 22 : 30, letterSpacing: '-0.03em', color: textColor, margin: 0, lineHeight: 1 }}>
@@ -51,13 +51,13 @@ export function SecretCard({
     if (isImpostor) {
       return (
         <div>
-          <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: mutedColor, margin: '0 0 4px' }}>
+          <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: mutedColor, margin: '0 0 4px' }}>
             Sua dica
           </p>
           <p style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: compact ? 22 : 30, letterSpacing: '-0.03em', color: textColor, margin: 0, lineHeight: 1 }}>
             {String(secret.hint ?? '')}
           </p>
-          <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: mutedColor, margin: '8px 0 0' }}>
+          <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: mutedColor, margin: '8px 0 0' }}>
             Você é o impostor
           </p>
         </div>
@@ -66,7 +66,7 @@ export function SecretCard({
 
     return (
       <div>
-        <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: mutedColor, margin: '0 0 4px' }}>
+        <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: mutedColor, margin: '0 0 4px' }}>
           {String(secret.label ?? 'Palavra secreta')}
         </p>
         <p style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: compact ? 22 : 30, letterSpacing: '-0.03em', color: textColor, margin: 0, lineHeight: 1 }}>
@@ -103,11 +103,11 @@ export function SecretCard({
             <div style={{ textAlign: 'center', padding: compact ? '4px 0' : '12px 0' }}>
               <p style={{
                 fontFamily: 'var(--font-display)',
-                fontSize: 14,
+                fontSize: 16,
                 fontWeight: 700,
                 color: textColor,
                 margin: 0,
-                opacity: 0.7,
+                opacity: 0.9,
               }}>
                 Toque para ver seu card
               </p>
@@ -120,9 +120,14 @@ export function SecretCard({
             background: 'none',
             border: 'none',
             cursor: 'pointer',
-            padding: 4,
+            width: 44,
+            height: 44,
+            margin: -10,
+            display: 'grid',
+            placeItems: 'center',
+            padding: 0,
             color: textColor,
-            opacity: 0.6,
+            opacity: 0.85,
             flexShrink: 0,
           }}
           aria-label={revealed ? 'Ocultar card' : 'Revelar card'}

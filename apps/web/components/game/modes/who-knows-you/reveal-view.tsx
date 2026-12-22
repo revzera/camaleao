@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { Crown, RotateCcw } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { ReplayBar } from '@/components/ui/action-bar'
 import { Card } from '@/components/ui/card'
 import { Avatar } from '@/components/ui/avatar'
 import type { GameState } from '@/components/game/game-types'
@@ -19,6 +19,7 @@ export function WhoKnowsYouRevealView({
   isHost,
   onReset,
   loading,
+  hostNick,
 }: {
   result: NonNullable<GameState['result']>
   teams: GameState['teams']
@@ -28,6 +29,7 @@ export function WhoKnowsYouRevealView({
   isHost: boolean
   onReset: () => void
   loading: boolean
+  hostNick?: string
 }) {
   const teamScores = result.teamScores ?? {}
   const isDraw = result.winner === 'draw'
@@ -61,7 +63,7 @@ export function WhoKnowsYouRevealView({
               fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13,
               border: '2px solid var(--color-ink)',
               background: isDraw ? 'var(--color-paper-2)' : iWon ? 'var(--color-teal)' : 'var(--color-tomato)',
-              color: isDraw ? 'var(--color-ink)' : 'var(--color-paper)',
+              color: isDraw ? 'var(--color-ink)' : '#211B14',
             }}
           >
             {isDraw ? 'Seu time empatou' : iWon ? 'Seu time venceu! 🎉' : 'Seu time não levou dessa vez'}
@@ -77,6 +79,7 @@ export function WhoKnowsYouRevealView({
           return (
             <div
               key={teamId}
+              className={lead ? 'on-accent' : undefined}
               style={{
                 position: 'relative',
                 border: isMine ? '3px solid var(--color-indigo)' : '2.5px solid var(--color-ink)', borderRadius: 18,
@@ -162,11 +165,9 @@ export function WhoKnowsYouRevealView({
         </Card>
       )}
 
-      {isHost && (
-        <Button variant="accent" size="lg" fullWidth onClick={onReset} disabled={loading}>
-          <RotateCcw size={17} /> Voltar pro lobby
-        </Button>
-      )}
+      <ReplayBar isHost={isHost} hostNick={hostNick} onReset={onReset} loading={loading}>
+        <RotateCcw size={19} /> Jogar de novo
+      </ReplayBar>
     </div>
   )
 }

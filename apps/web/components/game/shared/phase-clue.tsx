@@ -3,6 +3,7 @@
 import { Clock } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ActionBar } from '@/components/ui/action-bar'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 import type { GameState } from '@/components/game/game-types'
@@ -53,27 +54,7 @@ export function PhaseClue({
 
       <TurnReel game={game} isHost={isHost} onTimeout={onSkip} />
 
-      {isMyTurn && !alreadyClued ? (
-        <div>
-          <div style={{ marginBottom: 10 }}>
-            <Badge tone="success">Sua vez!</Badge>
-          </div>
-          <div style={{ display: 'flex', gap: 9 }}>
-            <Input
-              value={clueInput}
-              onChange={(e) => setClueInput(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && onSend()}
-              placeholder={isQuestionMode ? 'Sua resposta...' : 'Sua dica...'}
-              maxLength={isQuestionMode ? 140 : 50}
-              style={{ flex: 1 }}
-              autoFocus
-            />
-            <Button variant="primary" size="md" onClick={onSend} disabled={loading || !clueInput.trim()}>
-              Enviar
-            </Button>
-          </div>
-        </div>
-      ) : (
+      {isMyTurn && !alreadyClued ? null : (
         <Card variant="sunken" padding={13}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 9, justifyContent: 'center' }}>
             <Clock size={16} color="var(--color-ink-soft)" />
@@ -92,6 +73,26 @@ export function PhaseClue({
         questions={isQuestionMode ? game.clueRoundQuestions : null}
         uniquePlayerCount={new Set(game.turnOrder).size || game.players.length}
       />
+
+      {isMyTurn && !alreadyClued && (
+        <ActionBar>
+          <div style={{ display: 'flex', gap: 9 }}>
+            <Input
+              value={clueInput}
+              onChange={(e) => setClueInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && onSend()}
+              placeholder={isQuestionMode ? 'Sua resposta...' : 'Sua dica...'}
+              maxLength={isQuestionMode ? 140 : 50}
+              style={{ flex: 1 }}
+              autoFocus
+            />
+            <Button variant="accent" size="md" onClick={onSend} disabled={loading || !clueInput.trim()}>
+              Enviar
+            </Button>
+          </div>
+        </ActionBar>
+      )}
+
 
       {isHost && game.currentTurnPlayerId && !isMyTurn && (
         <Button variant="ghost" size="sm" fullWidth onClick={onSkip} disabled={loading}>

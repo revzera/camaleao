@@ -3,6 +3,7 @@
 import { Heart, HelpCircle, Clock } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ActionBar } from '@/components/ui/action-bar'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 import { Avatar } from '@/components/ui/avatar'
@@ -128,28 +129,7 @@ export function PhaseAnswering({
         <AnswerCountdownBar key={game.turnExpiresAt} expiresAt={game.turnExpiresAt} totalSec={game.answerTimeSec} />
       )}
 
-      {/* Vez de responder — independente de haver ou não uma pendente acima */}
-      {isMyTurn ? (
-        <div>
-          <div style={{ marginBottom: 10, textAlign: 'center' }}>
-            <Badge tone="success">Sua vez!</Badge>
-          </div>
-          <div style={{ display: 'flex', gap: 9 }}>
-            <Input
-              value={answerInput}
-              onChange={(e) => setAnswerInput(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && onSend()}
-              placeholder="Diga um item da lista..."
-              maxLength={60}
-              style={{ flex: 1 }}
-              autoFocus
-            />
-            <Button variant="primary" size="md" onClick={onSend} disabled={loading || !answerInput.trim()}>
-              Enviar
-            </Button>
-          </div>
-        </div>
-      ) : (
+      {!isMyTurn && (
         <Card variant="sunken" padding={13}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 9, justifyContent: 'center' }}>
             <Clock size={16} color="var(--color-ink-soft)" />
@@ -182,6 +162,25 @@ export function PhaseAnswering({
             </div>
           ))}
         </div>
+      )}
+
+      {isMyTurn && (
+        <ActionBar>
+          <div style={{ display: 'flex', gap: 9 }}>
+            <Input
+              value={answerInput}
+              onChange={(e) => setAnswerInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && onSend()}
+              placeholder="Diga um item da lista..."
+              maxLength={60}
+              style={{ flex: 1 }}
+              autoFocus
+            />
+            <Button variant="accent" size="md" onClick={onSend} disabled={loading || !answerInput.trim()}>
+              Enviar
+            </Button>
+          </div>
+        </ActionBar>
       )}
     </div>
   )

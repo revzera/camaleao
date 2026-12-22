@@ -26,6 +26,8 @@ import {
   ListChecks,
   Volume2,
   NotebookPen,
+  Coins,
+  Trophy,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -263,6 +265,9 @@ function StepArt({ kind }: { kind: string }) {
       </div>
     )
   }
+  if (kind === 'guess') return <div style={{ display: 'flex', justifyContent: 'center' }}><MiniCard label="Seu palpite" value="185 cm" /></div>
+  if (kind === 'coins') return <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}><MiniCard label="185" value="moedas" /><MiniCard label="190" value="estourou" /></div>
+  if (kind === 'bet') return <div style={{ display: 'flex', gap: 12, justifyContent: 'center', alignItems: 'center' }}><Avatar nick="Ana" color="#1E8F76" size={52} /><Badge tone="gold">8 moedas nela</Badge></div>
   return null
 }
 
@@ -319,6 +324,18 @@ export const MODE_TOURS: Record<string, ModeTour> = {
       { icon: Heart, tag: 'As vidas', title: 'Última vida, fora', body: 'Cada um começa com vidas (padrão 1). Quem fica de pé vence — e no fim a lista inteira é revelada, com quem blefou e quem caiu.', art: 'lives' },
     ],
   },
+  'quem-sabe-mais': {
+    modeId: 'quem-sabe-mais',
+    modeName: 'Quem Sabe Mais?',
+    icon: Coins,
+    accentTone: 'gold',
+    steps: [
+      { icon: Coins, tag: 'O jogo', title: 'Chute o número', body: 'Sai uma pergunta de número (ex.: a altura de alguém famoso) e cada um manda um palpite em segredo.', art: 'guess' },
+      { icon: Scale, tag: 'Quem ganha', title: 'Perto, sem estourar', body: 'Na regra padrão, passou do valor certo, zerou. Os três mais próximos levam moedas.', art: 'coins' },
+      { icon: Eye, tag: 'A revelação', title: 'Um por um', body: 'O host abre os palpites um de cada vez. A resposta certa só aparece no fim.', art: 'whoreveal' },
+      { icon: Trophy, tag: 'O final', title: 'Aposte tudo', body: 'Na última pergunta, aposte suas moedas em quem chegou mais perto. Pode ser você.', art: 'bet' },
+    ],
+  },
   'who-am-i': {
     modeId: 'who-am-i',
     modeName: 'Quem Sou Eu?',
@@ -360,7 +377,7 @@ export function TourHelpButton({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       aria-label="Como jogar"
       style={{
-        width: 36, height: 36, borderRadius: 11, flexShrink: 0,
+        width: 44, height: 44, borderRadius: 11, flexShrink: 0,
         border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
         boxShadow: '2px 2px 0 var(--color-shadow-ink)',
         cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',

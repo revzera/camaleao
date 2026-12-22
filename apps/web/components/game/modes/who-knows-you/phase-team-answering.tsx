@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { CircleCheckBig, Info, Users, Pencil, Check as CheckIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ActionBar } from '@/components/ui/action-bar'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 import { Avatar } from '@/components/ui/avatar'
@@ -218,7 +219,7 @@ export function PhaseTeamAnswering({
               transform: 'rotate(-5deg)', marginBottom: 6,
             }}
           >
-            <CircleCheckBig size={28} color="var(--color-ink)" />
+            <CircleCheckBig size={28} color="#211B14" />
           </div>
           <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 22, color: 'var(--color-ink)' }}>
             Resposta enviada!
@@ -301,9 +302,11 @@ export function PhaseTeamAnswering({
                 style={{ textAlign: 'center' }}
                 autoFocus
               />
-              <Button variant="primary" size="lg" fullWidth onClick={() => onSend(teamAnswerInput)} disabled={loading || !teamAnswerInput.trim()}>
-                Confirmar resposta
-              </Button>
+              <ActionBar>
+                <Button variant="accent" size="lg" fullWidth onClick={() => onSend(teamAnswerInput)} disabled={loading || !teamAnswerInput.trim()}>
+                  Confirmar resposta
+                </Button>
+              </ActionBar>
             </div>
           )}
         </>

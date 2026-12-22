@@ -13,12 +13,14 @@ export function GameHeader({
   action,
   color = 'var(--color-tomato)',
 }: GameHeaderProps) {
+  // Índigo é o único fundo escuro do cabeçalho: texto claro. Nos outros, escuro.
+  const text = color === 'var(--color-indigo)' ? '#F6EDDC' : '#211B14'
   return (
     <header
       style={{
         background: color,
         borderBottom: '2.5px solid var(--color-ink)',
-        padding: '12px 20px',
+        padding: 'calc(12px + env(safe-area-inset-top)) 20px 12px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -29,11 +31,11 @@ export function GameHeader({
         <p
           style={{
             fontFamily: 'var(--font-display)',
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 700,
             letterSpacing: '0.1em',
             textTransform: 'uppercase',
-            color: 'var(--color-ink)',
+            color: text,
             margin: 0,
             lineHeight: 1.2,
           }}
@@ -46,7 +48,7 @@ export function GameHeader({
             fontSize: 26,
             fontWeight: 800,
             letterSpacing: '-0.03em',
-            color: 'var(--color-ink)',
+            color: text,
             margin: 0,
             lineHeight: 1,
           }}

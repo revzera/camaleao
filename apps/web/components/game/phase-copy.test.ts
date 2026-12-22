@@ -22,8 +22,8 @@ describe('phaseLabel', () => {
 
 describe('phaseTitleShort', () => {
   it('clueGiving depende do modo', () => {
-    expect(phaseTitleShort('clueGiving', 'word-hint')).toBe('Fase de perguntas')
-    expect(phaseTitleShort('clueGiving', 'hidden-name')).toBe('Fase de dicas')
+    expect(phaseTitleShort('clueGiving', 'word-hint')).toBe('Perguntas')
+    expect(phaseTitleShort('clueGiving', 'hidden-name')).toBe('Dicas')
   })
 
   it('resolve os títulos mapeados', () => {

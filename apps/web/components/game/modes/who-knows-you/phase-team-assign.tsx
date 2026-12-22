@@ -3,6 +3,7 @@
 import { Users, Repeat2, Clock, Play } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ActionBar } from '@/components/ui/action-bar'
 import { Card } from '@/components/ui/card'
 import { Avatar } from '@/components/ui/avatar'
 import type { GameState } from '@/components/game/game-types'
@@ -91,9 +92,11 @@ export function PhaseTeamAssign({
       </div>
 
       {isHost ? (
-        <Button variant="accent" size="lg" fullWidth onClick={onConfirm} disabled={loading}>
-          <Play size={17} /> Começar a partida
-        </Button>
+        <ActionBar>
+          <Button variant="accent" size="lg" fullWidth onClick={onConfirm} disabled={loading}>
+            <Play size={17} /> Começar a partida
+          </Button>
+        </ActionBar>
       ) : (
         <Card variant="sunken" padding={13}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 9, justifyContent: 'center' }}>

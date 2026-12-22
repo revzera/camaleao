@@ -25,6 +25,7 @@ export function PhaseReveal(props: {
   qsmRoundHistory?: unknown[] | null
   qsmScoringMode?: string | null
 }) {
+  const hostNick = props.players.find((p) => p.isHost)?.nick
   if (props.modeId === 'who-am-i') {
     return (
       <WhoAmIRevealView
@@ -44,6 +45,7 @@ export function PhaseReveal(props: {
         isHost={props.isHost}
         onReset={props.onReset}
         loading={props.loading}
+        hostNick={hostNick}
       />
     )
   }
@@ -58,6 +60,7 @@ export function PhaseReveal(props: {
         isHost={props.isHost}
         onReset={props.onReset}
         loading={props.loading}
+        hostNick={hostNick}
       />
     )
   }
@@ -73,8 +76,9 @@ export function PhaseReveal(props: {
         isHost={props.isHost}
         onReset={props.onReset}
         loading={props.loading}
+        hostNick={hostNick}
       />
     )
   }
-  return <ImpostorRevealView {...props} />
+  return <ImpostorRevealView {...props} hostNick={hostNick} />
 }

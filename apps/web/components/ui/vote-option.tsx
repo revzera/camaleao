@@ -17,6 +17,8 @@ export function VoteOption({ nick, color, selected, dimmed, onSelect, tilt = 0, 
       type="button"
       onClick={onSelect}
       disabled={disabled}
+      aria-pressed={selected}
+      className={selected ? 'on-accent' : undefined}
       style={{
         position: 'relative',
         display: 'flex',
@@ -24,16 +26,16 @@ export function VoteOption({ nick, color, selected, dimmed, onSelect, tilt = 0, 
         alignItems: 'center',
         justifyContent: 'center',
         gap: 10,
-        padding: '18px 12px 14px',
-        background: selected ? color : 'var(--color-paper)',
+        padding: '14px 10px 12px',
+        background: selected ? 'var(--color-marigold)' : 'var(--color-paper)',
         border: '2.5px solid var(--color-ink)',
         borderRadius: 'var(--radius-card)',
         boxShadow: selected ? 'var(--shadow-hard-lg)' : 'var(--shadow-hard-sm)',
         transform: selected ? 'translate(-1px, -1px)' : 'translate(2px, 2px)',
         cursor: disabled ? 'not-allowed' : 'pointer',
         transition: 'transform 0.12s cubic-bezier(0.2,0,0.1,1), box-shadow 0.12s, opacity 0.2s, background 0.18s',
-        minHeight: 110,
-        opacity: disabled ? 0.5 : dimmed ? 0.28 : 1,
+        minHeight: 104,
+        opacity: disabled ? 0.5 : dimmed ? 0.75 : 1,
       }}
     >
       {selected && (
@@ -50,7 +52,7 @@ export function VoteOption({ nick, color, selected, dimmed, onSelect, tilt = 0, 
       )}
       <Avatar
         nick={nick}
-        color={selected ? 'var(--color-paper)' : color}
+        color={color}
         size={52}
         tilt={tilt}
         shadow={false}
@@ -59,7 +61,7 @@ export function VoteOption({ nick, color, selected, dimmed, onSelect, tilt = 0, 
         style={{
           fontFamily: 'var(--font-display)',
           fontWeight: 700,
-          fontSize: 14,
+          fontSize: 16,
           color: 'var(--color-ink)',
           textAlign: 'center',
           lineHeight: 1.2,

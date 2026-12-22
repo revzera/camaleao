@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { Crown, RotateCcw } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { ReplayBar } from '@/components/ui/action-bar'
 import { Card } from '@/components/ui/card'
 import { Avatar } from '@/components/ui/avatar'
 import { Coin } from '@/components/ui/coin'
@@ -20,6 +20,7 @@ export function QuemSabeMaisRevealView({
   isHost,
   onReset,
   loading,
+  hostNick,
 }: {
   result: NonNullable<GameState['result']>
   players: GameState['players']
@@ -30,6 +31,7 @@ export function QuemSabeMaisRevealView({
   isHost: boolean
   onReset: () => void
   loading: boolean
+  hostNick?: string
 }) {
   const isClosestFarthest = qsmScoringMode === 'closest-farthest'
   const isDraw = result.winner === 'draw'
@@ -65,7 +67,7 @@ export function QuemSabeMaisRevealView({
             fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13,
             border: '2px solid var(--color-ink)',
             background: isDraw ? 'var(--color-paper-2)' : iWon ? 'var(--color-teal)' : 'var(--color-tomato)',
-            color: isDraw ? 'var(--color-ink)' : 'var(--color-paper)',
+            color: isDraw ? 'var(--color-ink)' : '#211B14',
           }}
         >
           {isDraw ? 'Ninguém levou' : iWon ? 'Você venceu! 🎉' : 'Você não levou dessa vez'}
@@ -80,6 +82,7 @@ export function QuemSabeMaisRevealView({
           return (
             <div
               key={playerId}
+              className={lead ? 'on-accent' : undefined}
               style={{
                 display: 'flex', alignItems: 'center', gap: 13, border: '2.5px solid var(--color-ink)', borderRadius: 16,
                 boxShadow: lead ? 'var(--shadow-hard-lg)' : 'var(--shadow-hard-sm)',
@@ -149,11 +152,9 @@ export function QuemSabeMaisRevealView({
         </Card>
       )}
 
-      {isHost && (
-        <Button variant="accent" size="lg" fullWidth onClick={onReset} disabled={loading}>
-          <RotateCcw size={17} /> Voltar pro lobby
-        </Button>
-      )}
+      <ReplayBar isHost={isHost} hostNick={hostNick} onReset={onReset} loading={loading}>
+        <RotateCcw size={19} /> Jogar de novo
+      </ReplayBar>
     </div>
   )
 }

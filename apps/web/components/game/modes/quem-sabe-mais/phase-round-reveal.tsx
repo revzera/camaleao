@@ -42,16 +42,16 @@ export function PhaseRoundReveal({
       </div>
 
       {roundResult && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--color-ink)', border: '2.5px solid var(--color-ink)', borderRadius: 16, padding: '12px 16px', boxShadow: 'var(--shadow-hard)' }}>
-          <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--color-marigold)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--color-paper-2)', border: '2.5px solid var(--color-ink)', borderRadius: 16, padding: '12px 16px', boxShadow: 'var(--shadow-hard)' }}>
+          <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--color-ink-soft)' }}>
             Resposta certa
           </span>
           {fullyRevealed && roundResult.answer !== null ? (
-            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 28, color: 'var(--color-paper)', lineHeight: 1 }}>
-              {roundResult.answer} {roundResult.unit && <span style={{ fontSize: 16, color: 'var(--color-paper-3)' }}>{roundResult.unit}</span>}
+            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 28, color: 'var(--color-ink)', lineHeight: 1 }}>
+              {roundResult.answer} {roundResult.unit && <span style={{ fontSize: 16, color: 'var(--color-ink-soft)' }}>{roundResult.unit}</span>}
             </span>
           ) : (
-            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13, color: 'var(--color-paper-3)' }}>
+            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13, color: 'var(--color-ink-soft)' }}>
               revelando...
             </span>
           )}

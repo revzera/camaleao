@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Lock } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import { Coin } from '@/components/ui/coin'
 import type { GameState } from '@/components/game/game-types'
@@ -48,7 +49,7 @@ export function PhaseBetting({
               transform: 'rotate(-5deg)', marginBottom: 6,
             }}
           >
-            <Lock size={28} color="var(--color-ink)" />
+            <Lock size={28} color="#211B14" />
           </div>
           <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 22, color: 'var(--color-ink)' }}>
             Aposta travada!
@@ -106,10 +107,12 @@ export function PhaseBetting({
               type="button"
               onClick={() => setPick(p.id)}
               disabled={loading}
+              aria-pressed={on}
+              className={on ? 'on-accent' : undefined}
               style={{
                 display: 'flex', alignItems: 'center', gap: 9, padding: '10px 11px',
                 cursor: loading ? 'not-allowed' : 'pointer', textAlign: 'left',
-                background: on ? p.color : 'var(--color-paper)',
+                background: on ? 'var(--color-marigold)' : 'var(--color-paper)',
                 border: '2.5px solid var(--color-ink)', borderRadius: 14,
                 boxShadow: on ? 'var(--shadow-hard-lg)' : 'var(--shadow-hard-sm)',
                 transform: on ? 'translate(-1px,-1px)' : 'none',
@@ -165,9 +168,10 @@ export function PhaseBetting({
                 key={i}
                 type="button"
                 onClick={() => setAmount(q)}
+                className={amount === q ? 'on-accent' : undefined}
                 style={{
                   flex: 1, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5,
-                  padding: '8px 0', borderRadius: 10, border: '2px solid var(--color-ink)',
+                  padding: '12px 0', borderRadius: 10, border: '2px solid var(--color-ink)',
                   background: amount === q ? 'var(--color-selected-fill)' : 'var(--color-paper)',
                   color: 'var(--color-ink)', cursor: 'pointer',
                 }}
@@ -182,15 +186,17 @@ export function PhaseBetting({
         </p>
       </div>
 
-      <Button
-        variant="accent"
-        size="lg"
-        fullWidth
-        disabled={!pick || loading}
-        onClick={() => pick && onSend(pick, amount)}
-      >
-        {pickedPlayer ? `Confirmar aposta em ${pickedPlayer.nick}` : 'Escolha em quem apostar'}
-      </Button>
+      <ActionBar>
+        <Button
+          variant="accent"
+          size="lg"
+          fullWidth
+          disabled={!pick || loading}
+          onClick={() => pick && onSend(pick, amount)}
+        >
+          {pickedPlayer ? `Confirmar aposta em ${pickedPlayer.nick}` : 'Escolha em quem apostar'}
+        </Button>
+      </ActionBar>
     </div>
   )
 }

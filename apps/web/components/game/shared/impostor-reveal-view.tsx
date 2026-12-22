@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { VenetianMask, CircleCheckBig, RotateCcw } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { ReplayBar } from '@/components/ui/action-bar'
 import { Card } from '@/components/ui/card'
 import { Avatar } from '@/components/ui/avatar'
 import type { GameState, Player, Clue } from '@/components/game/game-types'
@@ -20,6 +20,7 @@ export function ImpostorRevealView({
   isHost,
   onReset,
   loading,
+  hostNick,
 }: {
   result: NonNullable<GameState['result']>
   players: Player[]
@@ -30,6 +31,7 @@ export function ImpostorRevealView({
   isHost: boolean
   onReset: () => void
   loading: boolean
+  hostNick?: string
 }) {
   const civ = result.winner === 'civilian'
   // Partida anulada: o impostor saiu ou sobrou pouca gente.
@@ -112,7 +114,7 @@ export function ImpostorRevealView({
             fontSize: 36,
             letterSpacing: '-0.035em',
             lineHeight: 0.98,
-            color: 'var(--color-paper)',
+            color: '#211B14',
           }}
         >
           {voided ? 'Partida anulada' : civ ? 'Civis venceram!' : 'Impostor venceu!'}
@@ -124,8 +126,7 @@ export function ImpostorRevealView({
             fontSize: 14.5,
             fontWeight: 600,
             lineHeight: 1.4,
-            color: 'var(--color-paper)',
-            opacity: 0.9,
+            color: '#211B14',
           }}
         >
           {result.reason}
@@ -199,8 +200,7 @@ export function ImpostorRevealView({
                     fontWeight: 700,
                     letterSpacing: '0.1em',
                     textTransform: 'uppercase',
-                    color: 'var(--color-paper)',
-                    opacity: 0.85,
+                    color: '#211B14',
                     margin: 0,
                   }}
                 >
@@ -212,7 +212,7 @@ export function ImpostorRevealView({
                     fontWeight: 800,
                     fontSize: 18,
                     letterSpacing: '-0.02em',
-                    color: 'var(--color-paper)',
+                    color: '#211B14',
                     margin: '6px 0 0',
                     lineHeight: 1.1,
                   }}
@@ -273,8 +273,7 @@ export function ImpostorRevealView({
                   fontWeight: 700,
                   letterSpacing: '0.1em',
                   textTransform: 'uppercase',
-                  color: 'var(--color-paper)',
-                  opacity: 0.85,
+                  color: '#211B14',
                   margin: 0,
                 }}
               >
@@ -286,7 +285,7 @@ export function ImpostorRevealView({
                   fontWeight: 800,
                   fontSize: 18,
                   letterSpacing: '-0.02em',
-                  color: 'var(--color-paper)',
+                  color: '#211B14',
                   margin: '6px 0 0',
                   lineHeight: 1.1,
                 }}
@@ -364,11 +363,9 @@ export function ImpostorRevealView({
         />
       )}
 
-      {isHost && (
-        <Button variant="primary" size="lg" fullWidth onClick={onReset} disabled={loading}>
-          <RotateCcw size={18} /> Jogar de novo
-        </Button>
-      )}
+      <ReplayBar isHost={isHost} hostNick={hostNick} onReset={onReset} loading={loading}>
+        <RotateCcw size={19} /> Jogar de novo
+      </ReplayBar>
     </div>
   )
 }

@@ -3,6 +3,7 @@
 import { MessageCircle, Vote } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ActionBar } from '@/components/ui/action-bar'
 import { Card } from '@/components/ui/card'
 import type { Player, Clue } from '@/components/game/game-types'
 import { ClueList } from '@/components/game/shared/clue-turn-ui'
@@ -80,9 +81,11 @@ export function PhaseDiscussion({
       )}
 
       {isHost && (
-        <Button variant="accent" size="lg" fullWidth onClick={onNext} disabled={loading}>
-          Abrir votação <Vote size={19} />
-        </Button>
+        <ActionBar>
+          <Button variant="accent" size="lg" fullWidth onClick={onNext} disabled={loading}>
+            Abrir votação <Vote size={19} />
+          </Button>
+        </ActionBar>
       )}
     </div>
   )

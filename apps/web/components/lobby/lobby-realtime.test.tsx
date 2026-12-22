@@ -58,12 +58,12 @@ describe('LobbyRealtime', () => {
       />,
     )
     expect(screen.getByText('AB12')).toBeInTheDocument()
-    expect(screen.getByText('Ana*')).toBeInTheDocument()
+    expect(screen.getByText('Você')).toBeInTheDocument()
     expect(screen.getByText('Léo')).toBeInTheDocument()
-    expect(screen.getByText(/Aguardando jogadores|Começar o jogo/)).toBeInTheDocument()
+    expect(screen.getByText('Começar com 3')).toBeInTheDocument()
   })
 
-  it('jogador não-host não vê o botão "Começar o jogo" nem pode abrir os ajustes', () => {
+  it('jogador não-host não vê o botão de começar nem pode abrir os ajustes', () => {
     render(
       <LobbyRealtime
         roomCode="AB12"
@@ -74,8 +74,8 @@ describe('LobbyRealtime', () => {
         isHost={false}
       />,
     )
-    expect(screen.queryByText(/Começar o jogo/)).not.toBeInTheDocument()
-    expect(screen.getByText('Aguardando o host iniciar a partida...')).toBeInTheDocument()
+    expect(screen.queryByText(/Começar com/)).not.toBeInTheDocument()
+    expect(screen.getByText('Esperando Ana começar')).toBeInTheDocument()
     // Setting rows renderizadas como <button disabled> pra não-host
     const ruleRow = screen.getByText('Regra').closest('button')
     expect(ruleRow).toBeDisabled()
@@ -135,7 +135,7 @@ describe('LobbyRealtime', () => {
         isHost
       />,
     )
-    await userEvent.click(screen.getByText('Começar o jogo'))
+    await userEvent.click(screen.getByText('Começar com 3'))
     await waitFor(() => {
       expect(fetch).toHaveBeenCalledWith(
         '/api/rooms/AB12/start',
@@ -152,7 +152,7 @@ describe('LobbyRealtime', () => {
     expect(body.modeId).toBe('word-hint')
   })
 
-  it('host kicka um jogador via botão X no roster, chamando POST /kick com o alvo certo', async () => {
+  it('host remove um jogador tocando nele e confirmando', async () => {
     render(
       <LobbyRealtime
         roomCode="AB12"
@@ -163,7 +163,9 @@ describe('LobbyRealtime', () => {
         isHost
       />,
     )
-    await userEvent.click(screen.getByLabelText('Kick Léo'))
+    await userEvent.click(screen.getByLabelText('Opções de Léo'))
+    expect(fetch).not.toHaveBeenCalledWith('/api/rooms/AB12/kick', expect.anything())
+    await userEvent.click(screen.getByRole('button', { name: 'Remover Léo da sala' }))
     await waitFor(() => {
       expect(fetch).toHaveBeenCalledWith(
         '/api/rooms/AB12/kick',
@@ -204,7 +206,7 @@ describe('LobbyRealtime', () => {
         isHost={false}
       />,
     )
-    await userEvent.click(screen.getByLabelText('Sessão'))
+    await userEvent.click(screen.getByRole('button', { name: /^Sessão/ }))
     expect(screen.getByText('Só o host pode mudar a sessão.')).toBeInTheDocument()
     unmount()
 
@@ -218,7 +220,7 @@ describe('LobbyRealtime', () => {
         isHost
       />,
     )
-    await userEvent.click(screen.getByLabelText('Sessão'))
+    await userEvent.click(screen.getByRole('button', { name: /^Sessão/ }))
     expect(screen.queryByText('Só o host pode mudar a sessão.')).not.toBeInTheDocument()
     await userEvent.click(screen.getByText('Online'))
     await waitFor(() => {
@@ -244,8 +246,38 @@ describe('LobbyRealtime', () => {
       />,
     )
     // word-hint exige mínimo de 3 jogadores
-    expect(screen.getByText(/Aguardando jogadores/)).toBeInTheDocument()
-    const startBtn = screen.getByText(/Aguardando jogadores/).closest('button')
+    expect(screen.getByText('Falta 1 pessoa')).toBeInTheDocument()
+    const startBtn = screen.getByText('Falta 1 pessoa').closest('button')
     expect(startBtn).toBeDisabled()
+  })
+
+  const renderLobby = (isHost: boolean, count = 3) =>
+    render(
+      <LobbyRealtime
+        roomCode="AB12"
+        initialPlayers={players.slice(0, count)}
+        initialStats={{}}
+        currentPlayerId={isHost ? 'p1' : 'p2'}
+        currentNick={isHost ? 'Ana' : 'Léo'}
+        isHost={isHost}
+      />,
+    )
+
+  it('host troca de jogo pela lista e o cartão do jogo da vez muda', async () => {
+    renderLobby(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Trocar jogo' }))
+    await userEvent.click(screen.getByRole('button', { name: /Impostor Disfarçado.*Um nome/ }))
+    await userEvent.click(screen.getByText('Começar com 3'))
+    await waitFor(() => {
+      const call = vi.mocked(fetch).mock.calls.find((c) => c[0] === '/api/rooms/AB12/start')
+      expect(JSON.parse(String(call![1]!.body)).modeId).toBe('hidden-name')
+    })
+  })
+
+  it('convidado vê o jogo da vez, mas não troca nem remove ninguém', () => {
+    renderLobby(false)
+    expect(screen.queryByRole('button', { name: 'Trocar jogo' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Como joga' })).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^Opções de/)).not.toBeInTheDocument()
   })
 })

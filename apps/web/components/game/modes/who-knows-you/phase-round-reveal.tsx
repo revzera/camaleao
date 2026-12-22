@@ -93,7 +93,7 @@ function RevealTeamCard({
             </span>
           ))}
         </div>
-        <span style={{ flex: 1, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 16, color: 'var(--color-paper)' }}>
+        <span style={{ flex: 1, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 16, color: '#211B14' }}>
           {teamLabel(teamResult.teamId, teamNames)}
         </span>
         <Badge tone="paper">{order}º</Badge>

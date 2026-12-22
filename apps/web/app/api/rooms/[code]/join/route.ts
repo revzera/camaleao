@@ -58,7 +58,9 @@ export async function POST(
 
   // Valida unicidade de cor para novos jogadores
   const takenColors = room.players.map((p) => p.color)
-  if (takenColors.includes(color)) {
+  // Com as 8 cores em uso, repetir é melhor que barrar a 9ª pessoa.
+  const someColorIsFree = PLAYER_COLORS.some((c) => !takenColors.includes(c))
+  if (someColorIsFree && takenColors.includes(color)) {
     return NextResponse.json({ error: 'Esta cor já está sendo usada por outro jogador' }, { status: 409 })
   }
 

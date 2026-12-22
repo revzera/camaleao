@@ -27,7 +27,7 @@ export default async function RoomPage({ params }: PageProps) {
     return <JoinForm roomCode={roomCode} takenColors={takenColors} />
   }
 
-  // URL de convite — usada tanto no lobby quanto no GameScreen
+  // URL de convite do lobby (durante a partida ninguém novo entra)
   const reqHeaders = await headers()
   const host = reqHeaders.get('host') ?? 'localhost:8000'
   const proto = host.includes('localhost') ? 'http' : 'https'
@@ -47,7 +47,6 @@ export default async function RoomPage({ params }: PageProps) {
             initialState={gameState}
             currentPlayerId={currentPlayer.id}
             isHost={currentPlayer.isHost}
-            inviteUrl={inviteUrl}
             sessionMode={room.sessionMode as 'local' | 'online'}
           />
         )

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { usePathname } from 'next/navigation'
 
 /**
  * Puxar a tela pra baixo recarrega o app — essencial no PWA instalado (modo
@@ -8,7 +9,12 @@ import { useEffect } from 'react'
  * lib mais usada/madura pra isso (framework-agnostic, sem dependências).
  */
 export function PullToRefresh() {
+  // Na sala não: o gesto apagava a resposta sendo digitada, e a tela já se
+  // atualiza sozinha.
+  const inRoom = usePathname()?.startsWith('/room') ?? false
+
   useEffect(() => {
+    if (inRoom) return
     let ptr: typeof import('pulltorefreshjs') | null = null
     let cancelled = false
 
@@ -33,7 +39,7 @@ export function PullToRefresh() {
       cancelled = true
       ptr?.destroyAll()
     }
-  }, [])
+  }, [inRoom])
 
   return null
 }

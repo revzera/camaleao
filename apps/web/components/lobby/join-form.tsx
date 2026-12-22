@@ -22,6 +22,7 @@ export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; tak
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [bgVariant] = useBackgroundVariant()
+  const someColorIsFree = PLAYER_COLORS.some((c) => !takenColors.includes(c))
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -75,8 +76,8 @@ export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; tak
         </div>
 
         {/* Avatar preview */}
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 24 }}>
-          <Avatar nick={nick || '?'} color={color} size={100} tilt={-4} />
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
+          <Avatar nick={nick || '?'} color={color} size={72} tilt={-4} />
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -105,7 +106,7 @@ export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; tak
             >
               {PLAYER_COLORS.map((c) => {
                 const on = color === c
-                const taken = takenColors.includes(c)
+                const taken = someColorIsFree && takenColors.includes(c)
                 return (
                   <button
                     key={c}
@@ -160,7 +161,7 @@ export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; tak
 
           <Button
             type="submit"
-            variant="primary"
+            variant="accent"
             size="lg"
             fullWidth
             disabled={loading || !nick.trim()}

@@ -10,7 +10,7 @@ function isValidVariant(value: string | null): value is BackgroundVariant {
 }
 
 export function useBackgroundVariant(): [BackgroundVariant, (variant: BackgroundVariant) => void] {
-  const [variant, setVariant] = useState<BackgroundVariant>('halftone-corners')
+  const [variant, setVariant] = useState<BackgroundVariant>('dot-grid')
 
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY)

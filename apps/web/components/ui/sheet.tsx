@@ -45,6 +45,8 @@ export function Sheet({ open, onClose, title, children, maxHeight = '72%', foote
       <div
         role="dialog"
         aria-modal="true"
+        // Fechado continua no DOM pra animar; inert tira do foco e do leitor de tela.
+        inert={!open}
         style={{
           position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 40,
           maxHeight,
@@ -71,7 +73,7 @@ export function Sheet({ open, onClose, title, children, maxHeight = '72%', foote
             onClick={onClose}
             aria-label="Fechar"
             style={{
-              width: 36, height: 36, borderRadius: 11,
+              width: 44, height: 44, borderRadius: 11,
               border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
               boxShadow: '2px 2px 0 var(--color-shadow-ink)',
               cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -81,12 +83,12 @@ export function Sheet({ open, onClose, title, children, maxHeight = '72%', foote
           </button>
         </div>
         {/* Body — rolável, isolado do resto da página */}
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: '4px 18px 20px', WebkitOverflowScrolling: 'touch' }}>
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: '4px 18px calc(20px + env(safe-area-inset-bottom))', WebkitOverflowScrolling: 'touch' }}>
           {children}
         </div>
         {/* Footer — fora da área rolável, sempre visível */}
         {footer && (
-          <div style={{ flexShrink: 0, padding: '10px 18px 18px', borderTop: '2px solid var(--color-paper-3)' }}>
+          <div style={{ flexShrink: 0, padding: '10px 18px calc(18px + env(safe-area-inset-bottom))', borderTop: '2px solid var(--color-paper-3)' }}>
             {footer}
           </div>
         )}

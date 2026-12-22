@@ -3,6 +3,7 @@
 import { Lock, TrendingUp, Flame } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import { Coins } from '@/components/ui/coin'
 import { Keypad } from '@/components/ui/keypad'
@@ -25,9 +26,10 @@ export function ModeHeader({
   return (
     <div>
       <div
+        className="on-accent"
         style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: '12px 18px', background: 'var(--color-marigold)',
+          padding: '8px 14px', background: 'var(--color-marigold)',
           border: '2.5px solid var(--color-ink)', borderRadius: 'var(--radius-card)',
         }}
       >
@@ -116,7 +118,7 @@ export function PhaseGuessing({
               transform: 'rotate(-5deg)', marginBottom: 6,
             }}
           >
-            <Lock size={28} color="var(--color-ink)" />
+            <Lock size={28} color="#211B14" />
           </div>
           <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 22, color: 'var(--color-ink)' }}>
             Palpite travado!
@@ -148,14 +150,14 @@ export function PhaseGuessing({
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <ModeHeader round={round} total={total} myCoins={myCoins} tag={isLastRound ? 'Última pergunta' : 'Palpite'} />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <ModeHeader round={round} total={total} myCoins={myCoins} />
       {isLastRound && (
         <div style={{ display: 'flex', justifyContent: 'center' }}>
           <span
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 7, background: 'var(--color-tomato)',
-              color: 'var(--color-paper)', border: '2.5px solid var(--color-ink)', borderRadius: 99,
+              color: '#211B14', border: '2.5px solid var(--color-ink)', borderRadius: 99,
               padding: '6px 14px', boxShadow: 'var(--shadow-hard-sm)', fontFamily: 'var(--font-display)',
               fontWeight: 700, fontSize: 12.5,
             }}
@@ -164,7 +166,7 @@ export function PhaseGuessing({
           </span>
         </div>
       )}
-      <p style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 26, letterSpacing: '-0.03em', lineHeight: 1.1, color: 'var(--color-ink)', textAlign: 'center' }}>
+      <p style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 23, letterSpacing: '-0.03em', lineHeight: 1.1, color: 'var(--color-ink)', textAlign: 'center' }}>
         {game.currentQuestionText}
       </p>
       <div style={{ display: 'flex', justifyContent: 'center' }}>
@@ -174,15 +176,17 @@ export function PhaseGuessing({
         <AnswerCountdownBar key={game.turnExpiresAt} expiresAt={game.turnExpiresAt} totalSec={game.answerTimeSec} />
       )}
       <Keypad value={guessInput} onChange={setGuessInput} unit={game.currentQuestionUnit ?? undefined} />
-      <Button
-        variant="primary"
-        size="lg"
-        fullWidth
-        disabled={!guessInput || loading}
-        onClick={() => onSend(Number(guessInput.replace(',', '.')))}
-      >
-        {isLastRound ? 'Travar e apostar' : 'Travar palpite'}
-      </Button>
+      <ActionBar>
+        <Button
+          variant="accent"
+          size="lg"
+          fullWidth
+          disabled={!guessInput || loading}
+          onClick={() => onSend(Number(guessInput.replace(',', '.')))}
+        >
+          {isLastRound ? 'Travar e apostar' : 'Travar palpite'}
+        </Button>
+      </ActionBar>
     </div>
   )
 }

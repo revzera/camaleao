@@ -62,7 +62,6 @@ describe('PhaseClue', () => {
         isHost={true}
       />,
     )
-    expect(screen.getByText('Sua vez!')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Sua dica...')).toBeInTheDocument()
   })
 

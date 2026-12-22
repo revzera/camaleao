@@ -58,6 +58,18 @@ describe('POST /api/rooms/[code]/join', () => {
     expect(res.status).toBe(409)
   })
 
+  it('com as 8 cores em uso, a 9ª pessoa ainda entra', async () => {
+    const { room, players } = await createTestRoom(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'])
+    roomId = room.id
+    for (const [i, p] of players.entries()) {
+      await prisma.player.update({ where: { id: p.id }, data: { color: PLAYER_COLORS[i] } })
+    }
+    setSessionPlayer(null)
+
+    const res = await call(room.code, { nick: 'Nona', color: PLAYER_COLORS[0] })
+    expect(res.status).toBe(201)
+  })
+
   it('quem já tem sessão ativa nesta sala reconecta em vez de criar player novo', async () => {
     const { room, players } = await createTestRoom(['Ana'])
     roomId = room.id

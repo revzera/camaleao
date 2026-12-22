@@ -31,7 +31,7 @@ export function Keypad({ value, onChange, unit, maxLength = 6 }: KeypadProps) {
     border: '2.5px solid var(--color-ink)',
     borderRadius: 14,
     boxShadow: 'var(--shadow-hard-sm)',
-    height: 54,
+    height: 'clamp(46px, 8dvh, 56px)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -41,12 +41,12 @@ export function Keypad({ value, onChange, unit, maxLength = 6 }: KeypadProps) {
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 10, minHeight: 74, marginBottom: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 10, minHeight: 56, marginBottom: 10 }}>
         <span
           style={{
             fontFamily: 'var(--font-display)',
             fontWeight: 800,
-            fontSize: 64,
+            fontSize: 50,
             letterSpacing: '-0.04em',
             color: value ? 'var(--color-ink)' : 'var(--color-ink-faint)',
             lineHeight: 0.9,
@@ -60,7 +60,7 @@ export function Keypad({ value, onChange, unit, maxLength = 6 }: KeypadProps) {
           </span>
         )}
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 9 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
         {KEYS.map((k) => (
           <button
             key={k}

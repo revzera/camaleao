@@ -16,7 +16,9 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { SecretCard } from '@/components/ui/secret-card'
 import { Sheet } from '@/components/ui/sheet'
-import { CopyButton } from '@/components/lobby/copy-button'
+import { CamaleaoBackground } from '@/components/ui/background'
+import { useBackgroundVariant } from '@/lib/hooks/use-background-variant'
+import { useWakeLock } from '@/lib/hooks/use-wake-lock'
 import { TourSheet, TourHelpButton, MODE_TOURS, hasSeenTour } from '@/components/game/tour-sheet'
 import { ImpostorFlash } from '@/components/game/impostor-flash'
 import { PhaseCharacterAssign, WhoAmIMainScreen } from '@/components/game/who-am-i-panel'
@@ -43,12 +45,11 @@ interface Props {
   initialState: GameState
   currentPlayerId: string
   isHost: boolean
-  inviteUrl?: string
   sessionMode?: 'local' | 'online'
   _devAssignment?: MyAssignment
 }
 
-export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, isHost, inviteUrl, sessionMode = 'local', _devAssignment }: Props) {
+export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, isHost, sessionMode = 'local', _devAssignment }: Props) {
   const router = useRouter()
   const [game, setGame] = useState<GameState>(initialState)
   const [myAssignment, setMyAssignment] = useState<MyAssignment | null>(_devAssignment ?? null)
@@ -62,6 +63,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const [assignmentFailed, setAssignmentFailed] = useState(false)
   const [assignmentTry, setAssignmentTry] = useState(0)
   const [confirmLeave, setConfirmLeave] = useState(false)
+  const [offline, setOffline] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [confirmEndMatch, setConfirmEndMatch] = useState(false)
   const [flagStatus, setFlagStatus] = useState<'idle' | 'sending' | 'done'>('idle')
@@ -97,12 +99,24 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
 
   const refetch = useCallback(async () => {
     if (_devAssignment) return
-    const res = await fetch(`/api/games/${gameId}`)
-    if (!res.ok) return
+    const res = await fetch(`/api/games/${gameId}`).catch(() => null)
+    setOffline(res === null)
+    if (!res?.ok) return
     const data = await res.json()
     adjustExpiryTimestampsForClockOffset(data)
     setGame(data)
   }, [gameId, _devAssignment])
+
+  useEffect(() => {
+    if (_devAssignment) return
+    const goOffline = () => setOffline(true)
+    window.addEventListener('offline', goOffline)
+    window.addEventListener('online', refetch)
+    return () => {
+      window.removeEventListener('offline', goOffline)
+      window.removeEventListener('online', refetch)
+    }
+  }, [_devAssignment, refetch])
 
   useEffect(() => {
     if (_devAssignment) return
@@ -306,17 +320,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
       (c.round !== undefined && game.clueRound !== undefined ? c.round === game.clueRound : c.order >= currentRoundStart),
   )
 
-  // Tab title + vibração quando é a vez do jogador
-  useEffect(() => {
-    if (isMyTurn && game.phase === 'clueGiving' && !alreadyClued) {
-      document.title = '⚡ Sua vez! — Camaleão'
-      try { navigator.vibrate([100, 50, 100]) } catch { /* sem suporte */ }
-    } else {
-      document.title = 'Camaleão'
-    }
-    return () => { document.title = 'Camaleão' }
-  }, [isMyTurn, game.phase, alreadyClued])
-
   const hostPlayer = game.players.find((p) => p.isHost)
   const hostIsGoneRaw = !!(hostPlayer && !hostPlayer.connected && !isHost)
 
@@ -351,38 +354,46 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         : 'var(--color-tomato)',
   }
 
-  const headerColor = phaseColors[game.phase] ?? 'var(--color-marigold)'
+  // Uma faixa só, forte, quando a pessoa precisa agir agora.
+  const mustAct =
+    (game.phase === 'clueGiving' && isMyTurn && !alreadyClued) ||
+    (game.phase === 'answering' && game.modeId === 'top10-duvido' && isMyTurn) ||
+    (game.phase === 'impostorGuess' && game.guesserId === currentPlayerId)
+  const headerColor = mustAct ? 'var(--color-marigold)' : (phaseColors[game.phase] ?? 'var(--color-marigold)')
+
+  useEffect(() => {
+    if (!mustAct) return
+    document.title = 'Sua vez! — Camaleão'
+    try { navigator.vibrate?.([100, 50, 100]) } catch { /* sem suporte */ }
+    return () => { document.title = 'Camaleão' }
+  }, [mustAct])
+
+  useWakeLock(!_devAssignment)
+  const [bgVariant] = useBackgroundVariant()
 
   return (
     <div
       style={{
+        position: 'relative',
+        zIndex: 0,
         minHeight: '100dvh',
         background: 'var(--color-paper)',
         display: 'flex',
         flexDirection: 'column',
       }}
     >
+      <CamaleaoBackground variant={bgVariant} />
+      {offline && <p role="status" className="cml-offline">Sem conexão. Tentando voltar...</p>}
       <ActionError message={actionError} onClose={clearError} />
       <GameHeader
         eyebrow={`${roomCode} · ${phaseLabel(game.phase, game.modeId)}`}
-        title={phaseTitleShort(game.phase, game.modeId)}
+        title={mustAct ? 'SUA VEZ!' : phaseTitleShort(game.phase, game.modeId)}
         color={headerColor}
         action={
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            {inviteUrl && <CopyButton value={inviteUrl} label="Link" />}
             {tour && <TourHelpButton onClick={() => setTourOpen(true)} />}
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              aria-label="Opções"
-              style={{
-                width: 36, height: 36, borderRadius: 11, flexShrink: 0,
-                border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
-                boxShadow: '2px 2px 0 var(--color-shadow-ink)',
-                cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}
-            >
-              <Settings size={17} />
+            <button type="button" className="cml-icon-btn" onClick={() => setSettingsOpen(true)} aria-label="Opções">
+              <Settings size={20} />
             </button>
           </div>
         }
@@ -391,7 +402,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
       <div
         style={{
           flex: 1,
-          padding: '16px var(--spacing-gutter) 28px',
+          padding: '16px var(--spacing-gutter) 0',
           maxWidth: 440,
           width: '100%',
           margin: '0 auto',
@@ -660,17 +671,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           />
         )}
 
-        {/* Sair da partida — sempre visível */}
-        <div style={{ marginTop: 8 }}>
-          <Button variant="ghost" size="sm" fullWidth onClick={leaveGame}>
-            <LogOut size={15} /> {confirmLeave ? 'Sair mesmo? Não dá pra voltar' : 'Sair da partida'}
-          </Button>
-          {confirmLeave && (
-            <Button variant="secondary" size="md" fullWidth onClick={() => setConfirmLeave(false)} style={{ marginTop: 8 }}>
-              Continuar jogando
-            </Button>
-          )}
-        </div>
       </div>
 
       {/* Opções — engrenagem no header */}
@@ -720,6 +720,17 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             Só o host pode encerrar a partida.
           </p>
         )}
+        {/* Longe da ação principal e com confirmação: não dá pra voltar. */}
+        <div style={{ marginTop: 14 }}>
+          <Button variant="ghost" size="md" fullWidth onClick={leaveGame}>
+            <LogOut size={15} /> {confirmLeave ? 'Sair mesmo? Não dá pra voltar' : 'Sair da partida'}
+          </Button>
+          {confirmLeave && (
+            <Button variant="secondary" size="md" fullWidth onClick={() => setConfirmLeave(false)} style={{ marginTop: 8 }}>
+              Continuar jogando
+            </Button>
+          )}
+        </div>
       </Sheet>
 
       {tour && <TourSheet open={tourOpen} onClose={() => setTourOpen(false)} tour={tour} />}

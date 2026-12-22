@@ -34,26 +34,20 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#F6EDDC' },
-    { media: '(prefers-color-scheme: dark)', color: '#1B1712' },
-  ],
+  themeColor: '#1B1712',
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  // Ocupa a tela toda no iPhone; as barras compensam com env(safe-area-inset-*).
+  viewportFit: 'cover',
 }
 
-// Roda ANTES da hidratação (bloqueante, no <head>) pra decidir claro/escuro
-// sem flash: lê a preferência salva (components/ui/theme-toggle.tsx) e, na
-// primeira visita (sem nada salvo), cai pro prefers-color-scheme do SO.
+// Roda ANTES da hidratação (bloqueante, no <head>) pra não piscar claro. O
+// padrão do jogo é o ESCURO; claro só pra quem escolheu (theme-toggle.tsx).
 const themeInitScript = `
 (function () {
   try {
     var stored = localStorage.getItem('cml-theme');
-    var theme = stored === 'light' || stored === 'dark'
-      ? stored
-      : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var theme = stored === 'light' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', theme);
   } catch (e) {}
 })();
@@ -61,7 +55,7 @@ const themeInitScript = `
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${bricolage.variable} ${hanken.variable} h-full`} suppressHydrationWarning>
+    <html lang="pt-BR" data-theme="dark" className={`${bricolage.variable} ${hanken.variable} h-full`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
