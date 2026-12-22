@@ -1,55 +1,64 @@
 # Amigo da Onça: especificação
 
-Modo novo do Camaleão. Uma carta pergunta quem da roda é mais provável de fazer algo. Todo mundo vota em segredo, e depois aparece quem votou em quem.
+Modo novo do Camaleão. Uma carta pergunta quem da roda é mais provável de fazer algo. Todos votam em segredo, os votos se abrem e o mais votado leva a carta. Quem juntar as cartas primeiro é coroado o Amigo da Onça.
 
 ## Rodada
 
-1. **Carta.** Sai do baralho com animação, vai ao centro em destaque e balança de leve enquanto é lida.
-2. **Voto secreto.** Cada um toca em uma pessoa no próprio celular. Dá pra trocar até fechar.
-3. **Votos abertos.** Mostra o mais votado e quem votou em quem. É a hora de se defender.
-4. **Próxima carta.** Repete até acabar o número de cartas escolhido.
+1. **Carta.** Sai do baralho com animação, vai ao centro e balança de leve enquanto é lida.
+2. **Voto secreto.** Grade com o avatar de cada um. Dá pra trocar até todos votarem e pode votar em si mesmo. Rodapé: "5 de 8 votaram".
+3. **Revelação.** Dois segundos de suspense, o mais votado aparece grande e a carta voa pra pilha dele. Depois, quem votou em quem, um voto por vez.
+4. **Próxima carta**, até alguém atingir a meta.
+
+## Empate
+
+1. Revota relâmpago de 10 segundos, só entre os empatados.
+2. Empatou de novo: a carta rasga e se divide entre os empatados. Com dois, meia carta pra cada.
 
 ## Opções do lobby
 
 | Opção | Valores |
 |---|---|
-| Quem vê a carta grande | **Todo mundo** (padrão) ou **Leitor**, escolhido pelo host |
-| Baralhos | **Normal** (sempre disponível) e **Adulto** (18+, desligado por padrão) |
-| Cartas por partida | 10 (padrão), 15 ou 20 |
+| Quem vê a carta grande | Todo mundo ao mesmo tempo, ou um **leitor** escolhido pelo host |
+| Baralhos | **Normal**, e **Adulto** (18+) como extra |
+| Cartas pra ganhar | 4 (rápida), 5 (normal) ou 7 (longa) |
 
-Com leitor, os outros veem "Fulano está lendo" e os nomes para votar. Se o leitor sair da sala, o papel passa para o host.
+Com leitor, a carta aparece primeiro só pra ele, que lê em voz alta e libera a votação.
 
 ## Cartas
 
-- Texto original, escrito para o Camaleão. Outros jogos servem de inspiração de tom, nunca de cópia.
-- Uma ilustração própria por carta, no estilo do app: contorno grosso, cores chapadas, sombra dura.
-- Cada baralho tem o próprio verso.
-- O baralho adulto pede confirmação do host e nunca se mistura ao normal sem ela.
-- A mesma sala não repete carta até esgotar o baralho.
+- Texto original. Jogos de carta parecidos servem de inspiração de tom, nunca de cópia: nome e perguntas são das editoras.
+- Primeira versão: uma ilustração por **tema** (bebida, relacionamento, vergonha...). Imagem única por carta fica pra depois.
+- A sala não repete carta até esgotar o baralho.
 
-## Prêmios da noite
+## Fim da partida
 
-No fim da partida, uma tela por vez, como os destaques do final de um jogo de tiro competitivo:
+Prêmios um por um, como os destaques do final de partida de CS. Cada um entra como carta, com o avatar:
 
 | Prêmio | Critério |
 |---|---|
-| Amigo da Onça | Mais votos recebidos |
+| Narcisista | Mais votou em si mesmo |
+| Perseguidor | Mais votos na mesma pessoa |
+| Maria vai com as outras | Mais votou junto com a maioria |
+| Do contra | Mais vezes votou sozinho |
 | Santinho | Menos votos recebidos |
-| Dedo-duro | Votou mais vezes na mesma pessoa |
-| Leitor de mentes | Votou mais vezes com a maioria |
-| Do contra | Mais votos que ninguém acompanhou |
-| Dupla implacável | As duas pessoas que mais votaram uma na outra |
+| Indeciso | Mais trocou de voto antes de fechar |
 
-Regras: só aparece prêmio com critério de fato atingido; empate divide; no máximo quatro por partida, para não cansar. A mesma tela serve aos outros modos, cada um com os próprios critérios.
+Depois a tela escurece, a coroa de onça cai no avatar do vencedor e aparece "Amigo da Onça oficial". "Jogar de novo" fica fixo embaixo. Prêmio só aparece se o critério aconteceu de fato.
 
 ## Encaixe no motor
 
 - Fases: `cardReading`, `voting`, `roundReveal`, `reveal`.
-- Voto por rodada passa pela trava única da partida.
-- Durante a votação, a API só informa **quem já votou**, nunca em quem.
-- Animação respeita "reduzir movimento" do celular.
+- Voto passa pela trava única da partida. A troca de voto é contada, por causa do Indeciso.
+- Durante a votação, a API informa só **quem já votou**, nunca em quem.
+- Placar em meias cartas (inteiro), pra não somar fração.
+- A animação respeita "reduzir movimento".
 
 ## Em aberto
 
-- Votar em si mesmo: sugestão é permitir.
-- Quantas cartas ilustrar primeiro: sugestão é 40 no normal e 30 no adulto.
+- Divisão da carta com três ou mais empatados.
+- Leitor que sai da sala: sugestão é passar pro host.
+
+## Guardados pra depois
+
+- Áudio ao contrário.
+- Duas verdades e uma mentira.
