@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getPlayerId } from '@/lib/session'
 import { prisma } from '@/lib/db/prisma'
+import { ensureHost } from '@/lib/game/host'
 import { getRoomChannel } from '@/lib/realtime/server'
 
 const bodySchema = z.object({ targetPlayerId: z.string() })
@@ -36,6 +37,8 @@ export async function POST(
 
   // deleteMany: mesmo motivo do /leave — idempotente contra duplo clique.
   await prisma.player.deleteMany({ where: { id: targetPlayerId } })
+  // O host passou a coroa pra essa pessoa e a removeu quase no mesmo toque.
+  await ensureHost(room.id)
 
   try {
     await getRoomChannel(code.toUpperCase()).publish('player:kicked', { playerId: targetPlayerId })

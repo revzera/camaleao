@@ -66,7 +66,7 @@ export async function POST(
   await prisma.$executeRaw`
     UPDATE "Room"
     SET "modeId" = ${parsed.data.modeId}, config = COALESCE(config, '{}'::jsonb) || ${JSON.stringify(parsed.data)}::jsonb
-    WHERE id = ${room.id} AND status = 'LOBBY'`
+    WHERE id = ${room.id} AND status = 'LOBBY' AND "hostPlayerId" = ${playerId}`
 
   // customFieldValues carrega o conteúdo secreto do modo hostCustom (palavra,
   // dica, termos) que o host está digitando — NUNCA pode ir pro canal Ably

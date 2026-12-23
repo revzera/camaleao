@@ -40,6 +40,7 @@ const POST_ROUTES = [
   `/api/rooms/${DUMMY_CODE}/kick`,
   `/api/rooms/${DUMMY_CODE}/session-mode`,
   `/api/rooms/${DUMMY_CODE}/transfer-host`,
+  `/api/rooms/${DUMMY_CODE}/host-request`,
   `/api/rooms/${DUMMY_CODE}/presence`,
   `/api/games/${DUMMY_GAME_ID}/clue`,
   `/api/games/${DUMMY_GAME_ID}/vote`,

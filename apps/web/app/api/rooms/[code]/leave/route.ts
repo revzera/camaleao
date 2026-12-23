@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { getPlayerId, SESSION_COOKIE_NAME } from '@/lib/session'
 import { prisma } from '@/lib/db/prisma'
+import { ensureHost } from '@/lib/game/host'
 import { getRoomChannel } from '@/lib/realtime/server'
 import { getActiveGame, handlePlayerLeftGame } from '@/lib/game/engine'
 
@@ -23,13 +24,7 @@ export async function POST(
   if (!player) return NextResponse.json({ error: 'Você não está nesta sala' }, { status: 404 })
 
   // Se o host sair, passa o host para o próximo jogador
-  if (player.isHost) {
-    const next = room.players.find((p) => p.id !== playerId)
-    if (next) {
-      await prisma.player.update({ where: { id: next.id }, data: { isHost: true } })
-      await prisma.room.update({ where: { id: room.id }, data: { hostPlayerId: next.id } })
-    }
-  }
+  let newHostId = await ensureHost(room.id, playerId)
 
   // Reconcilia turno/rodada ANTES de deletar (delete cascateia e apaga
   // Assignment/Clue/Answer do jogador — depois disso a matemática de turno
@@ -52,11 +47,14 @@ export async function POST(
   // find acima e aqui, isso não deve virar erro 500 — sair de novo de algo
   // que já saiu é um no-op, não uma falha.
   await prisma.player.deleteMany({ where: { id: playerId } })
+  // Alguém pode ter passado o host pra esta pessoa enquanto ela saía.
+  newHostId = (await ensureHost(room.id)) ?? newHostId
 
   const cookieStore = await cookies()
   cookieStore.delete(SESSION_COOKIE_NAME)
 
   try {
+    if (newHostId) await getRoomChannel(code.toUpperCase()).publish('host:transferred', { newHostId })
     await getRoomChannel(code.toUpperCase()).publish('player:left', { playerId })
   } catch { /* ignora */ }
 

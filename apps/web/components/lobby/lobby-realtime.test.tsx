@@ -402,4 +402,44 @@ describe('LobbyRealtime', () => {
       expect(screen.getByText(/o app confere, sem cartas de poder, 70 casas/)).toBeInTheDocument()
     })
   })
+
+  describe('trocar o host', () => {
+    const lobby = (me: string, isHost: boolean, hostAsks: Record<string, number> = {}, people = players) => (
+      <LobbyRealtime roomCode="AB12" initialPlayers={people} initialStats={{}} currentPlayerId={me} currentNick="x" isHost={isHost} initialConfig={{ hostAsks }} />
+    )
+    const posted = (path: string) => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith(path)).map(([, init]) => JSON.parse(String(init!.body)))
+
+    it('o host toca no rosto, confirma e só então a coroa passa', async () => {
+      render(lobby('p1', true))
+      await userEvent.click(screen.getByRole('button', { name: 'Opções de Léo' }))
+      await userEvent.click(screen.getByText('Passar o host'))
+      expect(posted('/transfer-host')).toEqual([])
+      await userEvent.click(screen.getByText('Passar pra Léo'))
+      expect(posted('/transfer-host')).toEqual([{ toPlayerId: 'p2' }])
+    })
+
+    it('o pedido mais antigo aparece pro host; o de quem saiu não', async () => {
+      render(lobby('p1', true, { sumiu: 1, p3: 5, p2: 9 }))
+      expect(screen.getByRole('alert')).toHaveTextContent('Bia quer ser o host')
+      await userEvent.click(screen.getByText('Agora não'))
+      expect(posted('/host-request')).toEqual([{ action: 'refuse', playerId: 'p3' }])
+      expect(screen.getByRole('alert')).toHaveTextContent('Léo quer ser o host')
+    })
+
+    it('o convidado pede e desiste', async () => {
+      render(lobby('p2', false))
+      await userEvent.click(screen.getByText('Quero ser o host'))
+      await userEvent.click(screen.getByText('Pedido enviado. Desistir?'))
+      expect(posted('/host-request')).toEqual([{ action: 'ask' }, { action: 'cancel' }])
+    })
+
+    it('quando a coroa muda, a tela vira a de host na hora, com aviso', () => {
+      render(lobby('p2', false))
+      const handler = vi.mocked(useAblyEvent).mock.calls.filter(([, name]) => name === 'host:transferred').at(-1)![2]
+      act(() => handler({ data: { newHostId: 'p2' } } as never))
+      expect(screen.getByText('Agora você é o host')).toBeInTheDocument()
+      expect(screen.getByText('Começar com 3')).toBeInTheDocument()
+      expect(screen.queryByText('Quero ser o host')).not.toBeInTheDocument()
+    })
+  })
 })

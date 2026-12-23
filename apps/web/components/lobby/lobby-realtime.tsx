@@ -18,6 +18,7 @@ import { useMyFace } from '@/lib/hooks/use-my-face'
 import { Sheet } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Avatar } from '@/components/ui/avatar'
 import { modesMeta, type ModeMeta } from '@/lib/game/modes/meta'
 import type { WinRuleId } from '@/lib/game/types'
 import { defaultJudge, type GuessRule, type JudgeRule } from '@/lib/game/modes/pistas-rules'
@@ -322,7 +323,7 @@ export function LobbyRealtime({
   initialStats,
   currentPlayerId,
   currentNick,
-  isHost,
+  isHost: isHostAtLoad,
   inviteUrl,
   initialSessionMode = 'local',
   initialModeId,
@@ -332,6 +333,14 @@ export function LobbyRealtime({
   const cfg = initialConfig ?? {}
   const initialMode = modesMeta.find((m) => m.id === initialModeId) ?? modesMeta[0]
   const [players, setPlayers] = useState(initialPlayers)
+  // O host muda com a tela aberta: quem manda é a lista, não o que veio na página.
+  const host = players.find((p) => p.isHost)
+  const isHost = players.find((p) => p.id === currentPlayerId)?.isHost ?? isHostAtLoad
+  const [seenHostId, setSeenHostId] = useState(host?.id)
+  const [notice, setNotice] = useState<string | null>(null)
+  // "Quero ser o host": id de quem pediu -> quando.
+  const [hostAsks, setHostAsks] = useState<Record<string, number>>((cfg.hostAsks as Record<string, number>) ?? {})
+  const [passing, setPassing] = useState(false)
   const [stats, setStats] = useState<RoomStats>(initialStats)
   const [sessionMode, setSessionMode] = useState<'local' | 'online'>(initialSessionMode)
   // Convidado espiando outro jogo; null = acompanhando a escolha do host.
@@ -343,6 +352,7 @@ export function LobbyRealtime({
   const [tourModeId, setTourModeId] = useState<string | null>(null)
   const [tourOpen, setTourOpen] = useState(false)
   const [kickId, setKickId] = useState<string | null>(null)
+  const [confirmPass, setConfirmPass] = useState(false)
   const [changingSessionMode, setChangingSessionMode] = useState(false)
   const [selectedMode, setSelectedMode] = useState<ModeMeta>(initialMode)
   const [contentSource, setContentSource] = useState<'library' | 'hostCustom'>(
@@ -451,6 +461,7 @@ export function LobbyRealtime({
       setStats(data.stats ?? {})
       if (data.sessionMode) setSessionMode(data.sessionMode)
       setWishes(data.config?.wishes ?? {})
+      setHostAsks(data.config?.hostAsks ?? {})
       // Se o aviso do host saiu antes de a conexão abrir, é aqui que chega.
       applyConfig({ ...data.config, modeId: data.modeId })
     } catch { /* ignora */ }
@@ -463,6 +474,12 @@ export function LobbyRealtime({
     const interval = setInterval(refetch, 6000)
     return () => clearInterval(interval)
   }, [refetch])
+
+  useEffect(() => {
+    if (!notice) return
+    const t = setTimeout(() => setNotice(null), 4000)
+    return () => clearTimeout(t)
+  }, [notice])
 
   async function handleSessionModeChange(mode: 'local' | 'online') {
     setChangingSessionMode(true)
@@ -486,6 +503,15 @@ export function LobbyRealtime({
   })
   useAblyEvent(`room:${roomCode}`, 'player:left', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:updated', refetch)
+  useAblyEvent(`room:${roomCode}`, 'host:transferred', (msg) => {
+    if (typeof msg.data?.newHostId === 'string') crownPlayer(msg.data.newHostId)
+    refetch()
+  })
+  useAblyEvent(`room:${roomCode}`, 'host:asked', refetch)
+  useAblyEvent(`room:${roomCode}`, 'host:refused', (msg) => {
+    if (msg.data?.playerId === currentPlayerId) setNotice(`${host?.nick ?? 'O host'} vai continuar de host`)
+    refetch()
+  })
   useAblyEvent(`room:${roomCode}`, 'room:settings-updated', (msg) => {
     if (msg.data?.sessionMode) setSessionMode(msg.data.sessionMode)
   })
@@ -555,6 +581,38 @@ export function LobbyRealtime({
     const result = await postAction(`/api/rooms/${roomCode}/wish`, { modeId })
     if (!result.ok) {
       setWishes((all) => withWish(all, currentPlayerId, previous))
+      setStartError(result.error)
+    }
+  }
+
+  function crownPlayer(id: string) {
+    setPlayers((all) => (all.some((p) => p.id === id) ? all.map((p) => ({ ...p, isHost: p.id === id })) : all))
+    setHostAsks({})
+  }
+
+  async function passHost(toPlayerId: string) {
+    if (passing) return
+    setPassing(true)
+    const result = await postAction(`/api/rooms/${roomCode}/transfer-host`, { toPlayerId })
+    setPassing(false)
+    setPicker(null)
+    if (result.ok) crownPlayer(toPlayerId)
+    else setStartError(result.error)
+    refetch()
+  }
+
+  async function answerHostAsk(action: 'ask' | 'cancel' | 'refuse', playerId = currentPlayerId) {
+    setStartError(null)
+    const previous = hostAsks
+    setHostAsks((all) => {
+      const next = { ...all }
+      if (action === 'ask') next[playerId] = Date.now()
+      else delete next[playerId]
+      return next
+    })
+    const result = await postAction(`/api/rooms/${roomCode}/host-request`, action === 'refuse' ? { action, playerId } : { action })
+    if (!result.ok) {
+      setHostAsks(previous)
       setStartError(result.error)
     }
   }
@@ -744,15 +802,34 @@ export function LobbyRealtime({
   const canRemove = (p: Player) => isHost && !p.isHost && p.id !== currentPlayerId
   const me = players.find((p) => p.id === currentPlayerId)
   const kickTarget = players.find((p) => p.id === kickId)
+  const seatMarks = (id: string) => (
+    <>
+      {id === host?.id && <span className="seat-host" role="img" aria-label="Host"><Crown size={15} fill="currentColor" aria-hidden /></span>}
+      {winsBadge(id)}
+    </>
+  )
   const winsBadge = (id: string) => {
     const wins = stats[id]?.wins ?? 0
     if (!wins) return null
     return (
       <span className="seat-badge" title={`${wins} vitória${wins === 1 ? '' : 's'}`}>
-        {wins === maxWins ? <Crown size={19} fill="var(--card)" color="#141414" /> : <Trophy size={14} />} {wins}
+        <Trophy size={wins === maxWins ? 18 : 14} fill={wins === maxWins ? 'var(--card)' : 'none'} /> {wins}
       </span>
     )
   }
+  // A coroa mudou de mão, por qualquer caminho: avisa todo mundo, e o host
+  // antigo não fica com um ajuste aberto que já não pode mexer.
+  if (host && host.id !== seenHostId) {
+    setSeenHostId(host.id)
+    setNotice(host.id === currentPlayerId ? 'Agora você é o host' : `${host.nick} agora é o host`)
+    setPicker(null)
+    setStartError(null)
+  }
+  // Quem pediu primeiro aparece primeiro; quem saiu da sala não conta.
+  const asking = isHost
+    ? players.filter((p) => !p.isHost && hostAsks[p.id]).sort((a, b) => hostAsks[a.id] - hostAsks[b.id])[0]
+    : undefined
+  const iAsked = !isHost && !!hostAsks[currentPlayerId]
   // O host escolheu justo o que a pessoa olhava: ela volta a acompanhar.
   if (viewId === selectedMode.id) setViewId(null)
   // O host escolhe direto, então pedido dele não conta; quem saiu também não.
@@ -786,6 +863,8 @@ export function LobbyRealtime({
         )}
       </header>
 
+      <div className="lobby-notice" role="status">{notice && <span key={notice}><Crown size={17} fill="currentColor" aria-hidden /> {notice}</span>}</div>
+
       {/* ── Scrollable content ── */}
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
       <div style={{ maxWidth: 430, margin: '0 auto', padding: '4px 14px 18px' }}>
@@ -802,9 +881,10 @@ export function LobbyRealtime({
           onSeat={(p) => {
             if (p.id === currentPlayerId) { setPicker('face'); return }
             setKickId(p.id)
+            setConfirmPass(false)
             setPicker('kick')
           }}
-          badge={(p) => winsBadge(p.id)}
+          badge={(p) => seatMarks(p.id)}
         >
           <button type="button" className="lobby-card" aria-label="Trocar jogo" onClick={() => openModes(selectedMode.id)}>
             <ModeCard key={selectedMode.id} mode={selectedMode} playing />
@@ -830,7 +910,7 @@ export function LobbyRealtime({
             onView={(id) => setViewId(id === selectedMode.id ? null : id)}
             onFace={() => setPicker('face')}
             onHowTo={openTour}
-            badge={winsBadge}
+            badge={seatMarks}
             fans={fans}
             onWish={handleWish}
           />
@@ -886,6 +966,14 @@ export function LobbyRealtime({
             {startError}
           </p>
         )}
+        {asking && (
+          <div className="host-ask" role="alert">
+            <Avatar nick={asking.nick} color={asking.color} size={38} shadow={false} />
+            <p><b>{asking.nick}</b> quer ser o host</p>
+            <button type="button" onClick={() => answerHostAsk('refuse', asking.id)}>Agora não</button>
+            <button type="button" className="is-yes" disabled={passing} onClick={() => passHost(asking.id)}>Passar</button>
+          </div>
+        )}
         {isHost ? (
             <Button
               variant="accent"
@@ -906,8 +994,11 @@ export function LobbyRealtime({
             </Button>
         ) : (
           <div className="guest-bar">
-            <p>Esperando {players.find((p) => p.isHost)?.nick ?? 'o host'} começar</p>
+            <p>Esperando {host?.nick ?? 'o host'} começar</p>
             <small>{viewMode.id !== selectedMode.id && <b>{selectedMode.name}: </b>}{settings.map((s) => s.short).filter(Boolean).join(', ')}</small>
+            <button type="button" aria-pressed={iAsked} onClick={() => answerHostAsk(iAsked ? 'cancel' : 'ask')}>
+              <Crown size={16} aria-hidden /> {iAsked ? 'Pedido enviado. Desistir?' : 'Quero ser o host'}
+            </button>
           </div>
         )}
       </div>{/* /footer-inner */}
@@ -935,11 +1026,24 @@ export function LobbyRealtime({
       />
 
       <Sheet open={picker === 'kick'} onClose={() => setPicker(null)} title={kickTarget?.nick ?? ''}>
-        {kickTarget && (
-          <Button variant="accent" size="lg" fullWidth onClick={() => { handleKick(kickTarget.id); setPicker(null) }}>
-            <X size={18} /> Remover {kickTarget.nick} da sala
-          </Button>
-        )}
+        {kickTarget && (confirmPass ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <p style={{ margin: 0, fontWeight: 700 }}>{kickTarget.nick} passa a escolher o jogo e a começar a partida. Você continua na sala.</p>
+            <Button variant="accent" size="lg" fullWidth disabled={passing} onClick={() => passHost(kickTarget.id)}>
+              <Crown size={18} /> Passar pra {kickTarget.nick}
+            </Button>
+            <Button variant="ghost" size="lg" fullWidth onClick={() => setConfirmPass(false)}>Voltar</Button>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <Button variant="accent" size="lg" fullWidth onClick={() => setConfirmPass(true)}>
+              <Crown size={18} /> Passar o host
+            </Button>
+            <Button variant="ghost" size="lg" fullWidth onClick={() => { handleKick(kickTarget.id); setPicker(null) }}>
+              <X size={18} /> Remover {kickTarget.nick} da sala
+            </Button>
+          </div>
+        ))}
       </Sheet>
 
       {/* ── Rule sheet ── */}
