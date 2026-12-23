@@ -30,6 +30,8 @@ import { adjustExpiryTimestampsForClockOffset } from '@/components/game/clock-of
 import { phaseLabel, phaseTitleShort } from '@/components/game/phase-copy'
 import { PhaseCardVoting } from '@/components/game/modes/amigo-da-onca/phase-card-voting'
 import { PhaseCardReveal } from '@/components/game/modes/amigo-da-onca/phase-card-reveal'
+import { PhasePistas } from '@/components/game/modes/pistas/phase-pistas'
+import type { PistasPrivate } from '@/lib/game/modes/pistas'
 import { PhaseReveal } from '@/components/game/reveal-router'
 import { PhaseVoting } from '@/components/game/shared/phase-voting'
 import { PhaseGuess } from '@/components/game/shared/phase-impostor-guess'
@@ -51,9 +53,10 @@ interface Props {
   isHost: boolean
   sessionMode?: 'local' | 'online'
   _devAssignment?: MyAssignment
+  _devPistas?: PistasPrivate
 }
 
-export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, isHost, sessionMode = 'local', _devAssignment }: Props) {
+export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, isHost, sessionMode = 'local', _devAssignment, _devPistas }: Props) {
   const router = useRouter()
   const [game, setGame] = useState<GameState>(initialState)
   const [myAssignment, setMyAssignment] = useState<MyAssignment | null>(_devAssignment ?? null)
@@ -359,7 +362,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const mustAct =
     (game.phase === 'clueGiving' && isMyTurn && !alreadyClued) ||
     (game.phase === 'answering' && game.modeId === 'top10-duvido' && isMyTurn) ||
-    (game.phase === 'impostorGuess' && game.guesserId === currentPlayerId)
+    (game.phase === 'impostorGuess' && game.guesserId === currentPlayerId) ||
+    (game.phase === 'cluePicking' && game.pistas?.pickerId === currentPlayerId)
 
   useEffect(() => {
     if (!mustAct) return
@@ -645,6 +649,22 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           />
         )}
 
+        {/* ── pistas ── */}
+        {game.pistas && game.phase !== 'reveal' && (
+          <PhasePistas
+            gameId={gameId}
+            game={game}
+            pistas={game.pistas}
+            currentPlayerId={currentPlayerId}
+            isHost={isHost}
+            loading={loading}
+            onMove={(move) => act('pistas', move)}
+            onSound={playShared}
+            onExpire={refetch}
+            preview={_devPistas}
+          />
+        )}
+
         {/* ── Fase: voting ── */}
         {game.phase === 'voting' && (
           <PhaseVoting
@@ -697,6 +717,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             qsmRoundHistory={game.qsmRoundHistory}
             qsmScoringMode={game.qsmScoringMode}
             onca={game.onca}
+            pistas={game.pistas}
             onSound={playShared}
           />
         )}

@@ -14,6 +14,22 @@ const eye = (x: number, y: number, r: number, look = 0) => (
 )
 
 const ART: Record<string, ReactNode> = {
+  // Coruja detetive, com um olho enorme atrás da lupa.
+  'pistas': (
+    <>
+      <path d="M36 62C30 120 32 176 62 200H138C168 176 170 120 164 62C140 40 60 40 36 62Z" fill={BG} />
+      <path d="M72 200V212M86 200V212M114 200V212M128 200V212" fill="none" strokeWidth="8" />
+      <path d="M78 156C84 164 92 164 100 156C108 164 116 164 122 156M84 176C90 184 96 182 100 176C104 182 110 184 116 176" fill="none" strokeWidth="5" />
+      <path d="M12 58C44 40 156 40 188 58C160 70 40 70 12 58Z" fill={LINE} />
+      <path d="M48 48C46 8 66 -14 100 -8C134 -14 154 8 152 48C120 40 80 40 48 48Z" fill={BG} />
+      <path d="M49 34C80 26 120 26 151 34" fill="none" strokeWidth="9" />
+      {eye(66, 98, 25, 6)}
+      <path d="M92 116L100 138L108 116Z" fill={LINE} />
+      <path d="M160 132L194 178" fill="none" strokeWidth="15" />
+      {eye(138, 100, 40, -8)}
+      <path d="M116 84C120 76 126 72 134 70" fill="none" strokeWidth="5" />
+    </>
+  ),
   // Camaleão disfarçando no galho, um olho pra cada lado.
   'word-hint': (
     <>

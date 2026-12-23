@@ -1,3 +1,5 @@
+import type { PistasState } from '@/lib/game/modes/pistas'
+
 export interface Player {
   id: string
   nick: string
@@ -142,6 +144,8 @@ export interface GameState {
   qsmScoringMode?: string | null
   // amigo-da-onca (ausente nos outros modos)
   onca?: OncaState | null
+  // pistas (ausente nos outros modos)
+  pistas?: PistasState | null
 }
 
 export interface OncaRound {

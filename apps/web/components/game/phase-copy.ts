@@ -11,6 +11,11 @@ export function phaseLabel(phase: string, modeId?: string): string {
     roundReveal:     'Revelação',
     betting:         'Aposta',
     cardVoting:      'Voto secreto',
+    cluePicking:     'Escolha da pista',
+    clueGuessing:    'Chute',
+    clueMarked:      'Acertou',
+    clueContest:     'Contestação',
+    clueBoard:       'Tabuleiro',
     reveal:          'Resultado',
   }
   return labels[phase] ?? phase
@@ -31,6 +36,11 @@ export function phaseTitleShort(phase: string, modeId?: string): string {
     roundReveal:     'Revelação',
     betting:         'Aposta',
     cardVoting:      'Quem faria isso?',
+    cluePicking:     'Pistas',
+    clueGuessing:    'Pistas',
+    clueMarked:      'Pistas',
+    clueContest:     'Valeu ou não?',
+    clueBoard:       'Tabuleiro',
     reveal:          'Resultado',
   }
   return labels[phase] ?? phase

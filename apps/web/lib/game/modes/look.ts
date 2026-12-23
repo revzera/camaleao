@@ -10,6 +10,7 @@ export const MODE_LOOKS: Record<string, { table: string; card: string }> = {
   'who-knows-you':  { table: '#0C7488', card: '#FF9145' },
   'who-am-i':       { table: '#A34D1C', card: '#86DCFF' },
   'amigo-da-onca':  { table: '#70407F', card: '#FF5232' },
+  'pistas':         { table: '#5B5A1E', card: '#FF9BD2' },
 }
 
 export const DEFAULT_LOOK = MODE_LOOKS['word-hint']

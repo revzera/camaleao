@@ -19,6 +19,10 @@ de baixar nada.
 - **Quem Sou Eu?** (3 a 20): todos veem o seu personagem, menos você.
 - **Quem Sabe Mais?** (2 a 20): chute o valor mais perto do certo sem passar.
   Na última rodada dá pra apostar as moedas.
+- **Pistas** (3 a 20): abra pistas numeradas e descubra a resposta. Quanto
+  menos pistas, mais casas você anda no tabuleiro.
+- **Amigo da Onça** (3 a 20): quem da roda faria isso? O mais votado leva a
+  carta.
 
 O app web é a versão que funciona hoje. Os apps de iOS e Android estão no
 começo.

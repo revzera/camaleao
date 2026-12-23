@@ -264,6 +264,26 @@ export const modesMeta: ModeMeta[] = [
     supportedWinRules: [],
     usesImpostors: false,
   },
+  {
+    id: 'pistas',
+    name: 'Pistas',
+    description: 'Abra pistas e descubra a resposta antes da galera.',
+    hook: 'Abra uma pista e chute. Menos pistas, mais casas.',
+    minutes: '20 a 40',
+    group: 'sabe-mais',
+    fullDescription:
+      'Uma carta esconde uma resposta: pessoa, lugar, objeto, acontecimento, filme ou comida. Na sua vez você escolhe um número de 1 a 10, a pista abre pra todo mundo e dá pra chutar. Acertou na primeira pista, anda 9 casas; na segunda, 8; e vai caindo. Dá pra jogar com um mediador, que lê as pistas e ganha casas quando a galera demora, ou deixar o app conferir os chutes. Cartas de poder trocam a carta, congelam alguém ou dobram seus pontos. Quem chegar primeiro no fim do tabuleiro ganha.',
+    minPlayers: 3,
+    maxPlayers: 20,
+    defaultImpostors: 0,
+    tags: ['adivinhação', 'tabuleiro'],
+    icon: '🔎',
+    color: 'marigold',
+    phases: ['Pista', 'Chute', 'Tabuleiro'],
+    hostCustomFields: [],
+    supportedWinRules: [],
+    usesImpostors: false,
+  },
 ]
 
 export function getModeMeta(id: string): ModeMeta | undefined {
