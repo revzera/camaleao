@@ -226,7 +226,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   /** Envia uma ação da partida e atualiza a tela. Devolve se deu certo: só
    *  limpar o que a pessoa digitou quando for `true`. */
   async function act(action: string, body?: unknown): Promise<boolean> {
-    if (_devAssignment) return false
+    if (_devAssignment) return true
     const result = await run(`/api/games/${gameId}/${action}`, body)
     refetch()
     return result.ok
@@ -238,9 +238,11 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   }
 
   async function sendVote(targetId: string) {
-    if (!(await act('vote', { targetId }))) return
+    // Na hora: a carta já foi arremessada. Se o servidor recusar, ela volta.
+    const previous = votedFor
     setVotedFor(targetId)
-    playRef.current('voto')
+    if (await act('vote', { targetId })) playRef.current('voto')
+    else setVotedFor(previous)
   }
 
   async function sendAnswer() {
@@ -386,6 +388,19 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
 
   useWakeLock(!_devAssignment)
 
+  // Só estes dois modos têm segredo da própria pessoa; no Quem Sou Eu? é o
+  // contrário (ela nunca pode ver o seu) e nos outros a carta é pública.
+  const hasSecret = game.modeId === 'word-hint' || game.modeId === 'hidden-name'
+  const secretCard = hasSecret && myAssignment ? (
+    <SecretCard
+      role={myAssignment.role}
+      modeId={game.modeId}
+      secret={myAssignment.secret}
+      compact={game.phase !== 'clueGiving'}
+      sessionMode={sessionMode}
+    />
+  ) : null
+
   return (
     <PlayerFaces players={game.players}>
     <Table modeId={game.modeId} style={{ position: 'relative', zIndex: 0, minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
@@ -462,31 +477,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           </Card>
         )}
 
-        {/* Card secreto — anel pulsante quando é minha vez. top10-duvido e
-            who-knows-you não têm segredo pessoal (tema/pergunta são públicos).
-            who-am-i é o oposto: NUNCA mostra o próprio segredo (ver painel dedicado).
-            Na fase reveal não faz mais sentido ("toque pra ver seu card") — o
-            próprio reveal já mostra os segredos e quem era o impostor. */}
-        {game.modeId !== 'top10-duvido' && game.modeId !== 'who-knows-you' && game.modeId !== 'who-am-i' && game.modeId !== 'quem-sabe-mais' && game.modeId !== 'amigo-da-onca' && game.phase !== 'reveal' && myAssignment && (
-          <div
-            style={{
-              borderRadius: 'var(--radius-card)',
-              animation: isMyTurn && game.phase === 'clueGiving' && !alreadyClued
-                ? 'turn-glow 1.2s ease-in-out infinite'
-                : undefined,
-            }}
-          >
-            <SecretCard
-              role={myAssignment.role}
-              modeId={game.modeId}
-              secret={myAssignment.secret}
-              compact={game.phase === 'clueGiving'}
-              defaultRevealed={false}
-              sessionMode={sessionMode}
-            />
-          </div>
-        )}
-
         {/* ── Fase: clueGiving ── */}
         {game.phase === 'clueGiving' && (
           <PhaseClue
@@ -500,6 +490,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             onSkip={skipTurn}
             loading={loading}
             isHost={isHost}
+            card={secretCard}
           />
         )}
 
@@ -534,6 +525,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             isHost={isHost}
             loading={loading}
             onNext={nextPhase}
+            card={secretCard}
           />
         )}
 
@@ -669,6 +661,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             onVote={sendVote}
             isHost={isHost}
             onForce={nextPhase}
+            card={secretCard}
           />
         )}
 

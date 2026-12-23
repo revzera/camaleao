@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { meFirst, seatInDirection, seatsAround, seatUnder } from './seats'
+import { middleCardWidth, meFirst, seatInDirection, seatsAround, seatUnder } from './seats'
 
 describe('seatsAround', () => {
   it.each([[360, 400], [390, 560], [430, 620]])('de 2 a 20 pessoas cabem em %ix%i sem encostar', (w, h) => {
@@ -23,6 +23,15 @@ describe('seatsAround', () => {
     expect(seats[0].y).toBe(Math.max(...seats.map((s) => s.y)))
     expect(seats[0].x).toBeCloseTo(195)
   })
+})
+
+it('a carta do meio não cobre ninguém e continua legível', () => {
+  for (const [w, h] of [[328, 320], [358, 440], [400, 560]]) {
+    for (let n = 2; n <= 12; n++) {
+      const { seats, size } = seatsAround(n, w, h)
+      expect(middleCardWidth(seats, size, w, h)).toBeGreaterThanOrEqual(n > 8 ? 92 : 100)
+    }
+  }
 })
 
 it('meFirst gira a roda sem mudar a ordem', () => {

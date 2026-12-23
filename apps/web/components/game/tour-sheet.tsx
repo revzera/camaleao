@@ -402,18 +402,8 @@ function markTourSeen(modeId: string) {
 
 export function TourHelpButton({ onClick }: { onClick: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label="Como jogar"
-      style={{
-        width: 44, height: 44, borderRadius: 11, flexShrink: 0,
-        border: 'var(--edge)', background: 'var(--color-paper)',
-        boxShadow: '2px 2px 0 var(--color-shadow-ink)',
-        cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}
-    >
-      <HelpCircle size={17} />
+    <button type="button" className="cml-icon-btn" onClick={onClick} aria-label="Como jogar">
+      <HelpCircle size={20} />
     </button>
   )
 }

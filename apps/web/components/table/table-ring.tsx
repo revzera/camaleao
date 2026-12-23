@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { Avatar } from '@/components/ui/avatar'
 import { textOn } from '@/components/ui/text-on'
-import { meFirst, seatInDirection, seatsAround, seatUnder } from './seats'
+import { meFirst, middleCardWidth, seatInDirection, seatsAround, seatUnder } from './seats'
 
 export interface Person { id: string; nick: string; color: string; connected?: boolean }
 
@@ -36,7 +36,7 @@ export function TableRing<P extends Person>({
   const box = useRef<HTMLDivElement>(null)
   const card = useRef<HTMLDivElement>(null)
   const heads = useRef<(HTMLElement | null)[]>([])
-  const drag = useRef<{ x: number; y: number; trail: { x: number; y: number; t: number }[]; moved: boolean } | null>(null)
+  const drag = useRef<{ x: number; y: number; from: { x: number; y: number }; trail: { x: number; y: number; t: number }[]; moved: boolean } | null>(null)
   const [area, setArea] = useState(FALLBACK)
   const [reading, setReading] = useState(false)
 
@@ -98,7 +98,7 @@ export function TableRing<P extends Person>({
   function onDown(e: PointerEvent<HTMLDivElement>) {
     if (!toss || !box.current) return
     const p = point(e)
-    drag.current = { x: home.x - p.x, y: home.y - p.y, trail: [p], moved: false }
+    drag.current = { x: home.x - p.x, y: home.y - p.y, from: { x: home.x, y: home.y }, trail: [p], moved: false }
     try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* ponteiro já solto */ }
   }
   const allowed = seats.map((s, i) => (pickable(i) ? s : { x: -1e4, y: -1e4 }))
@@ -115,7 +115,7 @@ export function TableRing<P extends Person>({
     const lean = Math.max(-20, Math.min(20, (p.x - d.trail[0].x) * 0.35))
     card.current.style.transition = 'none'
     card.current.style.transform = at(x, y, 1 - far * 0.55, lean)
-    const aim = seatUnder(allowed, middle, { x, y }, size)
+    const aim = seatUnder(allowed, d.from, { x, y }, size)
     if (aim >= 0 && !heads.current[aim]?.classList.contains('is-aim')) toss?.onAim?.()
     flinch(aim, x, y)
   }
@@ -129,18 +129,18 @@ export function TableRing<P extends Person>({
     if (!d.moved) { setReading((r) => !r); return }
     if (e.type === 'pointercancel') return
     const p = point(e)
-    let target = seatUnder(allowed, middle, { x: p.x + d.x, y: p.y + d.y }, size)
+    let target = seatUnder(allowed, d.from, { x: p.x + d.x, y: p.y + d.y }, size)
     if (target < 0) {
       const first = d.trail[0]
       const dt = Math.max(16, p.t - first.t) / 1000
       const [vx, vy] = [(p.x - first.x) / dt, (p.y - first.y) / dt]
-      if (Math.hypot(vx, vy) > FLICK_SPEED) target = seatInDirection(allowed, middle, vx, vy)
+      if (Math.hypot(vx, vy) > FLICK_SPEED) target = seatInDirection(allowed.map((s, i) => (i === givenIndex ? { x: -1e4, y: -1e4 } : s)), d.from, vx, vy)
     }
     if (target >= 0 && pickable(target)) give(target)
   }
 
   return (
-    <div ref={box} className={`mesa ${height ? '' : 'mesa--fill'}`} style={{ height, '--head': `${size}px` } as CSSProperties}>
+    <div ref={box} className={`mesa ${height ? '' : 'mesa--fill'}`} style={{ height, '--head': `${size}px`, '--middle': `${middleCardWidth(seats, size, area.w, area.h)}px` } as CSSProperties}>
       {order.map((p, i) => {
         const can = pickable(i)
         const seat = seats[i]

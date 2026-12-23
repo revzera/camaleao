@@ -1,25 +1,14 @@
 'use client'
 
-import { Clock } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { ActionBar } from '@/components/ui/action-bar'
 import { Input } from '@/components/ui/input'
-import { Card } from '@/components/ui/card'
 import type { GameState } from '@/components/game/game-types'
 import { TurnReel, ClueList } from '@/components/game/shared/clue-turn-ui'
 
 export function PhaseClue({
-  game,
-  currentPlayerId,
-  isMyTurn,
-  alreadyClued,
-  clueInput,
-  setClueInput,
-  onSend,
-  onSkip,
-  loading,
-  isHost,
+  game, currentPlayerId, isMyTurn, alreadyClued, clueInput, setClueInput, onSend, onSkip, loading, isHost, card,
 }: {
   game: GameState
   currentPlayerId: string
@@ -31,40 +20,26 @@ export function PhaseClue({
   onSkip: () => void
   loading: boolean
   isHost: boolean
+  /** Carta secreta de quem está nesta tela: fica no meio da mesa. */
+  card?: ReactNode
 }) {
   const turnNick = game.players.find((p) => p.id === game.currentTurnPlayerId)?.nick ?? ''
   const isQuestionMode = game.modeId === 'word-hint'
+  const writing = isMyTurn && !alreadyClued
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Badge tone="gold">{isQuestionMode ? 'Fase · Perguntas' : 'Fase · Dicas'}</Badge>
-      </div>
+    <div className="phase">
+      <span className="sr-only">{isQuestionMode ? 'Fase · Perguntas' : 'Fase · Dicas'}</span>
+      {isQuestionMode && game.currentClueQuestion && <h2 className="phase-question">{game.currentClueQuestion}</h2>}
 
-      {isQuestionMode && game.currentClueQuestion && (
-        <Card variant="sunken" padding={15}>
-          <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: 'var(--color-ink-faint)' }}>
-            Pergunta da rodada
-          </p>
-          <p style={{ margin: '6px 0 0', fontSize: 17, fontWeight: 700, color: 'var(--color-ink)', lineHeight: 1.3 }}>
-            {game.currentClueQuestion}
-          </p>
-        </Card>
-      )}
+      <TurnReel game={game} meId={currentPlayerId} isHost={isHost} onTimeout={onSkip}>{card}</TurnReel>
 
-      <TurnReel game={game} isHost={isHost} onTimeout={onSkip} />
-
-      {isMyTurn && !alreadyClued ? null : (
-        <Card variant="sunken" padding={13}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 9, justifyContent: 'center' }}>
-            <Clock size={16} color="var(--color-ink-soft)" />
-            <span style={{ fontWeight: 600, color: 'var(--color-ink-soft)', fontSize: 14 }}>
-              {alreadyClued
-                ? (isQuestionMode ? 'Resposta enviada!' : 'Dica enviada!')
-                : `Esperando ${turnNick} ${isQuestionMode ? 'responder' : 'dar a dica'}`}
-            </span>
-          </div>
-        </Card>
+      {!writing && (
+        <p className="phase-status" role="status">
+          {alreadyClued
+            ? (isQuestionMode ? 'Resposta enviada!' : 'Dica enviada!')
+            : `Esperando ${turnNick} ${isQuestionMode ? 'responder' : 'dar a dica'}`}
+        </p>
       )}
 
       <ClueList
@@ -74,7 +49,7 @@ export function PhaseClue({
         uniquePlayerCount={new Set(game.turnOrder).size || game.players.length}
       />
 
-      {isMyTurn && !alreadyClued && (
+      {writing && (
         <ActionBar>
           <div style={{ display: 'flex', gap: 9 }}>
             <Input
@@ -93,11 +68,12 @@ export function PhaseClue({
         </ActionBar>
       )}
 
-
       {isHost && game.currentTurnPlayerId && !isMyTurn && (
-        <Button variant="ghost" size="sm" fullWidth onClick={onSkip} disabled={loading}>
-          Pular quem está AFK
-        </Button>
+        <ActionBar>
+          <button type="button" className="cml-btn cml-btn--ghost cml-btn--big" onClick={onSkip} disabled={loading}>
+            Pular quem está AFK
+          </button>
+        </ActionBar>
       )}
     </div>
   )

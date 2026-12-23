@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { GameScreen } from '@/components/game/game-screen'
 
 // Guard de produção fica em app/dev/layout.tsx (server-side, roda antes
@@ -377,20 +378,27 @@ function buildAssignment(modeId: ModeId, role: Role) {
 // ─── Página ───────────────────────────────────────────────────────────────────
 
 export default function DevPreviewPage() {
-  const [modeId, setModeId] = useState<ModeId>('word-hint')
-  const [phase, setPhase] = useState<Phase>('discussion')
-  const [role, setRole] = useState<Role>('civilian')
-  const [isHost, setIsHost] = useState(true)
-  const [isMyTurn, setIsMyTurn] = useState(false)
-  const [myTurnDone, setMyTurnDone] = useState(false)
-  const [wkQuestionType, setWkQuestionType] = useState<WkQuestionType>('player')
-  const [wkAnswered, setWkAnswered] = useState(false)
-  const [wkRevealStep, setWkRevealStep] = useState(0)
-  const [wkRound, setWkRound] = useState(2)
-  const [sessionMode, setSessionMode] = useState<'local' | 'online'>('local')
-  const [qsmAnswered, setQsmAnswered] = useState(false)
-  const [qsmRevealStep, setQsmRevealStep] = useState(0)
-  const [qsmIsLastRound, setQsmIsLastRound] = useState(false)
+  return <Suspense><DevPreview /></Suspense>
+}
+
+/** Dá pra abrir direto numa tela: /dev?m=word-hint&f=voting&bare=1&turn=1 */
+function DevPreview() {
+  const q = useSearchParams()
+  const num = (key: string, fallback: number) => Number(q.get(key) ?? fallback)
+  const [modeId, setModeId] = useState<ModeId>((q.get('m') ?? 'word-hint') as ModeId)
+  const [phase, setPhase] = useState<Phase>((q.get('f') ?? 'discussion') as Phase)
+  const [role, setRole] = useState<Role>((q.get('role') ?? 'civilian') as Role)
+  const [isHost, setIsHost] = useState(q.get('host') !== '0')
+  const [isMyTurn, setIsMyTurn] = useState(q.has('turn'))
+  const [myTurnDone, setMyTurnDone] = useState(q.has('done'))
+  const [wkQuestionType, setWkQuestionType] = useState<WkQuestionType>((q.get('type') ?? 'player') as WkQuestionType)
+  const [wkAnswered, setWkAnswered] = useState(q.has('done'))
+  const [wkRevealStep, setWkRevealStep] = useState(num('step', 0))
+  const [wkRound, setWkRound] = useState(num('round', 2))
+  const [sessionMode, setSessionMode] = useState<'local' | 'online'>(q.has('online') ? 'online' : 'local')
+  const [qsmAnswered, setQsmAnswered] = useState(q.has('done'))
+  const [qsmRevealStep, setQsmRevealStep] = useState(num('step', 0))
+  const [qsmIsLastRound, setQsmIsLastRound] = useState(q.has('last'))
 
   const availablePhases =
     modeId === 'word-hint' ? PHASES_WORD_HINT
@@ -409,7 +417,7 @@ export default function DevPreviewPage() {
     <div style={{ display: 'flex', height: '100dvh', background: '#090909', fontFamily: 'system-ui, sans-serif' }}>
 
       {/* Painel de controles */}
-      <aside style={{
+      {!q.has('bare') && <aside style={{
         width: 220,
         borderRight: '1px solid #1a1a1a',
         padding: '16px 14px',
@@ -583,12 +591,12 @@ export default function DevPreviewPage() {
             Impostor mockado: <span style={{ color: '#555' }}>Carlos</span>
           </p>
         </div>
-      </aside>
+      </aside>}
 
       {/* Preview */}
       <main style={{ flex: 1, overflow: 'auto', position: 'relative' }}>
         {/* Badge DEV */}
-        <div style={{
+        <div hidden={q.has('bare')} style={{
           position: 'absolute', top: 12, right: 12, zIndex: 10,
           fontSize: '10px', color: '#555', background: '#111',
           border: '1px solid #222', borderRadius: 100,

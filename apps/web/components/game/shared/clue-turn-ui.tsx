@@ -1,53 +1,29 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
-import { Badge } from '@/components/ui/badge'
+import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react'
+import { Check } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
+import { TableRing } from '@/components/table/table-ring'
 import type { GameState, Player, Clue } from '@/components/game/game-types'
 
+/** O que a pessoa disse, numa carta com a cabeça dela em cima. */
 export function ClueRow({ clue, players }: { clue: Clue; players: Player[] }) {
   const player = players.find((p) => p.id === clue.playerId)
+  // Palavra comprida encolhe em vez de quebrar no meio.
+  const longest = Math.max(1, ...clue.text.split(/\s+/).map((w) => w.length))
+  const size = Math.max(13, Math.min(clue.text.length > 60 ? 16 : clue.text.length > 22 ? 19 : 23, 232 / longest))
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 11,
-        padding: '9px 0',
-        borderBottom: '2px dashed var(--color-paper-3)',
-      }}
-    >
-      {player && (
-        <Avatar nick={player.nick} color={player.color} size={30} shadow={false} />
-      )}
-      <span
-        style={{
-          fontFamily: 'var(--font-display)',
-          fontWeight: 700,
-          fontSize: 13,
-          color: 'var(--color-ink-soft)',
-          width: 56,
-          flexShrink: 0,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {clue.nick}
+    <li className={`clue ${clue.text ? '' : 'clue--empty'}`}>
+      <span className="clue-who">
+        {player && <Avatar nick={player.nick} color={player.color} size={46} shadow={false} />}
+        <span>{clue.nick}</span>
       </span>
-      <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-ink)' }}>
-        {clue.text || <em style={{ color: 'var(--color-ink-faint)' }}>pulou</em>}
-      </span>
-    </div>
+      <span className="clue-text" style={{ fontSize: size }}>{clue.text || 'pulou'}</span>
+    </li>
   )
 }
 
-export function ClueList({
-  clues,
-  players,
-  questions,
-  uniquePlayerCount,
-}: {
+export function ClueList({ clues, players, questions, uniquePlayerCount }: {
   clues: Clue[]
   players: Player[]
   questions?: string[] | null
@@ -55,42 +31,37 @@ export function ClueList({
 }) {
   if (clues.length === 0) return null
 
-  // word-hint repaginado: agrupa as respostas por rodada, com a pergunta
-  // daquela rodada como cabeçalho — ajuda a reconstituir pistas no reveal.
-  // Rodada mais recente primeiro, pra ver as respostas da pergunta atual sem
-  // precisar rolar por baixo das rodadas anteriores.
+  const grid = (list: Clue[]) => (
+    <ul className="clue-grid">
+      {list.map((c) => <ClueRow key={`${c.playerId}-${c.order}`} clue={c} players={players} />)}
+    </ul>
+  )
+
+  // Com pergunta por rodada, agrupa por ela; a mais recente vem primeiro, pra
+  // ninguém precisar rolar até a pergunta atual.
   if (questions && questions.length > 0 && uniquePlayerCount) {
     const byRound = new Map<number, Clue[]>()
     clues.forEach((c, i) => {
       const round = c.round ?? Math.floor(i / uniquePlayerCount)
       byRound.set(round, [...(byRound.get(round) ?? []), c])
     })
-    const rounds = [...byRound].sort(([a], [b]) => a - b).map(([index, roundClues]) => ({ index, clues: roundClues }))
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {[...rounds].reverse().map(({ index, clues: roundClues }) => (
-          <div key={index}>
-            <div style={{ marginBottom: 6 }}>
-              <Badge tone="neutral">{questions[index] ?? `Rodada ${index + 1}`}</Badge>
-            </div>
-            {roundClues.map((c) => (
-              <ClueRow key={`${c.playerId}-${c.order}`} clue={c} players={players} />
-            ))}
-          </div>
+      <>
+        {[...byRound].sort(([a], [b]) => b - a).map(([index, roundClues]) => (
+          <section key={index}>
+            <h3 className="cml-label">{questions[index] ?? `Rodada ${index + 1}`}</h3>
+            {grid(roundClues)}
+          </section>
         ))}
-      </div>
+      </>
     )
   }
 
   return (
-    <div>
-      <div style={{ marginBottom: 6 }}>
-        <Badge tone="neutral">Dicas até agora</Badge>
-      </div>
-      {clues.map((c) => (
-        <ClueRow key={`${c.playerId}-${c.order}`} clue={c} players={players} />
-      ))}
-    </div>
+    <section>
+      <h3 className="cml-label">Dicas até agora</h3>
+      {grid(clues)}
+    </section>
   )
 }
 
@@ -141,19 +112,21 @@ export function TurnTimerRing({
 
   return (
     <svg
-      width={SIZE}
-      height={SIZE}
-      style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%) rotate(-90deg)', pointerEvents: 'none' }}
+      viewBox={`0 0 ${SIZE} ${SIZE}`}
+      aria-hidden
+      style={{ position: 'absolute', width: 'calc(var(--head) * 1.2)', height: 'calc(var(--head) * 1.2)', top: '50%', left: '50%', transform: 'translate(-50%, -50%) rotate(-90deg)', pointerEvents: 'none' }}
     >
-      <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} fill="none" stroke="var(--color-paper-3)" strokeWidth={STROKE} />
+      <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} fill="none" stroke="rgb(0 0 0 / 0.25)" strokeWidth={STROKE} />
       <circle
         cx={SIZE / 2}
         cy={SIZE / 2}
         r={RADIUS}
         fill="none"
-        stroke={urgent ? 'var(--color-tomato)' : 'var(--color-marigold)'}
+        stroke={urgent ? '#fff' : 'var(--card)'}
         strokeWidth={STROKE}
         strokeLinecap="round"
+        // O servidor e o celular calculam o tempo em instantes diferentes.
+        suppressHydrationWarning
         strokeDasharray={CIRC}
         strokeDashoffset={CIRC * (1 - pct)}
         style={{ transition: 'stroke-dashoffset 0.2s linear, stroke 0.3s' }}
@@ -162,7 +135,13 @@ export function TurnTimerRing({
   )
 }
 
-export function TurnReel({ game, isHost, onTimeout }: { game: GameState; isHost: boolean; onTimeout: () => void }) {
+export function TurnReel({ game, meId, isHost, onTimeout, children }: {
+  game: GameState
+  meId?: string
+  isHost: boolean
+  onTimeout: () => void
+  children?: ReactNode
+}) {
   // Jogadores únicos na ordem da primeira rodada (sem duplicatas)
   const seen = new Set<string>()
   const uniqueOrdered = game.turnOrder
@@ -184,81 +163,24 @@ export function TurnReel({ game, isHost, onTimeout }: { game: GameState; isHost:
   const currentPlayer = game.players.find((p) => p.id === game.currentTurnPlayerId)
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-      {totalRounds > 1 && (
-        <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: 'var(--color-ink-soft)', fontFamily: 'var(--font-display)', }}>
-          Rodada {currentRound} de {totalRounds}
-        </p>
-      )}
-      <div
-        style={{
-          display: 'flex',
-          gap: 8,
-          overflowX: 'auto',
-          padding: '4px 0 2px',
-          width: '100%',
-          justifyContent: uniqueOrdered.length <= 6 ? 'center' : 'flex-start',
-        }}
+    <div>
+      {totalRounds > 1 && <p className="phase-round">Rodada {currentRound} de {totalRounds}</p>}
+      {currentPlayer && <p className="sr-only" aria-live="polite">Vez de {currentPlayer.nick}</p>}
+      <TableRing
+        people={uniqueOrdered}
+        meId={meId}
+        height="clamp(300px, 47dvh, 470px)"
+        lit={(p) => p.id === game.currentTurnPlayerId}
+        badge={(p) => (
+          p.id === game.currentTurnPlayerId && game.turnExpiresAt && game.answerTimeSec ? (
+            <TurnTimerRing expiresAt={game.turnExpiresAt} totalSec={game.answerTimeSec} isHost={isHost} onTimeout={onTimeout} />
+          ) : cluedThisRound.has(p.id) ? (
+            <span className="seat-check"><Check size={15} strokeWidth={4} /></span>
+          ) : null
+        )}
       >
-        {uniqueOrdered.map((p) => {
-          const isCurrent = p.id === game.currentTurnPlayerId
-          const hasClued = cluedThisRound.has(p.id)
-          return (
-            <div
-              key={p.id}
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 4,
-                flexShrink: 0,
-                opacity: hasClued && !isCurrent ? 0.4 : 1,
-                transition: 'opacity 0.2s',
-              }}
-            >
-              <div
-                style={{
-                  position: 'relative',
-                  borderRadius: '50%',
-                  border: isCurrent ? 'var(--edge)' : '2px solid transparent',
-                  boxShadow: isCurrent ? '0 0 0 2px var(--color-marigold)' : 'none',
-                  transform: isCurrent ? 'scale(1.15)' : 'none',
-                  transition: 'transform 0.2s, box-shadow 0.2s',
-                }}
-              >
-                <Avatar nick={p.nick} color={p.color} size={38} shadow={false} />
-                {isCurrent && game.turnExpiresAt && game.answerTimeSec && (
-                  <TurnTimerRing
-                    expiresAt={game.turnExpiresAt}
-                    totalSec={game.answerTimeSec}
-                    isHost={isHost}
-                    onTimeout={onTimeout}
-                  />
-                )}
-              </div>
-              <span
-                style={{
-                  fontSize: 10,
-                  fontWeight: isCurrent ? 700 : 600,
-                  color: isCurrent ? 'var(--color-ink)' : 'var(--color-ink-soft)',
-                  maxWidth: 44,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                  fontFamily: 'var(--font-display)',
-                }}
-              >
-                {p.nick}
-              </span>
-            </div>
-          )
-        })}
-      </div>
-      {currentPlayer && (
-        <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-ink-soft)', margin: 0, fontFamily: 'var(--font-display)' }}>
-          Vez de <span style={{ color: 'var(--color-ink)' }}>{currentPlayer.nick}</span>
-        </p>
-      )}
+        {children}
+      </TableRing>
     </div>
   )
 }

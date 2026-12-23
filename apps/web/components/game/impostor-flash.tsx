@@ -3,11 +3,8 @@
 import { useState } from 'react'
 import { VenetianMask } from 'lucide-react'
 
-/**
- * Banner de revelação — só usado no modo online (ver §6 do plano de sessão
- * local/online). Aparece, avisa "Você é o Impostor" e sai sozinho, deixando o
- * SecretCard (já revelado, vermelho) fixo no lugar de sempre por baixo.
- */
+/** Só no modo online: aparece, avisa "Você é o Impostor" e sai sozinho,
+ *  deixando a carta secreta (já aberta) no lugar de sempre. */
 export function ImpostorFlash({ show, onDone }: { show: boolean; onDone: () => void }) {
   const [leaving, setLeaving] = useState(false)
 
@@ -15,6 +12,7 @@ export function ImpostorFlash({ show, onDone }: { show: boolean; onDone: () => v
 
   return (
     <div
+      className="impostor-flash"
       onAnimationEnd={() => {
         if (!leaving) {
           setLeaving(true)
@@ -23,37 +21,13 @@ export function ImpostorFlash({ show, onDone }: { show: boolean; onDone: () => v
         onDone()
       }}
       style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 12,
-        padding: '16px 18px',
-        borderRadius: 'var(--radius-card)',
-        border: 'var(--edge)',
-        background: 'var(--color-tomato)',
-        boxShadow: 'var(--shadow-hard-lg)',
         animation: leaving
           ? 'impostor-flash-out 0.4s ease forwards'
           : 'impostor-flash-in 2.3s cubic-bezier(0.2,0,0.1,1) forwards',
-        opacity: 0,
       }}
     >
-      <span
-        style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          width: 44, height: 44, borderRadius: 14, flexShrink: 0,
-          background: 'var(--color-ink)', border: 'var(--edge)',
-        }}
-      >
-        <VenetianMask size={22} color="var(--color-paper)" />
-      </span>
-      <div>
-        <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: 'rgba(246,237,220,0.85)' }}>
-          Atenção
-        </p>
-        <p style={{ margin: '2px 0 0', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20, letterSpacing: '-0.02em', color: 'var(--color-paper)' }}>
-          Você é o Impostor
-        </p>
-      </div>
+      <VenetianMask size={34} aria-hidden />
+      <p><small>Atenção</small><strong>Você é o Impostor</strong></p>
     </div>
   )
 }

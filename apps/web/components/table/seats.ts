@@ -37,6 +37,18 @@ export function seatsAround(count: number, width: number, height: number): { sea
   return { seats, size }
 }
 
+/** Largura da maior carta (5:7) que cabe no meio sem cobrir ninguém. */
+export function middleCardWidth(seats: Seat[], size: number, width: number, height: number): number {
+  const center = { x: width / 2, y: height / 2 - 8 }
+  let card = Math.min(176, height * 0.42)
+  const covers = (s: Seat) =>
+    Math.abs(s.x - center.x) < (card + size) / 2 + 6 &&
+    s.y - size / 2 < center.y + card * 0.7 + 4 &&
+    s.y + size / 2 + NAME_HEIGHT > center.y - card * 0.7
+  while (card > 96 && seats.some(covers)) card -= 4
+  return card
+}
+
 /** Quem está jogando nesta tela vai pro lugar de baixo; a ordem da roda fica. */
 export function meFirst<T extends { id: string }>(people: T[], meId?: string): T[] {
   const i = people.findIndex((p) => p.id === meId)
@@ -49,6 +61,7 @@ export function seatInDirection(seats: Seat[], from: Seat, vx: number, vy: numbe
   let best = 0.5
   let hit = -1
   seats.forEach((s, i) => {
+    if (s.x < 0) return
     const dx = s.x - from.x
     const dy = s.y - from.y
     const aligned = (dx * vx + dy * vy) / ((Math.hypot(dx, dy) || 1) * (speed || 1))
