@@ -268,7 +268,7 @@ export const modesMeta: ModeMeta[] = [
     id: 'pistas',
     name: 'Pistas',
     description: 'Abra pistas e descubra a resposta antes da galera.',
-    hook: 'Abra uma pista por vez e chute. Quanto menos pistas, mais casas você anda.',
+    hook: 'Abra uma pista e chute. Menos pistas, mais casas.',
     minutes: '20 a 40',
     group: 'sabe-mais',
     fullDescription:

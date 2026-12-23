@@ -400,6 +400,40 @@ export function LobbyRealtime({
       .catch(() => null)
   }, [])
 
+  /** Espelha pro convidado o que o host escolheu. */
+  const applyConfig = useCallback((d: Record<string, unknown> | null) => {
+    if (isHost || !d) return
+    const mode = modesMeta.find((m) => m.id === d.modeId)
+    if (mode) setSelectedMode(mode)
+    if (typeof d.winRule === 'string') setWinRule(d.winRule as WinRuleId)
+    if (d.contentSource === 'library' || d.contentSource === 'hostCustom') setContentSource(d.contentSource)
+    if (typeof d.category === 'string') setCategory(d.category)
+    if (d.contentGranularity === 'random' || d.contentGranularity === 'specific') setContentGranularity(d.contentGranularity)
+    if (typeof d.selectedListId === 'string' || d.selectedListId === null) setSelectedListId(d.selectedListId as string | null)
+    if (Array.isArray(d.excludedCategories)) setExcludedCategories(d.excludedCategories as string[])
+    if (typeof d.rounds === 'number') setRounds(d.rounds)
+    if (typeof d.impostorCount === 'number') setImpostorCount(d.impostorCount)
+    if (typeof d.livesPerPlayer === 'number') setLivesPerPlayer(d.livesPerPlayer)
+    if (d.top10EndRule === 'lives' || d.top10EndRule === 'list') setTop10EndRule(d.top10EndRule)
+    if (typeof d.teamsCount === 'number') setTeamsCount(d.teamsCount)
+    if (typeof d.playersPerTeam === 'number') setPlayersPerTeam(d.playersPerTeam)
+    if (d.scoringMode === 'mamao' || d.scoringMode === 'melhores-amigos') setScoringMode(d.scoringMode)
+    if (d.contentRating === 'family' || d.contentRating === 'roupa-suja') setContentRating(d.contentRating)
+    if (typeof d.answerTimeSec === 'number') setAnswerTimeSec(d.answerTimeSec)
+    if (d.qsmScoringMode === 'coins' || d.qsmScoringMode === 'closest-farthest') setQsmScoringMode(d.qsmScoringMode)
+    if (typeof d.oncaReaderId === 'string' || d.oncaReaderId === null) setOncaReaderId(d.oncaReaderId as string | null)
+    if (typeof d.oncaAdult === 'boolean') setOncaAdult(d.oncaAdult)
+    if (d.oncaGoal === 4 || d.oncaGoal === 5 || d.oncaGoal === 7) setOncaGoal(d.oncaGoal)
+    if (d.pistasGuess === 'vez' || d.pistasGuess === 'livre') setPistasGuess(d.pistasGuess)
+    if (d.pistasJudge === 'mediador' || d.pistasJudge === 'app' || d.pistasJudge === null) setPistasJudge(d.pistasJudge)
+    if (typeof d.pistasPowers === 'boolean') setPistasPowers(d.pistasPowers)
+    if (d.pistasGoal === 30 || d.pistasGoal === 50 || d.pistasGoal === 70) setPistasGoal(d.pistasGoal)
+    // customFieldValues (palavra/dica/termos custom) NUNCA vem nesse evento —
+    // é o conteúdo secreto do modo hostCustom, filtrado no servidor antes de
+    // publicar (ver §5 do CLAUDE.md). Cada jogador só vê o próprio quando o
+    // jogo já começou, via /me.
+  }, [isHost])
+
   const refetch = useCallback(async () => {
     try {
       const res = await fetch(`/api/rooms/${roomCode}`)
@@ -417,8 +451,10 @@ export function LobbyRealtime({
       setStats(data.stats ?? {})
       if (data.sessionMode) setSessionMode(data.sessionMode)
       setWishes(data.config?.wishes ?? {})
+      // Se o aviso do host saiu antes de a conexão abrir, é aqui que chega.
+      applyConfig({ ...data.config, modeId: data.modeId })
     } catch { /* ignora */ }
-  }, [roomCode, router])
+  }, [roomCode, router, applyConfig])
 
   // Rede de segurança independente do Ably: mesmo que o evento game:started
   // nunca chegue (aba em background, socket suspenso), o lobby confere o
@@ -460,38 +496,7 @@ export function LobbyRealtime({
   // Rascunho de configuração do modo — o host publica a cada mudança (debounced,
   // ver efeito abaixo); os demais jogadores só espelham, nunca editam.
   useAblyEvent(`room:${roomCode}`, 'lobby:config-updated', (msg) => {
-    if (isHost) return
-    const d = msg.data as Record<string, unknown> | null
-    if (!d) return
-    const mode = modesMeta.find((m) => m.id === d.modeId)
-    if (mode) setSelectedMode(mode)
-    if (typeof d.winRule === 'string') setWinRule(d.winRule as WinRuleId)
-    if (d.contentSource === 'library' || d.contentSource === 'hostCustom') setContentSource(d.contentSource)
-    if (typeof d.category === 'string') setCategory(d.category)
-    if (d.contentGranularity === 'random' || d.contentGranularity === 'specific') setContentGranularity(d.contentGranularity)
-    if (typeof d.selectedListId === 'string' || d.selectedListId === null) setSelectedListId(d.selectedListId as string | null)
-    if (Array.isArray(d.excludedCategories)) setExcludedCategories(d.excludedCategories as string[])
-    if (typeof d.rounds === 'number') setRounds(d.rounds)
-    if (typeof d.impostorCount === 'number') setImpostorCount(d.impostorCount)
-    if (typeof d.livesPerPlayer === 'number') setLivesPerPlayer(d.livesPerPlayer)
-    if (d.top10EndRule === 'lives' || d.top10EndRule === 'list') setTop10EndRule(d.top10EndRule)
-    if (typeof d.teamsCount === 'number') setTeamsCount(d.teamsCount)
-    if (typeof d.playersPerTeam === 'number') setPlayersPerTeam(d.playersPerTeam)
-    if (d.scoringMode === 'mamao' || d.scoringMode === 'melhores-amigos') setScoringMode(d.scoringMode)
-    if (d.contentRating === 'family' || d.contentRating === 'roupa-suja') setContentRating(d.contentRating)
-    if (typeof d.answerTimeSec === 'number') setAnswerTimeSec(d.answerTimeSec)
-    if (d.qsmScoringMode === 'coins' || d.qsmScoringMode === 'closest-farthest') setQsmScoringMode(d.qsmScoringMode)
-    if (typeof d.oncaReaderId === 'string' || d.oncaReaderId === null) setOncaReaderId(d.oncaReaderId as string | null)
-    if (typeof d.oncaAdult === 'boolean') setOncaAdult(d.oncaAdult)
-    if (d.oncaGoal === 4 || d.oncaGoal === 5 || d.oncaGoal === 7) setOncaGoal(d.oncaGoal)
-    if (d.pistasGuess === 'vez' || d.pistasGuess === 'livre') setPistasGuess(d.pistasGuess)
-    if (d.pistasJudge === 'mediador' || d.pistasJudge === 'app' || d.pistasJudge === null) setPistasJudge(d.pistasJudge)
-    if (typeof d.pistasPowers === 'boolean') setPistasPowers(d.pistasPowers)
-    if (d.pistasGoal === 30 || d.pistasGoal === 50 || d.pistasGoal === 70) setPistasGoal(d.pistasGoal)
-    // customFieldValues (palavra/dica/termos custom) NUNCA vem nesse evento —
-    // é o conteúdo secreto do modo hostCustom, filtrado no servidor antes de
-    // publicar (ver §5 do CLAUDE.md). Cada jogador só vê o próprio quando o
-    // jogo já começou, via /me.
+    applyConfig(msg.data as Record<string, unknown> | null)
   })
 
   // Host publica o rascunho de configuração (debounced) sempre que muda algo,

@@ -346,11 +346,24 @@ describe('LobbyRealtime', () => {
     expect(screen.queryByText(/trocou pra/)).not.toBeInTheDocument()
   })
 
+  it('perdeu o aviso da troca de jogo: a atualização periódica traz', async () => {
+    vi.useFakeTimers()
+    try {
+      renderLobby(false)
+      vi.mocked(fetch).mockImplementation((async () => jsonResponse({ status: 'LOBBY', players, stats: {}, modeId: 'pistas', config: { pistasGoal: 70 } })) as never)
+      await act(async () => { await vi.advanceTimersByTimeAsync(6100) })
+      expect(games().getByRole('button', { name: 'Pistas, jogo escolhido' })).toHaveAttribute('aria-current', 'true')
+      expect(screen.getByText(/com cartas de poder, 70 casas/)).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   describe('opções do Pistas', () => {
     const lobby = (sessionMode: 'local' | 'online', isHost = true, config: Record<string, unknown> = {}) => render(
       <LobbyRealtime
         roomCode="AB12" initialPlayers={players} initialStats={{}} currentPlayerId={isHost ? 'p1' : 'p2'} currentNick="x"
-        isHost={isHost} initialSessionMode={sessionMode} initialConfig={{ modeId: 'pistas', ...config }}
+        isHost={isHost} initialSessionMode={sessionMode} initialModeId="pistas" initialConfig={config}
       />,
     )
     const startBody = async () => {

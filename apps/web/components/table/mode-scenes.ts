@@ -109,7 +109,7 @@ const DRAW: Record<string, () => string> = {
     +mv(cd(150,56,104,68,'Batman',23),[[0,{r:-4}],[8,{r:4}],[16,{r:-4}],[24,{r:4}],[32,{r:-4}],[40,{r:4}],[48,{r:-4}],[60,{r:0}],[66,{y:-4,s:1.16}],[92,{}],[97,{r:-4,y:0,s:1}]],'ease-in-out')
     +say('Eu voo?',150,234,100,7,26,20, { tail: null })+say('Não!',46,122,66,16,28,20)+say('Uso máscara?',150,234,146,31,54,20, { tail: null })+say('Sim!',254,122,66,41,56,20)+mv(`<rect x="62" y="212" width="176" height="44" rx="22" fill="#111"/>${tx('Sou o Batman!',150,234,23,'#fff')}`,[[0,{s:0}],[61,{}],[65,{s:1.12}],[68,{s:1}],[92,{}],[95,{s:0}]]),
 
-  'pistas':()=>{const line=(n:number,t:string,i:number,a:number)=>mv(`<circle cx="62" cy="${36+i*31}" r="12" fill="var(--card)"/>${tx(String(n),62,36+i*31,15)}<text x="84" y="${42+i*31}" font-size="17.5" fill="#fff">${t}</text>`,[[0,{o:0,x:-16}],[a,{}],[a+3,{o:1,x:0}],[92,{}],[95,{o:0}]]);
+  'pistas':()=>{const line=(n:number,t:string,i:number,a:number)=>mv(`<circle cx="62" cy="${36+i*31}" r="12" fill="var(--card)"/>${tx(String(n),62,36+i*31,15)}<text x="84" y="${42+i*31}" font-size="15.5" fill="#fff">${t}</text>`,[[0,{o:0,x:-16}],[a,{}],[a+3,{o:1,x:0}],[92,{}],[95,{o:0}]]);
  const house=(i:number)=>`<rect x="${18+i*45}" y="216" width="39" height="34" rx="8" fill="${i==5?'var(--card)':'#0005'}"/>${tx(i==5?'★':String(i+1),37.5+i*45,233,16,i==5?'#111':'#fffb')}`;
  return `<rect x="38" y="10" width="224" height="112" rx="14" fill="#111"/>`+[0,1,2,3,4,5].map(house).join('')
     +line(7,'Visto casaco amarelo',0,5)+line(2,'Sou parente da grama',1,20)+line(9,'Macaco me adora',2,35)
