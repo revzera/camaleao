@@ -6,6 +6,7 @@ import confetti from 'canvas-confetti'
 import { ActionBar, ReplayBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import type { GameState, OncaAward, OncaState, Player } from '@/components/game/game-types'
+import type { GameSound } from '@/lib/hooks/use-game-sounds'
 import { OncaScoreboard, formatCards, useSteps } from './parts'
 
 const FIRST_AWARD_MS = 700
@@ -26,7 +27,7 @@ function times(n: number) {
 
 /** Prêmios um por um; depois a coroa cai em quem venceu. */
 export function OncaRevealView({
-  result, players, onca, currentPlayerId, isHost, onReset, loading, hostNick,
+  result, players, onca, currentPlayerId, isHost, onReset, loading, hostNick, onSound,
 }: {
   result: NonNullable<GameState['result']>
   players: Player[]
@@ -36,6 +37,7 @@ export function OncaRevealView({
   onReset: () => void
   loading: boolean
   hostNick?: string
+  onSound?: (sound: GameSound) => void
 }) {
   const byId = new Map(players.map((p) => [p.id, p]))
   const awards = (result.oncaAwards ?? []).filter((a) => a.playerIds.some((id) => byId.has(id)))
@@ -44,6 +46,8 @@ export function OncaRevealView({
   const winners = (result.winnerPlayerIds ?? []).map((id) => byId.get(id)).filter((p): p is Player => !!p)
 
   const hasWinner = winners.length > 0
+  useEffect(() => { if (step > 0 && !crowned) onSound?.('premio') }, [step, crowned, onSound])
+  useEffect(() => { if (crowned && hasWinner) onSound?.('coroa') }, [crowned, hasWinner, onSound])
   useEffect(() => {
     if (!crowned || !hasWinner) return
     confetti({

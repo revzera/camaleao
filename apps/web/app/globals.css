@@ -359,7 +359,16 @@
 .onca-rosettes { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 .onca-deal { animation: onca-deal 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
-.onca-sway { animation: onca-sway 4.5s ease-in-out 0.55s infinite; transform-origin: 50% 0; }
+.onca-sway { animation: onca-sway 4.5s ease-in-out 1s infinite; transform-origin: 50% 0; perspective: 900px; }
+.onca-flip { position: relative; transform-style: preserve-3d; animation: onca-flip 0.45s ease-in-out 0.5s both; }
+.onca-flip > .onca-card { backface-visibility: hidden; }
+.onca-flip-back { position: absolute; inset: 0; backface-visibility: hidden; transform: rotateY(180deg); }
+.onca-torn { position: relative; }
+.onca-half + .onca-half { position: absolute; inset: 0; }
+.onca-half--l { clip-path: polygon(0 -5%, 47% -5%, 53% 14%, 46% 31%, 54% 50%, 47% 68%, 53% 85%, 48% 105%, 0 105%); }
+.onca-half--r { clip-path: polygon(100% -5%, 47% -5%, 53% 14%, 46% 31%, 54% 50%, 47% 68%, 53% 85%, 48% 105%, 100% 105%); }
+.onca-half.onca-half--l { transform: translateX(-9px) rotate(-3deg); animation: onca-tear 0.4s ease-out 0.35s backwards; }
+.onca-half.onca-half--r { transform: translateX(9px) rotate(3deg); animation: onca-tear 0.4s ease-out 0.35s backwards; }
 .onca-back { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 16px 18px; font-family: var(--font-display); font-weight: 800; font-size: 19px; line-height: 1.2; overflow-wrap: anywhere; background: var(--color-paper); border: 3px solid var(--color-ink); border-radius: 22px; box-shadow: var(--shadow-hard-lg); }
 
 .onca-revote { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 2.5px solid var(--color-ink); border-radius: 14px; font-family: var(--font-display); font-size: 18px; }
@@ -369,9 +378,10 @@
 .onca-suspense { display: flex; flex-direction: column; gap: 26px; padding-top: 12px; }
 .onca-suspense .onca-card { animation: onca-shake 0.4s ease-in-out infinite; }
 .onca-winner { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.onca-winner-faces { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin-bottom: 6px; animation: reveal-pop 0.5s ease-out both; }
-.onca-fly { position: absolute; left: 50%; top: 50%; width: 46px; height: 64px; margin: -32px 0 0 -23px; background: #211B14; border: 2.5px solid #E9B44C; border-radius: 9px; opacity: 0; pointer-events: none; animation: onca-fly 1s ease-in 0.35s both; }
-.onca-fly--torn { clip-path: polygon(0 0, 44% 0, 56% 22%, 42% 45%, 58% 70%, 46% 100%, 0 100%); }
+/* Acima da carta parada: é dela que sai a que voa até quem ganhou. */
+.onca-winner-faces { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin-bottom: 6px; animation: reveal-pop 0.5s ease-out both; }
+.onca-prize { position: relative; display: inline-block; }
+.onca-fly { position: absolute; z-index: 1; left: 50%; top: 50%; width: 92px; margin: -65px 0 0 -46px; opacity: 0; pointer-events: none; animation: onca-fly 1s cubic-bezier(0.5, 0, 0.7, 0.6) 0.35s backwards; }
 
 .onca-score, .onca-votes, .onca-awards { list-style: none; margin: 0; padding: 0; }
 .onca-score { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
@@ -400,12 +410,14 @@
 @keyframes onca-deal  { from { transform: translateY(-70vh) rotate(-14deg); } to { transform: none; } }
 @keyframes onca-sway  { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(1.2deg); } 75% { transform: rotate(-1.2deg); } }
 @keyframes onca-shake { 0%, 100% { transform: rotate(-0.9deg); } 50% { transform: rotate(0.9deg); } }
-@keyframes onca-fly   { 0% { opacity: 1; transform: translateY(230px) scale(2.2) rotate(-12deg); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(0) scale(0.4) rotate(16deg); } }
+@keyframes onca-fly   { 0% { opacity: 1; transform: translateY(300px) scale(2) rotate(-10deg); } 90% { opacity: 1; } 100% { opacity: 0; transform: scale(0.35) rotate(200deg); } }
+@keyframes onca-flip  { from { transform: rotateY(-180deg); } to { transform: none; } }
+@keyframes onca-tear  { from { transform: none; } }
 @keyframes onca-dim   { from { opacity: 0; } to { opacity: 1; } }
 @keyframes onca-crown { from { opacity: 0; transform: translate(-50%, -180px) rotate(-26deg); } to { opacity: 1; transform: translate(-50%, 0) rotate(-6deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .onca-deal, .onca-sway, .onca-suspense .onca-card, .onca-winner-faces, .onca-votes li, .onca-award, .onca-coronation { animation: none; }
+  .onca-deal, .onca-sway, .onca-flip, .onca-half, .onca-suspense .onca-card, .onca-winner-faces, .onca-votes li, .onca-award, .onca-coronation { animation: none; }
   .onca-fly { display: none; }
   .onca-crown { animation: none; transform: translateX(-50%) rotate(-6deg); }
 }

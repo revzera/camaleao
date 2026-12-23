@@ -5,7 +5,8 @@ import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import { VoteOption } from '@/components/ui/vote-option'
 import type { OncaState, Player } from '@/components/game/game-types'
-import { OncaCardBack, OncaCardFace } from './parts'
+import type { GameSound } from '@/lib/hooks/use-game-sounds'
+import { OncaCardBack, OncaCardDeal, OncaCardFace } from './parts'
 
 function useSecondsLeft(expiresAt: number | null): number | null {
   const [left, setLeft] = useState<number | null>(null)
@@ -20,7 +21,7 @@ function useSecondsLeft(expiresAt: number | null): number | null {
 }
 
 export function PhaseCardVoting({
-  gameId, onca, players, expiresAt, currentPlayerId, isHost, loading, onVote, onClose,
+  gameId, onca, players, expiresAt, currentPlayerId, isHost, loading, onVote, onClose, onSound,
 }: {
   gameId: string
   onca: OncaState
@@ -31,9 +32,15 @@ export function PhaseCardVoting({
   loading: boolean
   onVote: (targetId: string, ballot: string) => Promise<boolean>
   onClose: () => void
+  onSound: (sound: GameSound) => void
 }) {
   const [vote, setVote] = useState<string | null>(null)
   const seconds = useSecondsLeft(expiresAt)
+  // O componente remonta a cada votação (key no ballot).
+  const isRevote = !!onca.revoteCandidates
+  useEffect(() => { onSound(isRevote ? 'revota' : 'carta') }, [isRevote, onSound])
+  useEffect(() => { if (isRevote && seconds && seconds < 10) onSound('tique') }, [isRevote, seconds, onSound])
+
   const voted = onca.votedPlayerIds.includes(currentPlayerId)
   const iRead = onca.readerId === currentPlayerId
   const reader = players.find((p) => p.id === onca.readerId)
@@ -86,11 +93,9 @@ export function PhaseCardVoting({
       )}
 
       {card ? (
-        <div className="onca-deal">
-          <div className={onca.revoteCandidates ? undefined : 'onca-sway'}>
-            <OncaCardFace {...card} number={onca.roundNumber} />
-          </div>
-        </div>
+        isRevote
+          ? <OncaCardFace {...card} number={onca.roundNumber} />
+          : <OncaCardDeal {...card} number={onca.roundNumber} />
       ) : iRead ? (
         <p className="onca-note" role="status">Pegando a carta...</p>
       ) : (

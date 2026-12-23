@@ -18,7 +18,7 @@ import { SecretCard } from '@/components/ui/secret-card'
 import { Sheet } from '@/components/ui/sheet'
 import { CamaleaoBackground } from '@/components/ui/background'
 import { useBackgroundVariant } from '@/lib/hooks/use-background-variant'
-import { useGameSounds } from '@/lib/hooks/use-game-sounds'
+import { useGameSounds, type GameSound } from '@/lib/hooks/use-game-sounds'
 import { SoundToggle } from '@/components/ui/sound-toggle'
 import { PlayerFaces } from '@/components/ui/player-faces'
 import { useWakeLock } from '@/lib/hooks/use-wake-lock'
@@ -394,9 +394,13 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     if (lastPhase.current === game.phase) return
     lastPhase.current = game.phase
     if (!playsShared) return
-    if (game.phase === 'voting' || game.phase === 'cardVoting') playRef.current('votacao')
-    if (game.phase === 'reveal') playRef.current('fim')
-  }, [game.phase, playsShared])
+    if (game.phase === 'voting') playRef.current('votacao')
+    // O Amigo da Onça tem sons próprios, no tempo das animações dele.
+    if (game.phase === 'reveal' && game.modeId !== 'amigo-da-onca') playRef.current('fim')
+  }, [game.phase, game.modeId, playsShared])
+  const playShared = useCallback((sound: GameSound) => {
+    if (playsShared) playRef.current(sound)
+  }, [playsShared])
 
   useWakeLock(!_devAssignment)
   const [bgVariant] = useBackgroundVariant()
@@ -662,6 +666,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             isHost={isHost}
             loading={loading}
             onVote={sendCardVote}
+            onSound={playShared}
             onClose={skipPendingGuesses}
           />
         )}
@@ -670,6 +675,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             key={game.onca.ballot}
             onca={game.onca}
             round={game.onca.lastRound}
+            onSound={playShared}
             players={game.players}
             isHost={isHost}
             loading={loading}
@@ -728,6 +734,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             qsmRoundHistory={game.qsmRoundHistory}
             qsmScoringMode={game.qsmScoringMode}
             onca={game.onca}
+            onSound={playShared}
           />
         )}
 

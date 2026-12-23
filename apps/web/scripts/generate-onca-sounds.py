@@ -1,0 +1,117 @@
+"""Sintetiza os efeitos do Amigo da Onça e junta no arquivo de sons do app.
+
+Uso (precisa de numpy e ffmpeg): python scripts/generate-onca-sounds.py
+Mantém os sons já existentes no começo do arquivo e imprime os tempos pra
+colar no SPRITE de lib/hooks/use-game-sounds.ts.
+"""
+import subprocess
+from pathlib import Path
+import numpy as np
+
+SR = 44100
+FILE = Path(__file__).parent.parent / "public" / "sounds" / "jogo.mp3"
+KEEP = 4.3  # segundos do arquivo ocupados pelos sons gerais
+rng = np.random.default_rng(7)
+
+
+def t(d): return np.arange(int(d * SR)) / SR
+def noise(d): return rng.uniform(-1, 1, int(d * SR))
+def decay(d, tau): return np.exp(-t(d) / tau)
+def sweep(a, b, d): return np.sin(2 * np.pi * np.cumsum(np.geomspace(a, b, int(d * SR))) / SR)
+def tone(f, d): return np.sin(2 * np.pi * f * t(d))
+
+
+def band(x, freq, q=2.0):
+    """Passa-banda com frequência que pode variar no tempo."""
+    freq = np.broadcast_to(freq, x.shape)
+    out, low, bp = np.empty_like(x), 0.0, 0.0
+    for i, (s, f) in enumerate(zip(x, 2 * np.sin(np.pi * freq / SR))):
+        low += f * bp
+        bp += f * (s - low - bp / q)
+        out[i] = bp
+    return out
+
+
+def mix(d, *parts):
+    out = np.zeros(int(d * SR))
+    for at, x, vol in parts:
+        i = int(at * SR)
+        x = x[: len(out) - i]
+        out[i:i + len(x)] += x * vol
+    out[-400:] *= np.linspace(1, 0, 400)
+    return out / np.abs(out).max() * 0.8
+
+
+def whoosh(d, a, b): return band(noise(d), np.geomspace(a, b, int(d * SR)), 3) * np.sin(np.pi * t(d) / d) ** 2
+def thud(): return sweep(170, 55, 0.18) * decay(0.18, 0.05) + band(noise(0.18), 900) * decay(0.18, 0.012)
+def flick(): return band(noise(0.05), 3800, 2) * decay(0.05, 0.011)
+def bell(f, d=0.7): return sum(tone(f * k, d) * decay(d, d / (3 + 2 * k)) / k for k in (1, 2.01, 3.02))
+
+
+def brass(f, d):
+    saw = sum(np.sin(2 * np.pi * f * k * t(d)) / k ** 1.4 for k in range(1, 9))
+    return saw * np.minimum(1, t(d) / 0.02) * np.minimum(1, (d - t(d)) / 0.06)
+
+
+def tear(d):
+    grain = np.repeat(rng.uniform(0, 1, int(d * 170) + 1) ** 2, SR // 170)
+    grain = np.pad(grain, (0, max(0, int(d * SR) - len(grain))))[: int(d * SR)]
+    return band(noise(d), np.geomspace(1500, 4200, int(d * SR)), 1.2) * grain
+
+
+def growl(d):
+    f = np.linspace(82, 58, int(d * SR))
+    ph = np.cumsum(f) / SR
+    src = 2 * (ph % 1) - 1 + 0.7 * noise(d)
+    rattle = 0.25 + np.abs(np.sin(2 * np.pi * 13 * t(d))) ** 1.5
+    body = band(src, 330, 3) + 0.7 * band(src, 760, 4)
+    return body * rattle * np.sin(np.pi * np.minimum(1, t(d) / d)) ** 0.6
+
+
+def roll():
+    d, parts, at = 1.95, [], 0.0
+    while at < d - 0.05:
+        p = at / d
+        hit = band(noise(0.07), 1700, 1) * decay(0.07, 0.02) + tone(95, 0.07) * decay(0.07, 0.03)
+        parts.append((at, hit, 0.12 + 0.88 * p ** 1.7))
+        at += 0.062 - 0.02 * p
+    return mix(d, *parts)
+
+
+SOUNDS = {
+    # Carta voa, bate na mesa e vira.
+    "carta": mix(1.05, (0, whoosh(0.45, 500, 2400), 0.8), (0.4, thud(), 1), (0.58, whoosh(0.3, 900, 3000), 0.4), (0.84, flick(), 0.9)),
+    "suspense": roll(),
+    # Pancada, carta voando até o vencedor e caindo na pilha.
+    "leva": mix(1.9, (0, thud(), 1), *[(0, brass(f, 0.4), 0.3) for f in (261.6, 329.6, 392)],
+                (0.35, whoosh(0.98, 400, 3200), 0.7), (1.33, thud(), 0.8), (1.34, bell(1046.5, 0.5), 0.35)),
+    "rasgou": mix(1.7, (0, thud(), 0.9), (0.35, tear(0.42), 1.3), (1.3, thud(), 0.5), (1.4, thud(), 0.5)),
+    "aberto": mix(0.13, (0, sweep(420, 880, 0.12) * decay(0.12, 0.04), 1)),
+    "revota": mix(0.75, *[(i * 0.17, brass(f, 0.15), 1) for i, f in enumerate((587.3, 440, 587.3, 440))]),
+    "tique": mix(0.09, (0, (tone(1250, 0.09) + 0.5 * tone(1870, 0.09)) * decay(0.09, 0.014), 1)),
+    "premio": mix(0.9, (0, bell(659.3), 0.7), (0.1, bell(987.8, 0.8), 0.9)),
+    # Coroa caindo, batida metálica, fanfarra e o rosnado da onça.
+    "coroa": mix(3.4, (0.1, sweep(1500, 520, 0.8) * np.linspace(0.3, 1, int(0.8 * SR)), 0.22),
+                 (0.92, sum(tone(f, 0.6) * decay(0.6, 0.12) for f in (1130, 1790, 2510, 3370)), 0.2), (0.92, thud(), 0.7),
+                 (1.15, brass(392, 0.12), 0.4), (1.3, brass(392, 0.12), 0.4),
+                 *[(1.45, brass(f, 0.75), 0.24) for f in (261.6, 392, 523.3, 659.3)],
+                 (2.1, growl(1.25), 0.75)),
+}
+
+if __name__ == "__main__":
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(FILE), "-t", str(KEEP), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
+                         capture_output=True, check=True).stdout
+    base = np.frombuffer(raw, np.float32)
+    out = [np.pad(base, (0, int(4.5 * SR) - len(base)))]
+    at = 4.5
+    for name, x in SOUNDS.items():
+        d = len(x) / SR
+        print(f"  {name}: [{round(at * 1000)}, {round(d * 1000)}],")
+        gap = 0.25
+        out.append(np.pad(x, (0, int((d + gap) * SR) - len(x))))
+        at += int((d + gap) * SR) / SR
+    data = np.concatenate(out).astype(np.float32).tobytes()
+    tmp = FILE.with_suffix(".tmp.mp3")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-b:a", "96k", str(tmp)],
+                   input=data, check=True)
+    tmp.replace(FILE)

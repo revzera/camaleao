@@ -9,9 +9,10 @@ const onca = {
   goal: 5, scores: { p0: 0, p1: 0, p2: 0 }, activePlayerIds: ['p0', 'p1', 'p2'], roundNumber: 1, ballot: '0',
   readerId: 'p1', card: null, votedPlayerIds: [], revoteCandidates: null, lastRound: null, hasWinner: false,
 }
+const onSound = vi.fn()
 const show = (me: string, onVote = vi.fn().mockResolvedValue(true)) => {
   render(<PhaseCardVoting gameId="g" onca={onca} players={players as never} expiresAt={null}
-    currentPlayerId={me} isHost={false} loading={false} onVote={onVote} onClose={vi.fn()} />)
+    currentPlayerId={me} isHost={false} loading={false} onVote={onVote} onClose={vi.fn()} onSound={onSound} />)
   return onVote
 }
 
@@ -30,7 +31,9 @@ describe('PhaseCardVoting com leitor', () => {
   })
 
   it('os outros sabem quem lê, já podem votar e nem pedem a carta', async () => {
+    onSound.mockClear()
     const onVote = show('p0')
+    expect(onSound.mock.calls).toEqual([['carta']])
     expect(screen.getByText('Bia lê a carta em voz alta')).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
     await userEvent.click(screen.getByText('Caio'))

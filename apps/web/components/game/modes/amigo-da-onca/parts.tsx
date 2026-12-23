@@ -30,7 +30,7 @@ export function OncaCardFace({ text, theme, number, size = 'md' }: {
   text: string
   theme: string
   number: number
-  size?: 'md' | 'lg'
+  size?: 'sm' | 'md' | 'lg'
 }) {
   const { suit: Suit, bg, line, text: textColor } = THEMES[theme] ?? THEMES.caos
   const colors = { '--onca-bg': bg, '--onca-line': line, '--onca-text': textColor } as CSSProperties
@@ -48,9 +48,33 @@ export function OncaCardFace({ text, theme, number, size = 'md' }: {
   )
 }
 
-export function OncaCardBack() {
+/** A carta chega virada pra baixo, bate na mesa e vira. */
+export function OncaCardDeal(props: { text: string; theme: string; number: number }) {
   return (
-    <div className="onca-card onca-card--sm" aria-hidden>
+    <div className="onca-deal">
+      <div className="onca-sway">
+        <div className="onca-flip">
+          <OncaCardFace {...props} />
+          <div className="onca-flip-back"><OncaCardBack size="md" /></div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Empate final: a mesma carta em duas metades que se afastam. */
+export function OncaCardTorn(props: { text: string; theme: string; number: number }) {
+  return (
+    <div className="onca-torn">
+      <div className="onca-half onca-half--l"><OncaCardFace {...props} /></div>
+      <div className="onca-half onca-half--r" aria-hidden><OncaCardFace {...props} /></div>
+    </div>
+  )
+}
+
+export function OncaCardBack({ size = 'sm' }: { size?: 'sm' | 'md' }) {
+  return (
+    <div className={`onca-card onca-card--${size}`} aria-hidden>
       <div className="onca-card-in"><OncaRosettes /></div>
     </div>
   )
@@ -86,6 +110,7 @@ export function OncaScoreboard({ onca, players }: { onca: OncaState; players: Pl
 }
 
 const REDUCED = '(prefers-reduced-motion: reduce)'
+export const reducedMotion = () => window.matchMedia?.(REDUCED).matches ?? false
 
 /** Conta passos no tempo: `delays[i]` é a espera antes do passo i+1. Com
  *  "reduzir movimento" ligado, pula direto pro último. */
@@ -95,7 +120,7 @@ export function useSteps(delays: number[]): [step: number, skip: () => void] {
   const delay = delays[step]
   useEffect(() => {
     if (step >= total) return
-    const reduced = window.matchMedia?.(REDUCED).matches ?? false
+    const reduced = reducedMotion()
     const t = setTimeout(() => setStep(reduced ? total : step + 1), reduced ? 0 : delay)
     return () => clearTimeout(t)
   }, [step, total, delay])
