@@ -397,7 +397,7 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
 
     await tx.room.update({
       where: { id: room.id },
-      data: { status: 'IN_GAME', config: j({ ...ctx.roomConfig, ...roomConfigPatch, ...config }) },
+      data: { status: 'IN_GAME', config: j({ ...ctx.roomConfig, ...roomConfigPatch, ...config, wishes: {} }) },
     })
 
     return g

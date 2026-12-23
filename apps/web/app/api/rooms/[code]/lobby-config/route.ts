@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getPlayerId } from '@/lib/session'
 import { prisma } from '@/lib/db/prisma'
-import { Prisma } from '@/lib/db/generated/client'
 import { getRoomChannel } from '@/lib/realtime/server'
 
 const bodySchema = z.object({
@@ -58,11 +57,12 @@ export async function POST(
   // whUsedWordIds, t10UsedListIds, hnUsedSetIds, wkyUsedQuestionIds — ver
   // SetupResult.roomConfigPatch). Um overwrite aqui apagava esse histórico
   // toda vez que o host mexesse em qualquer campo do lobby entre partidas.
-  const existingConfig = (room.config as Record<string, unknown> | null) ?? {}
-  await prisma.room.update({
-    where: { id: room.id },
-    data: { modeId: parsed.data.modeId, config: { ...existingConfig, ...parsed.data } as unknown as Prisma.InputJsonValue },
-  })
+  // É um UPDATE só (sem ler antes) pra não apagar um "Quero esse" que chegue
+  // no mesmo instante (ver wish/route.ts).
+  await prisma.$executeRaw`
+    UPDATE "Room"
+    SET "modeId" = ${parsed.data.modeId}, config = COALESCE(config, '{}'::jsonb) || ${JSON.stringify(parsed.data)}::jsonb
+    WHERE id = ${room.id} AND status = 'LOBBY'`
 
   // customFieldValues carrega o conteúdo secreto do modo hostCustom (palavra,
   // dica, termos) que o host está digitando — NUNCA pode ir pro canal Ably

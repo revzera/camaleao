@@ -8,7 +8,9 @@ import {
 } from 'lucide-react'
 import { useAblyEvent, useAblyPresenceSync, resetRealtime } from '@/lib/realtime/client'
 import { postAction } from '@/lib/hooks/use-game-action'
-import { ModeFacts, ModePicker } from './mode-picker'
+import { ModePicker } from './mode-picker'
+import { ModeRow, type Fans } from './mode-row'
+import { GuestTable } from './guest-table'
 import { InviteButtons } from './invite'
 import { FacePicker } from './face-picker'
 import { PlayerFaces } from '@/components/ui/player-faces'
@@ -21,7 +23,7 @@ import type { WinRuleId } from '@/lib/game/types'
 import { CircleCheckBig, TriangleAlert, Wifi, MapPin, Volume2, Clock, HelpCircle, Flag, BookOpen, Flame } from 'lucide-react'
 import { Table } from '@/components/ui/table'
 import { TableRing } from '@/components/table/table-ring'
-import { GameCard } from '@/components/table/game-card'
+import { ModeCard } from '@/components/table/mode-card'
 import { SoundToggle } from '@/components/ui/sound-toggle'
 import { useGameSounds } from '@/lib/hooks/use-game-sounds'
 import { TourSheet, MODE_TOURS } from '@/components/game/tour-sheet'
@@ -282,6 +284,14 @@ function StepperRow({
   )
 }
 
+/** Mapa novo com o pedido da pessoa trocado (null tira). */
+function withWish(all: Record<string, string>, playerId: string, modeId: string | null) {
+  const next = { ...all }
+  if (modeId) next[playerId] = modeId
+  else delete next[playerId]
+  return next
+}
+
 // ══ Main component ════════════════════════════════════════════════
 
 export function LobbyRealtime({
@@ -302,6 +312,12 @@ export function LobbyRealtime({
   const [players, setPlayers] = useState(initialPlayers)
   const [stats, setStats] = useState<RoomStats>(initialStats)
   const [sessionMode, setSessionMode] = useState<'local' | 'online'>(initialSessionMode)
+  // Convidado espiando outro jogo; null = acompanhando a escolha do host.
+  const [viewId, setViewId] = useState<string | null>(null)
+  // Host: carta em que o baralho de jogos abre (a que ele tocou nos ícones).
+  const [pickerStartId, setPickerStartId] = useState<string | null>(null)
+  // "Quero esse": id de quem pediu -> jogo.
+  const [wishes, setWishes] = useState<Record<string, string>>((cfg.wishes as Record<string, string>) ?? {})
   const [tourModeId, setTourModeId] = useState<string | null>(null)
   const [tourOpen, setTourOpen] = useState(false)
   const [kickId, setKickId] = useState<string | null>(null)
@@ -373,6 +389,7 @@ export function LobbyRealtime({
       setPlayers(data.players)
       setStats(data.stats ?? {})
       if (data.sessionMode) setSessionMode(data.sessionMode)
+      setWishes(data.config?.wishes ?? {})
     } catch { /* ignora */ }
   }, [roomCode, router])
 
@@ -408,6 +425,10 @@ export function LobbyRealtime({
   useAblyEvent(`room:${roomCode}`, 'player:updated', refetch)
   useAblyEvent(`room:${roomCode}`, 'room:settings-updated', (msg) => {
     if (msg.data?.sessionMode) setSessionMode(msg.data.sessionMode)
+  })
+  useAblyEvent(`room:${roomCode}`, 'lobby:wish', (msg) => {
+    const { playerId, modeId } = msg.data ?? {}
+    if (typeof playerId === 'string') setWishes((all) => withWish(all, playerId, modeId ?? null))
   })
   // Rascunho de configuração do modo — o host publica a cada mudança (debounced,
   // ver efeito abaixo); os demais jogadores só espelham, nunca editam.
@@ -486,6 +507,16 @@ export function LobbyRealtime({
     const result = await postAction(`/api/rooms/${roomCode}/face`, { face })
     if (!result.ok) {
       setPlayers(previous)
+      setStartError(result.error)
+    }
+  }
+
+  async function handleWish(modeId: string | null) {
+    const previous = wishes[currentPlayerId] ?? null
+    setWishes((all) => withWish(all, currentPlayerId, modeId))
+    const result = await postAction(`/api/rooms/${roomCode}/wish`, { modeId })
+    if (!result.ok) {
+      setWishes((all) => withWish(all, currentPlayerId, previous))
       setStartError(result.error)
     }
   }
@@ -624,14 +655,63 @@ export function LobbyRealtime({
   const answerTimeLabel = answerTimeOptionsFor(selectedMode.id).find((t) => t.id === answerTimeSec)?.name ?? '—'
   const qsmScoringLabel = QSM_SCORING_MODES.find((s) => s.id === qsmScoringMode)?.name ?? '—'
 
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
   // Win rules available for current mode
   const availableRules = WIN_RULES.filter((r) => selectedMode.supportedWinRules.includes(r.id))
+
+  // Uma lista só: vira os botões do host e a linha de resumo do convidado
+  // (`short`; vazio = não vale a pena contar).
+  const settings: { picker: Exclude<PickerKey, null>; icon: LucideIcon; label: string; value: string; short: string }[] = []
+  if (availableRules.length > 0) settings.push({ picker: 'rule', icon: VenetianMask, label: 'Regra', value: ruleLabel, short: `regra “${ruleLabel}”` })
+  if (isOnca) {
+    settings.push(
+      { picker: 'oncaReader', icon: BookOpen, label: 'Quem vê a carta', value: oncaReader ? `${oncaReader.nick} lê` : 'Todo mundo', short: oncaReader ? `${oncaReader.nick} lê a carta` : 'todo mundo vê a carta' },
+      { picker: 'oncaDeck', icon: Flame, label: 'Baralho', value: oncaAdult ? 'Normal + Adulto' : 'Normal', short: oncaAdult ? 'com baralho adulto' : '' },
+      { picker: 'oncaGoal', icon: Trophy, label: 'Cartas pra ganhar', value: `${oncaGoal}`, short: `ganha com ${oncaGoal} cartas` },
+    )
+  }
+  if (!selectedMode.teamsConfig && !isOnca) settings.push({ picker: 'content', icon: LinkIcon, label: 'Conteúdo', value: contentLabel, short: contentSource === 'library' && contentGranularity === 'random' ? '' : isWhoAmI ? 'vocês escrevem os personagens' : contentSource === 'library' ? `lista “${contentLabel}”` : 'o host escreve' })
+  if (showRounds) settings.push({ picker: 'rounds', icon: Repeat2, label: 'Rodadas', value: roundsLabel, short: count(rounds, 'rodada', 'rodadas') })
+  if (usesImpostors) settings.push({ picker: 'impostors', icon: Users, label: 'Impostores', value: impostorsLabel, short: count(impostorCount, 'impostor', 'impostores') })
+  if (selectedMode.livesConfig) settings.push({ picker: 'lives', icon: Users, label: 'Vidas', value: livesLabel, short: count(livesPerPlayer, 'vida', 'vidas') })
+  if (isTop10) settings.push({ picker: 'endRule', icon: Flag, label: 'Quando acaba', value: top10EndRule === 'list' ? 'Fim da lista' : 'Fim das vidas', short: top10EndRule === 'list' ? 'acaba no fim da lista' : 'acaba no fim das vidas' })
+  if (selectedMode.teamsConfig) {
+    settings.push(
+      { picker: 'teams', icon: Users, label: 'Times', value: teamsLabel, short: `${teamsCount} times` },
+      { picker: 'scoring', icon: VenetianMask, label: 'Pontuação', value: scoringLabel, short: `pontuação “${scoringLabel}”` },
+      { picker: 'contentRating', icon: VenetianMask, label: 'Conteúdo', value: contentRatingLabel, short: contentRating === 'family' ? 'perguntas leves' : 'perguntas pesadas' },
+    )
+  }
+  if (selectedMode.id === 'word-hint' || selectedMode.id === 'quem-sabe-mais' || isTop10) settings.push({ picker: 'answerTime', icon: Clock, label: 'Tempo por resposta', value: answerTimeLabel, short: answerTimeSec ? `${answerTimeLabel} por resposta` : 'sem limite de tempo' })
+  if (selectedMode.id === 'quem-sabe-mais') settings.push({ picker: 'qsmScoring', icon: VenetianMask, label: 'Pontuação', value: qsmScoringLabel, short: qsmScoringMode === 'coins' ? 'com moedas' : 'ganha quem chega mais perto' })
 
   // Campeão da sala: quem mais venceu (empate mostra a coroa nos dois).
   const maxWins = Math.max(0, ...players.map((p) => stats[p.id]?.wins ?? 0))
   const canRemove = (p: Player) => isHost && !p.isHost && p.id !== currentPlayerId
   const me = players.find((p) => p.id === currentPlayerId)
   const kickTarget = players.find((p) => p.id === kickId)
+  const winsBadge = (id: string) => {
+    const wins = stats[id]?.wins ?? 0
+    if (!wins) return null
+    return (
+      <span className="seat-badge" title={`${wins} vitória${wins === 1 ? '' : 's'}`}>
+        {wins === maxWins ? <Crown size={19} fill="var(--card)" color="#141414" /> : <Trophy size={14} />} {wins}
+      </span>
+    )
+  }
+  // O host escolheu justo o que a pessoa olhava: ela volta a acompanhar.
+  if (viewId === selectedMode.id) setViewId(null)
+  // O host escolhe direto, então pedido dele não conta; quem saiu também não.
+  const fans: Fans = {}
+  for (const p of players) {
+    if (!p.isHost && wishes[p.id]) (fans[wishes[p.id]] ??= []).push(p)
+  }
+  const viewMode = (!isHost && modesMeta.find((m) => m.id === viewId)) || selectedMode
+  function openModes(startId: string) {
+    setPickerStartId(startId)
+    setPicker('mode')
+  }
   function openTour(mode: ModeMeta) {
     setPicker(null)
     setTourModeId(mode.id)
@@ -640,7 +720,7 @@ export function LobbyRealtime({
 
   return (
     <PlayerFaces players={players}>
-    <Table modeId={selectedMode.id} style={{ position: 'relative', zIndex: 0, height: '100dvh', display: 'flex', flexDirection: 'column' }}>
+    <Table modeId={viewMode.id} style={{ position: 'relative', zIndex: 0, height: '100dvh', display: 'flex', flexDirection: 'column' }}>
       <header className="cml-header">
         <div>
           <p className="cml-header-eyebrow">Sala</p>
@@ -657,10 +737,12 @@ export function LobbyRealtime({
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
       <div style={{ maxWidth: 430, margin: '0 auto', padding: '4px 14px 18px' }}>
 
+        {isHost ? (
+        <>
         <TableRing
           people={players}
           meId={currentPlayerId}
-          height="clamp(340px, 58dvh, 560px)"
+          height="clamp(340px, 54dvh, 560px)"
           canPick={(p) => p.id === currentPlayerId || canRemove(p)}
           seatLabel={(p) => (p.id === currentPlayerId ? 'Trocar meu rosto' : canRemove(p) ? `Opções de ${p.nick}` : p.nick)}
           faded={(p) => !p.connected}
@@ -669,79 +751,45 @@ export function LobbyRealtime({
             setKickId(p.id)
             setPicker('kick')
           }}
-          badge={(p) => {
-            const wins = stats[p.id]?.wins ?? 0
-            if (!wins) return null
-            return (
-              <span className="seat-badge" title={`${wins} vitória${wins === 1 ? '' : 's'}`}>
-                {wins === maxWins ? <Crown size={19} fill="var(--card)" color="#141414" /> : <Trophy size={14} />} {wins}
-              </span>
-            )
-          }}
+          badge={(p) => winsBadge(p.id)}
         >
-          {isHost ? (
-            <button type="button" className="lobby-card" aria-label="Trocar jogo" onClick={() => setPicker('mode')}>
-              <GameCard art modeId={selectedMode.id}>{selectedMode.name}</GameCard>
-              <span className="lobby-swap"><Repeat2 size={22} strokeWidth={2.6} /></span>
-            </button>
-          ) : (
-            <span className="lobby-card"><GameCard art modeId={selectedMode.id}>{selectedMode.name}</GameCard></span>
-          )}
+          <button type="button" className="lobby-card" aria-label="Trocar jogo" onClick={() => openModes(selectedMode.id)}>
+            <ModeCard key={selectedMode.id} mode={selectedMode} playing />
+            <span className="lobby-swap"><Repeat2 size={22} strokeWidth={2.6} /></span>
+          </button>
         </TableRing>
+
+        <ModeRow chosenId={selectedMode.id} viewId={selectedMode.id} fans={fans} onPick={openModes} />
 
         <div className="lobby-pitch">
           <p>{selectedMode.hook}</p>
-          <ModeFacts mode={selectedMode} />
           <button type="button" className="cml-btn cml-btn--ghost" onClick={() => openTour(selectedMode)}>
             <HelpCircle size={18} /> Como joga
           </button>
         </div>
+        </>
+        ) : (
+          <GuestTable
+            people={players}
+            meId={currentPlayerId}
+            chosen={selectedMode}
+            viewId={viewMode.id}
+            onView={(id) => setViewId(id === selectedMode.id ? null : id)}
+            onFace={() => setPicker('face')}
+            onHowTo={openTour}
+            badge={winsBadge}
+            fans={fans}
+            onWish={handleWish}
+          />
+        )}
 
-        {/* Setting rows inline — mesma tela pro host e pros demais, só que
-            os não-host não conseguem abrir os sheets pra alterar. */}
+        {isHost && (
         <div style={{ marginTop: 26 }}>
           <h2 className="cml-label">Ajustes</h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-            {availableRules.length > 0 && (
-              <SettingRow icon={VenetianMask} label="Regra"      value={ruleLabel}      onClick={() => setPicker('rule')} disabled={!isHost} />
-            )}
-            {isOnca && (
-              <>
-                <SettingRow icon={BookOpen} label="Quem vê a carta" value={oncaReader ? `${oncaReader.nick} lê` : 'Todo mundo'} onClick={() => setPicker('oncaReader')} disabled={!isHost} />
-                <SettingRow icon={Flame} label="Baralho" value={oncaAdult ? 'Normal + Adulto' : 'Normal'} onClick={() => setPicker('oncaDeck')} disabled={!isHost} />
-                <SettingRow icon={Trophy} label="Cartas pra ganhar" value={`${oncaGoal}`} onClick={() => setPicker('oncaGoal')} disabled={!isHost} />
-              </>
-            )}
-            {!selectedMode.teamsConfig && !isOnca && (
-              <SettingRow icon={LinkIcon}     label="Conteúdo"   value={contentLabel}   onClick={() => setPicker('content')} disabled={!isHost} />
-            )}
-            {showRounds && (
-              <SettingRow icon={Repeat2}   label="Rodadas"    value={roundsLabel}    onClick={() => setPicker('rounds')} disabled={!isHost} />
-            )}
-            {usesImpostors && (
-              <SettingRow icon={Users}        label="Impostores" value={impostorsLabel} onClick={() => setPicker('impostors')} disabled={!isHost} />
-            )}
-            {selectedMode.livesConfig && (
-              <SettingRow icon={Users}        label="Vidas"      value={livesLabel}     onClick={() => setPicker('lives')} disabled={!isHost} />
-            )}
-            {isTop10 && (
-              <SettingRow icon={Flag}         label="Quando acaba" value={top10EndRule === 'list' ? 'Fim da lista' : 'Fim das vidas'} onClick={() => setPicker('endRule')} disabled={!isHost} />
-            )}
-            {selectedMode.teamsConfig && (
-              <SettingRow icon={Users}        label="Times"      value={teamsLabel}     onClick={() => setPicker('teams')} disabled={!isHost} />
-            )}
-            {selectedMode.teamsConfig && (
-              <SettingRow icon={VenetianMask} label="Pontuação"  value={scoringLabel}   onClick={() => setPicker('scoring')} disabled={!isHost} />
-            )}
-            {selectedMode.teamsConfig && (
-              <SettingRow icon={VenetianMask} label="Conteúdo"   value={contentRatingLabel} onClick={() => setPicker('contentRating')} disabled={!isHost} />
-            )}
-            {(selectedMode.id === 'word-hint' || selectedMode.id === 'quem-sabe-mais' || selectedMode.id === 'top10-duvido') && (
-              <SettingRow icon={Clock}        label="Tempo por resposta" value={answerTimeLabel} onClick={() => setPicker('answerTime')} disabled={!isHost} />
-            )}
-            {selectedMode.id === 'quem-sabe-mais' && (
-              <SettingRow icon={VenetianMask} label="Pontuação"  value={qsmScoringLabel} onClick={() => setPicker('qsmScoring')} disabled={!isHost} />
-            )}
+            {settings.map((s) => (
+              <SettingRow key={s.picker} icon={s.icon} label={s.label} value={s.value} onClick={() => setPicker(s.picker)} />
+            ))}
           </div>
           {selectedMode.teamsConfig && (
             <div style={{
@@ -765,6 +813,7 @@ export function LobbyRealtime({
             </div>
           )}
         </div>
+        )}
 
         <div style={{ marginTop: 22, display: 'flex', flexDirection: 'column', gap: 9 }}>
           <h2 className="cml-label" style={{ margin: '0 0 2px' }}>Sala</h2>
@@ -803,7 +852,10 @@ export function LobbyRealtime({
               {!starting && canStart && <Play size={18} />}
             </Button>
         ) : (
-          <p className="cml-bar-note">Esperando {players.find((p) => p.isHost)?.nick ?? 'o host'} começar</p>
+          <div className="guest-bar">
+            <p>Esperando {players.find((p) => p.isHost)?.nick ?? 'o host'} começar</p>
+            <small>{viewMode.id !== selectedMode.id && <b>{selectedMode.name}: </b>}{settings.map((s) => s.short).filter(Boolean).join(', ')}</small>
+          </div>
         )}
       </div>{/* /footer-inner */}
       </div>{/* /footer-outer */}
@@ -813,6 +865,8 @@ export function LobbyRealtime({
           open={picker === 'mode'}
           onClose={() => setPicker(null)}
           selectedId={selectedMode.id}
+          startId={pickerStartId ?? selectedMode.id}
+          fans={fans}
           playerCount={players.length}
           onSelect={(mode) => { if (mode.id !== selectedMode.id) handleSelectMode(mode); setPicker(null) }}
           onHowTo={openTour}
