@@ -200,7 +200,7 @@ export function PhasePistasTable({ pistas, phase, players, mine, meId, isHost, l
           <button type="button" className="cml-btn cml-btn--big" disabled={loading} onClick={() => onMove({ move: 'undo' })}>
             <Undo2 size={20} /> Desfazer{seconds !== null ? ` (${seconds})` : ''}
           </button>
-        ) : <p className="cml-bar-note"><Hourglass size={17} style={{ verticalAlign: '-3px' }} /> A resposta já vem</p>)}
+        ) : <p className="cml-bar-note"><Hourglass size={18} style={{ display: 'inline-block', verticalAlign: '-0.15em', marginRight: 6 }} />A resposta já vem</p>)}
 
         {(canContest || showSkip) && (
           <div className="pis-small-row">

@@ -1,35 +1,42 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Flag } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Avatar } from '@/components/ui/avatar'
 import type { Person } from '@/components/table/table-ring'
 import { reducedMotion } from '@/components/game/modes/amigo-da-onca/parts'
-import { boardLayout } from './board-layout'
+import { BOARD_H, BOARD_W, LIGHTS, UNIT, boardArt, clampCamera, closeCamera, tokenSpot, wideCamera, type Camera, type Spot } from './board-layout'
 
 const WAIT_MS = 700
-const HOP_MS = 230
-const FACE = 52
+const HOP_MS = 290
+/** Quanto a câmera ainda fica em quem chegou antes de mostrar a casa toda. */
+const REST_MS = 1300
+/** Com mais gente que isto, os bonecos perdem o contorno pra não pesar no celular. */
+const CROWD = 10
+const FOOT = 62
+
+const put = ({ x, y }: Spot, size: number): CSSProperties => ({ left: x, top: y, width: size, height: size })
 
 /**
- * O tabuleiro. Só estado público e nenhum botão: serve igual numa TV.
- * Com `before`, cada boneco sai de lá e vai casa por casa até `scores`.
+ * O Casarão. Só estado público, então serve igual numa TV.
+ * Com `before`, cada boneco sai de lá e vai casa por casa até `scores`, um de cada vez.
+ * `explore` liga os botões de quem está com o celular na mão: achar alguém e arrastar.
  */
-export function PistasBoardScene({ goal, scores, before, people, meId, onHop, onArrive }: {
+export function PistasBoardScene({ goal, scores, before, people, meId, explore = false, onHop, onArrive }: {
   goal: number
   scores: Record<string, number>
   before?: Record<string, number>
   people: Person[]
   meId?: string
+  explore?: boolean
   onHop?: () => void
   onArrive?: () => void
 }) {
   const box = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(328)
+  const [size, setSize] = useState({ width: 360, height: 420 })
   useLayoutEffect(() => {
     const el = box.current
     if (!el) return
-    const measure = () => { if (el.clientWidth) setWidth(el.clientWidth) }
+    const measure = () => { if (el.clientWidth && el.clientHeight) setSize({ width: el.clientWidth, height: el.clientHeight }) }
     measure()
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(measure)
@@ -37,64 +44,153 @@ export function PistasBoardScene({ goal, scores, before, people, meId, onHop, on
     return () => observer.disconnect()
   }, [])
 
-  const house = (points: number | undefined) => Math.min(goal, points ?? 0)
-  const longest = before ? Math.max(0, ...people.map((p) => house(scores[p.id]) - house(before[p.id]))) : 0
+  const { image, houses, rooms } = useMemo(() => boardArt(goal), [goal])
+  const house = (points: number | undefined) => Math.min(goal, Math.max(0, points ?? 0))
+  const movers = before
+    ? people.map((p) => ({ id: p.id, from: house(before[p.id]), to: house(scores[p.id]) }))
+        .filter((m) => m.to > m.from).sort((a, b) => (b.to - b.from) - (a.to - a.from))
+    : []
+  const total = movers.reduce((sum, m) => sum + m.to - m.from, 0)
+
   const [hops, setHops] = useState(0)
+  const [rested, setRested] = useState(false)
+  /** De quem é a vez de andar e quantos pulos já deu. */
+  const progress = (count: number) => {
+    let left = count
+    for (const m of movers) {
+      if (left < m.to - m.from) return { mover: m, done: left }
+      left -= m.to - m.from
+    }
+    const last = movers.at(-1)
+    return last ? { mover: last, done: last.to - last.from } : null
+  }
+  const now = progress(hops)
+  const startsNext = now?.done === 0
+
   const callbacks = useRef({ onHop, onArrive })
   useEffect(() => { callbacks.current = { onHop, onArrive } }, [onHop, onArrive])
   useEffect(() => {
-    if (hops >= longest) return
+    if (hops >= total) return
     const jump = reducedMotion()
     const t = setTimeout(() => {
-      const next = jump ? longest : hops + 1
+      const next = jump ? total : hops + 1
       setHops(next)
-      if (!jump) callbacks.current.onHop?.()
-      if (next === longest) callbacks.current.onArrive?.()
-    }, jump ? 0 : hops === 0 ? WAIT_MS : HOP_MS)
+      if (jump) setRested(true)
+      else callbacks.current.onHop?.()
+      if (next === total) callbacks.current.onArrive?.()
+    }, jump ? 0 : startsNext ? WAIT_MS : HOP_MS)
     return () => clearTimeout(t)
-  }, [hops, longest])
+  }, [hops, total, startsNext])
+  const arrived = total > 0 && hops >= total
+  useEffect(() => {
+    if (!arrived) return
+    const t = setTimeout(() => setRested(true), REST_MS)
+    return () => clearTimeout(t)
+  }, [arrived])
+  const walking = total > 0 && !rested
 
-  const starters = people.filter((p) => house((before ?? scores)[p.id]) === 0).length
-  const board = useMemo(() => boardLayout(goal, width, starters), [goal, width, starters])
-
-  const groups = new Map<number, Person[]>()
-  const moving = new Set<string>()
-  for (const p of people) {
-    const end = house(scores[p.id])
-    const from = before ? house(before[p.id]) : end
-    const at = Math.min(end, from + hops)
-    if (hops > 0 && from + hops <= end) moving.add(p.id)
-    groups.set(at, [...(groups.get(at) ?? []), p])
+  // Quem já andou está no fim, quem ainda não foi espera onde estava.
+  const at = new Map<string, number>()
+  let left = hops
+  for (const p of people) at.set(p.id, house(scores[p.id]))
+  for (const m of movers) {
+    const did = Math.min(left, m.to - m.from)
+    at.set(m.id, m.from + did)
+    left -= did
+  }
+  const groups = new Map<number, string[]>()
+  for (const p of people) groups.set(at.get(p.id)!, [...(groups.get(at.get(p.id)!) ?? []), p.id])
+  const place = (id: string) => {
+    const group = groups.get(at.get(id)!)!
+    return tokenSpot(houses, at.get(id)!, group.indexOf(id), group.length)
   }
 
+  const [picked, setPicked] = useState<string | null>(null)
+  const [dragged, setDragged] = useState<Camera | null>(null)
+  const drag = useRef<{ x: number; y: number } | null>(null)
+  const focus = walking && now ? now.mover.id : picked && at.has(picked) ? picked : null
+  const { width, height } = size
+  const camera = !walking && dragged
+    ? clampCamera(width, height, dragged)
+    : focus ? closeCamera(width, height, place(focus)) : wideCamera(width, height, explore ? FOOT : 0)
+  const canDrag = explore && !walking && focus !== null
+
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (!canDrag || (e.target as Element).closest('button')) return
+    drag.current = { x: e.clientX - camera.x, y: e.clientY - camera.y }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (drag.current) setDragged({ zoom: camera.zoom, x: e.clientX - drag.current.x, y: e.clientY - drag.current.y })
+  }
+  const release = () => { drag.current = null }
+  const look = (id: string | null) => { setDragged(null); setPicked(id) }
+
+  const best = Math.max(...people.map((p) => house(scores[p.id])))
+  const ranking = [...people].sort((a, b) => at.get(b.id)! - at.get(a.id)!)
+  const chips = ranking.slice(0, 4)
+  const me = people.find((p) => p.id === meId)
+  if (me && !chips.includes(me)) chips[chips.length - 1] = me
+  const roomAt = focus ? rooms[at.get(focus)!] : null
+  const outside = focus !== null && at.get(focus) === 0
+  const target = walking && now && !arrived ? houses[now.mover.to] : null
+
   return (
-    <div ref={box} className="pis-board" style={{ height: board.height }} role="img"
-      aria-label={`Tabuleiro de ${goal} casas. ${people.map((p) => `${p.nick}: ${house(scores[p.id])}`).join(', ')}`}>
-      {Array.from({ length: goal }, (_, i) => {
-        const { x, y } = board.house(i + 1)
-        const last = i + 1 === goal
-        const taken = groups.has(i + 1)
-        return (
-          <span key={i} className={`pis-house ${last ? 'is-last' : ''}`} style={{ left: x - board.cell / 2 + 1.5, top: y - board.cellH / 2 + 1.5, width: board.cell - 3, height: board.cellH - 3 }}>
-            {taken ? null : last ? <Flag size={16} strokeWidth={3} /> : i + 1}
-          </span>
-        )
-      })}
-      <span className="pis-start" style={{ top: board.boardH + 6 }}>Largada</span>
-      {[...groups].flatMap(([at, group]) => group.map((p, i) => {
-        const { x, y, size } = board.token(at, i, group.length)
-        return (
-          <span key={p.id} className={`pis-token ${p.id === meId ? 'is-me' : ''}`} style={{ transform: `translate(${x - size / 2}px, ${y - size / 2}px)`, zIndex: p.id === meId ? 3 : 2 }}>
-            {/* A chave muda a cada casa pra o pulinho recomeçar. */}
-            <span key={moving.has(p.id) ? hops : 'parado'} className={moving.has(p.id) ? 'pis-hop' : undefined}>
-              {/* Abaixo de 28 o Avatar vira letra; aqui o rosto encolhe e continua rosto. */}
-              <span style={{ display: 'block', width: size, height: size }}>
-                <span style={{ display: 'block', width: FACE, transform: `scale(${size / FACE})`, transformOrigin: '0 0' }}><Avatar nick={p.nick} color={p.color} size={FACE} shadow={false} /></span>
+    <div
+      ref={box} className={`pis-board ${canDrag ? 'can-drag' : ''} ${people.length > CROWD ? 'is-crowd' : ''}`}
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={release} onPointerCancel={release}
+    >
+      <div
+        className={`pis-world ${dragged && !walking ? 'is-dragged' : ''}`} role="img"
+        aria-label={`Tabuleiro de ${goal} casas. ${people.map((p) => `${p.nick}: ${house(scores[p.id])}`).join(', ')}`}
+        style={{ width: BOARD_W, height: BOARD_H, transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.zoom})` }}
+      >
+        {[0, 1, 2].map((i) => <i key={i} className="pis-smoke" style={{ ...put(LIGHTS.chimney, UNIT * 0.5), animationDelay: `${i * -1.8}s` }} />)}
+        {/* eslint-disable-next-line @next/next/no-img-element -- desenho pronto, no tamanho certo */}
+        <img src={image} alt="" draggable={false} />
+        {LIGHTS.lamps.map((l, i) => <i key={i} className="pis-lamp" style={{ ...put(l, UNIT * 2.2), animationDelay: `${i * -0.6}s` }} />)}
+        <i className="pis-lamp pis-fire" style={put(LIGHTS.fire, UNIT * 1.8)} />
+        {target && <i className="pis-target" style={{ left: target.x, top: target.y, width: UNIT * 0.95, height: UNIT * 0.36 }} />}
+        {people.map((p) => {
+          const { x, y, scale } = place(p.id)
+          const moves = walking && !arrived && now?.mover.id === p.id
+          const spot = at.get(p.id)!
+          return (
+            <span key={p.id} className={`pis-token ${moves ? 'is-moving' : ''}`} style={{ transform: `translate(${x}px, ${y}px) scale(${scale})`, zIndex: moves ? 9999 : Math.round(y) }}>
+              <span className="pis-token-shadow" />
+              {/* Dois nomes pra mesma animação: trocar de um pro outro recomeça o pulo. */}
+              <span className={`pis-pawn ${moves && now.done > 0 ? (now.done % 2 ? 'pis-hop-a' : 'pis-hop-b') : ''}`}>
+                <svg viewBox="0 0 100 84" aria-hidden="true">
+                  <path d="M9 64v9a41 10 0 0 0 82 0v-9z" fill={p.color} stroke="#fff" strokeWidth="5" />
+                  <path d="M9 64v9a41 10 0 0 0 82 0v-9z" fill="#0004" />
+                  <ellipse cx="50" cy="64" rx="41" ry="10" fill={p.color} />
+                  <ellipse cx="50" cy="64" rx="41" ry="10" fill="#fff4" />
+                  <path d="M32 8h36l3 10q17 6 18 38v9H11v-9q1-32 18-38z" fill={p.color} stroke="#fff" strokeWidth="5" strokeLinejoin="round" />
+                  <path d="M71 18q17 6 18 38v9H74q6-26-3-47z" fill="#0002" />
+                </svg>
+                <span className="pis-pawn-face"><Avatar nick={p.nick} color={p.color} size={80} shadow={false} /></span>
+                {spot === goal && best === goal && !moves && (
+                  <svg className="pis-pawn-crown" viewBox="0 0 46 34" aria-hidden="true"><path d="M4 6l10 9L23 2l9 13L42 6l-4 25H8z" fill="#FFD02B" stroke="#141414" strokeWidth="4" strokeLinejoin="round" /></svg>
+                )}
               </span>
+              {moves
+                ? <b className="pis-left">{now.mover.to - spot}</b>
+                : p.id === meId && spot !== goal && <b className="pis-you">Você</b>}
             </span>
-          </span>
-        )
-      }))}
+          )
+        })}
+      </div>
+      {roomAt && <span className="pis-room" key={outside ? 'fora' : roomAt}>{outside ? 'Jardim' : roomAt}</span>}
+      {explore && !walking && (
+        <div className="pis-chips" role="group" aria-label="Quem está onde">
+          {focus && <button type="button" onClick={() => look(null)}>Ver tudo</button>}
+          {!focus && chips.map((p) => (
+            <button key={p.id} type="button" className={p.id === meId ? 'is-me' : undefined} onClick={() => look(p.id)} aria-label={`Achar ${p.id === meId ? 'você' : p.nick}, casa ${at.get(p.id)}`}>
+              <Avatar nick={p.nick} color={p.color} size={34} shadow={false} />{at.get(p.id)}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

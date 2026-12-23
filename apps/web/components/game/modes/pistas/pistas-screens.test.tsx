@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { existsSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -7,7 +8,8 @@ import type { PistasPrivate, PistasState } from '@/lib/game/modes/pistas'
 import { PhasePistas } from './phase-pistas'
 import { PistasBoardScene } from './board-scene'
 import { PistasRevealView } from './reveal-view'
-import { boardLayout } from './board-layout'
+import { BOARD_H, BOARD_W, UNIT, boardArt, closeCamera, tokenSpot, wideCamera } from './board-layout'
+import { PISTAS_GOALS } from '@/lib/game/modes/pistas-rules'
 
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }))
 
@@ -167,19 +169,59 @@ describe('tabuleiro', () => {
     render(<PistasBoardScene goal={30} scores={{ p1: 34 }} people={players.slice(0, 1)} />)
     expect(screen.getByRole('img')).toHaveAccessibleName('Tabuleiro de 30 casas. Ana: 30')
   })
-  it.each([[30, 324], [50, 324], [70, 324], [70, 1200]])('%i casas em %ipx: vizinhas ficam lado a lado e 20 bonecos cabem', (goal, width) => {
-    const board = boardLayout(goal, width, 20)
-    for (let n = 1; n < goal; n++) {
-      const [a, b] = [board.house(n), board.house(n + 1)]
-      expect(Math.abs(a.x - b.x) / board.cell + Math.abs(a.y - b.y) / board.cellH).toBeCloseTo(1)
+  it.each([...PISTAS_GOALS])('%i casas: tem desenho, e cada casa fica perto da vizinha sem ficar em cima', (goal) => {
+    const { image, houses, rooms } = boardArt(goal)
+    expect(existsSync(`public${image}`)).toBe(true)
+    expect(houses).toHaveLength(goal + 1)
+    expect(rooms).toHaveLength(goal + 1)
+    for (let n = 2; n <= goal; n++) {
+      const step = Math.hypot(houses[n].x - houses[n - 1].x, houses[n].y - houses[n - 1].y) / UNIT
+      expect(step).toBeGreaterThan(0.2)
+      expect(step).toBeLessThan(2.1)
     }
     for (const at of [0, 1, goal]) for (let i = 0; i < 20; i++) {
-      const { x, y, size } = board.token(at, i, 20)
-      expect(size).toBeGreaterThanOrEqual(16)
-      expect(x - size / 2).toBeGreaterThanOrEqual(-4)
-      expect(x + size / 2).toBeLessThanOrEqual(width + 4)
-      expect(y + size / 2).toBeLessThanOrEqual(board.height + 4)
+      const { x, y } = tokenSpot(houses, at, i, 20)
+      expect(x > 0 && x < BOARD_W && y > UNIT && y < BOARD_H).toBe(true)
     }
+    expect(new Set(Array.from({ length: 20 }, (_, i) => JSON.stringify(tokenSpot(houses, 0, i, 20)))).size).toBe(20)
+  })
+  it.each([[348, 340], [378, 460], [1200, 640]])('em %ix%i a casa inteira cabe, e de perto o boneco aparece inteiro', (width, height) => {
+    const wide = wideCamera(width, height)
+    expect(BOARD_H * 0.88 * wide.zoom).toBeLessThanOrEqual(height)
+    for (const { x, y } of boardArt(70).houses) {
+      const near = closeCamera(width, height, { x, y })
+      expect(near.zoom).toBeGreaterThan(wide.zoom)
+      const px = near.x + x * near.zoom
+      const py = near.y + y * near.zoom
+      expect(px > 20 && px < width - 20 && py > 1.4 * UNIT * near.zoom && py < height).toBe(true)
+    }
+  })
+  it('quem acertou e quem mediou andam um de cada vez', () => {
+    reduced(false)
+    vi.useFakeTimers()
+    const onArrive = vi.fn()
+    render(<PistasBoardScene goal={30} scores={{ p1: 2, p2: 3 }} before={{ p1: 0, p2: 0 }} people={players.slice(0, 2)} onArrive={onArrive} />)
+    const spots = () => [...document.querySelectorAll<HTMLElement>('.pis-token')].map((t) => t.style.transform)
+    const start = spots()
+    act(() => { vi.advanceTimersByTime(750) })
+    expect(spots()[1]).not.toBe(start[1])
+    expect(spots()[0]).toBe(start[0])
+    for (let i = 0; i < 8; i++) act(() => { vi.advanceTimersByTime(700) })
+    expect(spots()[0]).not.toBe(start[0])
+    expect(onArrive).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+  })
+  it('no celular dá pra achar alguém e voltar pra casa inteira; na TV não há botão', async () => {
+    reduced(true)
+    const view = render(<PistasBoardScene goal={30} scores={{ p1: 5, p2: 0 }} people={players.slice(0, 2)} meId="p1" explore />)
+    await userEvent.click(screen.getByRole('button', { name: 'Achar você, casa 5' }))
+    expect(screen.getByText(boardArt(30).rooms[5])).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Ver tudo' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Achar Bia, casa 0' }))
+    expect(screen.getByText('Jardim')).toBeInTheDocument()
+    view.unmount()
+    render(<PistasBoardScene goal={30} scores={{ p1: 5 }} people={players.slice(0, 1)} />)
+    expect(screen.queryByRole('button')).toBeNull()
   })
   it('só o host abre a próxima carta', async () => {
     const outcome = { cardNumber: 1, theme: 'comida' as const, answer: 'Banana', opened: 1, winnerId: 'p2', points: 9, doubled: false, mediatorId: null, mediatorPoints: 0, contestLostBy: null, before: base.scores }
