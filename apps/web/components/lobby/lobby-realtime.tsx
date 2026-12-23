@@ -9,6 +9,7 @@ import {
 import { useAblyEvent, useAblyPresenceSync, resetRealtime } from '@/lib/realtime/client'
 import { postAction } from '@/lib/hooks/use-game-action'
 import { ModeFacts, ModePicker } from './mode-picker'
+import { GuestTable } from './guest-table'
 import { InviteButtons } from './invite'
 import { FacePicker } from './face-picker'
 import { PlayerFaces } from '@/components/ui/player-faces'
@@ -302,6 +303,8 @@ export function LobbyRealtime({
   const [players, setPlayers] = useState(initialPlayers)
   const [stats, setStats] = useState<RoomStats>(initialStats)
   const [sessionMode, setSessionMode] = useState<'local' | 'online'>(initialSessionMode)
+  // Convidado espiando outro jogo; null = acompanhando a escolha do host.
+  const [viewId, setViewId] = useState<string | null>(null)
   const [tourModeId, setTourModeId] = useState<string | null>(null)
   const [tourOpen, setTourOpen] = useState(false)
   const [kickId, setKickId] = useState<string | null>(null)
@@ -627,6 +630,18 @@ export function LobbyRealtime({
   const canRemove = (p: Player) => isHost && !p.isHost && p.id !== currentPlayerId
   const me = players.find((p) => p.id === currentPlayerId)
   const kickTarget = players.find((p) => p.id === kickId)
+  const winsBadge = (id: string) => {
+    const wins = stats[id]?.wins ?? 0
+    if (!wins) return null
+    return (
+      <span className="seat-badge" title={`${wins} vitória${wins === 1 ? '' : 's'}`}>
+        {wins === maxWins ? <Crown size={19} fill="var(--card)" color="#141414" /> : <Trophy size={14} />} {wins}
+      </span>
+    )
+  }
+  // O host escolheu justo o que a pessoa olhava: ela volta a acompanhar.
+  if (viewId === selectedMode.id) setViewId(null)
+  const viewMode = (!isHost && modesMeta.find((m) => m.id === viewId)) || selectedMode
   function openTour(mode: ModeMeta) {
     setPicker(null)
     setTourModeId(mode.id)
@@ -635,7 +650,7 @@ export function LobbyRealtime({
 
   return (
     <PlayerFaces players={players}>
-    <Table modeId={selectedMode.id} style={{ position: 'relative', zIndex: 0, height: '100dvh', display: 'flex', flexDirection: 'column' }}>
+    <Table modeId={viewMode.id} style={{ position: 'relative', zIndex: 0, height: '100dvh', display: 'flex', flexDirection: 'column' }}>
       <header className="cml-header">
         <div>
           <p className="cml-header-eyebrow">Sala</p>
@@ -652,6 +667,8 @@ export function LobbyRealtime({
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
       <div style={{ maxWidth: 430, margin: '0 auto', padding: '4px 14px 18px' }}>
 
+        {isHost ? (
+        <>
         <TableRing
           people={players}
           meId={currentPlayerId}
@@ -664,24 +681,12 @@ export function LobbyRealtime({
             setKickId(p.id)
             setPicker('kick')
           }}
-          badge={(p) => {
-            const wins = stats[p.id]?.wins ?? 0
-            if (!wins) return null
-            return (
-              <span className="seat-badge" title={`${wins} vitória${wins === 1 ? '' : 's'}`}>
-                {wins === maxWins ? <Crown size={19} fill="var(--card)" color="#141414" /> : <Trophy size={14} />} {wins}
-              </span>
-            )
-          }}
+          badge={(p) => winsBadge(p.id)}
         >
-          {isHost ? (
-            <button type="button" className="lobby-card" aria-label="Trocar jogo" onClick={() => setPicker('mode')}>
-              <GameCard art modeId={selectedMode.id}>{selectedMode.name}</GameCard>
-              <span className="lobby-swap"><Repeat2 size={22} strokeWidth={2.6} /></span>
-            </button>
-          ) : (
-            <span className="lobby-card"><GameCard art modeId={selectedMode.id}>{selectedMode.name}</GameCard></span>
-          )}
+          <button type="button" className="lobby-card" aria-label="Trocar jogo" onClick={() => setPicker('mode')}>
+            <GameCard art modeId={selectedMode.id}>{selectedMode.name}</GameCard>
+            <span className="lobby-swap"><Repeat2 size={22} strokeWidth={2.6} /></span>
+          </button>
         </TableRing>
 
         <div className="lobby-pitch">
@@ -691,11 +696,24 @@ export function LobbyRealtime({
             <HelpCircle size={18} /> Como joga
           </button>
         </div>
+        </>
+        ) : (
+          <GuestTable
+            people={players}
+            meId={currentPlayerId}
+            chosen={selectedMode}
+            viewId={viewMode.id}
+            onView={(id) => setViewId(id === selectedMode.id ? null : id)}
+            onFace={() => setPicker('face')}
+            onHowTo={openTour}
+            badge={winsBadge}
+          />
+        )}
 
         {/* Setting rows inline — mesma tela pro host e pros demais, só que
             os não-host não conseguem abrir os sheets pra alterar. */}
         <div style={{ marginTop: 26 }}>
-          <h2 className="cml-label">Ajustes</h2>
+          <h2 className="cml-label">{viewMode.id === selectedMode.id ? 'Ajustes' : `Ajustes: ${selectedMode.name}`}</h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
             {availableRules.length > 0 && (
               <SettingRow icon={VenetianMask} label="Regra"      value={ruleLabel}      onClick={() => setPicker('rule')} disabled={!isHost} />

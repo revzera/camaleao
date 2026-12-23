@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useState } from 'react'
 import { Clock, HelpCircle, Users } from 'lucide-react'
 import { Sheet } from '@/components/ui/sheet'
-import { GameCard } from '@/components/table/game-card'
-import { MODE_GROUPS, modesMeta, type ModeMeta } from '@/lib/game/modes/meta'
+import { ModeCard } from '@/components/table/mode-card'
+import type { ModeMeta } from '@/lib/game/modes/meta'
 import { tableStyle } from '@/lib/game/modes/look'
+import { ModeDeck } from './mode-deck'
 
 export function ModeFacts({ mode }: { mode: ModeMeta }) {
   return (
@@ -16,48 +17,42 @@ export function ModeFacts({ mode }: { mode: ModeMeta }) {
   )
 }
 
-// Os parecidos ficam lado a lado no baralho.
-const DECK = MODE_GROUPS.flatMap((g) => modesMeta.filter((m) => m.group === g.id))
-
-/** O baralho de jogos: passa de lado, toca na carta e o jogo troca. */
-export function ModePicker({ open, onClose, selectedId, playerCount, onSelect, onHowTo }: {
+interface ModePickerProps {
   open: boolean
   onClose: () => void
   selectedId: string
   playerCount: number
   onSelect: (mode: ModeMeta) => void
   onHowTo: (mode: ModeMeta) => void
-}) {
-  const deck = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const el = deck.current
-    const current = el?.querySelector<HTMLElement>('[data-current]')
-    if (open && el && current) el.scrollLeft = current.offsetLeft - (el.clientWidth - current.clientWidth) / 2
-  }, [open])
+}
 
+/** O baralho de jogos: passa de lado, toca na carta e o jogo troca. */
+export function ModePicker({ open, onClose, ...deck }: ModePickerProps) {
   return (
     <Sheet open={open} onClose={onClose} title="Escolha o jogo" maxHeight="94%">
-      {open && (
-        <div ref={deck} className="deck">
-          {DECK.map((mode) => {
-            const on = mode.id === selectedId
-            const missing = mode.minPlayers - playerCount
-            return (
-              <div key={mode.id} className="deck-item" data-table="" data-current={on || undefined} style={tableStyle(mode.id)}>
-                <button type="button" className="deck-pick" aria-pressed={on} onClick={() => onSelect(mode)}>
-                  <GameCard art modeId={mode.id}>{mode.name}</GameCard>
-                  <p>{mode.hook}</p>
-                  <ModeFacts mode={mode} />
-                  {missing > 0 && <span className="deck-missing">{missing === 1 ? 'Falta 1 pessoa' : `Faltam ${missing} pessoas`}</span>}
-                </button>
-                <button type="button" className="cml-btn cml-btn--ghost" aria-label={`Como jogar: ${mode.name}`} onClick={() => onHowTo(mode)}>
-                  <HelpCircle size={18} /> Como joga
-                </button>
-              </div>
-            )
-          })}
-        </div>
-      )}
+      {open && <PickerDeck {...deck} />}
     </Sheet>
+  )
+}
+
+function PickerDeck({ selectedId, playerCount, onSelect, onHowTo }: Omit<ModePickerProps, 'open' | 'onClose'>) {
+  const [viewId, setViewId] = useState(selectedId)
+  return (
+    <ModeDeck viewId={viewId} onView={setViewId}>
+      {(mode, on) => {
+        const missing = mode.minPlayers - playerCount
+        return (
+          <div className="deck-choice" data-table="" style={tableStyle(mode.id)}>
+            <button type="button" className="deck-pick" aria-pressed={mode.id === selectedId} onClick={() => onSelect(mode)}>
+              <ModeCard mode={mode} playing={on} />
+              {missing > 0 && <span className="deck-missing">{missing === 1 ? 'Falta 1 pessoa' : `Faltam ${missing} pessoas`}</span>}
+            </button>
+            <button type="button" className="cml-btn cml-btn--ghost" aria-label={`Como jogar: ${mode.name}`} onClick={() => onHowTo(mode)}>
+              <HelpCircle size={18} /> Como joga
+            </button>
+          </div>
+        )
+      }}
+    </ModeDeck>
   )
 }

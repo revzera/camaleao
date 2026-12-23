@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useAblyEvent } from '@/lib/realtime/client'
 import { LobbyRealtime } from './lobby-realtime'
 
 const push = vi.fn()
@@ -279,5 +280,39 @@ describe('LobbyRealtime', () => {
     expect(screen.queryByRole('button', { name: 'Trocar jogo' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Como joga' })).toBeInTheDocument()
     expect(screen.queryByLabelText(/^Opções de/)).not.toBeInTheDocument()
+  })
+
+  const games = () => within(screen.getByRole('navigation', { name: 'Todos os jogos' }))
+  const hostPicks = (modeId: string) => {
+    const call = vi.mocked(useAblyEvent).mock.calls.filter((c) => c[1] === 'lobby:config-updated').at(-1)!
+    act(() => call[2]({ data: { modeId } } as never))
+  }
+
+  it('convidado espia outro jogo e volta pro escolhido', async () => {
+    renderLobby(false)
+    expect(screen.getByText('Ana escolheu')).toBeInTheDocument()
+    expect(games().getAllByRole('button')).toHaveLength(7)
+    expect(screen.queryByRole('button', { name: 'Voltar pro escolhido' })).not.toBeInTheDocument()
+
+    await userEvent.click(games().getByRole('button', { name: 'Bronexão' }))
+    expect(games().getByRole('button', { name: 'Bronexão' })).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByText(/^Ajustes: Camaleão/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar pro escolhido' }))
+    expect(games().getByRole('button', { name: /jogo escolhido/ })).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('host troca de jogo: quem acompanha vai junto, quem está espiando só recebe o aviso', async () => {
+    renderLobby(false)
+    hostPicks('who-am-i')
+    expect(games().getByRole('button', { name: 'Quem Sou Eu?, jogo escolhido' })).toHaveAttribute('aria-current', 'true')
+    expect(screen.queryByText(/trocou pra/)).not.toBeInTheDocument()
+
+    await userEvent.click(games().getByRole('button', { name: 'Bronexão' }))
+    hostPicks('amigo-da-onca')
+    expect(games().getByRole('button', { name: 'Bronexão' })).toHaveAttribute('aria-current', 'true')
+    await userEvent.click(screen.getByRole('button', { name: 'Ana trocou pra Amigo da Onça' }))
+    expect(games().getByRole('button', { name: 'Amigo da Onça, jogo escolhido' })).toHaveAttribute('aria-current', 'true')
+    expect(screen.queryByText(/trocou pra/)).not.toBeInTheDocument()
   })
 })

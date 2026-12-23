@@ -91,6 +91,11 @@ const ART: Record<string, ReactNode> = {
   'amigo-da-onca': <OncaHead />,
 }
 
+/** O bicho como <symbol>, pra ser usado dentro de outro desenho. */
+export function ModeArtSymbol({ modeId, id }: { modeId: string; id: string }) {
+  return <symbol id={id} viewBox="-20 -42 240 276" stroke={LINE} strokeWidth="6" strokeLinejoin="round" strokeLinecap="round">{ART[modeId]}</symbol>
+}
+
 export function ModeArt({ modeId }: { modeId: string }) {
   return (
     <svg className="onca-face" viewBox="-20 -42 240 276" aria-hidden stroke={LINE} strokeWidth="6" strokeLinejoin="round" strokeLinecap="round">
