@@ -40,6 +40,8 @@ export function PhaseBetting({
   const pickedPlayer = game.players.find((p) => p.id === pick)
   const guesses = game.qsmCurrentRoundGuesses ?? {}
   const unit = game.currentQuestionUnit
+  // Mesa cheia: com a unidade em cada cabeça, os palpites se atropelam.
+  const crowded = game.players.length > 8
 
   return (
     <div className="phase phase--fill">
@@ -47,6 +49,7 @@ export function PhaseBetting({
       <div>
         <h2 className="phase-title">Quem vence a final?</h2>
         <p className="phase-lead">Jogue a moeda em quem chegou mais perto. Vale em você.</p>
+        {unit && crowded && <p className="phase-note">Palpites em {unit}</p>}
       </div>
 
       <TableRing
@@ -55,7 +58,7 @@ export function PhaseBetting({
         height="clamp(310px, 44dvh, 440px)"
         onSeat={(p) => { if (!loading) setPick(p.id) }}
         lit={(p) => p.id === pick}
-        badge={(p) => (guesses[p.id] != null ? <span className="seat-guess">{formatNumber(guesses[p.id]!)}{unit ? ` ${unit}` : ''}</span> : null)}
+        badge={(p) => (guesses[p.id] != null ? <span className={`seat-guess ${crowded ? 'seat-guess--small' : ''}`}>{formatNumber(guesses[p.id]!)}{unit && !crowded ? ` ${unit}` : ''}</span> : null)}
         toss={{ givenTo: pick, disabled: loading, width: 104 }}
       >
         <span className="big-coin">{amount}</span>
@@ -69,7 +72,7 @@ export function PhaseBetting({
         />
         <div className="segment">
           {([['Nada', 0], ['Metade', Math.round(myCoins / 2)], ['Tudo', myCoins]] as const).map(([label, value]) => (
-            <button key={label} type="button" aria-pressed={amount === value} onClick={() => setAmount(value)}>{label}</button>
+            <button key={label} type="button" aria-pressed={amount === value && (value > 0 || label === 'Nada')} onClick={() => setAmount(value)}>{label}</button>
           ))}
         </div>
         <p className="phase-note">Acertou, dobra o que apostou. Errou, perde.</p>

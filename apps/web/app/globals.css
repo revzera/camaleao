@@ -343,6 +343,7 @@ button.lobby-card { cursor: pointer; }
 
 .big-coin { width: 104px; height: 104px; display: grid; place-items: center; border-radius: 50%; background: #FFD02B; color: #141414; box-shadow: inset 0 0 0 5px #FFD02B, inset 0 0 0 8px #8A6400, 0 12px 26px rgb(0 0 0 / 0.35); font-family: var(--font-display); font-size: 46px; font-weight: 800; letter-spacing: -0.05em; }
 .seat-guess { position: absolute; z-index: 2; left: 50%; top: -14px; transform: translateX(-50%); padding: 2px 9px 3px; border-radius: 9px; background: var(--card); color: #141414; font-size: 15px; font-weight: 800; white-space: nowrap; }
+.seat-guess--small { top: 1px; padding: 0 7px 1px; font-size: 13px; }
 .bet { display: flex; flex-direction: column; gap: 10px; }
 .bet input { width: 100%; height: 34px; margin: 0; accent-color: #FFD02B; }
 
@@ -519,7 +520,8 @@ button.seat:not(:disabled) { cursor: pointer; }
 .clue-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .clue { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 116px; padding: 10px 12px 13px; border-radius: 16px; background: var(--card); color: #141414; text-align: left; animation: reveal-pop 0.34s ease-out both; }
 .clue-who { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 15px; font-weight: 700; }
-.clue-who > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clue-who > :first-child { flex-shrink: 0; }
+.clue-who > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .clue-text { margin-top: auto; font-weight: 800; line-height: 1.08; letter-spacing: -0.03em; overflow-wrap: anywhere; }
 .clue--empty { background: rgb(0 0 0 / 0.22); color: #fff; }
 
@@ -538,8 +540,8 @@ button.seat:not(:disabled) { cursor: pointer; }
 .tally-name { flex: 1; min-width: 0; }
 .tally strong { display: block; font-size: 19px; font-weight: 800; letter-spacing: -0.03em; overflow-wrap: anywhere; }
 .tally small { font-size: 15px; font-weight: 600; }
-.tally-voters { display: flex; }
-.tally-voters > span + span { margin-left: -10px; }
+.tally-voters { display: flex; flex-wrap: wrap; justify-content: flex-end; max-width: 46%; padding-left: 10px; }
+.tally-voters > span { margin-left: -10px; }
 
 /* Pull-to-refresh (pulltorefreshjs) — recolorido pro tema Festa */
 .ptr--box {
