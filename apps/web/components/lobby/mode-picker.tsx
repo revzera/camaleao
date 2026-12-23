@@ -1,26 +1,21 @@
 'use client'
 
 import { useState } from 'react'
-import { Clock, HelpCircle, Users } from 'lucide-react'
+import { HelpCircle } from 'lucide-react'
 import { Sheet } from '@/components/ui/sheet'
 import { ModeCard } from '@/components/table/mode-card'
 import type { ModeMeta } from '@/lib/game/modes/meta'
 import { tableStyle } from '@/lib/game/modes/look'
 import { ModeDeck } from './mode-deck'
-
-export function ModeFacts({ mode }: { mode: ModeMeta }) {
-  return (
-    <span style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '4px 12px', fontSize: 15, fontWeight: 700 }}>
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><Users size={16} /> {mode.minPlayers} a {mode.maxPlayers} pessoas</span>
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><Clock size={16} /> {mode.minutes} min</span>
-    </span>
-  )
-}
+import { wantText, type Fans } from './mode-row'
 
 interface ModePickerProps {
   open: boolean
   onClose: () => void
   selectedId: string
+  /** Carta em que o baralho abre. */
+  startId: string
+  fans: Fans
   playerCount: number
   onSelect: (mode: ModeMeta) => void
   onHowTo: (mode: ModeMeta) => void
@@ -35,8 +30,8 @@ export function ModePicker({ open, onClose, ...deck }: ModePickerProps) {
   )
 }
 
-function PickerDeck({ selectedId, playerCount, onSelect, onHowTo }: Omit<ModePickerProps, 'open' | 'onClose'>) {
-  const [viewId, setViewId] = useState(selectedId)
+function PickerDeck({ selectedId, startId, fans, playerCount, onSelect, onHowTo }: Omit<ModePickerProps, 'open' | 'onClose'>) {
+  const [viewId, setViewId] = useState(startId)
   return (
     <ModeDeck viewId={viewId} onView={setViewId}>
       {(mode, on) => {
@@ -45,6 +40,7 @@ function PickerDeck({ selectedId, playerCount, onSelect, onHowTo }: Omit<ModePic
           <div className="deck-choice" data-table="" style={tableStyle(mode.id)}>
             <button type="button" className="deck-pick" aria-pressed={mode.id === selectedId} onClick={() => onSelect(mode)}>
               <ModeCard mode={mode} playing={on} />
+              {!!fans[mode.id]?.length && <span className="deck-fans">{wantText(fans[mode.id])}</span>}
               {missing > 0 && <span className="deck-missing">{missing === 1 ? 'Falta 1 pessoa' : `Faltam ${missing} pessoas`}</span>}
             </button>
             <button type="button" className="cml-btn cml-btn--ghost" aria-label={`Como jogar: ${mode.name}`} onClick={() => onHowTo(mode)}>

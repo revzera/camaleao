@@ -253,7 +253,7 @@
 @media (prefers-reduced-motion: reduce) {
   .onca-half, .onca-shaking, .onca-slap, .onca-winner-faces, .onca-award, .onca-count { animation: none; }
   .is-playing .scene-part { animation-delay: -4s; animation-play-state: paused; }
-  .guest-card, .guest-chosen, .guest-moved { transition: none; animation: none; }
+  .mode-row-fans, .guest-card, .guest-chosen, .guest-moved { transition: none; animation: none; }
   .onca-deal-stage { display: none; }
   .home-fan .game-card, .secret-flip, .secrets .game-card { animation: none; }
   .seat, .mesa-middle, .mesa-piece { transition: none; }
@@ -297,8 +297,11 @@
 
 .lobby-card { display: block; padding: 0; background: none; border: 0; font: inherit; color: inherit; }
 button.lobby-card { cursor: pointer; }
-.lobby-card .game-card { width: var(--middle); box-shadow: 0 14px 30px rgb(0 0 0 / 0.35); }
-.lobby-swap { position: absolute; right: 7%; top: 5%; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #141414; font-size: 15px; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 12px rgb(0 0 0 / 0.3); }
+.lobby-card .mode-card { width: var(--middle); border-radius: 18px; }
+.lobby-card .mode-card-scene { border-radius: 12px; }
+.lobby-card .mode-card-hook, .lobby-card .mode-card .mode-icon { display: none; }
+.lobby-card .mode-card-title strong { font-size: max(13px, 14cqw); }
+.lobby-swap { position: absolute; right: -14px; top: -14px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #141414; font-size: 15px; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 12px rgb(0 0 0 / 0.3); }
 .lobby-pitch { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 18px; text-align: center; }
 .lobby-pitch p { margin: 0; font-size: 21px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
 
@@ -333,20 +336,29 @@ button.lobby-card { cursor: pointer; }
 .guest-people button { cursor: pointer; }
 .guest-people small { max-width: 100%; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 700; line-height: 1.25; }
 .guest-moved { position: absolute; z-index: 5; inset: 12px 0 auto; min-height: 46px; padding: 6px 14px; border: 0; border-radius: 23px; background: #fff; color: #141414; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 6px 16px rgb(0 0 0 / 0.3); animation: reveal-pop 0.3s ease-out; }
-.deck--guest { margin: 0 -14px; padding-top: 28px; padding-bottom: 14px; --w: min(76vw, calc((100dvh - 388px) / 1.42), 320px); }
+.deck--guest { margin: 0 -14px; padding-top: 32px; padding-bottom: 14px; --w: min(76vw, calc((100dvh - 408px) / 1.42), 320px); }
 @media (min-width: 460px) { .deck { mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); } }
 .guest-card { position: relative; transition: scale 0.25s; }
 .guest-card[aria-hidden='true'] { scale: 0.93; cursor: pointer; }
-.guest-chosen { position: absolute; left: 50%; top: -18px; translate: -50% 0; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 6px; border-radius: 18px; background: #fff; color: #141414; font-size: 15px; font-weight: 800; white-space: nowrap; box-shadow: 0 5px 12px rgb(0 0 0 / 0.3); animation: reveal-pop 0.35s ease-out; }
-.guest-modes { display: flex; justify-content: center; }
-.guest-modes button { flex: 0 1 48px; height: 50px; display: grid; place-items: center; padding: 0; background: none; border: 2.5px solid transparent; border-radius: 15px; color: rgb(255 255 255 / 0.6); cursor: pointer; }
-.guest-modes .mode-icon { width: 25px; }
-.guest-modes [aria-current='true'] { color: #fff; }
-.guest-modes [aria-current='true'] .mode-icon { width: 32px; }
-.guest-modes [data-chosen] { border-color: #fff; color: #fff; }
+.guest-chosen { position: absolute; left: 50%; top: -24px; translate: -50% 0; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 6px; border-radius: 18px; background: #fff; color: #141414; font-size: 15px; font-weight: 800; white-space: nowrap; box-shadow: 0 5px 12px rgb(0 0 0 / 0.3); animation: reveal-pop 0.35s ease-out; }
+.mode-row { display: flex; justify-content: center; padding-bottom: 14px; }
+.mode-row button { position: relative; flex: 0 1 48px; height: 50px; display: grid; place-items: center; padding: 0; background: none; border: 2.5px solid transparent; border-radius: 15px; color: rgb(255 255 255 / 0.6); cursor: pointer; }
+.mode-row .mode-icon { width: 25px; }
+.mode-row [aria-current='true'] { color: #fff; }
+.mode-row [aria-current='true'] .mode-icon { width: 32px; }
+.mode-row [data-chosen] { border-color: #fff; color: #fff; }
+.mode-row-fans { position: absolute; left: 50%; bottom: -17px; translate: -50% 0; display: flex; align-items: center; animation: reveal-pop 0.3s ease-out; }
+.mode-row-fans > * + * { margin-left: -11px; }
+.mode-row-fans > b { min-width: 24px; height: 24px; margin-left: -7px; padding: 0 5px; border-radius: 12px; background: #fff; color: #141414; font-size: 13px; line-height: 24px; }
 .guest-actions { display: flex; gap: 8px; margin-top: 8px; }
+.guest-bar { text-align: center; }
+.guest-bar p { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.25; }
+.guest-bar small { display: block; min-height: 2.5em; margin-top: 3px; font-size: 14px; font-weight: 600; line-height: 1.25; text-wrap: balance; }
+.guest-bar small::first-letter { text-transform: uppercase; }
+.guest-back { border: 0; font-family: inherit; cursor: pointer; background: #141414; color: #fff; padding: 0 16px 0 11px; }
+.deck-fans { display: block; margin-top: 8px; font-size: 16px; font-weight: 800; }
 .guest-actions .cml-btn { flex: 1; padding-inline: 8px; white-space: nowrap; }
-.guest-people button:focus-visible, .guest-modes button:focus-visible, .guest-moved:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.guest-people button:focus-visible, .mode-row button:focus-visible, .guest-moved:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 .phase-note { margin: 0; text-align: center; font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--color-ink-soft); }
 .is-struck { text-decoration: line-through; text-decoration-thickness: 2px; }
