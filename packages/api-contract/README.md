@@ -35,6 +35,15 @@ e reenviado.
 tem "esqueci minha senha" — é sessão anônima). Guardar em armazenamento
 seguro do OS, nunca em UserDefaults/SharedPreferences plano.
 
+### Identificador do aparelho (opcional)
+
+`POST /api/rooms` e `POST /api/rooms/{code}/join` também gravam o cookie
+`camelao-did`: um id aleatório e assinado, válido por 1 ano e renovado a cada
+chamada. Serve só pra não repetir pergunta que as pessoas da sala já viram em
+outras salas. Não é login, não tem dado pessoal e não substitui o token de
+sessão. Um app nativo sem cookies funciona normalmente, só não ganha essa
+memória; quem quiser ganhar deve guardar e reenviar o cookie.
+
 ## 2. Base URL e formato
 
 - Toda rota fica sob `/api` no deploy de `apps/web` (produção: ver

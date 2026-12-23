@@ -2,7 +2,9 @@ import { prisma } from '@/lib/db/prisma'
 import { Prisma } from '@/lib/db/generated/client'
 import { getMode } from '../modes'
 import { resolveWinRule, topVoted } from '../win-rules'
-import type { SetupContext, WinRuleId, ContentSourceType, RoleAssignment, ModeRuntimeHelpers, GameResult } from '../types'
+import { loadDrawMemory, recordShown } from '../content/seen'
+import { roundOfTurn } from '../turns'
+import type { SetupContext, ShownContent, WinRuleId, ContentSourceType, RoleAssignment, ModeRuntimeHelpers, GameResult } from '../types'
 
 const j = (v: unknown) => v as unknown as Prisma.InputJsonValue
 
@@ -44,13 +46,14 @@ function buildRuntimeHelpers(gameId: string, snap: Record<string, unknown>, clie
       await client.game.update({ where: { id: gameId }, data: { configSnap: j(current) } })
     },
     async updateRoomConfig(patch) {
-      const game = await client.game.findUnique({
-        where: { id: gameId },
-        select: { roomId: true, room: { select: { config: true } } },
-      })
-      if (!game) throw new Error('Jogo não encontrado')
-      const config = { ...((game.room.config as Record<string, unknown> | null) ?? {}), ...patch }
-      await client.room.update({ where: { id: game.roomId }, data: { config: j(config) } })
+      // Num comando só: ler e regravar o config inteiro apagaria o que mudou no meio.
+      await client.$executeRaw`
+        UPDATE "Room" SET config = COALESCE(config, '{}'::jsonb) || ${JSON.stringify(patch)}::jsonb
+        WHERE id = (SELECT "roomId" FROM "Game" WHERE id = ${gameId})`
+    },
+    async drawMemory() {
+      const game = await client.game.findUniqueOrThrow({ where: { id: gameId }, select: { roomId: true, modeId: true } })
+      return loadDrawMemory(client, game.roomId, game.modeId)
     },
     async updatePhase(phase) {
       await client.game.update({ where: { id: gameId }, data: { phase } })
@@ -121,15 +124,28 @@ async function withGameLock<T>(
   gameId: string,
   fn: (tx: Prisma.TransactionClient, game: LockedGame) => Promise<T>,
 ): Promise<T> {
-  return prisma.$transaction(
+  const { result, roomId, modeId, shown } = await prisma.$transaction(
     async (tx) => {
       const game = await loadLockedGame(tx, gameId)
       if (!game) throw new Error('Jogo não encontrado')
-      return fn(tx, game)
+      const result = await fn(tx, game)
+      return { result, roomId: game.roomId, modeId: game.modeId, shown: await newlyShown(tx, game) }
     },
     // O default de 5s do Prisma estoura fácil com a latência da Neon.
     { timeout: 15_000, maxWait: 10_000 },
   )
+  await recordShown(roomId, modeId, shown)
+  return result
+}
+
+/** O que esta jogada pôs na mesa e antes não estava lá. */
+async function newlyShown(tx: Prisma.TransactionClient, before: LockedGame): Promise<ShownContent[]> {
+  const { shownContent } = getMode(before.modeId)
+  if (!shownContent) return []
+  const after = await tx.game.findUnique({ where: { id: before.id }, select: { phase: true, configSnap: true } })
+  if (!after) return []
+  const old = new Set(shownContent({ snap: before.configSnap as Record<string, unknown>, phase: before.phase }).map((s) => s.id))
+  return shownContent({ snap: after.configSnap as Record<string, unknown>, phase: after.phase }).filter((s) => !old.has(s.id))
 }
 
 function assertHost(game: LockedGame, playerId: string, message: string) {
@@ -183,14 +199,6 @@ async function readModeState<T>(gameId: string, playerId: string, actionName: st
  */
 function turnIndexOf(snap: Record<string, unknown>, clueCount: number): number {
   return typeof snap.turnIndex === 'number' ? snap.turnIndex : clueCount
-}
-
-/** Rodada (a partir de 0) da posição `index`: quantas vezes aquele jogador já
- *  apareceu antes na ordem. Continua certa depois que alguém sai. */
-function roundOfTurn(turnOrder: string[], index: number): number {
-  if (turnOrder.length === 0) return 0
-  const i = Math.min(index, turnOrder.length - 1)
-  return turnOrder.slice(0, i).filter((id) => id === turnOrder[i]).length
 }
 
 function freshTurnDeadline(snap: Record<string, unknown>): number | undefined {
@@ -288,22 +296,12 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
     throw new Error(`Mínimo de ${mode.minPlayers} jogadores para este modo`)
   }
 
-  // Contagem global de uso de conteúdo estático (todas as salas), namespaced
-  // por modo — tabela genérica pequena, tranquila de buscar inteira por modo.
-  const contentUsageRows = await prisma.contentUsage.findMany({
-    where: { id: { startsWith: `${config.modeId}:` } },
-  })
-  const contentUsagePrefix = `${config.modeId}:`
-  const contentUsage = Object.fromEntries(
-    contentUsageRows.map((r) => [r.id.slice(contentUsagePrefix.length), r.timesUsed]),
-  )
-
   const ctx: SetupContext = {
     players: room.players.map((p) => ({ id: p.id, isHost: p.isHost })),
     config: config as unknown as Record<string, unknown>,
     contentSource: config.contentSource,
     roomConfig: (room.config as Record<string, unknown> | null) ?? {},
-    contentUsage,
+    memory: await loadDrawMemory(prisma, room.id, config.modeId),
   }
 
   const setupResult = mode.setup(ctx)
@@ -316,7 +314,6 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
   // abaixo (já existia antes) — se escrito antes/fora da transação, aquele
   // update sobrescreve o Room.config inteiro e apaga este patch.
   const roomConfigPatch = Array.isArray(setupResult) ? null : (setupResult.roomConfigPatch ?? null)
-  const contentUsageIds = Array.isArray(setupResult) ? [] : (setupResult.contentUsageIds ?? [])
 
   // Ordem dos turnos: todos os não-dealers, embaralhados, repetidos N rodadas.
   // Modos com rotateTurnOrderPerRound (ex.: word-hint repaginado) giram quem
@@ -407,28 +404,10 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
   }, { timeout: 15_000 }) // default de 5s do Prisma estoura fácil sob latência
                            // maior da Neon (ver o mesmo ajuste em dispatchWhoAmI)
 
-  // Contagem global de uso — só preferência de sorteio, nunca exclusão (ver
-  // comentário no schema). De propósito FORA da transação acima e em
-  // paralelo: é dado auxiliar, não crítico pra iniciar a partida, e uma
-  // sequência de upserts *dentro* de uma transação escala mal (cada um é um
-  // round-trip real até a Neon — com uma biblioteca grande de perguntas isso
-  // já estourou o timeout de 15s). Se falhar, não derruba o início do jogo.
-  if (contentUsageIds.length > 0) {
-    try {
-      await Promise.all(
-        contentUsageIds.map((itemId) => {
-          const id = `${contentUsagePrefix}${itemId}`
-          return prisma.contentUsage.upsert({
-            where: { id },
-            create: { id, timesUsed: 1 },
-            update: { timesUsed: { increment: 1 } },
-          })
-        }),
-      )
-    } catch {
-      // best-effort — não deve travar o jogo já iniciado por causa disso
-    }
-  }
+  // Fora da transação de propósito: é só preferência de sorteio, e uma falha
+  // aqui não pode derrubar o início do jogo.
+  const shown = mode.shownContent?.({ snap: game.configSnap as Record<string, unknown>, phase: game.phase }) ?? []
+  await recordShown(room.id, mode.id, shown)
 
   return game
 }

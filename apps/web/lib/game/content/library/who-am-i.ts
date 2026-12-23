@@ -305,12 +305,3 @@ export const whoAmICharacters: WhoAmICharacter[] = [
   { name: "Deadpool", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Deadpool_2_Japan_Premiere_Red_Carpet_Ryan_Reynolds_%28cropped%29.jpg/500px-Deadpool_2_Japan_Premiere_Red_Carpet_Ryan_Reynolds_%28cropped%29.jpg" },
   { name: "Super-Homem", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Henry_Cavill_%2848417913146%29_%28cropped%29.jpg/500px-Henry_Cavill_%2848417913146%29_%28cropped%29.jpg" },
 ]
-
-export function drawCandidates(count: number, exclude: string[] = []): WhoAmICharacter[] {
-  const pool = whoAmICharacters.filter((c) => !exclude.includes(c.name))
-  if (count > pool.length) {
-    throw new Error(`Não há personagens suficientes: pedidos ${count}, disponíveis ${pool.length}`)
-  }
-  const shuffled = [...pool].sort(() => Math.random() - 0.5)
-  return shuffled.slice(0, count)
-}

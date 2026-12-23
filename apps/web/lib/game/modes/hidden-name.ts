@@ -1,5 +1,6 @@
 import type { GameMode, RoleAssignment, SetupContext, SetupResult, OutcomeContext } from '../types'
-import { drawSet, hiddenNameSetId, hiddenNameLibrary } from '../content/library/hidden-name'
+import { drawContent } from '../content/draw'
+import { hiddenNameSetId, hiddenNameLibrary } from '../content/library/hidden-name'
 import { resolveWinRule } from '../win-rules'
 
 export const hiddenNameMode: GameMode = {
@@ -81,7 +82,7 @@ export const hiddenNameMode: GameMode = {
     let outlierTerm: string
     let theme: string
     let roomConfigPatch: Record<string, unknown> | undefined
-    let contentUsageIds: string[] | undefined
+    let setId: string | null = null
 
     if (ctx.contentSource === 'hostCustom') {
       commonTerm = String(ctx.config.commonTerm ?? '').trim()
@@ -90,19 +91,19 @@ export const hiddenNameMode: GameMode = {
       if (!commonTerm || !outlierTerm) throw new Error('Termo comum e destoante são obrigatórios')
     } else {
       const category = (ctx.config.category as string) || undefined
-      // Não repete o mesmo par comum/destoante enquanto a sala estiver
-      // jogando este modo (mesmo padrão de quem-sabe-mais/word-hint).
-      const previouslyUsed = (ctx.roomConfig.hnUsedSetIds as string[] | undefined) ?? []
-      const byCategory = category ? hiddenNameLibrary.filter((e) => e.category === category) : hiddenNameLibrary
-      const stillAvailable = byCategory.filter((e) => !previouslyUsed.includes(hiddenNameSetId(e))).length
-      const excludeIds = stillAvailable >= 1 ? previouslyUsed : []
-      const set = drawSet(category, excludeIds, ctx.contentUsage)
+      const drawn = drawContent({
+        pool: category ? hiddenNameLibrary.filter((e) => e.category === category) : hiddenNameLibrary,
+        idOf: hiddenNameSetId,
+        usedInRoom: ctx.roomConfig.hnUsedSetIds as string[] | undefined,
+        memory: ctx.memory,
+      })
+      const set = drawn.items[0]
+      if (!set) throw new Error(`Categoria sem entradas: ${category}`)
       commonTerm = set.common
       outlierTerm = set.outlier
       theme = set.theme
-      const setId = hiddenNameSetId(set)
-      roomConfigPatch = { hnUsedSetIds: [...excludeIds, setId] }
-      contentUsageIds = [setId]
+      setId = hiddenNameSetId(set)
+      roomConfigPatch = { hnUsedSetIds: drawn.usedInRoom }
     }
 
     const count = Math.min(
@@ -129,8 +130,12 @@ export const hiddenNameMode: GameMode = {
     return {
       assignments,
       ...(roomConfigPatch ? { roomConfigPatch } : {}),
-      ...(contentUsageIds ? { contentUsageIds } : {}),
+      meta: { hnSetId: setId },
     }
+  },
+
+  shownContent({ snap }) {
+    return typeof snap.hnSetId === 'string' ? [{ id: snap.hnSetId }] : []
   },
 
   resolveOutcome(ctx: OutcomeContext) {

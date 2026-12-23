@@ -2,7 +2,8 @@ import type {
   GameMode, RoleAssignment, SetupContext, SetupResult, OutcomeContext,
   ModeActionContext, ModePlayerLeftContext,
 } from '../types'
-import { drawQuestions, quemSabeMaisLibrary, type QuemSabeMaisQuestion } from '../content/library/quem-sabe-mais'
+import { drawContent } from '../content/draw'
+import { quemSabeMaisLibrary, type QuemSabeMaisQuestion } from '../content/library/quem-sabe-mais'
 
 /** Moedas por colocação (1º/2º/3º) — quem estourou ou ficou fora do pódio não
  * pontua. Fácil de ajustar depois; não é exposto como config no lobby na v1. */
@@ -423,25 +424,26 @@ export const quemSabeMaisMode: GameMode = {
   dealerMode: 'system',
   phases: ['setup', 'answering', 'betting', 'roundReveal', 'reveal'],
 
+  shownContent({ snap }) {
+    const questions = (snap.qsmRoundQuestions as QuemSabeMaisQuestion[] | undefined) ?? []
+    return questions.slice(0, ((snap.qsmCurrentRoundIndex as number | undefined) ?? 0) + 1).map((q) => ({ id: q.id }))
+  },
+
   setup(ctx: SetupContext): SetupResult {
-    const rounds = Math.max(1, Number(ctx.config.rounds ?? 5))
+    const wantedRounds = Math.max(1, Number(ctx.config.rounds ?? 5))
     const category = (ctx.config.category as string) || undefined
     const libraryPool = category ? quemSabeMaisLibrary.filter((q) => q.category === category) : quemSabeMaisLibrary
 
-    // Não repete pergunta enquanto a sala estiver jogando este modo: guarda
-    // quais ids já saíram em Room.config (sobrevive entre partidas na mesma
-    // sala). Se o que resta não for suficiente pra esta partida (categoria
-    // ou biblioteca quase esgotada), reinicia o ciclo em vez de travar o
-    // início do jogo — melhor repetir de novo depois de dar a volta completa
-    // do que não conseguir iniciar.
-    const previouslyUsed = (ctx.roomConfig.qsmUsedQuestionIds as string[] | undefined) ?? []
-    const excludeIds = libraryPool.length - previouslyUsed.filter((id) => libraryPool.some((q) => q.id === id)).length >= rounds
-      ? previouslyUsed
-      : []
-    // Entre exclusão de sala, prefere perguntas menos usadas GLOBALMENTE
-    // (todas as salas) — evita que salas diferentes caiam sempre no mesmo
-    // subconjunto "sortudo" do banco (ver ctx.contentUsage).
-    const questions = drawQuestions(rounds, excludeIds, ctx.contentUsage, category)
+    const { items: questions, usedInRoom } = drawContent({
+      pool: libraryPool,
+      idOf: (q) => q.id,
+      count: wantedRounds,
+      usedInRoom: ctx.roomConfig.qsmUsedQuestionIds as string[] | undefined,
+      memory: ctx.memory,
+    })
+    if (questions.length === 0) throw new Error('Esse tema não tem perguntas')
+    // Tema pequeno: joga com as que existem (o lobby avisa antes de começar).
+    const rounds = questions.length
     const qsmScoringMode = ctx.config.qsmScoringMode === 'closest-farthest' ? 'closest-farthest' : 'coins'
 
     const assignments: RoleAssignment[] = ctx.players.map((p) => ({
@@ -453,10 +455,7 @@ export const quemSabeMaisMode: GameMode = {
 
     return {
       assignments,
-      roomConfigPatch: {
-        qsmUsedQuestionIds: [...excludeIds, ...questions.map((q) => q.id)],
-      },
-      contentUsageIds: questions.map((q) => q.id),
+      roomConfigPatch: { qsmUsedQuestionIds: usedInRoom },
       meta: {
         qsmRoundQuestions: questions,
         qsmRoundCount: rounds,

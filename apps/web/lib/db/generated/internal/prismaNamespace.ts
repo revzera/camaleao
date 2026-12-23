@@ -393,7 +393,9 @@ export const ModelName = {
   Vote: 'Vote',
   Clue: 'Clue',
   Answer: 'Answer',
-  ContentUsage: 'ContentUsage'
+  ContentUsage: 'ContentUsage',
+  PlayerDevice: 'PlayerDevice',
+  SeenContent: 'SeenContent'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -409,7 +411,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "room" | "player" | "game" | "playerNote" | "flaggedContent" | "assignment" | "vote" | "clue" | "answer" | "contentUsage"
+    modelProps: "room" | "player" | "game" | "playerNote" | "flaggedContent" | "assignment" | "vote" | "clue" | "answer" | "contentUsage" | "playerDevice" | "seenContent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1153,6 +1155,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    PlayerDevice: {
+      payload: Prisma.$PlayerDevicePayload<ExtArgs>
+      fields: Prisma.PlayerDeviceFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PlayerDeviceFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlayerDevicePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PlayerDeviceFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlayerDevicePayload>
+        }
+        findFirst: {
+          args: Prisma.PlayerDeviceFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlayerDevicePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PlayerDeviceFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlayerDevicePayload>
+        }
+        findMany: {
+          args: Prisma.PlayerDeviceFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlayerDevicePayload>[]
+        }
+        create: {
+          args: Prisma.PlayerDeviceCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlayerDevicePayload>
+        }
+        createMany: {
+          args: Prisma.PlayerDeviceCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PlayerDeviceCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlayerDevicePayload>[]
+        }
+        delete: {
+          args: Prisma.PlayerDeviceDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlayerDevicePayload>
+        }
+        update: {
+          args: Prisma.PlayerDeviceUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlayerDevicePayload>
+        }
+        deleteMany: {
+          args: Prisma.PlayerDeviceDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PlayerDeviceUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PlayerDeviceUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlayerDevicePayload>[]
+        }
+        upsert: {
+          args: Prisma.PlayerDeviceUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlayerDevicePayload>
+        }
+        aggregate: {
+          args: Prisma.PlayerDeviceAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePlayerDevice>
+        }
+        groupBy: {
+          args: Prisma.PlayerDeviceGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PlayerDeviceGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PlayerDeviceCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PlayerDeviceCountAggregateOutputType> | number
+        }
+      }
+    }
+    SeenContent: {
+      payload: Prisma.$SeenContentPayload<ExtArgs>
+      fields: Prisma.SeenContentFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SeenContentFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SeenContentPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SeenContentFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SeenContentPayload>
+        }
+        findFirst: {
+          args: Prisma.SeenContentFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SeenContentPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SeenContentFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SeenContentPayload>
+        }
+        findMany: {
+          args: Prisma.SeenContentFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SeenContentPayload>[]
+        }
+        create: {
+          args: Prisma.SeenContentCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SeenContentPayload>
+        }
+        createMany: {
+          args: Prisma.SeenContentCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SeenContentCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SeenContentPayload>[]
+        }
+        delete: {
+          args: Prisma.SeenContentDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SeenContentPayload>
+        }
+        update: {
+          args: Prisma.SeenContentUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SeenContentPayload>
+        }
+        deleteMany: {
+          args: Prisma.SeenContentDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SeenContentUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SeenContentUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SeenContentPayload>[]
+        }
+        upsert: {
+          args: Prisma.SeenContentUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SeenContentPayload>
+        }
+        aggregate: {
+          args: Prisma.SeenContentAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSeenContent>
+        }
+        groupBy: {
+          args: Prisma.SeenContentGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SeenContentGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SeenContentCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SeenContentCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1313,6 +1463,25 @@ export const ContentUsageScalarFieldEnum = {
 } as const
 
 export type ContentUsageScalarFieldEnum = (typeof ContentUsageScalarFieldEnum)[keyof typeof ContentUsageScalarFieldEnum]
+
+
+export const PlayerDeviceScalarFieldEnum = {
+  playerId: 'playerId',
+  deviceId: 'deviceId'
+} as const
+
+export type PlayerDeviceScalarFieldEnum = (typeof PlayerDeviceScalarFieldEnum)[keyof typeof PlayerDeviceScalarFieldEnum]
+
+
+export const SeenContentScalarFieldEnum = {
+  deviceId: 'deviceId',
+  modeId: 'modeId',
+  contentId: 'contentId',
+  lastSeenAt: 'lastSeenAt',
+  timesSeen: 'timesSeen'
+} as const
+
+export type SeenContentScalarFieldEnum = (typeof SeenContentScalarFieldEnum)[keyof typeof SeenContentScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1579,6 +1748,8 @@ export type GlobalOmitConfig = {
   clue?: Prisma.ClueOmit
   answer?: Prisma.AnswerOmit
   contentUsage?: Prisma.ContentUsageOmit
+  playerDevice?: Prisma.PlayerDeviceOmit
+  seenContent?: Prisma.SeenContentOmit
 }
 
 /* Types for Logging */

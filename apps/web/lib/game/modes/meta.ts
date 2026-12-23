@@ -35,7 +35,8 @@ export interface ModeMeta {
   phases: string[]
   hostCustomFields: HostCustomField[]
   supportedWinRules: string[]
-  categories?: { value: string; label: string }[]
+  /** `count`: quantos itens o tema tem, pro lobby avisar quando não enchem a partida. */
+  categories?: { value: string; label: string; count?: number }[]
   /** false para modos sem conceito de impostor (ex.: top10-duvido) — esconde o stepper de impostores. */
   usesImpostors?: boolean
   /** Modos sem impostor podem ter vidas configuráveis por jogador em vez disso. */
@@ -220,27 +221,27 @@ export const modesMeta: ModeMeta[] = [
     usesImpostors: false,
     categories: [
       { value: '', label: 'Aleatória' },
-      { value: 'história', label: 'História' },
-      { value: 'ciência', label: 'Ciência' },
-      { value: 'esporte', label: 'Esporte' },
-      { value: 'animais', label: 'Animais' },
-      { value: 'brasil', label: 'Brasil' },
-      { value: 'música', label: 'Música' },
-      { value: 'cinema', label: 'Cinema' },
-      { value: 'geografia', label: 'Geografia' },
-      { value: 'games', label: 'Games' },
-      { value: 'séries', label: 'Séries' },
-      { value: 'natureza', label: 'Natureza' },
-      { value: 'dinheiro', label: 'Dinheiro' },
-      { value: 'tecnologia', label: 'Tecnologia' },
-      { value: 'pessoas', label: 'Pessoas' },
-      { value: 'monumentos', label: 'Monumentos' },
-      { value: 'recordes', label: 'Recordes' },
-      { value: 'internet', label: 'Internet' },
-      { value: 'livros', label: 'Livros' },
-      { value: 'corpo-humano', label: 'Corpo Humano' },
-      { value: 'espaço', label: 'Espaço' },
-      { value: 'comida', label: 'Comida' },
+      { value: 'história', label: 'História', count: 81 },
+      { value: 'ciência', label: 'Ciência', count: 35 },
+      { value: 'esporte', label: 'Esporte', count: 33 },
+      { value: 'animais', label: 'Animais', count: 40 },
+      { value: 'brasil', label: 'Brasil', count: 31 },
+      { value: 'música', label: 'Música', count: 21 },
+      { value: 'cinema', label: 'Cinema', count: 24 },
+      { value: 'geografia', label: 'Geografia', count: 23 },
+      { value: 'games', label: 'Games', count: 16 },
+      { value: 'séries', label: 'Séries', count: 14 },
+      { value: 'natureza', label: 'Natureza', count: 13 },
+      { value: 'dinheiro', label: 'Dinheiro', count: 9 },
+      { value: 'tecnologia', label: 'Tecnologia', count: 6 },
+      { value: 'pessoas', label: 'Pessoas', count: 5 },
+      { value: 'monumentos', label: 'Monumentos', count: 6 },
+      { value: 'recordes', label: 'Recordes', count: 14 },
+      { value: 'internet', label: 'Internet', count: 8 },
+      { value: 'livros', label: 'Livros', count: 4 },
+      { value: 'corpo-humano', label: 'Corpo Humano', count: 7 },
+      { value: 'espaço', label: 'Espaço', count: 2 },
+      { value: 'comida', label: 'Comida', count: 8 },
     ],
   },
   {

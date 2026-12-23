@@ -24,6 +24,14 @@ components:
       description: >
         Usado por clientes nativos (iOS/Android). Mesmo valor assinado
         retornado em `token` por POST /rooms e POST /rooms/{code}/join.
+  headers:
+    DeviceCookie:
+      description: >
+        Cookie `camelao-did` (HttpOnly, 1 ano, renovado a cada chamada): id
+        aleatório e assinado do aparelho, usado só pra não repetir conteúdo já
+        visto. Não autentica nada. Opcional: sem ele tudo funciona igual.
+      schema:
+        type: string
   schemas:
     Error:
       type: object
@@ -73,6 +81,9 @@ paths:
       responses:
         '201':
           description: Sala criada
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/DeviceCookie'
           content:
             application/json:
               schema:
@@ -112,12 +123,18 @@ paths:
       responses:
         '200':
           description: Reconectado a sessão existente
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/DeviceCookie'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CreateOrJoinResponse'
         '201':
           description: Novo jogador entrou na sala
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/DeviceCookie'
           content:
             application/json:
               schema:

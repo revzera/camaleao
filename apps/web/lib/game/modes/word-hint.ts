@@ -1,7 +1,12 @@
 import type { GameMode, SetupContext, SetupResult, OutcomeContext } from '../types'
-import { drawEntry, wordHintEntryId, wordHintLibrary } from '../content/library/word-hint'
-import { drawQuestions } from '../content/library/word-hint-questions'
+import { drawContent, slugId } from '../content/draw'
+import { roundOfTurn } from '../turns'
+import { wordHintEntryId, wordHintLibrary } from '../content/library/word-hint'
+import { wordHintQuestions } from '../content/library/word-hint-questions'
 import { resolveWinRule } from '../win-rules'
+
+/** Mesmo espaço de ids das palavras, por isso o prefixo. */
+const questionId = (text: string) => `pergunta:${slugId(text)}`
 
 export const wordHintMode: GameMode = {
   id: 'word-hint',
@@ -77,8 +82,8 @@ export const wordHintMode: GameMode = {
   setup(ctx: SetupContext): SetupResult {
     let word: string
     let hint: string
-    let roomConfigPatch: Record<string, unknown> | undefined
-    let contentUsageIds: string[] | undefined
+    let wordId: string | null = null
+    const roomConfigPatch: Record<string, unknown> = {}
 
     if (ctx.contentSource === 'hostCustom') {
       word = String(ctx.config.customWord ?? '').trim()
@@ -86,20 +91,18 @@ export const wordHintMode: GameMode = {
       if (!word || !hint) throw new Error('Lugar e dica são obrigatórios no modo hostCustom')
     } else {
       const category = (ctx.config.category as string) || 'lugar'
-      // Não repete a mesma palavra enquanto a sala estiver jogando este modo
-      // (mesmo padrão de quem-sabe-mais): exclusão dura só se ainda sobrar
-      // opção suficiente (aqui, 1 entrada) — senão reinicia o ciclo em vez de
-      // travar o início da partida.
-      const previouslyUsed = (ctx.roomConfig.whUsedWordIds as string[] | undefined) ?? []
-      const byCategory = wordHintLibrary.filter((e) => e.category === category)
-      const stillAvailable = byCategory.filter((e) => !previouslyUsed.includes(wordHintEntryId(e))).length
-      const excludeIds = stillAvailable >= 1 ? previouslyUsed : []
-      const entry = drawEntry(category, excludeIds, ctx.contentUsage)
+      const drawn = drawContent({
+        pool: wordHintLibrary.filter((e) => e.category === category),
+        idOf: wordHintEntryId,
+        usedInRoom: ctx.roomConfig.whUsedWordIds as string[] | undefined,
+        memory: ctx.memory,
+      })
+      const entry = drawn.items[0]
+      if (!entry) throw new Error(`Categoria sem entradas: ${category}`)
       word = entry.word
       hint = entry.hint
-      const entryId = wordHintEntryId(entry)
-      roomConfigPatch = { whUsedWordIds: [...excludeIds, entryId] }
-      contentUsageIds = [entryId]
+      wordId = wordHintEntryId(entry)
+      roomConfigPatch.whUsedWordIds = drawn.usedInRoom
     }
 
     const count = Math.min(
@@ -119,10 +122,20 @@ export const wordHintMode: GameMode = {
       .map((q) => q.trim())
       .filter(Boolean)
       .slice(0, rounds)
-    const roundQuestions =
-      customQuestions.length >= rounds
-        ? customQuestions
-        : [...customQuestions, ...drawQuestions(rounds - customQuestions.length)]
+    const missing = rounds - customQuestions.length
+    let libraryQuestions: string[] = []
+    if (missing > 0) {
+      const drawn = drawContent({
+        pool: wordHintQuestions,
+        idOf: questionId,
+        count: missing,
+        usedInRoom: ctx.roomConfig.whUsedQuestionIds as string[] | undefined,
+        memory: ctx.memory,
+      })
+      libraryQuestions = drawn.items
+      roomConfigPatch.whUsedQuestionIds = drawn.usedInRoom
+    }
+    const roundQuestions = [...customQuestions, ...libraryQuestions]
 
     return {
       assignments: ctx.players.map((p) => ({
@@ -131,10 +144,17 @@ export const wordHintMode: GameMode = {
         isDealer: false,
         secret: impostorIds.has(p.id) ? { hint, label: 'dica' } : { word, label: 'palavra' },
       })),
-      meta: { roundQuestions },
-      ...(roomConfigPatch ? { roomConfigPatch } : {}),
-      ...(contentUsageIds ? { contentUsageIds } : {}),
+      // As perguntas digitadas pelo host não têm id: não são da biblioteca.
+      meta: { roundQuestions, whWordId: wordId, whQuestionIds: [...customQuestions.map(() => null), ...libraryQuestions.map(questionId)] },
+      roomConfigPatch,
     }
+  },
+
+  shownContent({ snap }) {
+    const word = snap.whWordId as string | null | undefined
+    const round = roundOfTurn((snap.turnOrder as string[] | undefined) ?? [], (snap.turnIndex as number | undefined) ?? 0)
+    const questions = ((snap.whQuestionIds as (string | null)[] | undefined) ?? []).slice(0, round + 1)
+    return [word, ...questions].filter((id) => typeof id === 'string').map((id) => ({ id }))
   },
 
   resolveOutcome(ctx: OutcomeContext) {

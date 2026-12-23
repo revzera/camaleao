@@ -5,15 +5,16 @@ import { describe, it, expect } from 'vitest'
 import type { ModeActionContext, ModePlayerLeftContext } from '../types'
 import { amigoDaOncaMode } from './amigo-da-onca'
 import { computeAwards } from './amigo-da-onca-awards'
-import { drawOncaCard, oncaCards } from '../content/library/amigo-da-onca'
+import { EMPTY_MEMORY } from '../content/draw'
+import { oncaCards } from '../content/library/amigo-da-onca'
 
 const IDS = ['a', 'b', 'c', 'd']
 type Snap = Record<string, unknown>
 
-function table(config: Snap = {}, ids = IDS, host = ids[0]) {
+function table(config: Snap = {}, ids = IDS, host = ids[0], roomConfig: Snap = {}) {
   const setup = amigoDaOncaMode.setup({
     players: ids.map((id) => ({ id, isHost: id === host })),
-    config, contentSource: 'library', roomConfig: {}, contentUsage: {},
+    config, contentSource: 'library', roomConfig, memory: EMPTY_MEMORY,
   })
   if (Array.isArray(setup)) throw new Error('setup sem meta')
   const state = {
@@ -28,6 +29,7 @@ function table(config: Snap = {}, ids = IDS, host = ids[0]) {
     db: { game: { findUnique: async () => ({ room: { hostPlayerId: state.host } }) } },
     updateSnap: async (patch: Snap) => { state.snap = { ...state.snap, ...patch } },
     updateRoomConfig: async (patch: Snap) => { state.room = { ...state.room, ...patch } },
+    drawMemory: async () => EMPTY_MEMORY,
     updatePhase: async (phase: string) => { state.phase = phase },
     finalizeReveal: async (input?: { extra?: Snap }) => {
       const result = amigoDaOncaMode.resolveOutcome({
@@ -261,19 +263,19 @@ describe('amigo-da-onca: baralho', () => {
 
   it('carta adulta só sai com o baralho adulto ligado', () => {
     const normal = oncaCards.filter((c) => c.deck === 'normal')
+    const cardOf = (adult: boolean, used: string[]) =>
+      table({ oncaAdult: adult }, IDS, 'a', { oncaUsedCardIds: used }).state.snap as { oncaCard: { id: string; deck: string }; oncaUsedCardIds: string[] }
     let used: string[] = []
     for (let i = 0; i < normal.length; i++) {
-      const drawn = drawOncaCard(false, used)
-      expect(drawn.card.deck).toBe('normal')
-      used = drawn.usedIds
+      const snap = cardOf(false, used)
+      expect(snap.oncaCard.deck).toBe('normal')
+      used = snap.oncaUsedCardIds
     }
     expect(new Set(used).size).toBe(normal.length)
-    // Baralho esgotado: recomeça sem repetir a última.
-    const again = drawOncaCard(false, used)
-    expect(again.card.id).not.toBe(used.at(-1))
-    expect(again.usedIds).toEqual([again.card.id])
+    // Baralho esgotado: volta pela carta que saiu há mais tempo.
+    expect(cardOf(false, used).oncaCard.id).toBe(used[0])
     // Com o adulto ligado, as que faltam sair são justamente as adultas.
-    expect(drawOncaCard(true, used).card.deck).toBe('adulto')
+    expect(cardOf(true, used).oncaCard.deck).toBe('adulto')
   })
 
   it('a memória das cartas vai pra sala a cada carta nova', async () => {

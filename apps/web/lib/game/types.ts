@@ -1,4 +1,5 @@
 import type { Prisma } from '@/lib/db/generated/client'
+import type { DrawMemory } from './content/draw'
 
 export type Role = 'civilian' | 'impostor' | 'player'
 
@@ -50,16 +51,15 @@ export interface SetupContext {
    * cara). Somente leitura — ver `SetupResult.roomConfigPatch` pra escrever.
    */
   roomConfig: Record<string, unknown>
-  /**
-   * Contagem GLOBAL de uso (todas as salas, todo o histórico) de cada item
-   * de conteúdo estático deste modo — chave é o id do item (ex.: id de uma
-   * pergunta), valor é quantas vezes já foi sorteado. Vazio se o item nunca
-   * saiu ainda (não aparece como 0 explícito). Uso: sorteio ponderado
-   * favorecendo itens menos usados, pra não convergir sempre no mesmo
-   * subconjunto "sortudo" do banco entre salas diferentes. Ver
-   * `SetupResult.contentUsageIds` pra registrar o que foi usado desta vez.
-   */
-  contentUsage: Record<string, number>
+  /** O que o app e as pessoas desta sala já viram deste modo. Repassar pra `drawContent`. */
+  memory: DrawMemory
+}
+
+/** Um item da biblioteca que está à mostra. */
+export interface ShownContent {
+  id: string
+  /** Quem NÃO está vendo (ex.: o dono do personagem no Quem Sou Eu?). */
+  hiddenFrom?: string
 }
 
 export interface RoleAssignment {
@@ -84,12 +84,6 @@ export interface SetupResult {
    * partida). Uso: memória entre partidas na mesma sala. Ver `SetupContext.roomConfig`.
    */
   roomConfigPatch?: Record<string, unknown>
-  /**
-   * Ids de itens de conteúdo estático usados nesta partida — o engine
-   * incrementa `timesUsed` de cada um em 1 (tabela `ContentUsage`,
-   * namespaced por `modeId`, ver schema.prisma). Ver `SetupContext.contentUsage`.
-   */
-  contentUsageIds?: string[]
   /** Fase inicial, quando depende da config. Sem isto, vale a primeira de `phases`. */
   firstPhase?: Phase
 }
@@ -143,6 +137,8 @@ export interface ModeRuntimeHelpers {
   /** Mescla o patch no Room.config: memória entre partidas da mesma sala, pra
    *  quando o modo só sabe o que usou no meio da partida. */
   updateRoomConfig(patch: Record<string, unknown>): Promise<void>
+  /** O que a sala já viu deste modo, pra sortear no meio da partida (uma consulta). */
+  drawMemory(): Promise<DrawMemory>
   /** Muda a fase da partida. Junto com updateSnap, roda dentro da mesma
    *  transação/lock do dispatch (quando o modo usa um dispatcher
    *  transacional) — nunca chamar `prisma.game.update` direto pra isso. */
@@ -224,4 +220,10 @@ export interface GameMode {
    * a cada poll: nunca devolver segredo daqui (ver §5).
    */
   publicState?: (ctx: ModePublicStateContext) => Record<string, unknown>
+  /**
+   * Conteúdo da biblioteca que as pessoas estão vendo neste estado. O engine
+   * compara antes e depois de cada jogada e anota só o que apareceu de novo:
+   * item sorteado cuja rodada não aconteceu nunca conta como visto.
+   */
+  shownContent?: (ctx: { snap: Record<string, unknown>; phase: string }) => ShownContent[]
 }

@@ -2,7 +2,8 @@ import type {
   GameMode, RoleAssignment, SetupContext, SetupResult, OutcomeContext,
   ModeActionContext, ModePlayerLeftContext, ModeRuntimeHelpers,
 } from '../types'
-import { drawCandidates, type WhoAmICharacter } from '../content/library/who-am-i'
+import { drawContent, type DrawMemory } from '../content/draw'
+import { whoAmICharacters, type WhoAmICharacter } from '../content/library/who-am-i'
 import { fuzzyMatch } from '../content/library/fuzzy-match'
 
 // Assignment.secret e Player.nick/color não fazem parte dos helpers
@@ -13,6 +14,37 @@ import { fuzzyMatch } from '../content/library/fuzzy-match'
 // tabela dedicada a este modo, mesma lógica do Answer no top10-duvido.
 
 interface WhoAmIGuessRecord { attempts: number; solved: boolean; solvedOrder: number | null }
+
+/** `inGame` nunca sai de novo nesta partida; `usedInRoom` só volta quando o resto acabar. */
+function drawCharacters(count: number, inGame: string[], usedInRoom: string[], memory: DrawMemory) {
+  const left = whoAmICharacters.filter((c) => !inGame.includes(c.name))
+  return drawContent({
+    pool: left.length >= count ? left : whoAmICharacters, idOf: (c) => c.name, count, usedInRoom, memory,
+  })
+}
+
+/** Sorteio no meio da partida: também grava a memória da sala. */
+async function drawNext(ctx: ModeRuntimeHelpers, count = 3): Promise<WhoAmICharacter[]> {
+  const inGame = (ctx.snap.usedCharacters as string[] | undefined) ?? []
+  const { items, usedInRoom } = drawCharacters(
+    count, inGame, (ctx.snap.waiUsedInRoom as string[] | undefined) ?? [], await ctx.drawMemory(),
+  )
+  await ctx.updateRoomConfig({ waiUsedCharacters: usedInRoom })
+  await ctx.updateSnap({ waiUsedInRoom: usedInRoom, usedCharacters: [...inGame, ...items.map((c) => c.name)] })
+  return items
+}
+
+/** Personagem de reserva pra quem ficou sem escritor. */
+async function assignFallbacks(ctx: ModeRuntimeHelpers, playerIds: string[]): Promise<void> {
+  const characters = await drawNext(ctx, playerIds.length)
+  const waiFallbacks = { ...((ctx.snap.waiFallbacks as Record<string, string> | undefined) ?? {}) }
+  for (const [i, playerId] of playerIds.entries()) {
+    const { name, image } = characters[i]
+    await ctx.updateAssignmentSecret(playerId, { character: name, image })
+    waiFallbacks[playerId] = name
+  }
+  await ctx.updateSnap({ waiFallbacks })
+}
 
 const PODIUM_POINTS = [3, 2, 1]
 
@@ -103,7 +135,6 @@ async function submitCharacterVote(ctx: ModeActionContext): Promise<{ phaseChang
 
   await ctx.updateAssignmentSecret(targetId, { character: winningCharacter.name, image: winningCharacter.image })
 
-  const usedCharacters = (ctx.snap.usedCharacters as string[]) ?? []
   const nextQueue = assignQueue.slice(1)
 
   if (nextQueue.length === 0) {
@@ -112,11 +143,10 @@ async function submitCharacterVote(ctx: ModeActionContext): Promise<{ phaseChang
     return { phaseChanged: 'discussion' }
   }
 
-  const nextCandidates = drawCandidates(3, usedCharacters)
+  const nextCandidates = await drawNext(ctx)
   await ctx.updateSnap({
     assignQueue: nextQueue,
     candidateOptions: nextCandidates,
-    usedCharacters: [...usedCharacters, ...nextCandidates.map((c) => c.name)],
     pendingVotes: {},
   })
   return { phaseChanged: null }
@@ -146,10 +176,7 @@ async function skipPendingCharacterWrites(ctx: ModeActionContext): Promise<{ pha
     const pending = allAssignments.filter((a) => !(a.secret as Record<string, unknown>).character)
     if (pending.length === 0) throw new Error('Ninguém está pendente')
 
-    for (const a of pending) {
-      const fallback = drawCandidates(1)[0]
-      await ctx.updateAssignmentSecret(a.playerId, { character: fallback.name, image: fallback.image })
-    }
+    await assignFallbacks(ctx, pending.map((a) => a.playerId))
 
     await ctx.updatePhase('discussion')
     return { phaseChanged: 'discussion' }
@@ -178,7 +205,6 @@ async function skipPendingCharacterWrites(ctx: ModeActionContext): Promise<{ pha
 
   await ctx.updateAssignmentSecret(targetId, { character: winningCharacter.name, image: winningCharacter.image })
 
-  const usedCharacters = (ctx.snap.usedCharacters as string[]) ?? []
   const nextQueue = assignQueue.slice(1)
 
   if (nextQueue.length === 0) {
@@ -187,11 +213,10 @@ async function skipPendingCharacterWrites(ctx: ModeActionContext): Promise<{ pha
     return { phaseChanged: 'discussion' }
   }
 
-  const nextCandidates = drawCandidates(3, usedCharacters)
+  const nextCandidates = await drawNext(ctx)
   await ctx.updateSnap({
     assignQueue: nextQueue,
     candidateOptions: nextCandidates,
-    usedCharacters: [...usedCharacters, ...nextCandidates.map((c) => c.name)],
     pendingVotes: {},
   })
   return { phaseChanged: null }
@@ -405,8 +430,7 @@ async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
       })
       const already = targetAssignment ? !!(targetAssignment.secret as Record<string, unknown>).character : true
       if (!already) {
-        const fallback = drawCandidates(1)[0]
-        await ctx.updateAssignmentSecret(targetIdOfDeparted, { character: fallback.name, image: fallback.image })
+        await assignFallbacks(ctx, [targetIdOfDeparted])
       }
     }
     // O que o próprio departedPlayerId ia receber não importa mais.
@@ -438,7 +462,6 @@ async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
       return
     }
 
-    const usedCharacters = (snap.usedCharacters as string[] | undefined) ?? []
     const wasCurrentTarget = assignQueue[0] === departedPlayerId
     const newQueue = assignQueue.filter((id) => id !== departedPlayerId)
 
@@ -449,11 +472,10 @@ async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
         await ctx.updatePhase('discussion')
         return
       }
-      const nextCandidates = drawCandidates(3, usedCharacters)
+      const nextCandidates = await drawNext(ctx)
       await ctx.updateSnap({
         assignQueue: newQueue,
         candidateOptions: nextCandidates,
-        usedCharacters: [...usedCharacters, ...nextCandidates.map((c) => c.name)],
         pendingVotes: {},
         departedPlayerIds,
       })
@@ -490,11 +512,10 @@ async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
       await ctx.updatePhase('discussion')
       return
     }
-    const nextCandidates = drawCandidates(3, usedCharacters)
+    const nextCandidates = await drawNext(ctx)
     await ctx.updateSnap({
       assignQueue: nextQueue,
       candidateOptions: nextCandidates,
-      usedCharacters: [...usedCharacters, ...nextCandidates.map((c) => c.name)],
       pendingVotes: {},
       departedPlayerIds,
     })
@@ -529,6 +550,17 @@ export const whoAmIMode: GameMode = {
   dealerMode: 'none',
   phases: ['setup', 'characterAssign', 'discussion', 'reveal'],
 
+  shownContent({ snap, phase }) {
+    // As sugestões aparecem pra todo mundo, menos pra quem vai receber.
+    const target = (snap.assignQueue as string[] | undefined)?.[0]
+    const options = phase === 'characterAssign' && target ? ((snap.candidateOptions as WhoAmICharacter[] | undefined) ?? []) : []
+    const fallbacks = Object.entries((snap.waiFallbacks as Record<string, string> | undefined) ?? {})
+    return [
+      ...options.map((c) => ({ id: c.name, hiddenFrom: target })),
+      ...fallbacks.map(([playerId, name]) => ({ id: name, hiddenFrom: playerId })),
+    ]
+  },
+
   setup(ctx: SetupContext): SetupResult {
     const assignments: RoleAssignment[] = ctx.players.map((p) => ({
       playerId: p.id,
@@ -550,7 +582,7 @@ export const whoAmIMode: GameMode = {
       }
       return {
         assignments,
-        meta: { assignMethod: 'write', writerOf },
+        meta: { assignMethod: 'write', writerOf, waiUsedInRoom: ctx.roomConfig.waiUsedCharacters ?? [] },
       }
     }
 
@@ -558,16 +590,20 @@ export const whoAmIMode: GameMode = {
     // vez atual — vai sendo consumida da frente pra trás) + as 3 opções pro
     // primeiro da fila.
     const assignQueue = [...ctx.players].sort(() => Math.random() - 0.5).map((p) => p.id)
-    const candidateOptions = drawCandidates(3)
+    const { items: candidateOptions, usedInRoom } = drawCharacters(
+      3, [], (ctx.roomConfig.waiUsedCharacters as string[] | undefined) ?? [], ctx.memory,
+    )
     return {
       assignments,
       meta: {
         assignMethod: 'vote',
         assignQueue,
         candidateOptions,
+        waiUsedInRoom: usedInRoom,
         usedCharacters: candidateOptions.map((c) => c.name),
         pendingVotes: {},
       },
+      roomConfigPatch: { waiUsedCharacters: usedInRoom },
     }
   },
 

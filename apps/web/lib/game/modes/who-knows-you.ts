@@ -2,7 +2,8 @@ import type {
   GameMode, RoleAssignment, SetupContext, SetupResult, OutcomeContext,
   ModeActionContext, ModePlayerLeftContext,
 } from '../types'
-import { drawQuestions, type WhoKnowsIntensity } from '../content/library/who-knows-you'
+import { drawContent } from '../content/draw'
+import { whoKnowsYouLibrary, type WhoKnowsIntensity } from '../content/library/who-knows-you'
 import { fuzzyMatch } from '../content/library/fuzzy-match'
 import type { Prisma } from '@/lib/db/generated/client'
 
@@ -461,20 +462,19 @@ export const whoKnowsYouMode: GameMode = {
       secret: { teamId: teamOfPlayer[p.id] },
     }))
 
-    const roundCount = Math.max(1, Number(ctx.config.rounds ?? 10))
     const scoringMode = (ctx.config.scoringMode as string) === 'melhores-amigos' ? 'melhores-amigos' : 'mamao'
     const contentRating = (ctx.config.contentRating as string) === 'roupa-suja' ? 'roupa-suja' : 'family'
     const allowedIntensities: WhoKnowsIntensity[] =
       contentRating === 'roupa-suja' ? ['leve', 'acida', 'dark', 'adult'] : ['leve']
 
-    // Não repete pergunta enquanto a sala estiver jogando este modo (mesmo
-    // padrão de word-hint/top10-duvido): memória de "já usadas" persistida em
-    // roomConfig, cruzando partidas na mesma sala.
-    const previouslyUsed = (ctx.roomConfig.wkyUsedQuestionIds as string[] | undefined) ?? []
-    const drawn = drawQuestions(roundCount, allowedIntensities, previouslyUsed, ctx.contentUsage)
-    const usedIds = [...new Set([...previouslyUsed, ...drawn.map((q) => q.id)])]
-    const roomConfigPatch = { wkyUsedQuestionIds: usedIds }
-    const contentUsageIds = drawn.map((q) => q.id)
+    const { items: drawn, usedInRoom } = drawContent({
+      pool: whoKnowsYouLibrary.filter((q) => allowedIntensities.includes(q.intensity)),
+      idOf: (q) => q.id,
+      count: Math.max(1, Number(ctx.config.rounds ?? 10)),
+      usedInRoom: ctx.roomConfig.wkyUsedQuestionIds as string[] | undefined,
+      memory: ctx.memory,
+    })
+    const roundCount = drawn.length
     const roundQuestions = drawn.map((q) => {
       if (q.type !== 'freeAboutMember') return { ...q }
       const targetByTeam: Record<string, string> = {}
@@ -505,9 +505,15 @@ export const whoKnowsYouMode: GameMode = {
         revealStep: 0,
         departedPlayerIds: [],
       },
-      roomConfigPatch,
-      contentUsageIds,
+      roomConfigPatch: { wkyUsedQuestionIds: usedInRoom },
     }
+  },
+
+  shownContent({ snap, phase }) {
+    // Montando os times, ninguém viu pergunta ainda.
+    if (phase === 'teamAssign') return []
+    const questions = (snap.roundQuestions as { id: string }[] | undefined) ?? []
+    return questions.slice(0, ((snap.currentRoundIndex as number | undefined) ?? 0) + 1).map((q) => ({ id: q.id }))
   },
 
   resolveOutcome(ctx: OutcomeContext) {

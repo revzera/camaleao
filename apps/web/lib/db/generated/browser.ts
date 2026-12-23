@@ -67,3 +67,16 @@ export type Answer = Prisma.AnswerModel
  * 
  */
 export type ContentUsage = Prisma.ContentUsageModel
+/**
+ * Model PlayerDevice
+ * Aparelho de cada jogador (id aleatório do cookie `camelao-did`, sem login).
+ * Tabela à parte, e não coluna em Player: assim o app segue no ar mesmo que o
+ * código chegue antes da migração.
+ */
+export type PlayerDevice = Prisma.PlayerDeviceModel
+/**
+ * Model SeenContent
+ * O que cada aparelho já viu. A chave começa pelo aparelho e pelo modo, que é
+ * como o sorteio consulta (ver lib/game/content/seen.ts).
+ */
+export type SeenContent = Prisma.SeenContentModel

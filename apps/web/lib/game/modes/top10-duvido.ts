@@ -2,7 +2,8 @@ import type {
   GameMode, RoleAssignment, SetupContext, SetupResult, OutcomeContext,
   ModeActionContext, ModePlayerLeftContext, ModeRuntimeHelpers,
 } from '../types'
-import { getTop10ListById, drawTop10List, top10Categories, type Top10List } from '../content/library/top10'
+import { drawContent } from '../content/draw'
+import { getTop10ListById, top10Library, top10Categories, type Top10List } from '../content/library/top10'
 import { fuzzyMatch, type MatchTarget } from '../content/library/fuzzy-match'
 
 // Answer é uma tabela dedicada a este modo (nenhum outro modo a usa), então
@@ -44,30 +45,33 @@ function currentListAnswers(ctx: { gameId: string; snap: Record<string, unknown>
 /** "Até acabar as vidas": os 10 itens saíram e ainda há gente viva. Sorteia
  *  outra lista, mantém as vidas e a vez. */
 async function nextListPatch(ctx: ModeActionContext, nextOrder: number) {
-  const used = (ctx.snap.top10UsedIds as string[] | undefined) ?? []
-  const list = drawTop10List(
-    (ctx.snap.top10Category as string | undefined) || undefined,
-    ctx.snap.top10Excluded as string[] | undefined,
-    used,
-  )
-  const usedIds = [...used.filter((id) => id !== list.id), list.id]
-
-  // Pra próxima partida da sala não repetir. Direto em SQL porque só toca nesta
-  // chave: ler e regravar o config inteiro apagaria o que mudou no meio.
-  const game = await ctx.db.game.findUniqueOrThrow({ where: { id: ctx.gameId }, select: { roomId: true } })
-  await ctx.db.$executeRaw`
-    UPDATE "Room"
-    SET config = jsonb_set(COALESCE(config, '{}'::jsonb), '{t10UsedListIds}', ${JSON.stringify(usedIds)}::jsonb)
-    WHERE id = ${game.roomId}`
+  const { items, usedInRoom } = drawContent({
+    pool: listPool(
+      (ctx.snap.top10Category as string | undefined) || undefined,
+      ctx.snap.top10Excluded as string[] | undefined,
+    ),
+    idOf: (l) => l.id,
+    usedInRoom: ctx.snap.top10UsedIds as string[] | undefined,
+    memory: await ctx.drawMemory(),
+  })
+  const list = items[0]
+  await ctx.updateRoomConfig({ t10UsedListIds: usedInRoom })
 
   return {
     top10Title: list.title,
     top10ValueLabel: list.valueLabel ?? null,
     top10Targets: toTargets(list),
-    top10UsedIds: usedIds,
+    top10UsedIds: usedInRoom,
+    top10ListId: list.id,
     top10ListStart: nextOrder,
     top10FinishedTitles: [...((ctx.snap.top10FinishedTitles as string[] | undefined) ?? []), ctx.snap.top10Title as string],
   }
+}
+
+function listPool(category: string | undefined, excluded: string[] | undefined): Top10List[] {
+  const pool = top10Library.filter((l) => (!category || l.category === category) && !excluded?.includes(l.category))
+  if (pool.length === 0) throw new Error('Nenhuma lista disponível com esses filtros')
+  return pool
 }
 
 function toTargets(list: Top10List): MatchTarget[] {
@@ -362,7 +366,7 @@ export const top10DuvidoMode: GameMode = {
     let targets: MatchTarget[]
     let valueLabel: string | undefined
     let roomConfigPatch: Record<string, unknown> | undefined
-    let contentUsageIds: string[] | undefined
+    let shownListId: string | null = null
     let usedIds = (ctx.roomConfig.t10UsedListIds as string[] | undefined) ?? []
     let listCategory: string | undefined
 
@@ -386,24 +390,19 @@ export const top10DuvidoMode: GameMode = {
         // anti-repetição por cima.
         list = getTop10ListById(listId)
       } else {
-        // Não repete a mesma lista enquanto a sala estiver jogando este modo
-        // (mesmo padrão de quem-sabe-mais/word-hint/hidden-name).
-        const previouslyUsed = (ctx.roomConfig.t10UsedListIds as string[] | undefined) ?? []
-        list = drawTop10List(category, excludedCategories, previouslyUsed, ctx.contentUsage)
-        // Se a exclusão zerou a categoria filtrada, drawTop10List já caiu de
-        // volta pro pool cheio sozinho — reflete isso ao gravar o patch: só
-        // mantém a exclusão anterior se a lista sorteada não estava nela
-        // (senão o ciclo reinicia, igual ao wraparound dos outros modos).
-        const excludeIds = previouslyUsed.includes(list.id) ? [] : previouslyUsed
-        roomConfigPatch = { t10UsedListIds: [...excludeIds, list.id] }
-        contentUsageIds = [list.id]
+        const drawn = drawContent({
+          pool: listPool(category, excludedCategories), idOf: (l) => l.id, usedInRoom: usedIds, memory: ctx.memory,
+        })
+        list = drawn.items[0]
+        roomConfigPatch = { t10UsedListIds: drawn.usedInRoom }
       }
       if (!list) throw new Error('Lista não encontrada')
 
       title = list.title
       valueLabel = list.valueLabel
       targets = toTargets(list)
-      usedIds = [...((ctx.roomConfig.t10UsedListIds as string[] | undefined) ?? []).filter((id) => id !== list.id), list.id]
+      usedIds = [...usedIds.filter((id) => id !== list.id), list.id]
+      shownListId = list.id
       listCategory = category ?? (listId ? list.category : undefined)
     }
 
@@ -434,6 +433,7 @@ export const top10DuvidoMode: GameMode = {
         top10EndRule: ctx.config.top10EndRule === 'list' ? 'list' : 'lives',
         // Pra sortear a próxima lista sem repetir (regra "até acabar as vidas").
         top10UsedIds: usedIds,
+        top10ListId: shownListId,
         top10Category: listCategory ?? null,
         top10Excluded: (ctx.config.excludedCategories as string[] | undefined) ?? [],
         answerTurnOrder,
@@ -442,8 +442,11 @@ export const top10DuvidoMode: GameMode = {
         pendingAnswer: null,
       },
       ...(roomConfigPatch ? { roomConfigPatch } : {}),
-      ...(contentUsageIds ? { contentUsageIds } : {}),
     }
+  },
+
+  shownContent({ snap }) {
+    return typeof snap.top10ListId === 'string' ? [{ id: snap.top10ListId }] : []
   },
 
   resolveOutcome(ctx: OutcomeContext) {
