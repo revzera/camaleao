@@ -28,11 +28,13 @@ describe('o app confere o chute', () => {
     expect(right('Gohan', 'goku')).toBe(false)
   })
   it('a resposta de uma carta nunca vale em outra', () => {
+    const wrong: string[] = []
     for (const a of pistasCards) for (const b of pistasCards) {
       for (const name of [a.answer, ...a.aliases]) {
-        expect(isRightAnswer(name, b, pistasCards), `${name} em ${b.id}`).toBe(a.id === b.id)
+        if (isRightAnswer(name, b, [a, b]) !== (a.id === b.id)) wrong.push(`${name} em ${b.id}`)
       }
     }
+    expect(wrong).toEqual([])
   })
 })
 

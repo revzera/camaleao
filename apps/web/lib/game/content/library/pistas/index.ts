@@ -1,9 +1,17 @@
 import type { PistasCard } from './card'
 import { personalidade } from './personalidade'
+import { personalidadePop } from './personalidade-pop'
+import { personalidadeMais } from './personalidade-mais'
 import { lugar } from './lugar'
+import { lugarPop } from './lugar-pop'
 import { objeto } from './objeto'
+import { objetoPop } from './objeto-pop'
+import { objetoMais } from './objeto-mais'
 import { historia } from './historia'
 import { tela } from './tela'
+import { telaMais } from './tela-mais'
+import { telaBrasil } from './tela-brasil'
+import { telaPop } from './tela-pop'
 import { comida } from './comida'
 
-export const pistasCards: PistasCard[] = [...personalidade, ...lugar, ...objeto, ...historia, ...tela, ...comida]
+export const pistasCards: PistasCard[] = [...personalidade, ...personalidadePop, ...personalidadeMais, ...lugar, ...lugarPop, ...objeto, ...objetoPop, ...objetoMais, ...historia, ...tela, ...telaPop, ...telaBrasil, ...telaMais, ...comida]

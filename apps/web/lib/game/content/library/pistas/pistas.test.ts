@@ -12,6 +12,7 @@ const HARMLESS: Record<string, string[]> = {
   'homem-na-lua': ['chegada', 'viagem'],
   'stranger-things': ['coisas'],
   acai: ['vinho'],
+  'minha-mae-e-uma-peca': ['minha'],
   feijoada: ['brasileira'],
   brigadeiro: ['festa'],
 }
