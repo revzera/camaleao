@@ -284,3 +284,22 @@ describe('amigo-da-onca: baralho', () => {
     expect(t.state.room.oncaUsedCardIds).toHaveLength(2)
   })
 })
+
+describe('amigo-da-onca: leque do final', () => {
+  it('o resultado traz as cartas reveladas, com texto, tema e quem levou, na ordem', async () => {
+    const t = table({ oncaGoal: 4 })
+    const seen: string[] = []
+    for (let i = 0; i < 4; i++) {
+      seen.push((t.state.snap.oncaCard as { text: string }).text)
+      await t.votes('ab', 'bb', 'cb', 'da')
+      await t.act('advanceReveal')
+    }
+    expect(t.state.phase).toBe('reveal')
+    const cards = t.state.result!.oncaCards as Snap[]
+    expect(cards.map((c) => c.text)).toEqual(seen)
+    for (const c of cards) {
+      expect(Object.keys(c).sort()).toEqual(['shares', 'text', 'theme'])
+      expect(Object.keys(c.shares as Snap)).toEqual(['b'])
+    }
+  })
+})
