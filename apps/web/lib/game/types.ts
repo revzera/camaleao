@@ -21,6 +21,11 @@ export type Phase =
   | 'roundReveal'
   | 'betting'
   | 'cardVoting'
+  | 'cluePicking'
+  | 'clueGuessing'
+  | 'clueMarked'
+  | 'clueContest'
+  | 'clueBoard'
   | 'reveal'
 
 export type WinRuleId =
@@ -43,6 +48,8 @@ export interface SetupContext {
   players: { id: string; isHost: boolean }[]
   config: Record<string, unknown>
   contentSource: ContentSourceType
+  /** 'local' (presencial) ou 'online'. */
+  sessionMode?: string
   /**
    * Config persistida da SALA (Room.config — sobrevive entre partidas, ao
    * contrário de `config` acima, que é só o que foi escolhido pra ESTA

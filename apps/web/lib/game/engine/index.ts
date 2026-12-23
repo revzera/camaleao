@@ -4,6 +4,7 @@ import { getMode } from '../modes'
 import { resolveWinRule, topVoted } from '../win-rules'
 import { loadDrawMemory, recordShown } from '../content/seen'
 import { roundOfTurn } from '../turns'
+import type { PistasPrivate, PistasResult } from '../modes/pistas'
 import type { SetupContext, ShownContent, WinRuleId, ContentSourceType, RoleAssignment, ModeRuntimeHelpers, GameResult } from '../types'
 
 const j = (v: unknown) => v as unknown as Prisma.InputJsonValue
@@ -258,6 +259,11 @@ export interface GameConfig {
    * colocação (com aposta na final) ou +1/-1 por mais perto/mais longe (sem
    * aposta). Ver setup() em lib/game/modes/quem-sabe-mais.ts. */
   qsmScoringMode?: string
+  // pistas
+  pistasGuess?: string
+  pistasJudge?: string
+  pistasPowers?: boolean
+  pistasGoal?: number
   // amigo-da-onca
   /** Quem lê a carta antes dos outros (null = todo mundo vê junto). */
   oncaReaderId?: string | null
@@ -300,6 +306,7 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
     players: room.players.map((p) => ({ id: p.id, isHost: p.isHost })),
     config: config as unknown as Record<string, unknown>,
     contentSource: config.contentSource,
+    sessionMode: room.sessionMode,
     roomConfig: (room.config as Record<string, unknown> | null) ?? {},
     memory: await loadDrawMemory(prisma, room.id, config.modeId),
   }
@@ -891,6 +898,8 @@ const deadlineOfPhase: Record<string, string> = {
   clueGiving: 'turnExpiresAt',
   answering: 'turnExpiresAt',
   cardVoting: 'turnExpiresAt',
+  clueMarked: 'turnExpiresAt',
+  clueContest: 'turnExpiresAt',
 }
 
 function isExpired(phase: string, snap: Record<string, unknown>): boolean {
@@ -914,7 +923,7 @@ export async function resolveExpiredTimers(gameId: string): Promise<void> {
     if (game.phase === 'voting') await closeVoting(tx, game)
     else if (game.phase === 'impostorGuess') await revealGame(tx, gameId)
     else if (game.phase === 'clueGiving') await closeTurn(tx, game, '—')
-    else if (game.phase === 'answering' || game.phase === 'cardVoting') {
+    else if (deadlineOfPhase[game.phase] === 'turnExpiresAt') {
       const cleared = { ...snap }
       delete cleared.turnExpiresAt
       await tx.game.update({ where: { id: gameId }, data: { configSnap: j(cleared) } })
@@ -1000,6 +1009,15 @@ export function submitBet(gameId: string, playerId: string, targetPlayerId: stri
 
 export function submitCardVote(gameId: string, playerId: string, targetId: string, ballot: string) {
   return dispatchAction<{ phaseChanged: string | null }>(gameId, playerId, 'submitCardVote', { targetId, ballot })
+}
+
+/** Todas as jogadas do Pistas passam por aqui: `move` diz qual (ver modes/pistas.ts). */
+export function playPistas(gameId: string, playerId: string, args: { move: string; moment: string } & Record<string, unknown>) {
+  return dispatchAction<PistasResult>(gameId, playerId, 'playPistas', args)
+}
+
+export function getMyPistas(gameId: string, playerId: string) {
+  return readModeState<PistasPrivate>(gameId, playerId, 'getMyPistas')
 }
 
 export function getMyCard(gameId: string, playerId: string) {

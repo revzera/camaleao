@@ -25,6 +25,10 @@ const bodySchema = z.object({
   oncaReaderId: z.string().max(60).nullable().optional(),
   oncaAdult: z.boolean().optional(),
   oncaGoal: z.union([z.literal(4), z.literal(5), z.literal(7)]).optional(),
+  pistasGuess: z.enum(['vez', 'livre']).optional(),
+  pistasJudge: z.enum(['mediador', 'app']).nullable().optional(),
+  pistasPowers: z.boolean().optional(),
+  pistasGoal: z.union([z.literal(30), z.literal(50), z.literal(70)]).optional(),
   customFieldValues: z.record(z.string().max(60), z.string().max(2000)).optional(),
 })
 

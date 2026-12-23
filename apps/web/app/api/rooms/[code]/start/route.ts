@@ -44,6 +44,11 @@ const bodySchema = z.object({
   oncaReaderId: z.string().max(60).nullable().optional(),
   oncaAdult: z.boolean().optional(),
   oncaGoal: z.union([z.literal(4), z.literal(5), z.literal(7)]).optional(),
+  // pistas
+  pistasGuess: z.enum(['vez', 'livre']).optional(),
+  pistasJudge: z.enum(['mediador', 'app']).optional(),
+  pistasPowers: z.boolean().optional(),
+  pistasGoal: z.union([z.literal(30), z.literal(50), z.literal(70)]).optional(),
 })
 
 export async function POST(
@@ -85,6 +90,10 @@ export async function POST(
       oncaReaderId: parsed.data.oncaReaderId,
       oncaAdult: parsed.data.oncaAdult,
       oncaGoal: parsed.data.oncaGoal,
+      pistasGuess: parsed.data.pistasGuess,
+      pistasJudge: parsed.data.pistasJudge,
+      pistasPowers: parsed.data.pistasPowers,
+      pistasGoal: parsed.data.pistasGoal,
     })
 
     try {
