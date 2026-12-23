@@ -1,84 +1,44 @@
 'use client'
 
 import { useState } from 'react'
-import { CircleCheckBig, Info, Users, Pencil, Check as CheckIcon } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Check, Pencil } from 'lucide-react'
 import { ActionBar } from '@/components/ui/action-bar'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Card } from '@/components/ui/card'
-import { Avatar } from '@/components/ui/avatar'
-import { PLAYER_COLORS } from '@/lib/game/content/player-colors'
+import { TableRing } from '@/components/table/table-ring'
+import { GameCard } from '@/components/table/game-card'
 import type { GameState } from '@/components/game/game-types'
 
-// who-knows-you: rótulo amigável + cor estável por time (não há "nome de time"
-// no modelo de dados, só um id como "team-1" — a cor vem da mesma paleta usada
-// pros avatares dos jogadores, indexada pela posição do time).
 export function teamLabel(teamId: string, teamNames?: Record<string, string> | null): string {
   const custom = teamNames?.[teamId]
   if (custom) return custom
   const n = teamId.match(/\d+/)?.[0]
   return n ? `Time ${n}` : teamId
 }
-export function teamColor(teamId: string, teams: NonNullable<GameState['teams']>): string {
-  const idx = Object.keys(teams).indexOf(teamId)
-  return PLAYER_COLORS[idx % PLAYER_COLORS.length] ?? 'var(--color-paper-2)'
+
+const QUESTION_TAGS: Record<string, string> = {
+  player: 'Sobre um colega',
+  free: 'Sobre o time',
+  freeAboutMember: 'Sobre um alvo',
 }
 
-const QUESTION_TAGS: Record<string, { label: string; tone: 'gold' | 'success' | 'impostor' }> = {
-  player: { label: 'Sobre um colega', tone: 'gold' },
-  free: { label: 'Sobre o time', tone: 'success' },
-  freeAboutMember: { label: 'Sobre um alvo', tone: 'impostor' },
-}
-
-export function WhoKnowsRoundBadge({ game }: { game: GameState }) {
-  const tag = game.currentQuestion ? QUESTION_TAGS[game.currentQuestion.type] : undefined
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-      <Badge tone="neutral">Rodada {game.currentRound} de {game.roundCount}</Badge>
-      {tag && <Badge tone={tag.tone}>{tag.label}</Badge>}
-    </div>
-  )
-}
-
-export function TeamScoresRow({ game, currentPlayerId, showMembers = false }: { game: GameState; currentPlayerId?: string; showMembers?: boolean }) {
+/** Rodada e placar dos times numa linha só. */
+export function TeamScoresRow({ game, currentPlayerId }: { game: GameState; currentPlayerId?: string }) {
   const teams = game.teams ?? {}
-  const scores = game.teamScores ?? {}
   return (
-    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-      {Object.keys(teams).map((teamId) => {
-        const members = teams[teamId] ?? []
-        const isMine = currentPlayerId ? members.some((m) => m.playerId === currentPlayerId) : false
-        return (
-          <div
-            key={teamId}
-            style={{
-              textAlign: 'center',
-              background: 'var(--color-paper)',
-              border: isMine ? '2px solid var(--color-paper-2)' : 'var(--edge)',
-              borderRadius: 9,
-              padding: '3px 10px',
-              minWidth: 64,
-            }}
-          >
-            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 17, color: 'var(--color-ink)', lineHeight: 1 }}>
-              {scores[teamId] ?? 0}
-            </div>
-            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 9, color: 'var(--color-ink-soft)' }}>
-              {teamLabel(teamId, game.teamNames)}
-            </div>
-            {showMembers && members.length > 0 && (
-              <div style={{ display: 'flex', justifyContent: 'center', marginTop: 5 }}>
-                {members.map((m, i) => (
-                  <span key={m.playerId} style={{ marginLeft: i ? -8 : 0 }} title={m.nick}>
-                    <Avatar nick={m.nick} color={m.color} size={22} shadow={false} />
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-        )
-      })}
+    <div>
+      <p className="phase-round">
+        Rodada {game.currentRound} de {game.roundCount}
+        {game.currentQuestion && QUESTION_TAGS[game.currentQuestion.type] ? ` · ${QUESTION_TAGS[game.currentQuestion.type]}` : ''}
+      </p>
+      <ul className="team-scores">
+        {Object.keys(teams).map((teamId) => (
+          <li key={teamId} className={teams[teamId].some((m) => m.playerId === currentPlayerId) ? 'is-mine' : undefined}>
+            <span>{teamLabel(teamId, game.teamNames)}</span>
+            <strong>{game.teamScores?.[teamId] ?? 0}</strong>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
@@ -124,6 +84,8 @@ export function PhaseTeamAnswering({
   // depois disso o jogador já sabe e o placar/times aparecem em toda tela.
   const [showTeamIntro, setShowTeamIntro] = useState(game.currentRound === 1)
   const [renaming, setRenaming] = useState(false)
+  // Resposta não tem volta: a carta fica com o colega até a pessoa confirmar.
+  const [picked, setPicked] = useState<{ questionId?: string; playerId: string } | null>(null)
   const [nameInput, setNameInput] = useState('')
 
   function startRenaming() {
@@ -136,180 +98,112 @@ export function PhaseTeamAnswering({
     setRenaming(false)
   }
 
+  const table = teammates.map((p) => ({ id: p.playerId, nick: p.nick, color: p.color }))
+
   if (showTeamIntro && teammates.length > 0) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center', textAlign: 'center', padding: '12px 0' }}>
-        <div
-          style={{
-            display: 'inline-flex', width: 60, height: 60, borderRadius: 16,
-            border: 'var(--edge)', background: 'var(--color-paper-2)',
-            alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-hard)',
-            transform: 'rotate(-5deg)',
-          }}
-        >
-          <Users size={28} color="var(--color-paper)" />
-        </div>
-        <div>
-          <h2 style={{ margin: '14px 0 0', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 26, letterSpacing: '-0.03em', color: 'var(--color-ink)' }}>
-            Seu time
-          </h2>
-          {renaming ? (
-            <div style={{ display: 'flex', gap: 7, alignItems: 'center', marginTop: 10 }}>
-              <Input
-                value={nameInput}
-                onChange={(e) => setNameInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && confirmRename()}
-                placeholder={myTeamId ? teamLabel(myTeamId, game.teamNames) : ''}
-                maxLength={24}
-                autoFocus
-                style={{ textAlign: 'center', fontSize: 15 }}
-              />
-              <Button variant="primary" size="sm" onClick={confirmRename} disabled={!nameInput.trim()}>
-                <CheckIcon size={15} />
-              </Button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={startRenaming}
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 8, cursor: 'pointer',
-                background: 'transparent', border: 'none', padding: '4px 8px', borderRadius: 8,
-              }}
-            >
-              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 16, color: 'var(--color-ink)' }}>
-                {myTeamId ? teamLabel(myTeamId, game.teamNames) : ''}
-              </span>
-              <Pencil size={13} color="var(--color-ink-soft)" />
-            </button>
-          )}
-          <p style={{ margin: '8px auto 0', maxWidth: 280, fontSize: 14, fontWeight: 500, color: 'var(--color-ink-soft)', lineHeight: 1.4 }}>
-            Vocês vão responder junto — quanto mais parecido, mais ponto.
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
-          {myTeam.map((p) => (
-            <div key={p.playerId} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-              <Avatar nick={p.nick} color={p.color} size={54} />
-              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13, color: 'var(--color-ink)' }}>
-                {p.nick}{p.playerId === currentPlayerId ? ' (você)' : ''}
-              </span>
-            </div>
-          ))}
-        </div>
-        <Button variant="primary" size="lg" fullWidth onClick={() => setShowTeamIntro(false)}>
-          Beleza, vamos lá!
-        </Button>
+      <div className="phase phase--fill">
+        <h2 className="phase-title">Seu time</h2>
+        {renaming ? (
+          <div style={{ display: 'flex', gap: 8 }}>
+            <Input
+              value={nameInput}
+              onChange={(e) => setNameInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && confirmRename()}
+              placeholder={myTeamId ? teamLabel(myTeamId, game.teamNames) : ''}
+              maxLength={24}
+              autoFocus
+              style={{ flex: 1, textAlign: 'center' }}
+            />
+            <Button variant="primary" size="md" onClick={confirmRename} disabled={!nameInput.trim()} aria-label="Salvar nome">
+              <Check size={20} />
+            </Button>
+          </div>
+        ) : (
+          <button type="button" className="cml-btn cml-btn--ghost" style={{ alignSelf: 'center' }} onClick={startRenaming}>
+            {myTeamId ? teamLabel(myTeamId, game.teamNames) : ''} <Pencil size={16} aria-label="Trocar o nome" />
+          </button>
+        )}
+        <TableRing people={table} meId={currentPlayerId}>
+          <GameCard art modeId="who-knows-you" className="toss-card">Pensem igual</GameCard>
+        </TableRing>
+        <ActionBar>
+          <button type="button" className="cml-btn cml-btn--accent cml-btn--big" onClick={() => setShowTeamIntro(false)}>
+            Beleza, vamos lá!
+          </button>
+        </ActionBar>
       </div>
     )
   }
 
+  const givesCard = question?.type === 'player' && !alreadyAnswered
+  const givenTo = picked && picked.questionId === question?.id ? picked.playerId : null
+  const givenNick = givenTo === currentPlayerId ? 'você' : teammates.find((p) => p.playerId === givenTo)?.nick
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <WhoKnowsRoundBadge game={game} />
-      <TeamScoresRow game={game} currentPlayerId={currentPlayerId} showMembers />
+    <div className="phase phase--fill">
+      <TeamScoresRow game={game} currentPlayerId={currentPlayerId} />
 
       {alreadyAnswered ? (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 6, padding: '10px 0' }}>
-          <div
-            style={{
-              display: 'inline-flex', width: 60, height: 60, borderRadius: 16,
-              border: 'var(--edge)', background: 'var(--color-marigold)',
-              alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-hard)',
-              transform: 'rotate(-5deg)', marginBottom: 6,
-            }}
-          >
-            <CircleCheckBig size={28} color="#141414" />
-          </div>
-          <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 22, color: 'var(--color-ink)' }}>
-            Resposta enviada!
-          </h3>
-          <p style={{ margin: '0 0 8px', fontSize: 14, color: 'var(--color-ink-soft)', fontWeight: 500, maxWidth: 260, lineHeight: 1.4 }}>
-            Esperando todo mundo responder. A revelação começa quando fechar.
-          </p>
-          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5, color: 'var(--color-ink)' }}>
-            {game.answeredPlayerIds.length} de {everyone.length} responderam
-          </div>
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginTop: 4 }}>
-            {everyone.map((p) => {
-              const done = game.answeredPlayerIds.includes(p.playerId)
-              return (
-                <span key={p.playerId} style={{ opacity: done ? 1 : 0.4 }}>
-                  <Avatar nick={p.nick} color={p.color} size={38} shadow={false} connected={done} />
-                </span>
-              )
-            })}
-          </div>
-          {isHost && pendingCount > 0 && (
-            <Button variant="ghost" size="sm" fullWidth onClick={onSkipPending} disabled={loading} style={{ marginTop: 8 }}>
-              Pular quem não respondeu ({pendingCount} AFK)
-            </Button>
-          )}
-        </div>
+        <h2 className="phase-title">Resposta enviada!</h2>
       ) : (
-        <>
-          <Card
-            key={question?.id}
-            variant="sunken"
-            padding={16}
-            style={{
-              animation: sessionMode === 'online'
-                ? 'question-pop-online 0.45s cubic-bezier(0.2,0,0.1,1)'
-                : 'question-pop-local 0.2s ease-out',
-            }}
-          >
-            {targetNick && (
-              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, background: 'var(--color-paper)', border: '2px solid var(--color-paper-3)', borderRadius: 99, padding: '5px 12px', fontSize: 12.5, fontWeight: 600, color: 'var(--color-ink-soft)' }}>
-                  <Info size={14} color="var(--color-ink-soft)" /> {targetNick} também responde sobre si
-                </span>
-              </div>
-            )}
-            <p style={{ margin: 0, fontSize: 21, fontWeight: 800, color: 'var(--color-ink)', fontFamily: 'var(--font-display)', textAlign: 'center', lineHeight: 1.15 }}>
-              {questionText}
-            </p>
-          </Card>
+        <div
+          key={question?.id}
+          style={{ animation: sessionMode === 'online' ? 'question-pop-online 0.45s cubic-bezier(0.2,0,0.1,1)' : 'question-pop-local 0.2s ease-out' }}
+        >
+          <h2 className="phase-question">{questionText}</h2>
+          {targetNick && <p className="phase-note" style={{ marginTop: 6 }}>{targetNick} também responde sobre si</p>}
+        </div>
+      )}
 
-          {question?.type === 'player' ? (
-            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
-              {teammates.map((p) => (
-                <button
-                  key={p.playerId}
-                  type="button"
-                  disabled={loading}
-                  onClick={() => onSend(p.playerId)}
-                  style={{
-                    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 11,
-                    flex: '0 1 calc(50% - 6px)', minWidth: 130,
-                    padding: '20px 10px', cursor: loading ? 'not-allowed' : 'pointer',
-                    background: 'var(--color-paper)', border: 'var(--edge)',
-                    borderRadius: 18, boxShadow: 'var(--shadow-hard-sm)',
-                  }}
-                >
-                  <Avatar nick={p.nick} color={p.color} size={56} />
-                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 17, color: 'var(--color-ink)' }}>{p.nick}</span>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <Input
-                value={teamAnswerInput}
-                onChange={(e) => setTeamAnswerInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && onSend(teamAnswerInput)}
-                placeholder="Sua resposta..."
-                maxLength={100}
-                style={{ textAlign: 'center' }}
-                autoFocus
-              />
-              <ActionBar>
-                <Button variant="accent" size="lg" fullWidth onClick={() => onSend(teamAnswerInput)} disabled={loading || !teamAnswerInput.trim()}>
-                  Confirmar resposta
-                </Button>
-              </ActionBar>
-            </div>
+      {/* Só o próprio time senta aqui: é com ele que a resposta precisa bater. */}
+      <TableRing
+        people={table}
+        meId={currentPlayerId}
+        height={givesCard ? undefined : 'clamp(310px, 42dvh, 420px)'}
+        onSeat={givesCard ? (p) => { if (!loading) setPicked({ questionId: question?.id, playerId: p.id }) } : undefined}
+        seatLabel={givesCard ? (p) => (p.id === currentPlayerId ? 'Dar a carta pra você' : `Dar a carta pra ${p.nick}`) : undefined}
+        lit={(p) => givesCard && p.id === givenTo}
+        badge={(p) => (game.answeredPlayerIds.includes(p.id) ? <span className="seat-check"><Check size={15} strokeWidth={4} /></span> : null)}
+        toss={givesCard ? { givenTo, disabled: loading } : undefined}
+      >
+        <GameCard art modeId="who-knows-you" className="toss-card">{givesCard ? 'É a sua cara' : 'Pensem igual'}</GameCard>
+      </TableRing>
+
+      {alreadyAnswered ? (
+        <>
+          <p className="phase-status" role="status">
+            {game.answeredPlayerIds.length} de {everyone.length} responderam
+          </p>
+          {isHost && pendingCount > 0 && (
+            <ActionBar>
+              <button type="button" className="cml-btn cml-btn--ghost cml-btn--big" onClick={onSkipPending} disabled={loading}>
+                Pular quem não respondeu ({pendingCount} AFK)
+              </button>
+            </ActionBar>
           )}
         </>
+      ) : givesCard ? (
+        <ActionBar>
+          <button type="button" className="cml-btn cml-btn--accent cml-btn--big" onClick={() => givenTo && onSend(givenTo)} disabled={loading || !givenTo}>
+            {givenNick ? `Confirmar ${givenNick}` : 'Dê a carta pra alguém'}
+          </button>
+        </ActionBar>
+      ) : (
+        <ActionBar>
+          <Input
+            value={teamAnswerInput}
+            onChange={(e) => setTeamAnswerInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && onSend(teamAnswerInput)}
+            placeholder="Sua resposta..."
+            maxLength={100}
+            style={{ textAlign: 'center' }}
+            autoFocus
+          />
+          <button type="button" className="cml-btn cml-btn--accent cml-btn--big" style={{ marginTop: 10 }} onClick={() => onSend(teamAnswerInput)} disabled={loading || !teamAnswerInput.trim()}>
+            Confirmar resposta
+          </button>
+        </ActionBar>
       )}
     </div>
   )

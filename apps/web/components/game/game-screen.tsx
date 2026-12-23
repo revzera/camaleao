@@ -203,7 +203,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   }, [_devAssignment, refetch, roomCode, router])
 
   const myNick = game.players.find((p) => p.id === currentPlayerId)?.nick ?? ''
-  const myColor = game.players.find((p) => p.id === currentPlayerId)?.color ?? 'var(--color-paper-2)'
 
   const handleReconnect = useCallback(async () => {
     refetch()
@@ -511,7 +510,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             isHost={isHost}
             onAdvance={nextPhase}
             loading={loading}
-            myColor={myColor}
           />
         )}
         {game.phase === 'discussion' && game.modeId !== 'who-am-i' && (

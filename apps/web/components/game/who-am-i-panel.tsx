@@ -1,12 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { PencilLine, ListChecks, EyeOff, Eye, NotebookPen, Check, Clock, Flag, Sparkles, Trophy, X } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Check, Eye, EyeOff, Flag, RotateCcw, Sparkles, Trophy, X } from 'lucide-react'
+import { ActionBar, ReplayBar } from '@/components/ui/action-bar'
 import { Input } from '@/components/ui/input'
-import { Card } from '@/components/ui/card'
 import { Avatar } from '@/components/ui/avatar'
+import { textOn } from '@/components/ui/text-on'
+import { GameCard, GameCardBack } from '@/components/table/game-card'
 import { useAblyEvent } from '@/lib/realtime/client'
 import { postAction } from '@/lib/hooks/use-game-action'
 import { ActionError } from '@/components/ui/action-error'
@@ -25,79 +25,34 @@ type WhoAmIState =
       totalVoters: number
     }
 
-// ── plum accent (o design do modo usa uma cor que ainda não tinha tone própria no Badge) ──
-const PLUM_BADGE: React.CSSProperties = { background: 'var(--color-paper-2)', color: 'var(--color-paper)' }
-
-// Retrato retangular — usado na grade de votação e na tela principal. Sem
-// foto (ex.: personagem escrito por outro jogador na fonte "hostCustom"),
-// cai num bloco com a inicial, mesmo vocabulário do resto do app.
-function PhotoRect({ src, label, aspectRatio = '3 / 4' }: { src?: string | null; label: string; aspectRatio?: string }) {
-  // Se a imagem falhar ao carregar (URL quebrada), cai pro mesmo bloco com a
-  // inicial — nunca mostra o ícone de imagem quebrada do navegador.
+/** Carta do personagem: foto e nome. Sem foto (ou se ela falhar), a inicial. */
+function CharacterCard({ image, name, children }: { image?: string | null; name: string; children?: React.ReactNode }) {
   const [failed, setFailed] = useState(false)
-  if (!src || failed) {
-    return (
-      <span style={{
-        width: '100%', aspectRatio, borderRadius: 12, border: 'var(--edge)',
-        background: 'var(--color-paper-3)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 34, color: 'var(--color-ink)',
-      }}>
-        {(label || '?').slice(0, 1)}
-      </span>
-    )
-  }
   return (
-    <span style={{ width: '100%', aspectRatio, borderRadius: 12, border: 'var(--edge)', overflow: 'hidden', display: 'block' }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={label} onError={() => setFailed(true)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center', display: 'block' }} />
+    <span className="who-card">
+      <span className="who-photo">
+        {image && !failed ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={image} alt="" onError={() => setFailed(true)} />
+        ) : (
+          <span aria-hidden>{(name || '?').slice(0, 1)}</span>
+        )}
+      </span>
+      <span className="who-name" style={{ fontSize: name.length > 16 ? 16 : 19 }}>{name}</span>
+      {children}
     </span>
   )
 }
 
-// Retrato circular — usado na revelação final, ao lado do avatar do jogador.
-function PhotoCircle({ src, label, size = 56 }: { src?: string | null; label: string; size?: number }) {
-  const [failed, setFailed] = useState(false)
-  if (!src || failed) {
-    return (
-      <span style={{
-        width: size, height: size, borderRadius: '50%', border: 'var(--edge)',
-        background: 'var(--color-paper-3)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        flexShrink: 0, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: Math.round(size * 0.4), color: 'var(--color-ink)',
-      }}>
-        {(label || '?').slice(0, 1)}
-      </span>
-    )
-  }
+function WaitCard({ title, body }: { title: string; body: string }) {
   return (
-    <span style={{ width: size, height: size, borderRadius: '50%', border: 'var(--edge)', overflow: 'hidden', flexShrink: 0, display: 'inline-block' }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={label} onError={() => setFailed(true)} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-    </span>
-  )
-}
-
-function WaitCard({ icon: Icon, title, body }: { icon: typeof PencilLine; title: string; body: string }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '28px 16px' }}>
-      <div style={{
-        display: 'inline-flex', width: 72, height: 72, borderRadius: 20, border: 'var(--edge)',
-        background: 'var(--color-paper-2)', alignItems: 'center', justifyContent: 'center',
-        boxShadow: 'var(--shadow-hard)', transform: 'rotate(-4deg)',
-      }}>
-        <Icon size={32} color="var(--color-paper)" />
+    <>
+      <GameCardBack modeId="who-am-i" className="phase-hero-card" />
+      <div>
+        <h2 className="phase-title">{title}</h2>
+        <p className="phase-lead">{body}</p>
       </div>
-      <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 24, letterSpacing: '-0.03em', color: 'var(--color-ink)', margin: '18px 0 6px' }}>
-        {title}
-      </h2>
-      <p style={{ fontSize: 14, color: 'var(--color-ink-soft)', fontWeight: 500, margin: 0, maxWidth: 270, lineHeight: 1.4 }}>
-        {body}
-      </p>
-      <div style={{ display: 'flex', gap: 6, marginTop: 20 }}>
-        {[0, 1, 2].map((i) => (
-          <span key={i} style={{ width: 9, height: 9, borderRadius: 99, background: 'var(--color-paper-2)', opacity: 0.3 + i * 0.25 }} />
-        ))}
-      </div>
-    </div>
+    </>
   )
 }
 
@@ -174,131 +129,78 @@ export function PhaseCharacterAssign({
       : Math.max(0, state.totalVoters - state.votedCount)
   const hostSkipButton =
     isHost && onSkipPending && pendingCount > 0 ? (
-      <Button variant="ghost" size="sm" fullWidth onClick={onSkipPending} disabled={loading} style={{ marginTop: 4 }}>
+      <button type="button" className="cml-btn cml-btn--ghost cml-btn--big" onClick={onSkipPending} disabled={loading} style={{ marginTop: 10 }}>
         Pular quem não respondeu ({pendingCount})
-      </Button>
+      </button>
     ) : null
+  const waiting = (title: string, body: string) => (
+    <div className="phase phase--center">
+      <WaitCard title={title} body={body} />
+      {hostSkipButton && <ActionBar>{hostSkipButton}</ActionBar>}
+    </div>
+  )
 
   if (state.assignMethod === 'write') {
     if (!state.myWriteTarget) {
-      return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <Card variant="sunken" padding={0}>
-            <WaitCard
-              icon={PencilLine}
-              title="Alguém está escolhendo seu personagem…"
-              body="Você não vê nada até a revelação. Nem quem, nem o que escreveram."
-            />
-          </Card>
-          {hostSkipButton}
-        </div>
-      )
+      return waiting('Alguém está escolhendo seu personagem…', 'Você só descobre no fim: nem quem escreveu, nem o quê.')
     }
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="phase phase--center">
         <ActionError message={error} onClose={() => setError(null)} />
-        <Badge style={PLUM_BADGE}>Distribuindo personagens</Badge>
-        <div style={{ textAlign: 'center' }}>
-          <p style={{ fontSize: 13, color: 'var(--color-ink-soft)', fontWeight: 600, margin: '0 0 14px' }}>
-            {state.totalToAssign - state.pendingWriterCount} de {state.totalToAssign} já escritos
-          </p>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 24, letterSpacing: '-0.03em', color: 'var(--color-ink)', margin: '0 0 16px' }}>
-            Escreva um personagem pra {state.myWriteTarget.nick}
-          </h2>
+        <GameCard art modeId="who-am-i" className="phase-hero-card" />
+        <div>
+          <h2 className="phase-title">Escreva um personagem pra {state.myWriteTarget.nick}</h2>
+          <p className="phase-lead">{state.totalToAssign - state.pendingWriterCount} de {state.totalToAssign} já escritos</p>
         </div>
-        <Input
-          value={writeInput}
-          onChange={(e) => setWriteInput(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && submitWrite()}
-          placeholder="Ex: Sherlock Holmes"
-          maxLength={60}
-          autoFocus
-        />
-        <Button variant="primary" size="lg" fullWidth onClick={submitWrite} disabled={loading || !writeInput.trim()}>
-          Enviar
-        </Button>
-        {hostSkipButton}
+        <ActionBar>
+          <Input
+            value={writeInput}
+            onChange={(e) => setWriteInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && submitWrite()}
+            placeholder="Ex: Sherlock Holmes"
+            maxLength={60}
+            autoFocus
+          />
+          <button type="button" className="cml-btn cml-btn--accent cml-btn--big" style={{ marginTop: 10 }} onClick={submitWrite} disabled={loading || !writeInput.trim()}>
+            Enviar
+          </button>
+          {hostSkipButton}
+        </ActionBar>
       </div>
     )
   }
 
   // assignMethod === 'vote'
   if (state.isCurrentTarget) {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <Card variant="sunken" padding={0}>
-          <WaitCard
-            icon={ListChecks}
-            title="O grupo está votando no seu personagem…"
-            body="Você não vê nada até a revelação. Nem quem, nem as opções."
-          />
-        </Card>
-        {hostSkipButton}
-      </div>
-    )
+    return waiting('O grupo está votando no seu personagem…', 'Você só descobre no fim: nem quem é, nem as opções.')
   }
-
   if (state.alreadyVoted) {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <Card variant="sunken" padding={0}>
-          <WaitCard
-            icon={Clock}
-            title={`Aguardando o resto votar pra ${state.currentTargetNick}…`}
-            body={`${state.votedCount} de ${state.totalVoters} já votaram.`}
-          />
-        </Card>
-        {hostSkipButton}
-      </div>
-    )
+    return waiting(`Esperando votarem pra ${state.currentTargetNick}…`, `${state.votedCount} de ${state.totalVoters} já votaram.`)
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div className="phase">
       <ActionError message={error} onClose={() => setError(null)} />
-      <Badge style={PLUM_BADGE}>Distribuindo personagens</Badge>
-      <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 24, letterSpacing: '-0.03em', color: 'var(--color-ink)', margin: 0, textAlign: 'center' }}>
-        Vote pra {state.currentTargetNick}
-      </h2>
-      <p style={{ fontSize: 13, color: 'var(--color-ink-soft)', fontWeight: 500, textAlign: 'center', margin: 0 }}>
-        {state.currentTargetNick} não vê essas opções. Escolham juntos qual combina mais.
-      </p>
-      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 11 }}>
-        {(state.candidateOptions ?? []).map((c, i) => {
-          const on = selectedIndex === i
-          return (
-            <button
-              key={c.name}
-              type="button"
-              disabled={loading}
-              onClick={() => setSelectedIndex(i)}
-              style={{
-                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 9, textAlign: 'center',
-                flex: '0 1 calc(50% - 6px)', minWidth: 130,
-                cursor: loading ? 'default' : 'pointer',
-                background: on ? 'var(--color-paper-2)' : 'var(--color-paper)', color: on ? 'var(--color-paper)' : 'var(--color-ink)',
-                border: 'var(--edge)', borderRadius: 16,
-                boxShadow: on ? '4px 4px 0 var(--color-shadow-ink)' : '2px 2px 0 var(--color-shadow-ink)',
-                transform: on ? 'translate(-1px,-1px)' : 'translate(2px,2px)',
-                padding: '14px 10px', transition: 'all .12s',
-              }}
-            >
-              <PhotoRect src={c.image} label={c.name} />
-              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15, lineHeight: 1.1 }}>
-                {c.name}
-              </span>
-              {on && <Check size={16} />}
-            </button>
-          )
-        })}
+      <div>
+        <h2 className="phase-title">Vote pra {state.currentTargetNick}</h2>
+        <p className="phase-lead">{state.currentTargetNick} não vê as opções. Qual combina mais?</p>
       </div>
-      <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--color-ink-faint)', fontWeight: 600, margin: 0 }}>
-        {state.votedCount} de {state.totalVoters} votaram · empate resolvido por sorteio
-      </p>
-      <Button variant="primary" size="lg" fullWidth onClick={submitVote} disabled={loading || selectedIndex === null}>
-        Confirmar voto
-      </Button>
-      {hostSkipButton}
+      <div className="who-grid">
+        {(state.candidateOptions ?? []).map((c, i) => (
+          <button key={c.name} type="button" className="who-pick" aria-pressed={selectedIndex === i} disabled={loading} onClick={() => setSelectedIndex(i)}>
+            <CharacterCard image={c.image} name={c.name}>
+              {selectedIndex === i && <span className="who-check"><Check size={20} strokeWidth={4} /></span>}
+            </CharacterCard>
+          </button>
+        ))}
+      </div>
+      <p className="phase-note">{state.votedCount} de {state.totalVoters} votaram. Empate vai pra sorteio.</p>
+      <ActionBar>
+        <button type="button" className="cml-btn cml-btn--accent cml-btn--big" onClick={submitVote} disabled={loading || selectedIndex === null}>
+          Confirmar voto
+        </button>
+        {hostSkipButton}
+      </ActionBar>
     </div>
   )
 }
@@ -321,8 +223,8 @@ function GuessToastItem({ nick, color, correct, onDone }: { nick: string; color:
       onAnimationEnd={() => { if (leaving) onDone() }}
       style={{
         display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px',
-        background: correct ? color : 'var(--color-paper)',
-        border: 'var(--edge)', borderRadius: 14, boxShadow: 'var(--shadow-hard)',
+        background: correct ? color : '#141414',
+        borderRadius: 20, boxShadow: '0 8px 20px rgb(0 0 0 / 0.3)',
         animation: leaving
           ? 'impostor-flash-out 0.5s ease forwards'
           : 'impostor-flash-in 0.4s cubic-bezier(0.2,0,0.1,1) forwards',
@@ -330,8 +232,8 @@ function GuessToastItem({ nick, color, correct, onDone }: { nick: string; color:
     >
       <Avatar nick={nick} color={color} size={30} shadow={false} />
       <span style={{
-        fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5, lineHeight: 1.25,
-        color: correct ? 'var(--color-paper)' : 'var(--color-ink)',
+        fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 16, lineHeight: 1.25,
+        color: correct ? textOn(color) : '#FFFFFF',
       }}>
         {correct ? `${nick} descobriu quem é! 🎉` : `${nick} chutou e errou`}
       </span>
@@ -346,7 +248,6 @@ export function WhoAmIMainScreen({
   isHost,
   onAdvance,
   loading,
-  myColor,
 }: {
   gameId: string
   roomCode: string
@@ -354,7 +255,6 @@ export function WhoAmIMainScreen({
   isHost: boolean
   onAdvance: () => void
   loading: boolean
-  myColor: string
 }) {
   const [others, setOthers] = useState<OtherCharacter[]>([])
   const [note, setNote] = useState('')
@@ -462,7 +362,7 @@ export function WhoAmIMainScreen({
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div className="phase">
       {guessToasts.length > 0 && (
         <div style={{
           position: 'fixed', top: 14, left: '50%', transform: 'translateX(-50%)', zIndex: 60,
@@ -480,155 +380,91 @@ export function WhoAmIMainScreen({
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={() => setRevealed((v) => !v)}
-        style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
-          width: '100%', padding: '9px 0', borderRadius: 11, cursor: 'pointer',
-          border: '2px dashed var(--color-ink-faint)', background: 'transparent', color: 'var(--color-ink-soft)',
-          fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5,
-        }}
-      >
-        {revealed ? <EyeOff size={14} /> : <Eye size={14} />}
+      <button type="button" className="cml-btn cml-btn--ghost" style={{ alignSelf: 'center' }} onClick={() => setRevealed((v) => !v)}>
+        {revealed ? <EyeOff size={18} /> : <Eye size={18} />}
         {revealed ? 'Ocultar personagens' : 'Mostrar personagens'}
       </button>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+      {/* Cada um com a carta na testa: todo mundo vê, menos o dono. */}
+      <div className="who-grid who-grid--heads">
         {others.map((o) => (
-          <div key={o.playerId} style={{
-            position: 'relative', background: o.solved && revealed ? o.color : 'var(--color-paper)', border: 'var(--edge)',
-            borderRadius: 16, boxShadow: 'var(--shadow-hard-sm)', padding: 10,
-            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center',
-          }}>
-            {o.solved && revealed && (
-              <span style={{
-                position: 'absolute', top: -8, left: -8, width: 26, height: 26, borderRadius: '50%',
-                background: 'var(--color-paper)', border: 'var(--edge)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1,
-              }}>
-                <Check size={14} color={o.color} strokeWidth={3} />
-              </span>
-            )}
+          <div key={o.playerId} className={`who ${o.solved && revealed ? 'is-solved' : ''}`}>
             {revealed ? (
-              <>
-                <PhotoRect src={o.image} label={o.character} />
-                <span style={{
-                  fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15.5,
-                  color: o.solved ? 'var(--color-paper)' : 'var(--color-ink)', lineHeight: 1.15,
-                }}>
-                  {o.character}
-                </span>
-              </>
+              <CharacterCard image={o.image} name={o.character}>
+                {o.solved && <span className="who-check"><Check size={20} strokeWidth={4} /></span>}
+              </CharacterCard>
             ) : (
-              <div style={{
-                width: '100%', aspectRatio: '3 / 4', borderRadius: 12, border: '2.5px dashed var(--color-paper-3)',
-                background: 'var(--color-paper-2)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}>
-                <EyeOff size={22} color="var(--color-ink-faint)" />
-              </div>
+              <GameCardBack modeId="who-am-i" />
             )}
-            <span style={{
-              position: 'absolute', top: 7, right: 7, display: 'flex', alignItems: 'center', gap: 5,
-              background: 'var(--color-paper)', border: 'var(--edge)', borderRadius: 99,
-              padding: '2px 8px 2px 2px', maxWidth: 'calc(100% - 14px)',
-            }}>
-              <Avatar nick={o.nick} color={o.color} size={22} shadow={false} />
-              <span style={{
-                fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 11, color: 'var(--color-ink)',
-                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-              }}>
-                {o.nick}
-              </span>
+            <span className="who-owner">
+              <Avatar nick={o.nick} color={o.color} size={78} />
+              <span className="seat-name" style={{ background: o.color, color: textOn(o.color) }}>{o.nick}</span>
             </span>
           </div>
         ))}
       </div>
 
-      <div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 7 }}>
-          <NotebookPen size={15} color="var(--color-ink-soft)" />
-          <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5, color: 'var(--color-ink-soft)', }}>
-            Minhas anotações (só pra você)
-          </span>
-        </div>
+      <label className="who-note">
+        <span className="cml-label">Minhas anotações (só pra você)</span>
         <textarea
           value={note}
           onChange={(e) => handleNoteChange(e.target.value)}
-          placeholder="O que você já descobriu sobre o seu próprio personagem…"
+          placeholder="O que você já descobriu sobre si…"
           rows={2}
           maxLength={500}
           className="cml-input"
           style={{ width: '100%', resize: 'none', lineHeight: 1.4 }}
         />
-      </div>
-
-      {/* Acho que sei! — palpite privado, validado no servidor sem revelar nada pros outros */}
-      {guessStatus?.solved ? (
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px',
-          background: myColor, border: 'var(--edge)', borderRadius: 14, boxShadow: 'var(--shadow-hard-sm)',
-        }}>
-          <Trophy size={20} color="var(--color-paper)" />
-          <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 14.5, color: 'var(--color-paper)' }}>
-            Você descobriu quem é! {guessStatus.solvedOrder ? `(${guessStatus.solvedOrder}º lugar)` : ''}
-          </span>
-        </div>
-      ) : guessOpen ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, background: 'var(--color-paper-2)', border: '2px solid var(--color-paper-3)', borderRadius: 14 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13, color: 'var(--color-ink)' }}>Quem você acha que é?</span>
-            <button type="button" onClick={() => { setGuessOpen(false); setGuessWrong(false) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-ink-faint)', padding: 4 }}>
-              <X size={16} />
-            </button>
-          </div>
-          <Input
-            value={guessInput}
-            onChange={(e) => { setGuessInput(e.target.value); setGuessWrong(false) }}
-            onKeyDown={(e) => e.key === 'Enter' && submitGuess()}
-            placeholder="Ex: Sherlock Holmes"
-            maxLength={60}
-            autoFocus
-          />
-          {guessWrong && (
-            <span style={{ fontSize: 12, color: 'var(--color-tomato)', fontWeight: 700 }}>
-              Não é isso. Tenta de novo! ({lastAttempts} tentativa{lastAttempts === 1 ? '' : 's'})
-            </span>
-          )}
-          {guessError && (
-            <span style={{ fontSize: 12, color: 'var(--color-tomato)', fontWeight: 700 }}>
-              {guessError} — espera um instante e tenta de novo.
-            </span>
-          )}
-          <Button variant="primary" fullWidth onClick={submitGuess} disabled={guessLoading || !guessInput.trim()}>
-            Confirmar palpite
-          </Button>
-        </div>
-      ) : (
-        <Button variant="secondary" fullWidth onClick={() => setGuessOpen(true)}>
-          <Sparkles size={16} /> Acho que sei quem eu sou!
-        </Button>
-      )}
+      </label>
 
       {isHost && (
         confirmEnd ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, background: 'var(--color-paper-2)', border: '2px dashed var(--color-tomato)', borderRadius: 14 }}>
-            <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: 'var(--color-ink-soft)', lineHeight: 1.4 }}>
-              Isso revela os personagens de todo mundo agora, pra sempre. Tem certeza que a brincadeira acabou?
-            </p>
-            <Button variant="accent" size="lg" fullWidth onClick={onAdvance} disabled={loading}>
-              <Flag size={17} /> Sim, encerrar e revelar
-            </Button>
-            <Button variant="ghost" size="sm" fullWidth onClick={() => setConfirmEnd(false)}>
-              Cancelar
-            </Button>
+          <div className="team" style={{ textAlign: 'center' }}>
+            <p className="phase-lead">Isso mostra os personagens de todo mundo e acaba a partida.</p>
+            <button type="button" className="cml-btn cml-btn--accent cml-btn--big" onClick={onAdvance} disabled={loading}>Sim, encerrar e revelar</button>
+            <button type="button" className="cml-btn cml-btn--ghost cml-btn--big" onClick={() => setConfirmEnd(false)}>Cancelar</button>
           </div>
         ) : (
-          <Button variant="secondary" size="lg" fullWidth onClick={() => setConfirmEnd(true)}>
-            <Flag size={17} /> Encerrar e revelar
-          </Button>
+          <button type="button" className="cml-btn cml-btn--ghost" style={{ alignSelf: 'center' }} onClick={() => setConfirmEnd(true)}>
+            <Flag size={18} /> Encerrar e revelar
+          </button>
         )
       )}
+
+      {/* Palpite privado, validado no servidor sem revelar nada pros outros. */}
+      <ActionBar>
+        {guessStatus?.solved ? (
+          <p className="who-solved">
+            <Trophy size={22} /> Você descobriu quem é! {guessStatus.solvedOrder ? `(${guessStatus.solvedOrder}º lugar)` : ''}
+          </p>
+        ) : guessOpen ? (
+          <div className="who-guess">
+            <div>
+              <strong>Quem você acha que é?</strong>
+              <button type="button" className="cml-icon-btn" aria-label="Fechar palpite" onClick={() => { setGuessOpen(false); setGuessWrong(false) }}>
+                <X size={20} />
+              </button>
+            </div>
+            <Input
+              value={guessInput}
+              onChange={(e) => { setGuessInput(e.target.value); setGuessWrong(false) }}
+              onKeyDown={(e) => e.key === 'Enter' && submitGuess()}
+              placeholder="Ex: Sherlock Holmes"
+              maxLength={60}
+              autoFocus
+            />
+            {guessWrong && <p role="alert">Não é isso. Tenta de novo! ({lastAttempts} tentativa{lastAttempts === 1 ? '' : 's'})</p>}
+            {guessError && <p role="alert">{guessError}. Espera um instante e tenta de novo.</p>}
+            <button type="button" className="cml-btn cml-btn--accent cml-btn--big" onClick={submitGuess} disabled={guessLoading || !guessInput.trim()}>
+              Confirmar palpite
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="cml-btn cml-btn--accent cml-btn--big" onClick={() => setGuessOpen(true)}>
+            <Sparkles size={20} /> Acho que sei quem eu sou!
+          </button>
+        )}
+      </ActionBar>
     </div>
   )
 }
@@ -662,54 +498,38 @@ export function WhoAmIRevealView({
   loading: boolean
 }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div style={{ textAlign: 'center' }}>
-        <Badge style={PLUM_BADGE}>Fim de jogo</Badge>
-        <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 28, letterSpacing: '-0.03em', color: 'var(--color-ink)', margin: '10px 0 0' }}>
-          Quem era quem
-        </h2>
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {[...characters].sort((a, b) => (a.solvedOrder ?? 99) - (b.solvedOrder ?? 99)).map((c) => {
-          const isMe = c.playerId === currentPlayerId
-          return (
-            <div key={c.playerId} style={{ background: 'var(--color-paper)', border: 'var(--edge)', borderRadius: 18, boxShadow: 'var(--shadow-hard)', overflow: 'hidden' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 14, background: isMe ? 'var(--color-paper-2)' : 'var(--color-paper-2)' }}>
-                <PhotoCircle src={c.image} label={c.character ?? c.nick} size={52} />
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 11.5, color: isMe ? 'var(--color-paper)' : 'var(--color-ink-soft)', opacity: isMe ? 0.85 : 1 }}>
-                    {c.nick}{isMe ? ' · você' : ''}
-                  </div>
-                  <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 19, color: isMe ? 'var(--color-paper)' : 'var(--color-ink)' }}>
-                    {c.character ?? '—'}
-                  </div>
-                </div>
-                {c.solved && (
-                  <span style={{
-                    fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: c.points ? 21 : 13,
-                    color: isMe ? 'var(--color-paper)' : 'var(--color-ink-soft)', whiteSpace: 'nowrap',
-                  }}>
-                    {c.points && c.solvedOrder ? `${MEDAL[c.solvedOrder - 1]} +${c.points}` : '✓ descobriu'}
-                  </span>
-                )}
-              </div>
-              <div style={{ padding: '11px 14px', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-                <NotebookPen size={15} color="var(--color-ink-faint)" style={{ marginTop: 2, flexShrink: 0 }} />
-                <span style={{ fontSize: 12.5, color: 'var(--color-ink-soft)', fontWeight: 500, fontStyle: 'italic', lineHeight: 1.4 }}>
-                  {c.note.trim() || 'Não anotou nada dessa vez.'}
-                </span>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-
-      {isHost && (
-        <Button variant="secondary" size="lg" fullWidth onClick={onReset} disabled={loading}>
-          <Check size={17} /> Jogar de novo
-        </Button>
-      )}
+    <div className="phase phase--center">
+      <h1 className="phase-title phase-title--big">Quem era quem</h1>
+      <ul className="tally">
+        {[...characters].sort((a, b) => (a.solvedOrder ?? 99) - (b.solvedOrder ?? 99)).map((c) => (
+          <li key={c.playerId} className={c.playerId === currentPlayerId ? 'is-culprit' : undefined}>
+            <CharacterPhoto image={c.image} label={c.character ?? c.nick} />
+            <span className="tally-name">
+              <small>{c.playerId === currentPlayerId ? 'Você era' : `${c.nick} era`}</small>
+              <strong>{c.character ?? '—'}</strong>
+              <small className="tally-extra">{c.note.trim() || 'Não anotou nada dessa vez.'}</small>
+            </span>
+            {c.solved && (
+              <b className="tally-medal">{c.points && c.solvedOrder ? <>{MEDAL[c.solvedOrder - 1]} +{c.points}</> : 'descobriu'}</b>
+            )}
+          </li>
+        ))}
+      </ul>
+      <ReplayBar isHost={isHost} onReset={onReset} loading={loading}>
+        <RotateCcw size={19} /> Jogar de novo
+      </ReplayBar>
     </div>
+  )
+}
+
+function CharacterPhoto({ image, label }: { image?: string | null; label: string }) {
+  const [failed, setFailed] = useState(false)
+  return (
+    <span className="who-mini">
+      {image && !failed ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={image} alt="" onError={() => setFailed(true)} />
+      ) : <span aria-hidden>{(label || '?').slice(0, 1)}</span>}
+    </span>
   )
 }

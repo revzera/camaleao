@@ -18,8 +18,8 @@ const PLAYERS = [
   { id: 'p6', nick: 'Rafa', color: '#14b8a6', isHost: false, connected: true },
 ]
 
-type Phase = 'clueGiving' | 'discussion' | 'voting' | 'impostorGuess' | 'answering' | 'teamAssign' | 'teamAnswering' | 'roundReveal' | 'betting' | 'reveal'
-type ModeId = 'word-hint' | 'hidden-name' | 'top10-duvido' | 'who-knows-you' | 'quem-sabe-mais'
+type Phase = 'characterAssign' | 'clueGiving' | 'discussion' | 'voting' | 'impostorGuess' | 'answering' | 'teamAssign' | 'teamAnswering' | 'roundReveal' | 'betting' | 'reveal'
+type ModeId = 'who-am-i' | 'word-hint' | 'hidden-name' | 'top10-duvido' | 'who-knows-you' | 'quem-sabe-mais'
 type Role = 'civilian' | 'impostor'
 type WkQuestionType = 'player' | 'free' | 'freeAboutMember'
 
@@ -27,9 +27,11 @@ const PHASES_WORD_HINT: Phase[] = ['clueGiving', 'discussion', 'voting', 'impost
 const PHASES_HIDDEN_NAME: Phase[] = ['clueGiving', 'discussion', 'voting', 'reveal']
 const PHASES_TOP10: Phase[] = ['answering', 'reveal']
 const PHASES_WHO_KNOWS: Phase[] = ['teamAssign', 'teamAnswering', 'roundReveal', 'reveal']
+const PHASES_WHO_AM_I: Phase[] = ['characterAssign', 'discussion', 'reveal']
 const PHASES_QSM: Phase[] = ['answering', 'betting', 'roundReveal', 'reveal']
 
 const PHASE_LABELS: Record<Phase, string> = {
+  characterAssign: 'Personagens',
   clueGiving: 'Dicas',
   discussion: 'Discussão',
   voting: 'Votação',
@@ -405,6 +407,7 @@ function DevPreview() {
     : modeId === 'hidden-name' ? PHASES_HIDDEN_NAME
     : modeId === 'who-knows-you' ? PHASES_WHO_KNOWS
     : modeId === 'quem-sabe-mais' ? PHASES_QSM
+    : modeId === 'who-am-i' ? PHASES_WHO_AM_I
     : PHASES_TOP10
   const safePhase = availablePhases.includes(phase) ? phase : availablePhases[0]
 
