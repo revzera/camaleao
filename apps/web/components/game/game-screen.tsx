@@ -101,6 +101,9 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     }
   }
 
+  // Mudou a fase: um erro da fase anterior não diz mais nada.
+  useEffect(() => { clearError() }, [game.phase, clearError])
+
   const refetch = useCallback(async () => {
     if (_devAssignment) return
     const res = await fetch(`/api/games/${gameId}`).catch(() => null)
@@ -273,7 +276,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const sendSwitchTeam = (teamId: string) => act('switch-team', { teamId })
   const sendRenameTeam = (teamId: string, name: string) => act('rename-team', { teamId, name })
   const sendQsmBet = (targetPlayerId: string, amount: number) => act('submit-bet', { targetPlayerId, amount })
-  const sendAdvanceReveal = () => act('advance-reveal')
+  const sendAdvanceReveal = () => act('advance-reveal', { fromKey: game.revealKey })
   const skipTeamAnswerPending = () => act('skip-team-answer')
   const skipCharacterWritePending = () => act('skip-character-write')
   const skipPendingGuesses = () => act('skip-pending-guesses')

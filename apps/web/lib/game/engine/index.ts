@@ -558,6 +558,7 @@ export async function getPublicGameState(gameId: string) {
   return {
     id: game.id,
     phase: game.phase,
+    revealKey: revealKeyOf(game),
     modeId: game.modeId,
     // O tema/categoria é público (precisa ser, senão ninguém sabe o que responder) —
     // só os 10 itens da lista (top10Targets) são segredo e nunca saem daqui.
@@ -987,10 +988,21 @@ export function submitTeamAnswer(gameId: string, playerId: string, value: string
   return dispatchAction<{ phaseChanged: 'roundReveal' | null }>(gameId, playerId, 'submitTeamAnswer', { value })
 }
 
-export function advanceReveal(gameId: string, hostPlayerId: string) {
-  return dispatchAction<{ phaseChanged: string | null }>(
-    gameId, hostPlayerId, 'advanceReveal', {}, 'Apenas o host pode revelar',
-  )
+/** Em que passo da revelação a partida está (rodada e carta), seja qual for o modo. */
+function revealKeyOf(game: { phase: string; configSnap: unknown }): string {
+  const s = game.configSnap as Record<string, unknown>
+  const round = s.qsmCurrentRoundIndex ?? s.currentRoundIndex ?? s.oncaRoundIndex ?? 0
+  return `${game.phase}:${round}:${s.qsmRevealStep ?? s.revealStep ?? 0}`
+}
+
+/** `fromKey` é o passo que o host estava vendo: um segundo toque atrasado não
+ *  revela a carta seguinte nem pula o resultado da rodada. */
+export function advanceReveal(gameId: string, hostPlayerId: string, fromKey?: string) {
+  return withGameLock(gameId, async (tx, game): Promise<{ phaseChanged: string | null }> => {
+    assertHost(game, hostPlayerId, 'Apenas o host pode revelar')
+    if (fromKey !== undefined && fromKey !== revealKeyOf(game)) return { phaseChanged: null }
+    return runModeAction(tx, game, hostPlayerId, 'advanceReveal')
+  })
 }
 
 export function skipPendingAnswers(gameId: string, hostPlayerId: string) {

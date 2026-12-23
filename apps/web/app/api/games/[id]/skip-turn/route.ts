@@ -27,9 +27,9 @@ export async function POST(
     })
     if (game?.room.code) {
       const event = result.phaseChanged ? 'phase:changed' : 'turn:changed'
-      await getRoomChannel(game.room.code).publish(event, {
-        phase: result.phaseChanged ?? 'clueGiving',
-      }).catch(() => null)
+      try {
+        await getRoomChannel(game.room.code).publish(event, { phase: result.phaseChanged ?? 'clueGiving' })
+      } catch { /* Ably indisponível: a vez já passou, os outros veem no próximo poll */ }
     }
 
     return NextResponse.json({ ok: true, phaseChanged: result.phaseChanged })

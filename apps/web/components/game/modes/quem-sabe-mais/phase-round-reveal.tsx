@@ -3,6 +3,7 @@
 import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import { Coin } from '@/components/ui/coin'
+import { formatNumber } from '@/lib/format-number'
 import type { GameState } from '@/components/game/game-types'
 
 export function PhaseRoundReveal({
@@ -41,7 +42,7 @@ export function PhaseRoundReveal({
           <div className={`answer-card ${fullyRevealed && roundResult.answer !== null ? 'is-open' : ''}`}>
             <small>Resposta certa</small>
             {fullyRevealed && roundResult.answer !== null ? (
-              <p><strong>{roundResult.answer}</strong>{roundResult.unit && <span> {roundResult.unit}</span>}</p>
+              <p><strong>{formatNumber(roundResult.answer)}</strong>{roundResult.unit && <span> {roundResult.unit}</span>}</p>
             ) : (
               <p>revelando...</p>
             )}
@@ -63,9 +64,9 @@ export function PhaseRoundReveal({
                     <span>{p.nick}</span>
                     <b className="clue-coins"><span>{(pr.coins ?? 0) > 0 ? `+${pr.coins}` : (pr.coins ?? 0)}</span> <Coin size={16} /></b>
                   </span>
-                  <span className={`clue-number ${bust ? 'is-struck' : ''}`}>{pr.guess}</span>
+                  <span className={`clue-number ${bust ? 'is-struck' : ''}`}>{formatNumber(pr.guess)}</span>
                   {bust ? <small>Estourou</small> : fullyRevealed && roundResult.answer !== null ? (
-                    <small>{roundResult.answer === pr.guess ? 'Na mosca!' : `errou por ${Number(Math.abs(roundResult.answer - pr.guess).toFixed(2))}`}</small>
+                    <small>{roundResult.answer === pr.guess ? 'Na mosca!' : `errou por ${formatNumber(Math.abs(roundResult.answer - pr.guess))}`}</small>
                   ) : null}
                 </li>
               )

@@ -87,7 +87,7 @@ export function PhaseGuessing({
   return (
     <div className="phase phase--fill">
       <ModeHeader round={round} total={total} myCoins={game.qsmPlayerCoins?.[currentPlayerId] ?? 0} tag={isLastRound ? 'Última pergunta' : undefined} />
-      <h2 className="phase-question">{game.currentQuestionText}</h2>
+      <h2 className={`phase-question ${(game.currentQuestionText?.length ?? 0) > 80 ? 'phase-question--long' : ''}`}>{game.currentQuestionText}</h2>
       {!!game.turnExpiresAt && !!game.answerTimeSec && (
         <AnswerCountdownBar key={game.turnExpiresAt} expiresAt={game.turnExpiresAt} totalSec={game.answerTimeSec} />
       )}

@@ -1,6 +1,7 @@
 import { X, TriangleAlert } from 'lucide-react'
 
-/** Aviso fixo de que algo não foi enviado. Fica até a pessoa fechar ou tentar de novo. */
+/** Aviso de que algo não foi enviado. Fica até a pessoa fechar ou tentar de novo,
+ *  no topo: embaixo ele cobria o botão principal da tela. */
 export function ActionError({ message, onClose }: { message: string | null; onClose: () => void }) {
   if (!message) return null
   return (
@@ -8,10 +9,10 @@ export function ActionError({ message, onClose }: { message: string | null; onCl
       role="alert"
       style={{
         position: 'fixed', zIndex: 70, left: '50%', transform: 'translateX(-50%)',
-        bottom: 'calc(16px + env(safe-area-inset-bottom))', width: 'min(92vw, 420px)',
+        top: 'calc(74px + env(safe-area-inset-top))', width: 'min(92vw, 420px)',
         display: 'flex', alignItems: 'center', gap: 10, padding: '6px 6px 6px 14px',
-        background: '#F4B53F', color: '#141414', border: '2.5px solid #141414', borderRadius: 14,
-        boxShadow: '4px 4px 0 var(--color-shadow-ink)', fontWeight: 700, fontSize: 15, lineHeight: 1.3,
+        background: '#FFFFFF', color: '#141414', borderRadius: 20,
+        boxShadow: '0 10px 26px rgb(0 0 0 / 0.35)', fontWeight: 700, fontSize: 15, lineHeight: 1.3,
       }}
     >
       <TriangleAlert size={18} style={{ flexShrink: 0 }} />

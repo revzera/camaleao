@@ -34,8 +34,14 @@ export async function createTestRoom(
   return { room, players }
 }
 
+/** Espera a jogada em andamento antes de apagar. Um teste que estoura o tempo
+ * deixa a transação dele viva: ela segura o Game e o delete seguraria a Room,
+ * um esperando o outro (deadlock). O app não apaga salas, só os testes. */
 export async function cleanupTestRoom(roomId: string): Promise<void> {
-  await prisma.room.deleteMany({ where: { id: roomId } })
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Game" WHERE "roomId" = ${roomId} FOR UPDATE`
+    await tx.room.deleteMany({ where: { id: roomId } })
+  }, { timeout: 30_000, maxWait: 20_000 })
 }
 
 /** who-am-i: atalho de setup pra testes cujo objetivo NÃO é a votação de

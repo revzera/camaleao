@@ -32,6 +32,8 @@ export interface GameState {
   turnOrder: string[]
   /** Posição atual em turnOrder. Não usar clues.length: sair da sala apaga dicas. */
   turnIndex?: number
+  /** Passo atual da revelação: vai junto no "Revelar" pra um toque repetido não valer. */
+  revealKey?: string
   /** Rodada de dicas atual, a partir de 0. */
   clueRound?: number
   currentTurnPlayerId: string | null

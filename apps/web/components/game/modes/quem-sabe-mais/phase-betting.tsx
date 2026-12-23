@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ActionBar } from '@/components/ui/action-bar'
 import { TableRing } from '@/components/table/table-ring'
+import { formatNumber } from '@/lib/format-number'
 import type { GameState } from '@/components/game/game-types'
 import { ModeHeader, WaitingTable } from '@/components/game/modes/quem-sabe-mais/phase-guessing'
 
@@ -54,7 +55,7 @@ export function PhaseBetting({
         height="clamp(310px, 44dvh, 440px)"
         onSeat={(p) => { if (!loading) setPick(p.id) }}
         lit={(p) => p.id === pick}
-        badge={(p) => (guesses[p.id] != null ? <span className="seat-guess">{guesses[p.id]}{unit ? ` ${unit}` : ''}</span> : null)}
+        badge={(p) => (guesses[p.id] != null ? <span className="seat-guess">{formatNumber(guesses[p.id]!)}{unit ? ` ${unit}` : ''}</span> : null)}
         toss={{ givenTo: pick, disabled: loading, width: 104 }}
       >
         <span className="big-coin">{amount}</span>

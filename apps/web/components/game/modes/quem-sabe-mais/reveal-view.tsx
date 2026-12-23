@@ -7,6 +7,7 @@ import { ReplayBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import { Coin } from '@/components/ui/coin'
 import { WinnerHero } from '@/components/table/winner-hero'
+import { formatNumber } from '@/lib/format-number'
 import type { GameState, QsmRoundHistoryEntry } from '@/components/game/game-types'
 
 export function QuemSabeMaisRevealView({
@@ -81,7 +82,7 @@ export function QuemSabeMaisRevealView({
           <h3 className="cml-label">Histórico de rodadas</h3>
           {qsmRoundHistory.map((round, idx) => (
             <details key={round.questionId} className="history" open={idx === qsmRoundHistory.length - 1}>
-              <summary><span>{round.questionText}</span> <strong>{round.answer}{round.unit ? ` ${round.unit}` : ''}</strong></summary>
+              <summary><span>{round.questionText}</span> <strong>{formatNumber(round.answer)}{round.unit ? ` ${round.unit}` : ''}</strong></summary>
               <ul>
                 {round.playerResults.map((pr) => {
                   const p = playersById.get(pr.playerId)
@@ -89,7 +90,7 @@ export function QuemSabeMaisRevealView({
                   return (
                     <li key={pr.playerId}>
                       <span>{p.nick}</span>
-                      <span>{pr.guess === null ? 'não respondeu' : isClosestFarthest || pr.qualified ? pr.guess : `${pr.guess} (estourou)`}</span>
+                      <span>{pr.guess === null ? 'não respondeu' : isClosestFarthest || pr.qualified ? formatNumber(pr.guess) : `${formatNumber(pr.guess)} (estourou)`}</span>
                       <b>{pr.coins > 0 ? `+${pr.coins}` : pr.coins}</b>
                     </li>
                   )
