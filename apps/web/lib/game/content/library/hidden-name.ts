@@ -1,3 +1,5 @@
+import { slugId } from '../draw'
+
 export interface HiddenNameSet {
   common: string   // palavra que os civis recebem
   outlier: string  // palavra que o impostor recebe (parece similar, mas destoa)
@@ -125,50 +127,5 @@ export const hiddenNameCategories = [...new Set(hiddenNameLibrary.map((e) => e.c
  *  biblioteca — evita reescrever dezenas de entradas só pra rastrear
  *  repetição). */
 export function hiddenNameSetId(set: HiddenNameSet): string {
-  const slug = (s: string) =>
-    s
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-  return `${slug(set.common)}-vs-${slug(set.outlier)}`
-}
-
-/**
- * Sorteio ponderado: exclui `excludeIds` (repetição recente na mesma sala) e,
- * dentro do que sobra, prefere sets menos usados GLOBALMENTE (`usageCounts`,
- * peso = 1/(timesUsed+1)) sem nunca excluir de vez os mais usados — mesmo
- * padrão de quem-sabe-mais/drawQuestions.
- */
-export function drawSet(
-  category: string | undefined,
-  excludeIds: string[] = [],
-  usageCounts: Record<string, number> = {},
-): HiddenNameSet {
-  const byCategory = category ? hiddenNameLibrary.filter((e) => e.category === category) : hiddenNameLibrary
-  const pool = byCategory.filter((e) => !excludeIds.includes(hiddenNameSetId(e)))
-  const finalPool = pool.length > 0 ? pool : byCategory
-  if (finalPool.length === 0) throw new Error(`Categoria sem entradas: ${category}`)
-
-  const weights = finalPool.map((e) => 1 / ((usageCounts[hiddenNameSetId(e)] ?? 0) + 1))
-  const totalWeight = weights.reduce((sum, w) => sum + w, 0)
-  let roll = Math.random() * totalWeight
-  let idx = finalPool.length - 1
-  for (let i = 0; i < weights.length; i++) {
-    roll -= weights[i]
-    if (roll <= 0) {
-      idx = i
-      break
-    }
-  }
-  return finalPool[idx]
-}
-
-export function getRandomSet(category?: string): HiddenNameSet {
-  const pool = category
-    ? hiddenNameLibrary.filter((e) => e.category === category)
-    : hiddenNameLibrary
-  if (pool.length === 0) throw new Error(`Categoria sem entradas: ${category}`)
-  return pool[Math.floor(Math.random() * pool.length)]
+  return `${slugId(set.common)}-vs-${slugId(set.outlier)}`
 }

@@ -2,7 +2,8 @@ import type {
   GameMode, RoleAssignment, SetupContext, SetupResult, OutcomeContext,
   ModeActionContext, ModePlayerLeftContext, ModePublicStateContext, ModeRuntimeHelpers,
 } from '../types'
-import { drawOncaCard, type OncaCard } from '../content/library/amigo-da-onca'
+import { drawContent, type DrawMemory } from '../content/draw'
+import { oncaCards, type OncaCard } from '../content/library/amigo-da-onca'
 import { computeAwards, mostVoted, type OncaAward, type OncaRound } from './amigo-da-onca-awards'
 
 // Regras: docs/amigo-da-onca.md. Tudo no configSnap leva o prefixo `onca`.
@@ -159,11 +160,18 @@ async function finish(ctx: Helpers, snap: OncaSnap): Promise<PhaseResult> {
   return { phaseChanged: 'reveal' }
 }
 
+function drawCard(adult: boolean, usedInRoom: string[], memory: DrawMemory) {
+  const drawn = drawContent({
+    pool: oncaCards.filter((c) => adult || c.deck === 'normal'), idOf: (c) => c.id, usedInRoom, memory,
+  })
+  return { card: drawn.items[0], usedIds: drawn.usedInRoom }
+}
+
 /** Sai da carta atual: encerra se alguém bateu a meta, senão compra outra. */
 async function nextCard(ctx: Helpers, snap: OncaSnap): Promise<PhaseResult> {
   if (leaders(snap).length > 0) return finish(ctx, snap)
 
-  const { card, usedIds } = drawOncaCard(snap.oncaAdult, snap.oncaUsedCardIds)
+  const { card, usedIds } = drawCard(snap.oncaAdult, snap.oncaUsedCardIds, await ctx.drawMemory())
   await ctx.updateSnap({
     oncaCard: card,
     oncaUsedCardIds: usedIds,
@@ -251,13 +259,17 @@ export const amigoDaOncaMode: GameMode = {
   dealerMode: 'system',
   phases: ['setup', 'cardVoting', 'roundReveal', 'reveal'],
 
+  shownContent({ snap }) {
+    return [{ id: read(snap).oncaCard.id }]
+  },
+
   setup(ctx: SetupContext): SetupResult {
     const adult = ctx.config.oncaAdult === true
     const goal = ONCA_GOALS.includes(ctx.config.oncaGoal as number) ? (ctx.config.oncaGoal as number) : 5
     const wanted = (ctx.config.oncaReaderId as string | null | undefined) ?? null
     // O leitor escolhido no lobby pode ter saído antes do início.
     const reader = wanted === null ? null : ctx.players.some((p) => p.id === wanted) ? wanted : HOST_READS
-    const { card, usedIds } = drawOncaCard(adult, (ctx.roomConfig.oncaUsedCardIds as string[] | undefined) ?? [])
+    const { card, usedIds } = drawCard(adult, (ctx.roomConfig.oncaUsedCardIds as string[] | undefined) ?? [], ctx.memory)
 
     const assignments: RoleAssignment[] = ctx.players.map((p) => ({
       playerId: p.id, role: 'player', isDealer: false, secret: {},

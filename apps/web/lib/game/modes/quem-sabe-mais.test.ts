@@ -367,7 +367,7 @@ describe('quem-sabe-mais — palpite numérico + aposta final', () => {
     try {
       const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
       roomId = room.id
-      const game = await startGame(room.code, players[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 3 })
+      const game = await startGame(room.code, players[0].id, { modeId: 'quem-sabe-mais', contentSource: 'library', rounds: 1 })
       const snap = (await prisma.game.findUnique({ where: { id: game.id } }))!.configSnap as Record<string, unknown>
       usedIds = (snap.qsmRoundQuestions as { id: string }[]).map((q) => q.id)
 

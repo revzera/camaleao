@@ -63,11 +63,3 @@ export const wordHintQuestions: string[] = [
   'Quem definitivamente se sentiria em casa naquele lugar?',
   'O que você teria vergonha de fazer se te vissem ali?',
 ]
-
-export function drawQuestions(count: number): string[] {
-  if (count > wordHintQuestions.length) {
-    throw new Error(`Não há perguntas suficientes: pedidas ${count}, disponíveis ${wordHintQuestions.length}`)
-  }
-  const shuffled = [...wordHintQuestions].sort(() => Math.random() - 0.5)
-  return shuffled.slice(0, count)
-}

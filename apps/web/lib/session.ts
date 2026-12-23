@@ -19,21 +19,21 @@ function secret(): string {
   return 'dev-secret-change-me'
 }
 
-function sign(playerId: string): string {
-  const sig = createHmac('sha256', secret()).update(playerId).digest('hex')
-  return `${playerId}.${sig}`
+/** `purpose` separa os usos: um valor assinado pra uma coisa não vale pra outra. */
+export function signValue(value: string, purpose = ''): string {
+  const sig = createHmac('sha256', secret()).update(purpose + value).digest('hex')
+  return `${value}.${sig}`
 }
 
-function verify(value: string): string | null {
-  const dotIdx = value.lastIndexOf('.')
+export function verifyValue(signed: string, purpose = ''): string | null {
+  const dotIdx = signed.lastIndexOf('.')
   if (dotIdx === -1) return null
-  const playerId = value.slice(0, dotIdx)
-  const sig = value.slice(dotIdx + 1)
-  const expected = createHmac('sha256', secret()).update(playerId).digest()
-  const actual = Buffer.from(sig, 'hex')
+  const value = signed.slice(0, dotIdx)
+  const expected = createHmac('sha256', secret()).update(purpose + value).digest()
+  const actual = Buffer.from(signed.slice(dotIdx + 1), 'hex')
   if (expected.length !== actual.length) return null
   if (!timingSafeEqual(expected, actual)) return null
-  return playerId
+  return value
 }
 
 /**
@@ -47,13 +47,13 @@ function verify(value: string): string | null {
 export async function getPlayerId(): Promise<string | null> {
   const store = await cookies()
   const cookieValue = store.get(COOKIE_NAME)?.value
-  if (cookieValue) return verify(cookieValue)
+  if (cookieValue) return verifyValue(cookieValue)
 
   const headerStore = await headers()
   const auth = headerStore.get('authorization')
   const bearer = auth?.startsWith('Bearer ') ? auth.slice('Bearer '.length) : null
   if (!bearer) return null
-  return verify(bearer)
+  return verifyValue(bearer)
 }
 
 /** Mesmo token assinado da cookie de sessão, pra clientes nativos guardarem
@@ -61,7 +61,7 @@ export async function getPlayerId(): Promise<string | null> {
  *  token. Gerado a partir do MESMO playerId — sempre em sincronia com a
  *  cookie que a rota também seta pra clientes web. */
 export function issuePlayerToken(playerId: string): string {
-  return sign(playerId)
+  return signValue(playerId)
 }
 
 /** Define a cookie de sessão. Só funciona em Route Handlers e Server Actions. */
@@ -69,7 +69,7 @@ export function setPlayerIdCookie(
   cookieStore: ReadonlyRequestCookies,
   playerId: string,
 ): void {
-  cookieStore.set(COOKIE_NAME, sign(playerId), {
+  cookieStore.set(COOKIE_NAME, signValue(playerId), {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',

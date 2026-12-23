@@ -60,7 +60,9 @@ export const ModelName = {
   Vote: 'Vote',
   Clue: 'Clue',
   Answer: 'Answer',
-  ContentUsage: 'ContentUsage'
+  ContentUsage: 'ContentUsage',
+  PlayerDevice: 'PlayerDevice',
+  SeenContent: 'SeenContent'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -200,6 +202,25 @@ export const ContentUsageScalarFieldEnum = {
 } as const
 
 export type ContentUsageScalarFieldEnum = (typeof ContentUsageScalarFieldEnum)[keyof typeof ContentUsageScalarFieldEnum]
+
+
+export const PlayerDeviceScalarFieldEnum = {
+  playerId: 'playerId',
+  deviceId: 'deviceId'
+} as const
+
+export type PlayerDeviceScalarFieldEnum = (typeof PlayerDeviceScalarFieldEnum)[keyof typeof PlayerDeviceScalarFieldEnum]
+
+
+export const SeenContentScalarFieldEnum = {
+  deviceId: 'deviceId',
+  modeId: 'modeId',
+  contentId: 'contentId',
+  lastSeenAt: 'lastSeenAt',
+  timesSeen: 'timesSeen'
+} as const
+
+export type SeenContentScalarFieldEnum = (typeof SeenContentScalarFieldEnum)[keyof typeof SeenContentScalarFieldEnum]
 
 
 export const SortOrder = {

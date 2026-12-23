@@ -179,24 +179,3 @@ export const oncaCards: OncaCard[] = [
   ),
   ...ADULTO.map(([id, text]) => ({ id, deck: 'adulto' as const, theme: 'adulto' as const, text })),
 ]
-
-/**
- * Sorteia a próxima carta. `usedIds` é a memória da SALA: só repete depois que
- * o baralho inteiro saiu, e aí a volta recomeça sem repetir a carta que acabou
- * de sair. Devolve a memória já atualizada.
- */
-export function drawOncaCard(adult: boolean, usedIds: string[]): { card: OncaCard; usedIds: string[] } {
-  const pool = oncaCards.filter((c) => adult || c.deck === 'normal')
-  const used = new Set(usedIds)
-  let fresh = pool.filter((c) => !used.has(c.id))
-  let kept = usedIds
-  if (fresh.length === 0) {
-    const last = usedIds.at(-1)
-    fresh = pool.filter((c) => c.id !== last)
-    // Zera só este baralho: as cartas do outro continuam lembradas.
-    const poolIds = new Set(pool.map((c) => c.id))
-    kept = usedIds.filter((id) => !poolIds.has(id))
-  }
-  const card = fresh[Math.floor(Math.random() * fresh.length)]
-  return { card, usedIds: [...kept, card.id] }
-}

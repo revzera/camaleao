@@ -124,6 +124,22 @@ describe('LobbyRealtime', () => {
     expect(ruleRow).toHaveTextContent('Pegou, perdeu')
   })
 
+  it('avisa quando o tema tem menos perguntas que o pedido', async () => {
+    render(
+      <LobbyRealtime
+        roomCode="AB12"
+        initialPlayers={players}
+        initialStats={{}}
+        currentPlayerId="p1"
+        currentNick="Ana"
+        isHost
+        initialModeId="quem-sabe-mais"
+        initialConfig={{ contentSource: 'library', category: 'espaço', rounds: 5 }}
+      />,
+    )
+    expect(document.body.textContent).toContain('Espaço só tem 2 perguntas, então a partida vai ter 2.')
+  })
+
   it('host inicia a partida via POST /start com o payload do modo selecionado', async () => {
     render(
       <LobbyRealtime

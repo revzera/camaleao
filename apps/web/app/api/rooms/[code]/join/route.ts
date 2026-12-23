@@ -4,6 +4,8 @@ import { z } from 'zod'
 import { prisma } from '@/lib/db/prisma'
 import { getRoomPublicState } from '@/lib/game/rooms'
 import { setPlayerIdCookie, getPlayerId, issuePlayerToken } from '@/lib/session'
+import { touchDeviceId } from '@/lib/device'
+import { linkPlayerDevice } from '@/lib/game/content/seen'
 import { getRoomChannel } from '@/lib/realtime/server'
 import { PLAYER_COLORS } from '@/lib/game/content/player-colors'
 import { PLAYER_FACES } from '@/lib/game/content/player-faces'
@@ -54,6 +56,7 @@ export async function POST(
         where: { id: existingPlayerId },
         data: { connected: true },
       })
+      await linkPlayerDevice(existingPlayerId, touchDeviceId(await cookies()))
       return NextResponse.json({ roomCode: code, playerId: existingPlayerId, token: issuePlayerToken(existingPlayerId) })
     }
   }
@@ -72,6 +75,7 @@ export async function POST(
 
   const cookieStore = await cookies()
   setPlayerIdCookie(cookieStore, player.id)
+  await linkPlayerDevice(player.id, touchDeviceId(cookieStore))
 
   try {
     await getRoomChannel(code).publish('player:joined', {

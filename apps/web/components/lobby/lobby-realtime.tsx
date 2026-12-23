@@ -541,6 +541,11 @@ export function LobbyRealtime({
 
   const hasCluePhase = selectedMode.phases.some((p) => p === 'Dicas' || p === 'Perguntas') && selectedMode.usesImpostors !== false
   const showRounds = hasCluePhase || !!selectedMode.teamsConfig || selectedMode.id === 'quem-sabe-mais'
+  // Tema com menos perguntas que o pedido: a partida encolhe em vez de falhar.
+  const theme = showRounds && contentSource === 'library' ? selectedMode.categories?.find((c) => c.value === category) : undefined
+  const smallThemeNote = theme?.count !== undefined && theme.count < rounds
+    ? `${theme.label} só tem ${theme.count} perguntas, então a partida vai ter ${theme.count}.`
+    : null
   const usesImpostors = selectedMode.usesImpostors !== false
   const maxImpostors = Math.max(1, Math.floor((players.length - 1) / 2))
   const isTop10 = selectedMode.id === 'top10-duvido'
@@ -931,6 +936,11 @@ export function LobbyRealtime({
                 </button>
               ))}
             </div>
+            {smallThemeNote && (
+              <p role="status" style={{ fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 700, color: 'var(--color-ink)', margin: '12px 0 0', lineHeight: 1.4 }}>
+                {smallThemeNote}
+              </p>
+            )}
 
             {/* Excluir temas — só faz sentido quando "Aleatória" (sem categoria única escolhida) */}
             {isTop10 && category === '' && (
@@ -1065,6 +1075,11 @@ export function LobbyRealtime({
             min={selectedMode.id === 'quem-sabe-mais' ? 3 : 1}
             max={selectedMode.teamsConfig || selectedMode.id === 'word-hint' || selectedMode.id === 'quem-sabe-mais' ? 20 : 5}
           />
+          {smallThemeNote && (
+              <p role="status" style={{ fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 700, color: 'var(--color-ink)', margin: '12px 0 0', lineHeight: 1.4 }}>
+                {smallThemeNote}
+              </p>
+          )}
         </Sheet>
       )}
 
