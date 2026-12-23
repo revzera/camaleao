@@ -53,7 +53,7 @@ Cada um começa com 2. Quem não pontua numa carta ganha 1, até 3 na mão. Uma 
 
 ## Conteúdo
 
-60 cartas em `apps/web/lib/game/content/library/pistas/`, 10 de cada tema: personalidade, lugar, objeto, acontecimento histórico, filme ou série e comida.
+200 cartas em `apps/web/lib/game/content/library/pistas/`, nos temas: personalidade, lugar, objeto, acontecimento histórico, filme ou série e comida.
 
 - Cada carta tem 13 pistas. O app sorteia 10 e embaralha as posições a cada vez.
 - Cada pista tem nível (difícil, média ou fácil) e a página onde o fato foi conferido.

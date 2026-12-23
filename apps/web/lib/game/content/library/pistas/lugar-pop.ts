@@ -23,7 +23,7 @@ export const lugarPop = [
     'https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza',
   ], `
     D1 Eu já fui lisinha e branca por fora.
-    D1 Fui a construção mais alta do planeta por mais de 3.800 anos.
+    D1 Fui a construção mais alta do planeta por milhares de anos.
     D0 Quem me ergueu era trabalhador pago, não escravo, dizem os estudiosos.
     D1 Acharam um barco inteiro enterrado do meu lado.
     M1 Sou a única das sete maravilhas antigas que continua de pé.
@@ -53,7 +53,7 @@ export const lugarPop = [
     F0 Pareço um estádio quebrado.
     F0 Pão e circo: eu era o circo.
   `),
-  card('taj-mahal', 'lugar', 'Taj Mahal', ['Taj Mahal da Índia'], [
+  card('taj-mahal', 'lugar', 'Taj Mahal', ['Taj Mahau'], [
     'https://en.wikipedia.org/wiki/Taj_Mahal',
     'https://pt.wikipedia.org/wiki/Jorge_Ben_Jor',
   ], `
@@ -111,7 +111,7 @@ export const lugarPop = [
     'https://en.wikipedia.org/wiki/New_York_City',
     'https://en.wikipedia.org/wiki/Alicia_Keys',
   ], `
-    D0 Já me chamei Nova Amsterdã.
+    D0 Já fui dos holandeses.
     D0 Falam uns 800 idiomas em mim.
     D0 Já fui capital do meu país, por pouco tempo.
     D0 Tenho mais de 400 estações de metrô.
@@ -147,30 +147,30 @@ export const lugarPop = [
     'https://pt.wikipedia.org/wiki/Est%C3%A1dio_do_Maracan%C3%A3',
     'https://en.wikipedia.org/wiki/Maracan%C3%A3_Stadium',
   ], `
-    D0 Meu nome de verdade é o de um jornalista.
+    D0 Meu nome oficial é o de um homem de imprensa.
     D0 Meu apelido também é nome de um rio aqui do lado.
     D1 Quase 200 mil pessoas fizeram silêncio em mim em 1950.
-    D0 O Papa João Paulo II já rezou missa aqui.
+    D1 Abri inacabado, e a obra só terminou 15 anos depois.
     M0 O milésimo gol do Pelé foi meu.
-    M0 Já recebi duas finais de Copa.
+    M0 Já decidi duas Copas do Mundo.
     M0 Frank Sinatra e Paul McCartney já cantaram em mim.
     M0 Eu tinha um setor baratinho chamado geral.
     M0 A abertura da Rio 2016 foi comigo.
     F0 Fla-Flu sem mim não tem a mesma graça.
     F0 Fico no Rio e vivo de bola.
     F0 Um uruguaio chamado Ghiggia me calou.
-    F0 Sou o estádio mais famoso do Brasil.
+    F0 Sou o gigante do futebol brasileiro.
   `),
-  card('big-ben', 'lugar', 'Big Ben', ['Elizabeth Tower', 'Torre do Big Ben'], [
+  card('big-ben', 'lugar', 'Big Ben', ['Elizabeth Tower'], [
     'https://en.wikipedia.org/wiki/Big_Ben',
-    'https://en.wikipedia.org/wiki/Peter_Pan_(1953_film)',
+    'https://en.wikipedia.org/wiki/The_Thirty_Nine_Steps_(1978_film)',
   ], `
     D0 Meu nome é do sino, não da torre.
     D0 Uma pilha de moedinhas antigas acerta meu ritmo.
     D0 Meu sino rachou logo no começo, e o som ficou assim.
     D0 Em 2012, mudaram o nome da torre por causa da rainha.
     M0 Fiquei anos quase mudo por causa de uma reforma.
-    M1 Peter Pan pousou no meu ponteiro.
+    M1 Num filme, um homem se pendura no meu ponteiro pra parar uma bomba.
     M0 Trabalho do lado do Parlamento.
     M0 A BBC transmite minhas batidas.
     M0 Tenho quatro rostos iguais.
@@ -263,7 +263,7 @@ export const lugarPop = [
     D0 Um padre italiano teria sonhado comigo em 1883.
     D0 Fiquei pronta em menos de quatro anos.
     D0 Meu lago é artificial.
-    D0 Dei ao Brasil o rock da Legião Urbana.
+    D0 Dei ao país o rock da Legião Urbana.
     M0 Meu endereço parece código: quadra, bloco e letra.
     M0 Vista do alto, pareço um avião.
     M0 O céu é meu mar, dizem os moradores.

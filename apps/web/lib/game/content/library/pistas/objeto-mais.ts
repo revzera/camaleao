@@ -342,11 +342,11 @@ export const objetoMais = [
     'https://en.wikipedia.org/wiki/Scissors',
     'https://en.wikipedia.org/wiki/Edward_Scissorhands',
     'https://en.wikipedia.org/wiki/Rock_paper_scissors',
-    'https://en.wikipedia.org/wiki/Us_(2019_film)',
+    'https://en.wikipedia.org/wiki/Atropos',
     'https://en.wikipedia.org/wiki/Samson',
   ], `
     D1 Um rapaz pálido tem um monte de mim no lugar dos dedos.
-    D3 Num terror, gente de macacão vermelho carrega uma dourada.
+    D3 Na Grécia antiga, uma velha me usava pra cortar o fio da vida.
     D0 Já existia algo como eu há mais de três mil anos.
     D0 Quase nunca penso em quem é canhoto.
     M2 Ganho do papel e perco da pedra.
