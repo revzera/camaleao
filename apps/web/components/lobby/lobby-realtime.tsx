@@ -19,7 +19,7 @@ import { Input } from '@/components/ui/input'
 import { Avatar } from '@/components/ui/avatar'
 import { modesMeta, type ModeMeta } from '@/lib/game/modes/meta'
 import type { WinRuleId } from '@/lib/game/types'
-import { Lightbulb, Sparkles, CircleCheckBig, TriangleAlert, Wifi, MapPin, Image as ImageIcon, HeartHandshake, Clock, Drama, Coins, HelpCircle, Flag } from 'lucide-react'
+import { Lightbulb, Sparkles, CircleCheckBig, TriangleAlert, Wifi, MapPin, Image as ImageIcon, HeartHandshake, Clock, Drama, Coins, HelpCircle, Flag, PawPrint, BookOpen, Flame } from 'lucide-react'
 import { CamaleaoBackground } from '@/components/ui/background'
 import { BackgroundSwatchPicker } from '@/components/ui/background-picker'
 import { SoundToggle } from '@/components/ui/sound-toggle'
@@ -37,6 +37,7 @@ const MODE_ICONS: Record<string, LucideIcon> = {
   'who-knows-you': HeartHandshake,
   'who-am-i':      Drama,
   'quem-sabe-mais': Coins,
+  'amigo-da-onca': PawPrint,
 }
 
 // ── win rule catalogue ───────────────────────────────────────────
@@ -47,7 +48,7 @@ const WIN_RULES: { id: WinRuleId; name: string; desc: string }[] = [
   { id: 'TIE_NO_ELIMINATION',              name: 'Empate',         desc: 'Empate na votação → ninguém sai, revota.' },
 ]
 
-type PickerKey = 'mode' | 'face' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'endRule' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'background' | 'answerTime' | 'qsmScoring' | null
+type PickerKey = 'mode' | 'face' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'endRule' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'background' | 'answerTime' | 'qsmScoring' | 'oncaReader' | 'oncaDeck' | 'oncaGoal' | null
 
 const SCORING_MODES = [
   { id: 'mamao', name: 'Mamão com açúcar', desc: '2 de 3 respostas iguais = 5 pts. As 3 iguais = 10 pts.' },
@@ -62,6 +63,17 @@ const TOP10_END_RULES = [
 const QSM_SCORING_MODES = [
   { id: 'coins', name: 'Moedas por colocação', desc: 'Pódio de moedas (1º/2º/3º) — aposte tudo na rodada final.' },
   { id: 'closest-farthest', name: 'Mais perto / mais longe', desc: '+1 pra quem chega mais perto, -1 pra quem chuta mais longe. Sem aposta.' },
+] as const
+
+const ONCA_DECKS = [
+  { adult: false, name: 'Normal', desc: 'Situações do dia a dia, pra qualquer roda.' },
+  { adult: true, name: 'Normal + Adulto', desc: 'Entram as cartas +18. Só com todo mundo maior de idade.' },
+] as const
+
+const ONCA_GOALS = [
+  { id: 4, name: '4 cartas', desc: 'Partida rápida.' },
+  { id: 5, name: '5 cartas', desc: 'O padrão.' },
+  { id: 7, name: '7 cartas', desc: 'Partida longa.' },
 ] as const
 
 const CONTENT_RATINGS = [
@@ -409,6 +421,10 @@ export function LobbyRealtime({
   const [qsmScoringMode, setQsmScoringMode] = useState<'coins' | 'closest-farthest'>(
     (cfg.qsmScoringMode as 'coins' | 'closest-farthest') ?? 'coins',
   )
+  // amigo-da-onca
+  const [oncaReaderId, setOncaReaderId] = useState<string | null>((cfg.oncaReaderId as string | null) ?? null)
+  const [oncaAdult, setOncaAdult] = useState(cfg.oncaAdult === true)
+  const [oncaGoal, setOncaGoal] = useState<4 | 5 | 7>((cfg.oncaGoal as 4 | 5 | 7) ?? 5)
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({})
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
@@ -505,6 +521,9 @@ export function LobbyRealtime({
     if (d.contentRating === 'family' || d.contentRating === 'roupa-suja') setContentRating(d.contentRating)
     if (typeof d.answerTimeSec === 'number') setAnswerTimeSec(d.answerTimeSec)
     if (d.qsmScoringMode === 'coins' || d.qsmScoringMode === 'closest-farthest') setQsmScoringMode(d.qsmScoringMode)
+    if (typeof d.oncaReaderId === 'string' || d.oncaReaderId === null) setOncaReaderId(d.oncaReaderId as string | null)
+    if (typeof d.oncaAdult === 'boolean') setOncaAdult(d.oncaAdult)
+    if (d.oncaGoal === 4 || d.oncaGoal === 5 || d.oncaGoal === 7) setOncaGoal(d.oncaGoal)
     // customFieldValues (palavra/dica/termos custom) NUNCA vem nesse evento —
     // é o conteúdo secreto do modo hostCustom, filtrado no servidor antes de
     // publicar (ver §5 do CLAUDE.md). Cada jogador só vê o próprio quando o
@@ -519,6 +538,7 @@ export function LobbyRealtime({
       modeId: selectedMode.id, winRule, contentSource, category, contentGranularity,
       selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer, top10EndRule,
       teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
+      oncaReaderId, oncaAdult, oncaGoal,
     }
     const t = setTimeout(() => {
       fetch(`/api/rooms/${roomCode}/lobby-config`, {
@@ -532,6 +552,7 @@ export function LobbyRealtime({
     isHost, roomCode, selectedMode, winRule, contentSource, category, contentGranularity,
     selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer, top10EndRule,
     teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
+    oncaReaderId, oncaAdult, oncaGoal,
   ])
   useAblyEvent(`room:${roomCode}`, 'player:kicked', (msg) => {
     if (msg.data?.playerId === currentPlayerId) {
@@ -593,6 +614,9 @@ export function LobbyRealtime({
     setExcludedCategories([])
     setAnswerTimeSec(mode.id === 'quem-sabe-mais' ? 15 : 45)
     setQsmScoringMode('coins')
+    setOncaReaderId(null)
+    setOncaAdult(false)
+    setOncaGoal(5)
     const firstSupported = WIN_RULES.find((r) => mode.supportedWinRules.includes(r.id))
     if (firstSupported) setWinRule(firstSupported.id)
   }
@@ -609,6 +633,7 @@ export function LobbyRealtime({
   const maxImpostors = Math.max(1, Math.floor((players.length - 1) / 2))
   const isTop10 = selectedMode.id === 'top10-duvido'
   const isWhoAmI = selectedMode.id === 'who-am-i'
+  const isOnca = selectedMode.id === 'amigo-da-onca'
   const specificListValid =
     !isTop10 || contentSource !== 'library' || contentGranularity !== 'specific' || !!selectedListId
   const customFieldsValid =
@@ -620,6 +645,9 @@ export function LobbyRealtime({
   // teamAssign), então isso aqui só bloqueia o caso realmente inviável.
   const teamsValid = !selectedMode.teamsConfig || players.length >= teamsCount * 2
   const canStart = players.length >= selectedMode.minPlayers && customFieldsValid && specificListValid && teamsValid
+
+  // Quem ia ler pode ter saído da sala: volta pra "todo mundo".
+  const oncaReader = players.find((p) => p.id === oncaReaderId)
 
   async function handleStart() {
     setStarting(true)
@@ -643,6 +671,7 @@ export function LobbyRealtime({
     if (selectedMode.id === 'quem-sabe-mais') { modeFields.rounds = rounds; modeFields.qsmScoringMode = qsmScoringMode }
     try {
       const body: Record<string, unknown> = { modeId: selectedMode.id, contentSource, ...modeFields }
+      if (isOnca) { body.oncaReaderId = oncaReader?.id ?? null; body.oncaAdult = oncaAdult; body.oncaGoal = oncaGoal }
       if (usesImpostors) { body.impostorCount = impostorCount; body.rounds = rounds }
       if (selectedMode.supportedWinRules.length > 0) body.winRule = winRule
       const res = await fetch(`/api/rooms/${roomCode}/start`, {
@@ -772,7 +801,14 @@ export function LobbyRealtime({
             {availableRules.length > 0 && (
               <SettingRow icon={VenetianMask} label="Regra"      value={ruleLabel}      onClick={() => setPicker('rule')} disabled={!isHost} />
             )}
-            {!selectedMode.teamsConfig && (
+            {isOnca && (
+              <>
+                <SettingRow icon={BookOpen} label="Quem vê a carta" value={oncaReader ? `${oncaReader.nick} lê` : 'Todo mundo'} onClick={() => setPicker('oncaReader')} disabled={!isHost} />
+                <SettingRow icon={Flame} label="Baralho" value={oncaAdult ? 'Normal + Adulto' : 'Normal'} onClick={() => setPicker('oncaDeck')} disabled={!isHost} />
+                <SettingRow icon={Trophy} label="Cartas pra ganhar" value={`${oncaGoal}`} onClick={() => setPicker('oncaGoal')} disabled={!isHost} />
+              </>
+            )}
+            {!selectedMode.teamsConfig && !isOnca && (
               <SettingRow icon={LinkIcon}     label="Conteúdo"   value={contentLabel}   onClick={() => setPicker('content')} disabled={!isHost} />
             )}
             {showRounds && (
@@ -1278,6 +1314,45 @@ export function LobbyRealtime({
             ))}
           </div>
         </Sheet>
+      )}
+
+      {/* ── Amigo da Onça ── */}
+      {isOnca && (
+        <>
+          <Sheet open={picker === 'oncaReader'} onClose={() => setPicker(null)} title="Quem vê a carta">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+              <PickerRow
+                name="Todo mundo"
+                desc="A carta aparece em todos os celulares ao mesmo tempo."
+                on={!oncaReader}
+                onClick={() => { setOncaReaderId(null); setPicker(null) }}
+              />
+              {players.map((p) => (
+                <PickerRow
+                  key={p.id}
+                  name={`${p.nick} lê`}
+                  desc="Vê primeiro, lê em voz alta e abre a votação."
+                  on={oncaReader?.id === p.id}
+                  onClick={() => { setOncaReaderId(p.id); setPicker(null) }}
+                />
+              ))}
+            </div>
+          </Sheet>
+          <Sheet open={picker === 'oncaDeck'} onClose={() => setPicker(null)} title="Baralho">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+              {ONCA_DECKS.map((d) => (
+                <PickerRow key={d.name} name={d.name} desc={d.desc} on={oncaAdult === d.adult} onClick={() => { setOncaAdult(d.adult); setPicker(null) }} />
+              ))}
+            </div>
+          </Sheet>
+          <Sheet open={picker === 'oncaGoal'} onClose={() => setPicker(null)} title="Cartas pra ganhar">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+              {ONCA_GOALS.map((g) => (
+                <PickerRow key={g.id} name={g.name} desc={g.desc} on={oncaGoal === g.id} onClick={() => { setOncaGoal(g.id); setPicker(null) }} />
+              ))}
+            </div>
+          </Sheet>
+        </>
       )}
 
       {/* ── Background sheet ── */}

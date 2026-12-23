@@ -1,0 +1,115 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { ActionBar } from '@/components/ui/action-bar'
+import { VoteOption } from '@/components/ui/vote-option'
+import type { OncaState, Player } from '@/components/game/game-types'
+import { OncaCardFace } from './parts'
+
+function useSecondsLeft(expiresAt: number | null): number | null {
+  const [left, setLeft] = useState<number | null>(null)
+  useEffect(() => {
+    if (!expiresAt) return
+    const tick = () => setLeft(Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000)))
+    const first = setTimeout(tick, 0)
+    const id = setInterval(tick, 250)
+    return () => { clearTimeout(first); clearInterval(id) }
+  }, [expiresAt])
+  return expiresAt ? left : null
+}
+
+export function PhaseCardVoting({
+  gameId, onca, players, expiresAt, currentPlayerId, isHost, loading, onVote, onClose,
+}: {
+  gameId: string
+  onca: OncaState
+  players: Player[]
+  expiresAt: number | null
+  currentPlayerId: string
+  isHost: boolean
+  loading: boolean
+  onVote: (targetId: string, ballot: string) => Promise<boolean>
+  onClose: () => void
+}) {
+  const [vote, setVote] = useState<string | null>(null)
+  const seconds = useSecondsLeft(expiresAt)
+  const voted = onca.votedPlayerIds.includes(currentPlayerId)
+
+  // Recarregou a página no meio da votação: busca de volta o próprio voto. O
+  // servidor é quem diz se ele ainda vale (o alvo pode ter saído da sala).
+  useEffect(() => {
+    if (!voted) return
+    let cancelled = false
+    fetch(`/api/games/${gameId}/card-vote`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (!cancelled && d?.vote) setVote((v) => v ?? d.vote) })
+      .catch(() => null)
+    return () => { cancelled = true }
+  }, [gameId, voted])
+
+  const options = onca.revoteCandidates ?? onca.activePlayerIds
+  const canVote = onca.activePlayerIds.includes(currentPlayerId)
+  const total = onca.activePlayerIds.length
+  const count = onca.votedPlayerIds.length
+  const target = vote && options.includes(vote) ? vote : null
+
+  async function choose(id: string) {
+    if (id === target) return
+    const previous = vote
+    setVote(id)
+    if (!(await onVote(id, onca.ballot))) setVote(previous)
+  }
+
+  return (
+    <>
+      {onca.revoteCandidates ? (
+        <div className="onca-revote cml-fill-marigold" role="status">
+          <strong>Empatou! Revota relâmpago</strong>
+          <span className="onca-revote-clock">{seconds ?? 10}s</span>
+        </div>
+      ) : (
+        <p className="onca-eyebrow">Carta {onca.roundNumber}</p>
+      )}
+
+      {onca.card && (
+        <div className="onca-deal">
+          <div className={onca.revoteCandidates ? undefined : 'onca-sway'}>
+            <OncaCardFace {...onca.card} compact />
+          </div>
+        </div>
+      )}
+
+      <div className="onca-grid">
+        {options.map((id, i) => {
+          const p = players.find((x) => x.id === id)
+          if (!p) return null
+          return (
+            <VoteOption
+              key={id}
+              nick={id === currentPlayerId ? `${p.nick} (você)` : p.nick}
+              color={p.color}
+              selected={target === id}
+              dimmed={!!target && target !== id}
+              onSelect={() => choose(id)}
+              tilt={i % 2 ? 4 : -4}
+              // Sem travar durante o envio: trocar de voto faz parte do jogo, e
+              // na revota são só 10 segundos.
+              disabled={!canVote}
+            />
+          )
+        })}
+      </div>
+
+      <ActionBar>
+        <p className="cml-bar-note" role="status">
+          {count} de {total} votaram{target ? '. Dá pra trocar até fechar.' : ''}
+        </p>
+        {isHost && !onca.revoteCandidates && count > 0 && (
+          <button type="button" className="cml-btn cml-btn--outline cml-btn--big" onClick={onClose} disabled={loading}>
+            Fechar sem esperar os outros
+          </button>
+        )}
+      </ActionBar>
+    </>
+  )
+}

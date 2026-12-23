@@ -243,6 +243,26 @@ export const modesMeta: ModeMeta[] = [
       { value: 'comida', label: 'Comida' },
     ],
   },
+  {
+    id: 'amigo-da-onca',
+    name: 'Amigo da Onça',
+    description: 'A carta pergunta quem faria aquilo. O mais votado leva.',
+    hook: 'Vote em quem é a cara da pergunta. O mais votado leva a carta.',
+    minutes: '10 a 20',
+    group: 'se-conhecem',
+    fullDescription:
+      'Cada carta pergunta quem da roda faria uma coisa. Todo mundo vota em segredo, e pode votar em si mesmo. Os votos se abrem e o mais votado leva a carta. Empatou, tem revota de 10 segundos só entre os empatados; empatou de novo, a carta rasga e cada um leva meia. Quem juntar as cartas primeiro é coroado o Amigo da Onça. No fim, ainda tem prêmio pra quem votou mais em si mesmo, perseguiu alguém ou não decidia nunca.',
+    minPlayers: 3,
+    maxPlayers: 20,
+    defaultImpostors: 0,
+    tags: ['festa', 'votação'],
+    icon: '🐆',
+    color: 'tomato',
+    phases: ['Carta', 'Voto', 'Revelação'],
+    hostCustomFields: [],
+    supportedWinRules: [],
+    usesImpostors: false,
+  },
 ]
 
 export function getModeMeta(id: string): ModeMeta | undefined {

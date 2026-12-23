@@ -12,7 +12,7 @@ Modo novo do Camaleão. Uma carta pergunta quem da roda é mais provável de faz
 ## Empate
 
 1. Revota relâmpago de 10 segundos, só entre os empatados.
-2. Empatou de novo: a carta rasga e se divide entre os empatados. Com dois, meia carta pra cada.
+2. Empatou de novo: a carta rasga e cada empatado leva meia carta, sejam dois ou mais.
 
 ## Opções do lobby
 
@@ -47,16 +47,20 @@ Depois a tela escurece, a coroa de onça cai no avatar do vencedor e aparece "Am
 
 ## Encaixe no motor
 
-- Fases: `cardReading`, `voting`, `roundReveal`, `reveal`.
+- Fases: `cardReading` (só com leitor), `cardVoting`, `roundReveal`, `reveal`. O voto não usa a fase `voting`, que é a do impostor: ela proíbe voto em si mesmo e encerra a partida.
 - Voto passa pela trava única da partida. A troca de voto é contada, por causa do Indeciso.
 - Durante a votação, a API informa só **quem já votou**, nunca em quem.
 - Placar em meias cartas (inteiro), pra não somar fração.
 - A animação respeita "reduzir movimento".
 
-## Em aberto
+## Casos de borda
 
-- Divisão da carta com três ou mais empatados.
-- Leitor que sai da sala: sugestão é passar pro host.
+- Leitor que sai da sala: o host passa a ler. O host também pode abrir a votação sem esperar o leitor.
+- Quem votou em alguém que saiu vota de novo.
+- Com menos de 3 pessoas, a partida acaba e vence quem tiver mais cartas.
+- Duas pessoas chegam juntas na meta por meia carta: as duas são coroadas.
+- O host pode fechar a votação sem esperar quem falta, se alguém já votou.
+- Os prêmios contam a primeira votação de cada carta, não a revota. Se valer pra todo mundo, o prêmio não sai.
 
 ## Guardados pra depois
 

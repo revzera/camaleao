@@ -28,6 +28,8 @@ import {
   NotebookPen,
   Coins,
   Trophy,
+  PawPrint,
+  Crown,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -210,6 +212,22 @@ function StepArt({ kind }: { kind: string }) {
       </div>
     )
   }
+  if (kind === 'halfcards') {
+    return (
+      <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
+        <MiniCard label="Léo" value="½ carta" />
+        <MiniCard label="Ana" value="½ carta" />
+      </div>
+    )
+  }
+  if (kind === 'crown') {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <Crown size={34} fill="#F4B53F" color="var(--color-ink)" />
+        <Avatar nick="Léo" color="#E14B33" size={60} />
+      </div>
+    )
+  }
   if (kind === 'lives') {
     return (
       <div style={{ display: 'flex', gap: 8, justifyContent: 'center', alignItems: 'center' }}>
@@ -348,6 +366,18 @@ export const MODE_TOURS: Record<string, ModeTour> = {
       { icon: Volume2, tag: 'As perguntas', title: 'Tudo em voz alta', body: 'Pergunte pros seus colegas — sim ou não. É tudo ao vivo, sem registro e sem ninguém arbitrando.', art: 'ask' },
       { icon: NotebookPen, tag: 'Suas pistas', title: 'Anotações privadas', body: 'Vá anotando o que descobrir sobre você mesmo. Só você vê — nem os outros jogadores, nem o servidor.', art: 'notes' },
       { icon: Eye, tag: 'O final', title: 'Pódio: 3, 2 e 1', body: 'Os três primeiros a descobrir fazem 3, 2 e 1 pontos. No final, todo mundo vê quem era quem, com as anotações de cada um.', art: 'whoreveal' },
+    ],
+  },
+  'amigo-da-onca': {
+    modeId: 'amigo-da-onca',
+    modeName: 'Amigo da Onça',
+    icon: PawPrint,
+    accentTone: 'impostor',
+    steps: [
+      { icon: PawPrint, tag: 'O jogo', title: 'Quem faria isso?', body: 'Cada carta pergunta quem da roda faria uma coisa. Pense em quem é a cara da pergunta.', art: 'avatars3' },
+      { icon: Vote, tag: 'O voto', title: 'Secreto até o fim', body: 'Vote em qualquer um, até em você. Dá pra trocar enquanto falta gente votar.', art: 'vote' },
+      { icon: Scale, tag: 'Empate', title: 'Revota de 10 segundos', body: 'Só entre os empatados. Se empatar de novo, a carta rasga e cada um leva meia.', art: 'halfcards' },
+      { icon: Crown, tag: 'O final', title: 'A coroa da onça', body: 'O mais votado leva a carta. Quem juntar as cartas primeiro é coroado, e ainda tem prêmio pros outros.', art: 'crown' },
     ],
   },
 }

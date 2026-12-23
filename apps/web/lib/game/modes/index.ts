@@ -5,6 +5,7 @@ import { top10DuvidoMode } from './top10-duvido'
 import { whoKnowsYouMode } from './who-knows-you'
 import { whoAmIMode } from './who-am-i'
 import { quemSabeMaisMode } from './quem-sabe-mais'
+import { amigoDaOncaMode } from './amigo-da-onca'
 
 export const modeRegistry: Record<string, GameMode> = {
   [wordHintMode.id]: wordHintMode,
@@ -13,6 +14,7 @@ export const modeRegistry: Record<string, GameMode> = {
   [whoKnowsYouMode.id]: whoKnowsYouMode,
   [whoAmIMode.id]: whoAmIMode,
   [quemSabeMaisMode.id]: quemSabeMaisMode,
+  [amigoDaOncaMode.id]: amigoDaOncaMode,
 }
 
 export function getMode(id: string): GameMode {

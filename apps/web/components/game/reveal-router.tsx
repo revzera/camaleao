@@ -1,10 +1,11 @@
 'use client'
 
-import type { GameState, Player, Clue, QsmRoundHistoryEntry } from '@/components/game/game-types'
+import type { GameState, Player, Clue, OncaState, QsmRoundHistoryEntry } from '@/components/game/game-types'
 import { WhoAmIRevealView } from '@/components/game/who-am-i-panel'
 import { Top10RevealView } from '@/components/game/modes/top10-duvido/reveal-view'
 import { WhoKnowsYouRevealView } from '@/components/game/modes/who-knows-you/reveal-view'
 import { QuemSabeMaisRevealView } from '@/components/game/modes/quem-sabe-mais/reveal-view'
+import { OncaRevealView } from '@/components/game/modes/amigo-da-onca/reveal-view'
 import { ImpostorRevealView } from '@/components/game/shared/impostor-reveal-view'
 
 export function PhaseReveal(props: {
@@ -24,6 +25,7 @@ export function PhaseReveal(props: {
   qsmPlayerCoins?: Record<string, number> | null
   qsmRoundHistory?: unknown[] | null
   qsmScoringMode?: string | null
+  onca?: OncaState | null
 }) {
   const hostNick = props.players.find((p) => p.isHost)?.nick
   if (props.modeId === 'who-am-i') {
@@ -72,6 +74,20 @@ export function PhaseReveal(props: {
         qsmPlayerCoins={props.qsmPlayerCoins ?? null}
         qsmRoundHistory={(props.qsmRoundHistory as QsmRoundHistoryEntry[] | null | undefined) ?? null}
         qsmScoringMode={props.qsmScoringMode ?? 'coins'}
+        currentPlayerId={props.currentPlayerId}
+        isHost={props.isHost}
+        onReset={props.onReset}
+        loading={props.loading}
+        hostNick={hostNick}
+      />
+    )
+  }
+  if (props.modeId === 'amigo-da-onca') {
+    return (
+      <OncaRevealView
+        result={props.result}
+        players={props.players}
+        onca={props.onca ?? null}
         currentPlayerId={props.currentPlayerId}
         isHost={props.isHost}
         onReset={props.onReset}

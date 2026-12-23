@@ -86,6 +86,7 @@ export interface GameState {
     winnerTeamId?: string | null
     teamScores?: Record<string, number>
     voteLog?: { voterId: string; targetId: string }[]
+    oncaAwards?: OncaAward[]
     // who-am-i
     characters?: { playerId: string; nick: string; color: string; character: string | null; image: string | null; note: string; solved?: boolean; solvedOrder?: number | null; points?: number }[]
   } | null
@@ -136,6 +137,42 @@ export interface GameState {
   } | null
   qsmRoundHistory?: unknown[] | null
   qsmScoringMode?: string | null
+  // amigo-da-onca (ausente nos outros modos)
+  onca?: OncaState | null
+}
+
+export interface OncaRound {
+  cardId: string
+  text: string
+  theme: string
+  /** Quem votou em quem na primeira votação da carta. */
+  votes: Record<string, string>
+  /** Meias cartas: 2 = inteira, 1 = meia. */
+  shares: Record<string, number>
+}
+
+export interface OncaAward {
+  id: 'narcisista' | 'perseguidor' | 'maria' | 'do-contra' | 'santinho' | 'indeciso'
+  playerIds: string[]
+  count: number
+  targetId?: string
+}
+
+export interface OncaState {
+  goal: number
+  /** Meias cartas por jogador. */
+  scores: Record<string, number>
+  activePlayerIds: string[]
+  roundNumber: number
+  /** Identifica a votação aberta; muda a cada carta e na revota. */
+  ballot: string
+  readerId: string | null
+  /** null enquanto o leitor ainda não liberou. */
+  card: { text: string; theme: string } | null
+  votedPlayerIds: string[]
+  revoteCandidates: string[] | null
+  lastRound: OncaRound | null
+  hasWinner: boolean
 }
 
 export interface QsmRoundHistoryEntry {

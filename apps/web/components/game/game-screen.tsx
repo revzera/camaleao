@@ -29,6 +29,9 @@ import { PhaseCharacterAssign, WhoAmIMainScreen } from '@/components/game/who-am
 import type { GameState, MyAssignment } from '@/components/game/game-types'
 import { adjustExpiryTimestampsForClockOffset } from '@/components/game/clock-offset'
 import { phaseLabel, phaseTitleShort } from '@/components/game/phase-copy'
+import { PhaseCardReading } from '@/components/game/modes/amigo-da-onca/phase-card-reading'
+import { PhaseCardVoting } from '@/components/game/modes/amigo-da-onca/phase-card-voting'
+import { PhaseCardReveal } from '@/components/game/modes/amigo-da-onca/phase-card-reveal'
 import { PhaseReveal } from '@/components/game/reveal-router'
 import { PhaseVoting } from '@/components/game/shared/phase-voting'
 import { PhaseGuess } from '@/components/game/shared/phase-impostor-guess'
@@ -261,6 +264,12 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     if (await act('submit-guess', { value })) setQsmGuessInput('')
   }
 
+  async function sendCardVote(targetId: string, ballot: string): Promise<boolean> {
+    const ok = await act('card-vote', { targetId, ballot })
+    if (ok) playRef.current('voto')
+    return ok
+  }
+
   const sendChallenge = () => act('challenge')
   const sendSwitchTeam = (teamId: string) => act('switch-team', { teamId })
   const sendRenameTeam = (teamId: string, name: string) => act('rename-team', { teamId, name })
@@ -268,6 +277,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const sendAdvanceReveal = () => act('advance-reveal')
   const skipTeamAnswerPending = () => act('skip-team-answer')
   const skipCharacterWritePending = () => act('skip-character-write')
+  const releaseCard = () => act('card-release')
   const skipPendingGuesses = () => act('skip-pending-guesses')
   // A fase e o turno que o host está VENDO vão junto: um segundo toque atrasado
   // não pula a fase nem o jogador seguintes.
@@ -353,6 +363,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     teamAnswering: 'var(--color-indigo)',
     roundReveal:   'var(--color-indigo)',
     betting:       'var(--color-tomato)',
+    cardReading:   'var(--color-marigold)',
+    cardVoting:    'var(--color-tomato)',
     reveal:
       game.result?.winner === 'civilian' || game.result?.winner === 'players' || game.result?.winner === 'team'
         ? 'var(--color-teal)'
@@ -385,7 +397,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     if (lastPhase.current === game.phase) return
     lastPhase.current = game.phase
     if (!playsShared) return
-    if (game.phase === 'voting') playRef.current('votacao')
+    if (game.phase === 'voting' || game.phase === 'cardVoting') playRef.current('votacao')
     if (game.phase === 'reveal') playRef.current('fim')
   }, [game.phase, playsShared])
 
@@ -483,7 +495,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             who-am-i é o oposto: NUNCA mostra o próprio segredo (ver painel dedicado).
             Na fase reveal não faz mais sentido ("toque pra ver seu card") — o
             próprio reveal já mostra os segredos e quem era o impostor. */}
-        {game.modeId !== 'top10-duvido' && game.modeId !== 'who-knows-you' && game.modeId !== 'who-am-i' && game.modeId !== 'quem-sabe-mais' && game.phase !== 'reveal' && myAssignment && (
+        {game.modeId !== 'top10-duvido' && game.modeId !== 'who-knows-you' && game.modeId !== 'who-am-i' && game.modeId !== 'quem-sabe-mais' && game.modeId !== 'amigo-da-onca' && game.phase !== 'reveal' && myAssignment && (
           <div
             style={{
               borderRadius: 'var(--radius-card)',
@@ -640,6 +652,45 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           />
         )}
 
+        {/* ── amigo-da-onca ── */}
+        {game.phase === 'cardReading' && game.onca && (
+          <PhaseCardReading
+            gameId={gameId}
+            onca={game.onca}
+            players={game.players}
+            currentPlayerId={currentPlayerId}
+            isHost={isHost}
+            loading={loading}
+            onRelease={releaseCard}
+          />
+        )}
+        {game.phase === 'cardVoting' && game.onca && (
+          <PhaseCardVoting
+            // Carta nova ou revota: remonta, pra não sobrar o voto anterior.
+            key={game.onca.ballot}
+            gameId={gameId}
+            onca={game.onca}
+            players={game.players}
+            expiresAt={game.turnExpiresAt}
+            currentPlayerId={currentPlayerId}
+            isHost={isHost}
+            loading={loading}
+            onVote={sendCardVote}
+            onClose={skipPendingGuesses}
+          />
+        )}
+        {game.phase === 'roundReveal' && game.onca?.lastRound && (
+          <PhaseCardReveal
+            key={game.onca.ballot}
+            onca={game.onca}
+            round={game.onca.lastRound}
+            players={game.players}
+            isHost={isHost}
+            loading={loading}
+            onNext={sendAdvanceReveal}
+          />
+        )}
+
         {/* ── Fase: voting ── */}
         {game.phase === 'voting' && (
           <PhaseVoting
@@ -690,6 +741,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             qsmPlayerCoins={game.qsmPlayerCoins}
             qsmRoundHistory={game.qsmRoundHistory}
             qsmScoringMode={game.qsmScoringMode}
+            onca={game.onca}
           />
         )}
 

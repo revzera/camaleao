@@ -40,6 +40,10 @@ const bodySchema = z.object({
   contentRating: z.enum(['family', 'roupa-suja']).optional(),
   answerTimeSec: z.number().int().min(0).max(120).optional(),
   qsmScoringMode: z.enum(['coins', 'closest-farthest']).optional(),
+  // amigo-da-onca
+  oncaReaderId: z.string().max(60).nullable().optional(),
+  oncaAdult: z.boolean().optional(),
+  oncaGoal: z.union([z.literal(4), z.literal(5), z.literal(7)]).optional(),
 })
 
 export async function POST(
@@ -78,6 +82,9 @@ export async function POST(
       contentRating: parsed.data.contentRating,
       answerTimeSec: parsed.data.answerTimeSec,
       qsmScoringMode: parsed.data.qsmScoringMode,
+      oncaReaderId: parsed.data.oncaReaderId,
+      oncaAdult: parsed.data.oncaAdult,
+      oncaGoal: parsed.data.oncaGoal,
     })
 
     try {

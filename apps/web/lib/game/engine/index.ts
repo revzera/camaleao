@@ -43,6 +43,15 @@ function buildRuntimeHelpers(gameId: string, snap: Record<string, unknown>, clie
       current = { ...current, ...patch }
       await client.game.update({ where: { id: gameId }, data: { configSnap: j(current) } })
     },
+    async updateRoomConfig(patch) {
+      const game = await client.game.findUnique({
+        where: { id: gameId },
+        select: { roomId: true, room: { select: { config: true } } },
+      })
+      if (!game) throw new Error('Jogo não encontrado')
+      const config = { ...((game.room.config as Record<string, unknown> | null) ?? {}), ...patch }
+      await client.room.update({ where: { id: game.roomId }, data: { config: j(config) } })
+    },
     async updatePhase(phase) {
       await client.game.update({ where: { id: gameId }, data: { phase } })
     },
@@ -241,6 +250,11 @@ export interface GameConfig {
    * colocação (com aposta na final) ou +1/-1 por mais perto/mais longe (sem
    * aposta). Ver setup() em lib/game/modes/quem-sabe-mais.ts. */
   qsmScoringMode?: string
+  // amigo-da-onca
+  /** Quem lê a carta antes dos outros (null = todo mundo vê junto). */
+  oncaReaderId?: string | null
+  oncaAdult?: boolean
+  oncaGoal?: number
 }
 
 // ─── Start ────────────────────────────────────────────────────────────────────
@@ -323,7 +337,10 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
     : Array.from({ length: rounds }, () => singleRound).flat()
 
   // Primeira fase real (pula 'setup' que é interno)
-  const firstPhase = mode.phases.filter((p) => p !== 'setup')[0] ?? 'discussion'
+  const firstPhase =
+    (Array.isArray(setupResult) ? undefined : setupResult.firstPhase) ??
+    mode.phases.filter((p) => p !== 'setup')[0] ??
+    'discussion'
   const votingExpiresAt = firstPhase === 'voting' ? Date.now() + 30_000 : undefined
   // word-hint: timer por turno na fase de perguntas (0/indefinido = sem limite).
   // quem-sabe-mais: mesmo campo/mecanismo, controlando a fase 'answering'
@@ -679,6 +696,7 @@ export async function getPublicGameState(gameId: string) {
         qsmScoringMode: (snap.qsmScoringMode as string | undefined) ?? 'coins',
       }
     })(),
+    ...getMode(game.modeId).publicState?.({ snap, phase: game.phase, hostPlayerId: game.room.hostPlayerId }),
   }
 }
 
@@ -892,6 +910,7 @@ const deadlineOfPhase: Record<string, string> = {
   impostorGuess: 'guessExpiresAt',
   clueGiving: 'turnExpiresAt',
   answering: 'turnExpiresAt',
+  cardVoting: 'turnExpiresAt',
 }
 
 function isExpired(phase: string, snap: Record<string, unknown>): boolean {
@@ -915,7 +934,7 @@ export async function resolveExpiredTimers(gameId: string): Promise<void> {
     if (game.phase === 'voting') await closeVoting(tx, game)
     else if (game.phase === 'impostorGuess') await revealGame(tx, gameId)
     else if (game.phase === 'clueGiving') await closeTurn(tx, game, '—')
-    else if (game.phase === 'answering') {
+    else if (game.phase === 'answering' || game.phase === 'cardVoting') {
       const cleared = { ...snap }
       delete cleared.turnExpiresAt
       await tx.game.update({ where: { id: gameId }, data: { configSnap: j(cleared) } })
@@ -969,7 +988,7 @@ export function submitTeamAnswer(gameId: string, playerId: string, value: string
 }
 
 export function advanceReveal(gameId: string, hostPlayerId: string) {
-  return dispatchAction<{ phaseChanged: 'roundReveal' | 'teamAnswering' | 'reveal' | null }>(
+  return dispatchAction<{ phaseChanged: string | null }>(
     gameId, hostPlayerId, 'advanceReveal', {}, 'Apenas o host pode revelar',
   )
 }
@@ -986,6 +1005,18 @@ export function submitGuess(gameId: string, playerId: string, value: number) {
 
 export function submitBet(gameId: string, playerId: string, targetPlayerId: string, amount: number) {
   return dispatchAction<{ phaseChanged: 'roundReveal' | null }>(gameId, playerId, 'submitBet', { targetPlayerId, amount })
+}
+
+export function submitCardVote(gameId: string, playerId: string, targetId: string, ballot: string) {
+  return dispatchAction<{ phaseChanged: string | null }>(gameId, playerId, 'submitCardVote', { targetId, ballot })
+}
+
+export function releaseCard(gameId: string, playerId: string) {
+  return dispatchAction<{ phaseChanged: string | null }>(gameId, playerId, 'releaseCard')
+}
+
+export function getMyCard(gameId: string, playerId: string) {
+  return readModeState<unknown>(gameId, playerId, 'getMyCard')
 }
 
 export function switchTeam(gameId: string, playerId: string, teamId: string) {

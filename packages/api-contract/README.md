@@ -112,7 +112,10 @@ bearer), 🔑👑 precisa ser o host da sala.
 | POST | `/api/games/{id}/answer` | 🔑 | Resposta genérica de rodada (quem-sabe-mais, who-am-i). |
 | POST | `/api/games/{id}/submit-guess` | 🔑 | Palpite numérico (quem-sabe-mais). |
 | POST | `/api/games/{id}/submit-bet` | 🔑 | Aposta da rodada final (quem-sabe-mais). |
-| POST | `/api/games/{id}/advance-reveal` | 🔑👑 | Avança revelação encenada (who-knows-you, quem-sabe-mais). |
+| GET | `/api/games/{id}/card-vote` | 🔑 | O próprio voto e, só pro leitor, a carta (amigo-da-onca). |
+| POST | `/api/games/{id}/card-vote` | 🔑 | Voto secreto `{ targetId, ballot }` (amigo-da-onca). |
+| POST | `/api/games/{id}/card-release` | 🔑 | Leitor (ou host) abre a votação (amigo-da-onca). |
+| POST | `/api/games/{id}/advance-reveal` | 🔑👑 | Avança revelação encenada (who-knows-you, quem-sabe-mais, amigo-da-onca). |
 | POST | `/api/games/{id}/team-answer` | 🔑 | Resposta de time (who-knows-you). |
 | POST | `/api/games/{id}/skip-team-answer` | 🔑👑 | Força fechamento de rodada com quem não respondeu (AFK). |
 | POST | `/api/games/{id}/switch-team` | 🔑 | Troca de time antes da partida (who-knows-you). |
