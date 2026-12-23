@@ -16,9 +16,11 @@ describe('POST /api/games/[id]/skip-turn', () => {
   afterEach(async () => {
     if (roomId) await cleanupTestRoom(roomId)
     roomId = null
+    vi.unstubAllEnvs()
   })
 
-  it('host pula o turno atual com sucesso', async () => {
+  it('host pula o turno atual com sucesso, mesmo com o Ably fora do ar', async () => {
+    vi.stubEnv('ABLY_API_KEY', '')
     const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
     roomId = room.id
     const game = await startGame(room.code, players[0].id, {

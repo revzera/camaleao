@@ -1,3 +1,13 @@
+'use client'
+
+import { useCallback, useState } from 'react'
+import { defaultFace, faceUrl, isLooseHead } from '@/lib/game/content/player-faces'
+import { useChosenFace } from './player-faces'
+import { textOn } from './text-on'
+
+/** Abaixo disso o rosto vira borrão: fica a inicial. */
+const FACE_MIN_SIZE = 28
+
 interface AvatarProps {
   nick: string
   color: string
@@ -6,6 +16,8 @@ interface AvatarProps {
   connected?: boolean
   ring?: boolean
   shadow?: boolean
+  /** Rosto da galeria. Sem isto, vale o que a pessoa escolheu na sala. */
+  face?: string
 }
 
 export function Avatar({
@@ -16,11 +28,21 @@ export function Avatar({
   connected,
   ring = false,
   shadow = true,
+  face,
 }: AvatarProps) {
+  const chosen = useChosenFace(nick, color)
+  const faceId = face ?? chosen ?? defaultFace(nick)
+  const src = size >= FACE_MIN_SIZE ? faceUrl(faceId) : null
+  // Até o arquivo chegar (ou se não chegar), aparece a inicial.
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null)
+  const checkLoaded = useCallback((img: HTMLImageElement | null) => {
+    // No HTML vindo do servidor a imagem pode carregar antes do React assumir.
+    if (img?.complete && img.naturalWidth > 0) setLoadedSrc(img.getAttribute('src'))
+  }, [])
+  const showFace = src !== null && loadedSrc === src
   const initial = nick[0]?.toUpperCase() ?? '?'
-  const radius = Math.round(size * 0.32)
-  const baseBorder = size >= 64 ? 3.5 : 2.5
-  const borderWidth = ring ? baseBorder + 1 : baseBorder
+  // Cabeça inteira aparece solta na mesa; busto precisa do círculo na cor da pessoa.
+  const loose = showFace && isLooseHead(faceId)
   const fontSize = Math.round(size * 0.42)
 
   return (
@@ -29,29 +51,44 @@ export function Avatar({
         style={{
           width: size,
           height: size,
-          borderRadius: radius,
-          background: color,
-          border: `${borderWidth}px solid var(--color-ink)`,
-          boxShadow: shadow ? 'var(--shadow-hard-sm)' : undefined,
+          borderRadius: '50%',
+          background: loose ? 'transparent' : color,
+          boxShadow: ring ? '0 0 0 3px #fff' : undefined,
+          filter: loose && shadow ? 'drop-shadow(0 3px 4px rgb(0 0 0 / 0.25))' : undefined,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           transform: tilt ? `rotate(${tilt}deg)` : undefined,
           flexShrink: 0,
+          overflow: loose ? 'visible' : 'hidden',
         }}
       >
+        {src && (
+          // eslint-disable-next-line @next/next/no-img-element -- SVG pequeno e estático
+          <img
+            key={src}
+            ref={checkLoaded}
+            src={src}
+            alt=""
+            draggable={false}
+            onLoad={() => setLoadedSrc(src)}
+            style={{ position: showFace ? 'static' : 'absolute', opacity: showFace ? 1 : 0, width: '100%', height: '100%', display: 'block' }}
+          />
+        )}
+        {!showFace && (
         <span
           style={{
             fontFamily: 'var(--font-display)',
             fontWeight: 800,
             fontSize,
-            color: 'var(--color-ink)',
+            color: textOn(color),
             lineHeight: 1,
             userSelect: 'none',
           }}
         >
           {initial}
         </span>
+        )}
       </div>
       {connected !== undefined && (
         <span
@@ -63,7 +100,7 @@ export function Avatar({
             height: Math.round(size * 0.28),
             borderRadius: '50%',
             background: connected ? 'var(--color-teal)' : 'var(--color-ink-faint)',
-            border: '2px solid var(--color-paper)',
+            border: '2px solid var(--table)',
           }}
         />
       )}

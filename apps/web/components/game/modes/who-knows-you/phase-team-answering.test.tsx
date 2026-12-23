@@ -89,7 +89,8 @@ describe('PhaseTeamAnswering', () => {
         onRenameTeam={vi.fn()}
       />,
     )
-    await userEvent.click(screen.getByRole('button', { name: /Bia/ }))
+    await userEvent.click(screen.getByRole('button', { name: /pra Bia$/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar Bia' }))
     expect(onSend).toHaveBeenCalledWith('p2')
   })
 

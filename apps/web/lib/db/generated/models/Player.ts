@@ -29,6 +29,7 @@ export type PlayerMinAggregateOutputType = {
   roomId: string | null
   nick: string | null
   color: string | null
+  face: string | null
   isHost: boolean | null
   accountId: string | null
   connected: boolean | null
@@ -40,6 +41,7 @@ export type PlayerMaxAggregateOutputType = {
   roomId: string | null
   nick: string | null
   color: string | null
+  face: string | null
   isHost: boolean | null
   accountId: string | null
   connected: boolean | null
@@ -51,6 +53,7 @@ export type PlayerCountAggregateOutputType = {
   roomId: number
   nick: number
   color: number
+  face: number
   isHost: number
   accountId: number
   connected: number
@@ -64,6 +67,7 @@ export type PlayerMinAggregateInputType = {
   roomId?: true
   nick?: true
   color?: true
+  face?: true
   isHost?: true
   accountId?: true
   connected?: true
@@ -75,6 +79,7 @@ export type PlayerMaxAggregateInputType = {
   roomId?: true
   nick?: true
   color?: true
+  face?: true
   isHost?: true
   accountId?: true
   connected?: true
@@ -86,6 +91,7 @@ export type PlayerCountAggregateInputType = {
   roomId?: true
   nick?: true
   color?: true
+  face?: true
   isHost?: true
   accountId?: true
   connected?: true
@@ -170,6 +176,7 @@ export type PlayerGroupByOutputType = {
   roomId: string
   nick: string
   color: string
+  face: string | null
   isHost: boolean
   accountId: string | null
   connected: boolean
@@ -202,6 +209,7 @@ export type PlayerWhereInput = {
   roomId?: Prisma.StringFilter<"Player"> | string
   nick?: Prisma.StringFilter<"Player"> | string
   color?: Prisma.StringFilter<"Player"> | string
+  face?: Prisma.StringNullableFilter<"Player"> | string | null
   isHost?: Prisma.BoolFilter<"Player"> | boolean
   accountId?: Prisma.StringNullableFilter<"Player"> | string | null
   connected?: Prisma.BoolFilter<"Player"> | boolean
@@ -221,6 +229,7 @@ export type PlayerOrderByWithRelationInput = {
   roomId?: Prisma.SortOrder
   nick?: Prisma.SortOrder
   color?: Prisma.SortOrder
+  face?: Prisma.SortOrderInput | Prisma.SortOrder
   isHost?: Prisma.SortOrder
   accountId?: Prisma.SortOrderInput | Prisma.SortOrder
   connected?: Prisma.SortOrder
@@ -243,6 +252,7 @@ export type PlayerWhereUniqueInput = Prisma.AtLeast<{
   roomId?: Prisma.StringFilter<"Player"> | string
   nick?: Prisma.StringFilter<"Player"> | string
   color?: Prisma.StringFilter<"Player"> | string
+  face?: Prisma.StringNullableFilter<"Player"> | string | null
   isHost?: Prisma.BoolFilter<"Player"> | boolean
   accountId?: Prisma.StringNullableFilter<"Player"> | string | null
   connected?: Prisma.BoolFilter<"Player"> | boolean
@@ -262,6 +272,7 @@ export type PlayerOrderByWithAggregationInput = {
   roomId?: Prisma.SortOrder
   nick?: Prisma.SortOrder
   color?: Prisma.SortOrder
+  face?: Prisma.SortOrderInput | Prisma.SortOrder
   isHost?: Prisma.SortOrder
   accountId?: Prisma.SortOrderInput | Prisma.SortOrder
   connected?: Prisma.SortOrder
@@ -279,6 +290,7 @@ export type PlayerScalarWhereWithAggregatesInput = {
   roomId?: Prisma.StringWithAggregatesFilter<"Player"> | string
   nick?: Prisma.StringWithAggregatesFilter<"Player"> | string
   color?: Prisma.StringWithAggregatesFilter<"Player"> | string
+  face?: Prisma.StringNullableWithAggregatesFilter<"Player"> | string | null
   isHost?: Prisma.BoolWithAggregatesFilter<"Player"> | boolean
   accountId?: Prisma.StringNullableWithAggregatesFilter<"Player"> | string | null
   connected?: Prisma.BoolWithAggregatesFilter<"Player"> | boolean
@@ -289,6 +301,7 @@ export type PlayerCreateInput = {
   id?: string
   nick: string
   color?: string
+  face?: string | null
   isHost?: boolean
   accountId?: string | null
   connected?: boolean
@@ -308,6 +321,7 @@ export type PlayerUncheckedCreateInput = {
   roomId: string
   nick: string
   color?: string
+  face?: string | null
   isHost?: boolean
   accountId?: string | null
   connected?: boolean
@@ -325,6 +339,7 @@ export type PlayerUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nick?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
+  face?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
   accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -344,6 +359,7 @@ export type PlayerUncheckedUpdateInput = {
   roomId?: Prisma.StringFieldUpdateOperationsInput | string
   nick?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
+  face?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
   accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -362,6 +378,7 @@ export type PlayerCreateManyInput = {
   roomId: string
   nick: string
   color?: string
+  face?: string | null
   isHost?: boolean
   accountId?: string | null
   connected?: boolean
@@ -372,6 +389,7 @@ export type PlayerUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nick?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
+  face?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
   accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -383,6 +401,7 @@ export type PlayerUncheckedUpdateManyInput = {
   roomId?: Prisma.StringFieldUpdateOperationsInput | string
   nick?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
+  face?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
   accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -404,6 +423,7 @@ export type PlayerCountOrderByAggregateInput = {
   roomId?: Prisma.SortOrder
   nick?: Prisma.SortOrder
   color?: Prisma.SortOrder
+  face?: Prisma.SortOrder
   isHost?: Prisma.SortOrder
   accountId?: Prisma.SortOrder
   connected?: Prisma.SortOrder
@@ -415,6 +435,7 @@ export type PlayerMaxOrderByAggregateInput = {
   roomId?: Prisma.SortOrder
   nick?: Prisma.SortOrder
   color?: Prisma.SortOrder
+  face?: Prisma.SortOrder
   isHost?: Prisma.SortOrder
   accountId?: Prisma.SortOrder
   connected?: Prisma.SortOrder
@@ -426,6 +447,7 @@ export type PlayerMinOrderByAggregateInput = {
   roomId?: Prisma.SortOrder
   nick?: Prisma.SortOrder
   color?: Prisma.SortOrder
+  face?: Prisma.SortOrder
   isHost?: Prisma.SortOrder
   accountId?: Prisma.SortOrder
   connected?: Prisma.SortOrder
@@ -585,6 +607,7 @@ export type PlayerCreateWithoutRoomInput = {
   id?: string
   nick: string
   color?: string
+  face?: string | null
   isHost?: boolean
   accountId?: string | null
   connected?: boolean
@@ -602,6 +625,7 @@ export type PlayerUncheckedCreateWithoutRoomInput = {
   id?: string
   nick: string
   color?: string
+  face?: string | null
   isHost?: boolean
   accountId?: string | null
   connected?: boolean
@@ -649,6 +673,7 @@ export type PlayerScalarWhereInput = {
   roomId?: Prisma.StringFilter<"Player"> | string
   nick?: Prisma.StringFilter<"Player"> | string
   color?: Prisma.StringFilter<"Player"> | string
+  face?: Prisma.StringNullableFilter<"Player"> | string | null
   isHost?: Prisma.BoolFilter<"Player"> | boolean
   accountId?: Prisma.StringNullableFilter<"Player"> | string | null
   connected?: Prisma.BoolFilter<"Player"> | boolean
@@ -659,6 +684,7 @@ export type PlayerCreateWithoutNotesInput = {
   id?: string
   nick: string
   color?: string
+  face?: string | null
   isHost?: boolean
   accountId?: string | null
   connected?: boolean
@@ -677,6 +703,7 @@ export type PlayerUncheckedCreateWithoutNotesInput = {
   roomId: string
   nick: string
   color?: string
+  face?: string | null
   isHost?: boolean
   accountId?: string | null
   connected?: boolean
@@ -709,6 +736,7 @@ export type PlayerUpdateWithoutNotesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nick?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
+  face?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
   accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -727,6 +755,7 @@ export type PlayerUncheckedUpdateWithoutNotesInput = {
   roomId?: Prisma.StringFieldUpdateOperationsInput | string
   nick?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
+  face?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
   accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -743,6 +772,7 @@ export type PlayerCreateWithoutFlagsInput = {
   id?: string
   nick: string
   color?: string
+  face?: string | null
   isHost?: boolean
   accountId?: string | null
   connected?: boolean
@@ -761,6 +791,7 @@ export type PlayerUncheckedCreateWithoutFlagsInput = {
   roomId: string
   nick: string
   color?: string
+  face?: string | null
   isHost?: boolean
   accountId?: string | null
   connected?: boolean
@@ -793,6 +824,7 @@ export type PlayerUpdateWithoutFlagsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nick?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
+  face?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
   accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -811,6 +843,7 @@ export type PlayerUncheckedUpdateWithoutFlagsInput = {
   roomId?: Prisma.StringFieldUpdateOperationsInput | string
   nick?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
+  face?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
   accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -827,6 +860,7 @@ export type PlayerCreateWithoutAssignmentsInput = {
   id?: string
   nick: string
   color?: string
+  face?: string | null
   isHost?: boolean
   accountId?: string | null
   connected?: boolean
@@ -845,6 +879,7 @@ export type PlayerUncheckedCreateWithoutAssignmentsInput = {
   roomId: string
   nick: string
   color?: string
+  face?: string | null
   isHost?: boolean
   accountId?: string | null
   connected?: boolean
@@ -877,6 +912,7 @@ export type PlayerUpdateWithoutAssignmentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nick?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
+  face?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
   accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -895,6 +931,7 @@ export type PlayerUncheckedUpdateWithoutAssignmentsInput = {
   roomId?: Prisma.StringFieldUpdateOperationsInput | string
   nick?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
+  face?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
   accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -911,6 +948,7 @@ export type PlayerCreateWithoutVotesGivenInput = {
   id?: string
   nick: string
   color?: string
+  face?: string | null
   isHost?: boolean
   accountId?: string | null
   connected?: boolean
@@ -929,6 +967,7 @@ export type PlayerUncheckedCreateWithoutVotesGivenInput = {
   roomId: string
   nick: string
   color?: string
+  face?: string | null
   isHost?: boolean
   accountId?: string | null
   connected?: boolean
@@ -950,6 +989,7 @@ export type PlayerCreateWithoutVotesReceivedInput = {
   id?: string
   nick: string
   color?: string
+  face?: string | null
   isHost?: boolean
   accountId?: string | null
   connected?: boolean
@@ -968,6 +1008,7 @@ export type PlayerUncheckedCreateWithoutVotesReceivedInput = {
   roomId: string
   nick: string
   color?: string
+  face?: string | null
   isHost?: boolean
   accountId?: string | null
   connected?: boolean
@@ -1000,6 +1041,7 @@ export type PlayerUpdateWithoutVotesGivenInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nick?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
+  face?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
   accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1018,6 +1060,7 @@ export type PlayerUncheckedUpdateWithoutVotesGivenInput = {
   roomId?: Prisma.StringFieldUpdateOperationsInput | string
   nick?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
+  face?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
   accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1045,6 +1088,7 @@ export type PlayerUpdateWithoutVotesReceivedInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nick?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
+  face?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
   accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1063,6 +1107,7 @@ export type PlayerUncheckedUpdateWithoutVotesReceivedInput = {
   roomId?: Prisma.StringFieldUpdateOperationsInput | string
   nick?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
+  face?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
   accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1079,6 +1124,7 @@ export type PlayerCreateWithoutCluesInput = {
   id?: string
   nick: string
   color?: string
+  face?: string | null
   isHost?: boolean
   accountId?: string | null
   connected?: boolean
@@ -1097,6 +1143,7 @@ export type PlayerUncheckedCreateWithoutCluesInput = {
   roomId: string
   nick: string
   color?: string
+  face?: string | null
   isHost?: boolean
   accountId?: string | null
   connected?: boolean
@@ -1129,6 +1176,7 @@ export type PlayerUpdateWithoutCluesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nick?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
+  face?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
   accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1147,6 +1195,7 @@ export type PlayerUncheckedUpdateWithoutCluesInput = {
   roomId?: Prisma.StringFieldUpdateOperationsInput | string
   nick?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
+  face?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
   accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1163,6 +1212,7 @@ export type PlayerCreateWithoutAnswersInput = {
   id?: string
   nick: string
   color?: string
+  face?: string | null
   isHost?: boolean
   accountId?: string | null
   connected?: boolean
@@ -1181,6 +1231,7 @@ export type PlayerUncheckedCreateWithoutAnswersInput = {
   roomId: string
   nick: string
   color?: string
+  face?: string | null
   isHost?: boolean
   accountId?: string | null
   connected?: boolean
@@ -1213,6 +1264,7 @@ export type PlayerUpdateWithoutAnswersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nick?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
+  face?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
   accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1231,6 +1283,7 @@ export type PlayerUncheckedUpdateWithoutAnswersInput = {
   roomId?: Prisma.StringFieldUpdateOperationsInput | string
   nick?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
+  face?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
   accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1247,6 +1300,7 @@ export type PlayerCreateManyRoomInput = {
   id?: string
   nick: string
   color?: string
+  face?: string | null
   isHost?: boolean
   accountId?: string | null
   connected?: boolean
@@ -1257,6 +1311,7 @@ export type PlayerUpdateWithoutRoomInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nick?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
+  face?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
   accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1274,6 +1329,7 @@ export type PlayerUncheckedUpdateWithoutRoomInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nick?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
+  face?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
   accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1291,6 +1347,7 @@ export type PlayerUncheckedUpdateManyWithoutRoomInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   nick?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
+  face?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isHost?: Prisma.BoolFieldUpdateOperationsInput | boolean
   accountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   connected?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1387,6 +1444,7 @@ export type PlayerSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   roomId?: boolean
   nick?: boolean
   color?: boolean
+  face?: boolean
   isHost?: boolean
   accountId?: boolean
   connected?: boolean
@@ -1407,6 +1465,7 @@ export type PlayerSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   roomId?: boolean
   nick?: boolean
   color?: boolean
+  face?: boolean
   isHost?: boolean
   accountId?: boolean
   connected?: boolean
@@ -1419,6 +1478,7 @@ export type PlayerSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   roomId?: boolean
   nick?: boolean
   color?: boolean
+  face?: boolean
   isHost?: boolean
   accountId?: boolean
   connected?: boolean
@@ -1431,13 +1491,14 @@ export type PlayerSelectScalar = {
   roomId?: boolean
   nick?: boolean
   color?: boolean
+  face?: boolean
   isHost?: boolean
   accountId?: boolean
   connected?: boolean
   joinedAt?: boolean
 }
 
-export type PlayerOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "roomId" | "nick" | "color" | "isHost" | "accountId" | "connected" | "joinedAt", ExtArgs["result"]["player"]>
+export type PlayerOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "roomId" | "nick" | "color" | "face" | "isHost" | "accountId" | "connected" | "joinedAt", ExtArgs["result"]["player"]>
 export type PlayerInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   room?: boolean | Prisma.RoomDefaultArgs<ExtArgs>
   assignments?: boolean | Prisma.Player$assignmentsArgs<ExtArgs>
@@ -1473,6 +1534,10 @@ export type $PlayerPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     roomId: string
     nick: string
     color: string
+    /**
+     * Rosto escolhido na galeria (ver player-faces.ts). Nulo = sorteado pelo nome.
+     */
+    face: string | null
     isHost: boolean
     accountId: string | null
     connected: boolean
@@ -1912,6 +1977,7 @@ export interface PlayerFieldRefs {
   readonly roomId: Prisma.FieldRef<"Player", 'String'>
   readonly nick: Prisma.FieldRef<"Player", 'String'>
   readonly color: Prisma.FieldRef<"Player", 'String'>
+  readonly face: Prisma.FieldRef<"Player", 'String'>
   readonly isHost: Prisma.FieldRef<"Player", 'Boolean'>
   readonly accountId: Prisma.FieldRef<"Player", 'String'>
   readonly connected: Prisma.FieldRef<"Player", 'Boolean'>

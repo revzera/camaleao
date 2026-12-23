@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   RotateCcw,
@@ -8,13 +8,19 @@ import {
   LogOut,
   Settings,
 } from 'lucide-react'
-import { useAblyEvent, useAblyPresenceSync } from '@/lib/realtime/client'
+import { useAblyEvent, useAblyPresenceSync, resetRealtime } from '@/lib/realtime/client'
+import { useGameAction } from '@/lib/hooks/use-game-action'
+import { ActionError } from '@/components/ui/action-error'
 import { GameHeader } from '@/components/ui/game-header'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { SecretCard } from '@/components/ui/secret-card'
 import { Sheet } from '@/components/ui/sheet'
-import { CopyButton } from '@/components/lobby/copy-button'
+import { Table } from '@/components/ui/table'
+import { useGameSounds, type GameSound } from '@/lib/hooks/use-game-sounds'
+import { SoundToggle } from '@/components/ui/sound-toggle'
+import { PlayerFaces } from '@/components/ui/player-faces'
+import { useWakeLock } from '@/lib/hooks/use-wake-lock'
 import { TourSheet, TourHelpButton, MODE_TOURS, hasSeenTour } from '@/components/game/tour-sheet'
 import { ImpostorFlash } from '@/components/game/impostor-flash'
 import { PhaseCharacterAssign, WhoAmIMainScreen } from '@/components/game/who-am-i-panel'
@@ -22,6 +28,8 @@ import { PhaseCharacterAssign, WhoAmIMainScreen } from '@/components/game/who-am
 import type { GameState, MyAssignment } from '@/components/game/game-types'
 import { adjustExpiryTimestampsForClockOffset } from '@/components/game/clock-offset'
 import { phaseLabel, phaseTitleShort } from '@/components/game/phase-copy'
+import { PhaseCardVoting } from '@/components/game/modes/amigo-da-onca/phase-card-voting'
+import { PhaseCardReveal } from '@/components/game/modes/amigo-da-onca/phase-card-reveal'
 import { PhaseReveal } from '@/components/game/reveal-router'
 import { PhaseVoting } from '@/components/game/shared/phase-voting'
 import { PhaseGuess } from '@/components/game/shared/phase-impostor-guess'
@@ -41,12 +49,11 @@ interface Props {
   initialState: GameState
   currentPlayerId: string
   isHost: boolean
-  inviteUrl?: string
   sessionMode?: 'local' | 'online'
   _devAssignment?: MyAssignment
 }
 
-export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, isHost, inviteUrl, sessionMode = 'local', _devAssignment }: Props) {
+export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, isHost, sessionMode = 'local', _devAssignment }: Props) {
   const router = useRouter()
   const [game, setGame] = useState<GameState>(initialState)
   const [myAssignment, setMyAssignment] = useState<MyAssignment | null>(_devAssignment ?? null)
@@ -56,7 +63,11 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const [teamAnswerInput, setTeamAnswerInput] = useState('')
   const [qsmGuessInput, setQsmGuessInput] = useState('')
   const [votedFor, setVotedFor] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
+  const { loading, error: actionError, clearError, run } = useGameAction()
+  const [assignmentFailed, setAssignmentFailed] = useState(false)
+  const [assignmentTry, setAssignmentTry] = useState(0)
+  const [confirmLeave, setConfirmLeave] = useState(false)
+  const [offline, setOffline] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [confirmEndMatch, setConfirmEndMatch] = useState(false)
   const [flagStatus, setFlagStatus] = useState<'idle' | 'sending' | 'done'>('idle')
@@ -90,14 +101,29 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     }
   }
 
+  // Mudou a fase: um erro da fase anterior não diz mais nada.
+  useEffect(() => { clearError() }, [game.phase, clearError])
+
   const refetch = useCallback(async () => {
     if (_devAssignment) return
-    const res = await fetch(`/api/games/${gameId}`)
-    if (!res.ok) return
+    const res = await fetch(`/api/games/${gameId}`).catch(() => null)
+    setOffline(res === null)
+    if (!res?.ok) return
     const data = await res.json()
     adjustExpiryTimestampsForClockOffset(data)
     setGame(data)
   }, [gameId, _devAssignment])
+
+  useEffect(() => {
+    if (_devAssignment) return
+    const goOffline = () => setOffline(true)
+    window.addEventListener('offline', goOffline)
+    window.addEventListener('online', refetch)
+    return () => {
+      window.removeEventListener('offline', goOffline)
+      window.removeEventListener('online', refetch)
+    }
+  }, [_devAssignment, refetch])
 
   useEffect(() => {
     if (_devAssignment) return
@@ -110,10 +136,11 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         if (data?.role) { setMyAssignment(data); return }
       }
       if (attempt < 5) setTimeout(() => tryFetch(attempt + 1), attempt * 600)
+      else setAssignmentFailed(true)
     }
     tryFetch()
     return () => { cancelled = true }
-  }, [gameId, _devAssignment])
+  }, [gameId, _devAssignment, assignmentTry])
 
   useEffect(() => {
     if (_devAssignment) return
@@ -144,7 +171,10 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   useAblyEvent(`room:${roomCode}`, 'player:left', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:joined', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:kicked', (msg) => {
-    if (msg.data?.playerId === currentPlayerId) router.push('/')
+    if (msg.data?.playerId === currentPlayerId) {
+      resetRealtime()
+      router.push('/')
+    }
   })
   useAblyEvent(`room:${roomCode}`, 'host:transferred', () => router.refresh())
   useAblyEvent(`room:${roomCode}`, 'game:reset-to-lobby', () => router.refresh())
@@ -176,7 +206,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   }, [_devAssignment, refetch, roomCode, router])
 
   const myNick = game.players.find((p) => p.id === currentPlayerId)?.nick ?? ''
-  const myColor = game.players.find((p) => p.id === currentPlayerId)?.color ?? 'var(--color-indigo)'
 
   const handleReconnect = useCallback(async () => {
     refetch()
@@ -196,192 +225,84 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     handleReconnect,
   )
 
-  async function sendClue() {
-    if (_devAssignment || !clueInput.trim()) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/clue`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: clueInput.trim() }),
-    })
-    setClueInput('')
-    setLoading(false)
+  /** Envia uma ação da partida e atualiza a tela. Devolve se deu certo: só
+   *  limpar o que a pessoa digitou quando for `true`. */
+  async function act(action: string, body?: unknown): Promise<boolean> {
+    if (_devAssignment) return true
+    const result = await run(`/api/games/${gameId}/${action}`, body)
     refetch()
+    return result.ok
+  }
+
+  async function sendClue() {
+    if (!clueInput.trim()) return
+    if (await act('clue', { text: clueInput.trim() })) setClueInput('')
   }
 
   async function sendVote(targetId: string) {
-    if (_devAssignment) return
-    setLoading(true)
-    const res = await fetch(`/api/games/${gameId}/vote`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ targetId }),
-    })
-    if (res.ok) setVotedFor(targetId)
-    setLoading(false)
-    refetch()
+    // Na hora: a carta já foi arremessada. Se o servidor recusar, ela volta.
+    const previous = votedFor
+    setVotedFor(targetId)
+    if (await act('vote', { targetId })) playRef.current('voto')
+    else setVotedFor(previous)
   }
 
   async function sendAnswer() {
-    if (_devAssignment || !answerInput.trim()) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/answer`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: answerInput.trim() }),
-    })
-    setAnswerInput('')
-    setLoading(false)
-    refetch()
-  }
-
-  async function sendChallenge() {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/challenge`, { method: 'POST' })
-    setLoading(false)
-    refetch()
-  }
-
-  async function sendSwitchTeam(teamId: string) {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/switch-team`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ teamId }),
-    })
-    setLoading(false)
-    refetch()
-  }
-
-  async function sendRenameTeam(teamId: string, name: string) {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/rename-team`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ teamId, name }),
-    })
-    setLoading(false)
-    refetch()
+    if (!answerInput.trim()) return
+    if (await act('answer', { text: answerInput.trim() })) setAnswerInput('')
   }
 
   async function sendTeamAnswer(value: string) {
-    if (_devAssignment || !value.trim()) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/team-answer`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ value: value.trim() }),
-    })
-    setTeamAnswerInput('')
-    setLoading(false)
-    refetch()
-  }
-
-  async function skipTeamAnswerPending() {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/skip-team-answer`, { method: 'POST' })
-    setLoading(false)
-    refetch()
-  }
-
-  async function skipCharacterWritePending() {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/skip-character-write`, { method: 'POST' })
-    setLoading(false)
-    refetch()
-  }
-
-  async function sendAdvanceReveal() {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/advance-reveal`, { method: 'POST' })
-    setLoading(false)
-    refetch()
+    if (!value.trim()) return
+    if (await act('team-answer', { value: value.trim() })) setTeamAnswerInput('')
   }
 
   async function sendGuess() {
-    if (_devAssignment || !guessInput.trim()) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/guess`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ guess: guessInput.trim() }),
-    })
-    setLoading(false)
-    refetch()
+    if (!guessInput.trim()) return
+    if (await act('guess', { guess: guessInput.trim() })) setGuessInput('')
   }
 
   async function sendQsmGuess(value: number) {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/submit-guess`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ value }),
-    })
-    setQsmGuessInput('')
-    setLoading(false)
-    refetch()
+    if (await act('submit-guess', { value })) setQsmGuessInput('')
   }
 
-  async function sendQsmBet(targetPlayerId: string, amount: number) {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/submit-bet`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ targetPlayerId, amount }),
-    })
-    setLoading(false)
-    refetch()
+  async function sendCardVote(targetId: string, ballot: string): Promise<boolean> {
+    const ok = await act('card-vote', { targetId, ballot })
+    if (ok) playRef.current('voto')
+    return ok
   }
 
-  async function skipPendingGuesses() {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/skip-pending-guesses`, { method: 'POST' })
-    setLoading(false)
-    refetch()
-  }
-
-  async function nextPhase() {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/next-phase`, { method: 'POST' })
-    setLoading(false)
-    refetch()
-  }
+  const sendChallenge = () => act('challenge')
+  const sendSwitchTeam = (teamId: string) => act('switch-team', { teamId })
+  const sendRenameTeam = (teamId: string, name: string) => act('rename-team', { teamId, name })
+  const sendQsmBet = (targetPlayerId: string, amount: number) => act('submit-bet', { targetPlayerId, amount })
+  const sendAdvanceReveal = () => act('advance-reveal', { fromKey: game.revealKey })
+  const skipTeamAnswerPending = () => act('skip-team-answer')
+  const skipCharacterWritePending = () => act('skip-character-write')
+  const skipPendingGuesses = () => act('skip-pending-guesses')
+  // A fase e o turno que o host está VENDO vão junto: um segundo toque atrasado
+  // não pula a fase nem o jogador seguintes.
+  const nextPhase = () => act('next-phase', { fromPhase: game.phase })
+  const skipTurn = () => act('skip-turn', { turn: game.turnIndex })
 
   async function resetGame() {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/reset`, { method: 'POST' })
-    setLoading(false)
-    router.refresh()
-  }
-
-  async function skipTurn() {
-    if (_devAssignment) return
-    setLoading(true)
-    await fetch(`/api/games/${gameId}/skip-turn`, { method: 'POST' })
-    setLoading(false)
-    refetch()
+    if (await act('reset')) router.refresh()
   }
 
   async function claimHost() {
-    setLoading(true)
-    await fetch(`/api/rooms/${roomCode}/transfer-host`, { method: 'POST' })
-    setLoading(false)
-    router.refresh()
+    const result = await run(`/api/rooms/${roomCode}/transfer-host`)
+    if (result.ok) router.refresh()
   }
 
   async function leaveGame() {
-    await fetch(`/api/rooms/${roomCode}/leave`, { method: 'POST' })
+    // Um esbarrão tirava a pessoa da partida, e não dá pra voltar antes do fim.
+    if (!confirmLeave) {
+      setConfirmLeave(true)
+      return
+    }
+    const result = await run(`/api/rooms/${roomCode}/leave`)
+    if (!result.ok) return
+    resetRealtime()
     router.push('/')
   }
 
@@ -410,19 +331,10 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const uniquePlayerCount = new Set(game.turnOrder).size || game.players.length
   const currentRoundStart = Math.floor(game.clues.length / uniquePlayerCount) * uniquePlayerCount
   const alreadyClued = game.clues.some(
-    (c) => c.playerId === currentPlayerId && c.order >= currentRoundStart,
+    (c) =>
+      c.playerId === currentPlayerId &&
+      (c.round !== undefined && game.clueRound !== undefined ? c.round === game.clueRound : c.order >= currentRoundStart),
   )
-
-  // Tab title + vibração quando é a vez do jogador
-  useEffect(() => {
-    if (isMyTurn && game.phase === 'clueGiving' && !alreadyClued) {
-      document.title = '⚡ Sua vez! — Camaleão'
-      try { navigator.vibrate([100, 50, 100]) } catch { /* sem suporte */ }
-    } else {
-      document.title = 'Camaleão'
-    }
-    return () => { document.title = 'Camaleão' }
-  }, [isMyTurn, game.phase, alreadyClued])
 
   const hostPlayer = game.players.find((p) => p.isHost)
   const hostIsGoneRaw = !!(hostPlayer && !hostPlayer.connected && !isHost)
@@ -443,52 +355,68 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   }, [hostIsGoneRaw])
   const hostIsGone = hostIsGoneRaw && hostGoneDebounced
 
-  const phaseColors: Record<string, string> = {
-    clueGiving:    'var(--color-marigold)',
-    discussion:    'var(--color-indigo)',
-    voting:        'var(--color-tomato)',
-    impostorGuess: 'var(--color-tomato)',
-    answering:     'var(--color-marigold)',
-    teamAnswering: 'var(--color-indigo)',
-    roundReveal:   'var(--color-indigo)',
-    betting:       'var(--color-tomato)',
-    reveal:
-      game.result?.winner === 'civilian' || game.result?.winner === 'players' || game.result?.winner === 'team'
-        ? 'var(--color-teal)'
-        : 'var(--color-tomato)',
-  }
+  // O título vira etiqueta quando a pessoa precisa agir agora.
+  const mustAct =
+    (game.phase === 'clueGiving' && isMyTurn && !alreadyClued) ||
+    (game.phase === 'answering' && game.modeId === 'top10-duvido' && isMyTurn) ||
+    (game.phase === 'impostorGuess' && game.guesserId === currentPlayerId)
 
-  const headerColor = phaseColors[game.phase] ?? 'var(--color-marigold)'
+  useEffect(() => {
+    if (!mustAct) return
+    document.title = 'Sua vez! — Camaleão'
+    try { navigator.vibrate?.([100, 50, 100]) } catch { /* sem suporte */ }
+    return () => { document.title = 'Camaleão' }
+  }, [mustAct])
+
+  // Presencial: o que é de todo mundo toca só no celular do host, senão a mesa
+  // inteira apita junto. "Sua vez" e "votei" tocam só no celular da pessoa.
+  const play = useGameSounds()
+  const playRef = useRef(play)
+  useEffect(() => { playRef.current = play }, [play])
+  useEffect(() => { if (mustAct) playRef.current('vez') }, [mustAct])
+  const playsShared = isHost || sessionMode === 'online'
+  const lastPhase = useRef(game.phase)
+  useEffect(() => {
+    if (lastPhase.current === game.phase) return
+    lastPhase.current = game.phase
+    if (!playsShared) return
+    if (game.phase === 'voting') playRef.current('votacao')
+    // O Amigo da Onça tem sons próprios, no tempo das animações dele.
+    if (game.phase === 'reveal' && game.modeId !== 'amigo-da-onca') playRef.current('fim')
+  }, [game.phase, game.modeId, playsShared])
+  const playShared = useCallback((sound: GameSound) => {
+    if (playsShared) playRef.current(sound)
+  }, [playsShared])
+
+  useWakeLock(!_devAssignment)
+
+  // Só estes dois modos têm segredo da própria pessoa; no Quem Sou Eu? é o
+  // contrário (ela nunca pode ver o seu) e nos outros a carta é pública.
+  const hasSecret = game.modeId === 'word-hint' || game.modeId === 'hidden-name'
+  const secretCard = hasSecret && myAssignment ? (
+    <SecretCard
+      role={myAssignment.role}
+      modeId={game.modeId}
+      secret={myAssignment.secret}
+      compact={game.phase !== 'clueGiving'}
+      sessionMode={sessionMode}
+    />
+  ) : null
 
   return (
-    <div
-      style={{
-        minHeight: '100dvh',
-        background: 'var(--color-paper)',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
+    <PlayerFaces players={game.players}>
+    <Table modeId={game.modeId} style={{ position: 'relative', zIndex: 0, minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
+      {offline && <p role="status" className="cml-offline">Sem conexão. Tentando voltar...</p>}
+      <ActionError message={actionError} onClose={clearError} />
       <GameHeader
         eyebrow={`${roomCode} · ${phaseLabel(game.phase, game.modeId)}`}
-        title={phaseTitleShort(game.phase, game.modeId)}
-        color={headerColor}
+        title={mustAct ? 'Sua vez!' : phaseTitleShort(game.phase, game.modeId)}
+        alert={mustAct}
         action={
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            {inviteUrl && <CopyButton value={inviteUrl} label="Link" />}
             {tour && <TourHelpButton onClick={() => setTourOpen(true)} />}
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              aria-label="Opções"
-              style={{
-                width: 36, height: 36, borderRadius: 11, flexShrink: 0,
-                border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
-                boxShadow: '2px 2px 0 var(--color-shadow-ink)',
-                cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}
-            >
-              <Settings size={17} />
+            <button type="button" className="cml-icon-btn" onClick={() => setSettingsOpen(true)} aria-label="Opções">
+              <Settings size={20} />
             </button>
           </div>
         }
@@ -497,7 +425,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
       <div
         style={{
           flex: 1,
-          padding: '16px var(--spacing-gutter) 28px',
+          padding: '16px var(--spacing-gutter) 0',
           maxWidth: 440,
           width: '100%',
           margin: '0 auto',
@@ -524,44 +452,29 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           </Card>
         )}
 
-        {/* top10-duvido: tema é público, não é segredo — mostra direto, sem "toque para ver" */}
-        {game.modeId === 'top10-duvido' && game.top10Title && (
-          <Card variant="gold" padding={14} style={{ textAlign: 'center' }}>
-            <p style={{ margin: 0, fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-ink-soft)' }}>
-              A lista é
+        {/* top10-duvido: o tema é público, não é segredo. No fim, a lista mostra o dela. */}
+        {game.modeId === 'top10-duvido' && game.top10Title && game.phase !== 'reveal' && (
+          <div>
+            <p className="phase-round">
+              {(game.top10ListNumber ?? 1) > 1 ? `Saíram os 10! Lista ${game.top10ListNumber}` : 'A lista é'}
             </p>
-            <p style={{ margin: '4px 0 0', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20, letterSpacing: '-0.02em', color: 'var(--color-ink)' }}>
-              {game.top10Title}
-            </p>
-          </Card>
+            <h2 className="phase-question">{game.top10Title}</h2>
+          </div>
         )}
 
         {/* Flash "Você é o Impostor" — só word-hint + sessão online (§6) */}
         <ImpostorFlash show={showImpostorFlash} onDone={() => setShowImpostorFlash(false)} />
 
-        {/* Card secreto — anel pulsante quando é minha vez. top10-duvido e
-            who-knows-you não têm segredo pessoal (tema/pergunta são públicos).
-            who-am-i é o oposto: NUNCA mostra o próprio segredo (ver painel dedicado).
-            Na fase reveal não faz mais sentido ("toque pra ver seu card") — o
-            próprio reveal já mostra os segredos e quem era o impostor. */}
-        {game.modeId !== 'top10-duvido' && game.modeId !== 'who-knows-you' && game.modeId !== 'who-am-i' && game.modeId !== 'quem-sabe-mais' && game.phase !== 'reveal' && myAssignment && (
-          <div
-            style={{
-              borderRadius: 'var(--radius-card)',
-              animation: isMyTurn && game.phase === 'clueGiving' && !alreadyClued
-                ? 'turn-glow 1.2s ease-in-out infinite'
-                : undefined,
-            }}
-          >
-            <SecretCard
-              role={myAssignment.role}
-              modeId={game.modeId}
-              secret={myAssignment.secret}
-              compact={game.phase === 'clueGiving'}
-              defaultRevealed={false}
-              sessionMode={sessionMode}
-            />
-          </div>
+        {/* Sem o card a pessoa jogaria sem saber a palavra: avisa e deixa tentar. */}
+        {!myAssignment && assignmentFailed && game.phase !== 'reveal' && (
+          <Card variant="gold" padding={14}>
+            <p style={{ margin: '0 0 10px', fontSize: 15, fontWeight: 700, color: 'var(--color-ink)' }}>
+              Não consegui buscar seu card.
+            </p>
+            <Button variant="primary" size="md" fullWidth onClick={() => { setAssignmentFailed(false); setAssignmentTry((n) => n + 1) }}>
+              Tentar de novo
+            </Button>
+          </Card>
         )}
 
         {/* ── Fase: clueGiving ── */}
@@ -577,6 +490,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             onSkip={skipTurn}
             loading={loading}
             isHost={isHost}
+            card={secretCard}
           />
         )}
 
@@ -599,7 +513,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             isHost={isHost}
             onAdvance={nextPhase}
             loading={loading}
-            myColor={myColor}
           />
         )}
         {game.phase === 'discussion' && game.modeId !== 'who-am-i' && (
@@ -611,6 +524,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             isHost={isHost}
             loading={loading}
             onNext={nextPhase}
+            card={secretCard}
           />
         )}
 
@@ -701,6 +615,36 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           />
         )}
 
+        {/* ── amigo-da-onca ── */}
+        {game.phase === 'cardVoting' && game.onca && (
+          <PhaseCardVoting
+            // Carta nova ou revota: remonta, pra não sobrar o voto anterior.
+            key={game.onca.ballot}
+            gameId={gameId}
+            onca={game.onca}
+            players={game.players}
+            expiresAt={game.turnExpiresAt}
+            currentPlayerId={currentPlayerId}
+            isHost={isHost}
+            loading={loading}
+            onVote={sendCardVote}
+            onSound={playShared}
+            onClose={skipPendingGuesses}
+          />
+        )}
+        {game.phase === 'roundReveal' && game.onca?.lastRound && (
+          <PhaseCardReveal
+            key={game.onca.ballot}
+            onca={game.onca}
+            round={game.onca.lastRound}
+            onSound={playShared}
+            players={game.players}
+            isHost={isHost}
+            loading={loading}
+            onNext={sendAdvanceReveal}
+          />
+        )}
+
         {/* ── Fase: voting ── */}
         {game.phase === 'voting' && (
           <PhaseVoting
@@ -716,13 +660,16 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             onVote={sendVote}
             isHost={isHost}
             onForce={nextPhase}
+            card={secretCard}
           />
         )}
 
         {/* ── Fase: impostorGuess ── */}
         {game.phase === 'impostorGuess' && (
           <PhaseGuess
-            isImpostor={myAssignment?.role === 'impostor'}
+            isImpostor={game.guesserId ? game.guesserId === currentPlayerId : myAssignment?.role === 'impostor'}
+            isHost={isHost}
+            onSkip={nextPhase}
             guessInput={guessInput}
             setGuessInput={setGuessInput}
             onGuess={sendGuess}
@@ -749,15 +696,11 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             qsmPlayerCoins={game.qsmPlayerCoins}
             qsmRoundHistory={game.qsmRoundHistory}
             qsmScoringMode={game.qsmScoringMode}
+            onca={game.onca}
+            onSound={playShared}
           />
         )}
 
-        {/* Sair da partida — sempre visível */}
-        <div style={{ marginTop: 8 }}>
-          <Button variant="ghost" size="sm" fullWidth onClick={leaveGame}>
-            <LogOut size={15} /> Sair da partida
-          </Button>
-        </div>
       </div>
 
       {/* Opções — engrenagem no header */}
@@ -765,10 +708,11 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         open={settingsOpen}
         onClose={() => { setSettingsOpen(false); setConfirmEndMatch(false); setFlagStatus('idle') }}
         title="Opções"
-        maxHeight="44%"
+        maxHeight="60%"
       >
+        <div style={{ marginBottom: 14 }}><SoundToggle /></div>
         {myAssignment && (
-          <div style={{ marginBottom: 14, paddingBottom: 14, borderBottom: '2px dashed var(--color-paper-3)' }}>
+          <div style={{ marginBottom: 20 }}>
             <Button
               variant="secondary"
               size="lg"
@@ -779,15 +723,15 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
               <TriangleAlert size={17} />
               {flagStatus === 'done' ? 'Marcado! Revisamos depois' : 'Marcar conteúdo pra revisão'}
             </Button>
-            <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--color-ink-faint)', fontWeight: 600, textAlign: 'center' }}>
-              Achou a palavra/dica/pergunta confusa ou fácil demais? Marca aqui sem parar o jogo — dá pra revisar depois.
+            <p style={{ margin: '8px 0 0', fontSize: 15, color: 'var(--color-ink-soft)', fontWeight: 600, textAlign: 'center' }}>
+              Achou confusa ou fácil demais? Marca aqui, sem parar o jogo.
             </p>
           </div>
         )}
         {isHost ? (
           confirmEndMatch ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--color-ink-soft)', lineHeight: 1.4 }}>
+              <p style={{ margin: 0, fontSize: 16, fontWeight: 600, color: 'var(--color-ink)', lineHeight: 1.35 }}>
                 Isso encerra a partida pra todo mundo agora e volta a sala pro lobby. Tem certeza?
               </p>
               <Button variant="accent" size="lg" fullWidth onClick={resetGame} disabled={loading}>
@@ -803,14 +747,26 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             </Button>
           )
         ) : (
-          <p style={{ margin: 0, fontSize: 13.5, fontWeight: 600, color: 'var(--color-ink-faint)', textAlign: 'center' }}>
+          <p style={{ margin: 0, fontSize: 16, fontWeight: 600, color: 'var(--color-ink-soft)', textAlign: 'center' }}>
             Só o host pode encerrar a partida.
           </p>
         )}
+        {/* Longe da ação principal e com confirmação: não dá pra voltar. */}
+        <div style={{ marginTop: 14 }}>
+          <Button variant="ghost" size="md" fullWidth onClick={leaveGame}>
+            <LogOut size={15} /> {confirmLeave ? 'Sair mesmo? Não dá pra voltar' : 'Sair da partida'}
+          </Button>
+          {confirmLeave && (
+            <Button variant="secondary" size="md" fullWidth onClick={() => setConfirmLeave(false)} style={{ marginTop: 8 }}>
+              Continuar jogando
+            </Button>
+          )}
+        </div>
       </Sheet>
 
       {tour && <TourSheet open={tourOpen} onClose={() => setTourOpen(false)} tour={tour} />}
-    </div>
+    </Table>
+    </PlayerFaces>
   )
 }
 

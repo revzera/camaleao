@@ -1,3 +1,5 @@
+import type { Prisma } from '@/lib/db/generated/client'
+
 export type Role = 'civilian' | 'impostor' | 'player'
 
 export type ContentSourceType = 'library' | 'hostCustom' | 'systemPrompts'
@@ -17,6 +19,7 @@ export type Phase =
   | 'teamAnswering'
   | 'roundReveal'
   | 'betting'
+  | 'cardVoting'
   | 'reveal'
 
 export type WinRuleId =
@@ -87,6 +90,8 @@ export interface SetupResult {
    * namespaced por `modeId`, ver schema.prisma). Ver `SetupContext.contentUsage`.
    */
   contentUsageIds?: string[]
+  /** Fase inicial, quando depende da config. Sem isto, vale a primeira de `phases`. */
+  firstPhase?: Phase
 }
 
 export interface OutcomeContext {
@@ -126,11 +131,18 @@ export interface GameResult {
  * que só ele usa, o que não reintroduz o acoplamento que o ADR resolve.
  */
 export interface ModeRuntimeHelpers {
+  /** Cliente da transação que segura a trava da partida. Modos que têm tabela
+   *  própria (Answer, PlayerNote) usam este, NUNCA o `prisma` global: outra
+   *  conexão esperaria a trava que esta transação segura. */
+  db: Prisma.TransactionClient
   /** Snapshot do configSnap no momento da chamada (já parseado, congelado —
    *  não reflete updateSnap() feito na mesma chamada). */
   snap: Record<string, unknown>
   /** Mescla o patch no configSnap atual e persiste. */
   updateSnap(patch: Record<string, unknown>): Promise<void>
+  /** Mescla o patch no Room.config: memória entre partidas da mesma sala, pra
+   *  quando o modo só sabe o que usou no meio da partida. */
+  updateRoomConfig(patch: Record<string, unknown>): Promise<void>
   /** Muda a fase da partida. Junto com updateSnap, roda dentro da mesma
    *  transação/lock do dispatch (quando o modo usa um dispatcher
    *  transacional) — nunca chamar `prisma.game.update` direto pra isso. */
@@ -172,6 +184,12 @@ export interface ModePlayerLeftContext extends ModeRuntimeHelpers {
   phase: string
 }
 
+export interface ModePublicStateContext {
+  snap: Record<string, unknown>
+  phase: string
+  hostPlayerId: string | null
+}
+
 export interface GameMode {
   id: string
   name: string
@@ -201,4 +219,9 @@ export interface GameMode {
    * genéricas como clueGiving/impostorGuess continuam tratadas no engine).
    */
   onPlayerLeft?: (ctx: ModePlayerLeftContext) => Promise<void>
+  /**
+   * Campos deste modo no estado público da partida. Vai pra TODOS os jogadores
+   * a cada poll: nunca devolver segredo daqui (ver §5).
+   */
+  publicState?: (ctx: ModePublicStateContext) => Record<string, unknown>
 }

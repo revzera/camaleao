@@ -133,7 +133,6 @@ describe('WhoAmIMainScreen', () => {
         isHost={false}
         onAdvance={vi.fn()}
         loading={false}
-        myColor="#000"
       />,
     )
     await waitFor(() => {
@@ -144,13 +143,13 @@ describe('WhoAmIMainScreen', () => {
 
   it('mostra botão de "Encerrar e revelar" só para o host', async () => {
     const { rerender } = render(
-      <WhoAmIMainScreen gameId="g1" roomCode="AB12" isHost={false} onAdvance={vi.fn()} loading={false} myColor="#000" />,
+      <WhoAmIMainScreen gameId="g1" roomCode="AB12" isHost={false} onAdvance={vi.fn()} loading={false} />,
     )
     await waitFor(() => expect(fetch).toHaveBeenCalled())
     expect(screen.queryByText('Encerrar e revelar')).not.toBeInTheDocument()
 
     rerender(
-      <WhoAmIMainScreen gameId="g1" roomCode="AB12" isHost onAdvance={vi.fn()} loading={false} myColor="#000" />,
+      <WhoAmIMainScreen gameId="g1" roomCode="AB12" isHost onAdvance={vi.fn()} loading={false} />,
     )
     expect(screen.getByText('Encerrar e revelar')).toBeInTheDocument()
   })
@@ -158,7 +157,7 @@ describe('WhoAmIMainScreen', () => {
   it('host confirma e chama onAdvance', async () => {
     const onAdvance = vi.fn()
     render(
-      <WhoAmIMainScreen gameId="g1" roomCode="AB12" isHost onAdvance={onAdvance} loading={false} myColor="#000" />,
+      <WhoAmIMainScreen gameId="g1" roomCode="AB12" isHost onAdvance={onAdvance} loading={false} />,
     )
     await waitFor(() => expect(fetch).toHaveBeenCalled())
     await userEvent.click(screen.getByText('Encerrar e revelar'))
@@ -168,7 +167,7 @@ describe('WhoAmIMainScreen', () => {
 
   it('abre o palpite e envia POST com o texto digitado', async () => {
     render(
-      <WhoAmIMainScreen gameId="g1" roomCode="AB12" isHost={false} onAdvance={vi.fn()} loading={false} myColor="#000" />,
+      <WhoAmIMainScreen gameId="g1" roomCode="AB12" isHost={false} onAdvance={vi.fn()} loading={false} />,
     )
     await waitFor(() => expect(fetch).toHaveBeenCalled())
     await userEvent.click(screen.getByText('Acho que sei quem eu sou!'))

@@ -1,9 +1,8 @@
 'use client'
 
-import { VenetianMask, Clock } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import { ActionBar } from '@/components/ui/action-bar'
+import { GameCard } from '@/components/table/game-card'
 import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
 
 export function PhaseGuess({
   isImpostor,
@@ -11,60 +10,27 @@ export function PhaseGuess({
   setGuessInput,
   onGuess,
   loading,
+  isHost = false,
+  onSkip,
 }: {
   isImpostor: boolean
   guessInput: string
   setGuessInput: (v: string) => void
   onGuess: () => void
   loading: boolean
+  isHost?: boolean
+  onSkip?: () => void
 }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 0 }}>
-      <div
-        style={{
-          display: 'inline-flex',
-          width: 68,
-          height: 68,
-          borderRadius: 20,
-          border: '2.5px solid var(--color-ink)',
-          background: 'var(--color-tomato)',
-          alignItems: 'center',
-          justifyContent: 'center',
-          boxShadow: 'var(--shadow-hard)',
-          transform: 'rotate(-6deg)',
-          marginBottom: 18,
-        }}
-      >
-        <VenetianMask size={32} color="var(--color-paper)" />
-      </div>
-      <Badge tone="impostor">Última chance</Badge>
+    <div className="phase phase--center">
+      <GameCard art dark modeId="word-hint" className="phase-hero-card">Última chance</GameCard>
       {isImpostor ? (
         <>
-          <h2
-            style={{
-              margin: '12px 0 0',
-              fontFamily: 'var(--font-display)',
-              fontWeight: 800,
-              fontSize: 30,
-              letterSpacing: '-0.03em',
-              color: 'var(--color-ink)',
-            }}
-          >
-            Você foi pego.
-          </h2>
-          <p
-            style={{
-              margin: '10px auto 22px',
-              maxWidth: 280,
-              fontSize: 15.5,
-              fontWeight: 500,
-              lineHeight: 1.42,
-              color: 'var(--color-ink-soft)',
-            }}
-          >
-            Mas dá pra virar: adivinhe a palavra secreta e você ganha.
-          </p>
-          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div>
+            <h2 className="phase-title">Você foi pego.</h2>
+            <p className="phase-lead">Adivinhe a palavra secreta e você vira o jogo.</p>
+          </div>
+          <ActionBar>
             <Input
               value={guessInput}
               onChange={(e) => setGuessInput(e.target.value)}
@@ -74,56 +40,25 @@ export function PhaseGuess({
               align="center"
               autoFocus
             />
-            <Button
-              variant="accent"
-              size="lg"
-              fullWidth
-              onClick={onGuess}
-              disabled={loading || !guessInput.trim()}
-            >
+            <button type="button" className="cml-btn cml-btn--accent cml-btn--big" style={{ marginTop: 10 }} onClick={onGuess} disabled={loading || !guessInput.trim()}>
               Palpitar
-            </Button>
-          </div>
+            </button>
+          </ActionBar>
         </>
       ) : (
         <>
-          <h2
-            style={{
-              margin: '12px 0 0',
-              fontFamily: 'var(--font-display)',
-              fontWeight: 800,
-              fontSize: 28,
-              letterSpacing: '-0.03em',
-              color: 'var(--color-ink)',
-            }}
-          >
-            O impostor foi pego
-          </h2>
-          <p
-            style={{
-              margin: '10px auto 0',
-              maxWidth: 280,
-              fontSize: 15.5,
-              fontWeight: 500,
-              lineHeight: 1.42,
-              color: 'var(--color-ink-soft)',
-            }}
-          >
-            Ele está tentando adivinhar a palavra. Se acertar, vira o jogo...
-          </p>
-          <div
-            style={{
-              marginTop: 20,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              color: 'var(--color-ink-soft)',
-              fontWeight: 600,
-              fontSize: 14,
-            }}
-          >
-            <Clock size={15} /> Aguardando o palpite
+          <div>
+            <h2 className="phase-title">O impostor foi pego</h2>
+            <p className="phase-lead">Se acertar a palavra, ele vira o jogo.</p>
+            <p className="phase-lead">Aguardando o palpite (até 1 minuto)</p>
           </div>
+          {isHost && onSkip && (
+            <ActionBar>
+              <button type="button" className="cml-btn cml-btn--ghost cml-btn--big" onClick={onSkip} disabled={loading}>
+                Encerrar sem palpite
+              </button>
+            </ActionBar>
+          )}
         </>
       )}
     </div>

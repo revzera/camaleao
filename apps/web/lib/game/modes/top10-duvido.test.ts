@@ -127,7 +127,7 @@ describe('top10-duvido — timer opcional por turno', () => {
     expect(state2!.turnExpiresAt).not.toBe(firstDeadline)
   })
 
-  it('turno vencido pula sozinho pro próximo jogador vivo, sem custar vida a ninguém', async () => {
+  it('turno vencido custa 1 vida de quem estava na vez e passa pro próximo', async () => {
     const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
     roomId = room.id
 
@@ -153,7 +153,7 @@ describe('top10-duvido — timer opcional por turno', () => {
 
     const after = await getPublicGameState(game.id)
     expect(after?.currentTurnPlayerId).not.toBe(first)
-    expect(after?.livesByPlayer?.[first]).toBe(livesBefore)
+    expect(after?.livesByPlayer?.[first]).toBe(livesBefore! - 1)
     expect(await prisma.answer.count({ where: { gameId: game.id } })).toBe(0)
     expect(typeof after?.turnExpiresAt).toBe('number')
   })
@@ -183,5 +183,115 @@ describe('top10-duvido — timer opcional por turno', () => {
     expect(state3?.currentTurnPlayerId).not.toBe(second)
     expect(typeof state3?.turnExpiresAt).toBe('number')
     expect(state3!.turnExpiresAt).not.toBe(deadlineBeforeChallenge)
+  })
+})
+
+describe('top10-duvido — fim da partida', () => {
+  let roomId: string | null = null
+
+  afterEach(async () => {
+    if (roomId) await cleanupTestRoom(roomId)
+    roomId = null
+  })
+
+  const getSnap = async (gameId: string) =>
+    (await prisma.game.findUniqueOrThrow({ where: { id: gameId } })).configSnap as Record<string, unknown>
+
+  async function start(extra: Record<string, unknown>) {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, {
+      modeId: 'top10-duvido', contentSource: 'library', livesPerPlayer: 2, ...extra,
+    })
+    return { room, players, gameId: game.id }
+  }
+
+  /** Cada um, na sua vez, diz um item verdadeiro até a lista acabar. */
+  async function completeList(gameId: string) {
+    const targets = (await getSnap(gameId)).top10Targets as { names: string[] }[]
+    for (const t of targets) {
+      const state = await getPublicGameState(gameId)
+      await submitAnswer(gameId, state!.currentTurnPlayerId!, t.names[0])
+    }
+  }
+
+  async function setLives(gameId: string, lives: Record<string, number>) {
+    await prisma.game.update({ where: { id: gameId }, data: { configSnap: j({ ...(await getSnap(gameId)), livesByPlayer: lives }) } })
+  }
+
+  it('tempo esgotado na última vida do penúltimo vivo encerra a partida', async () => {
+    const { players, gameId } = await start({ answerTimeSec: 45 })
+    const current = (await getPublicGameState(gameId))!.currentTurnPlayerId!
+    const other = players.find((p) => p.id !== current)!.id
+    await setLives(gameId, { ...Object.fromEntries(players.map((p) => [p.id, 0])), [current]: 1, [other]: 1 })
+    await prisma.game.update({ where: { id: gameId }, data: { configSnap: j({ ...(await getSnap(gameId)), turnExpiresAt: Date.now() - 1 }) } })
+
+    await resolveExpiredTimers(gameId)
+
+    const state = await getPublicGameState(gameId)
+    expect(state?.phase).toBe('reveal')
+    expect(state?.result).toMatchObject({ winner: 'players', winnerPlayerIds: [other] })
+  })
+
+  it('"fim da lista": saiu o décimo item, ganha quem tem mais vidas', async () => {
+    const { players, gameId } = await start({ top10EndRule: 'list' })
+    await setLives(gameId, { [players[0].id]: 1, [players[1].id]: 2, [players[2].id]: 1 })
+    await completeList(gameId)
+
+    const state = await getPublicGameState(gameId)
+    expect(state?.phase).toBe('reveal')
+    expect(state?.result).toMatchObject({ winner: 'players', winnerPlayerIds: [players[1].id] })
+  })
+
+  it('"fim da lista" com empate de vidas: dividem a vitória', async () => {
+    const { players, gameId } = await start({ top10EndRule: 'list' })
+    await completeList(gameId)
+
+    const result = (await getPublicGameState(gameId))?.result as unknown as { winnerPlayerIds: string[] }
+    expect(result.winnerPlayerIds.sort()).toEqual(players.map((p) => p.id).sort())
+  })
+
+  it('"até acabar as vidas": vem outra lista, com as mesmas vidas e a vez seguindo', async () => {
+    const { room, players, gameId } = await start({})
+    const before = await getSnap(gameId)
+    const lives = { [players[0].id]: 1, [players[1].id]: 2, [players[2].id]: 1 }
+    await setLives(gameId, lives)
+    await completeList(gameId)
+
+    const after = await getSnap(gameId)
+    const state = await getPublicGameState(gameId)
+    expect(state?.phase).toBe('answering')
+    expect(state?.top10ListNumber).toBe(2)
+    expect(state?.top10Title).not.toBe(before.top10Title)
+    expect(state?.livesByPlayer).toEqual(lives)
+    expect(state?.pendingAnswer).toBeNull()
+    expect(state?.answers).toEqual([])
+    expect(state?.currentTurnPlayerId).not.toBeNull()
+
+    // A próxima partida da sala não repete nenhuma das duas.
+    const config = (await prisma.room.findUniqueOrThrow({ where: { id: room.id } })).config as Record<string, unknown>
+    expect(config.t10UsedListIds).toEqual(after.top10UsedIds)
+    expect(after.top10UsedIds).toHaveLength(2)
+  })
+
+  it('item com o mesmo nome na lista nova não conta como repetido', async () => {
+    const { gameId } = await start({})
+    const old = (await getSnap(gameId)).top10Targets as { id: string; names: string[] }[]
+    await completeList(gameId)
+    const snap = await getSnap(gameId)
+    const targets = [{ id: old[0].id, names: old[0].names }, ...(snap.top10Targets as object[]).slice(1)]
+    await prisma.game.update({ where: { id: gameId }, data: { configSnap: j({ ...snap, top10Targets: targets }) } })
+
+    await submitAnswer(gameId, snap.currentTurnPlayerId as string, old[0].names[0])
+    const last = await prisma.answer.findFirstOrThrow({ where: { gameId }, orderBy: { order: 'desc' } })
+    expect(last.valid).toBe(true)
+  })
+
+  it('itens parecidos são respostas diferentes: PlayStation, 2, 3 e 4', async () => {
+    const { gameId } = await start({ top10EndRule: 'list', listId: 'consoles-mais-vendidos' })
+    await completeList(gameId)
+    const answers = await prisma.answer.findMany({ where: { gameId } })
+    expect(answers.map((a) => a.valid)).toEqual(Array(10).fill(true))
+    expect((await getPublicGameState(gameId))?.phase).toBe('reveal')
   })
 })

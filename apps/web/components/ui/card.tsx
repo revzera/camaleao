@@ -38,10 +38,11 @@ export function Card({
 }: CardProps) {
   return (
     <div
+      className={variant === 'gold' || variant === 'accent' || variant === 'teal' ? 'on-accent' : undefined}
       onClick={onClick}
       style={{
         background: variantBg[variant],
-        border: '2.5px solid var(--color-ink)',
+        border: 'var(--edge)',
         borderRadius: 'var(--radius-card)',
         boxShadow: shadowMap[shadow],
         padding,

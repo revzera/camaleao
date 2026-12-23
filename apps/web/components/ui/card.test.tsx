@@ -16,7 +16,7 @@ describe('Card', () => {
   it('sempre tem borda, mesmo sem style customizado', () => {
     render(<Card>Sem estilo extra</Card>)
     const el = screen.getByText('Sem estilo extra')
-    expect(el.getAttribute('style')).toContain('border: 2.5px solid var(--color-ink)')
+    expect(el.getAttribute('style')).toContain('border: var(--edge)')
   })
 
   // Regressão real: um `style={{ border: cond ? '...' : undefined }}` passado
@@ -28,7 +28,7 @@ describe('Card', () => {
   it('style customizado sem a chave border preserva a borda padrão', () => {
     render(<Card style={{ background: 'red' }}>Com style parcial</Card>)
     const el = screen.getByText('Com style parcial')
-    expect(el.getAttribute('style')).toContain('border: 2.5px solid var(--color-ink)')
+    expect(el.getAttribute('style')).toContain('border: var(--edge)')
     expect(el).toHaveStyle({ background: 'red' })
   })
 

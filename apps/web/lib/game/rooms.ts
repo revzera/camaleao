@@ -21,6 +21,24 @@ export async function generateUniqueRoomCode(maxAttempts = 10): Promise<string> 
   throw new Error('Não foi possível gerar um código único de sala')
 }
 
+// Lista PERMITIDA, não lista de proibidos: Room.config também guarda a palavra
+// digitada pelo host e os ids já sorteados, incluindo o da partida atual. Um
+// campo novo nasce escondido até alguém decidir que ele é público.
+const PUBLIC_CONFIG_KEYS = [
+  'modeId', 'winRule', 'contentSource', 'category', 'contentGranularity', 'selectedListId',
+  'excludedCategories', 'rounds', 'impostorCount', 'livesPerPlayer', 'top10EndRule', 'teamsCount', 'playersPerTeam',
+  'scoringMode', 'contentRating', 'answerTimeSec', 'qsmScoringMode',
+] as const
+
+function publicRoomConfig(raw: unknown, isHost: boolean): Record<string, unknown> | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const config = raw as Record<string, unknown>
+  const visible: string[] = [...PUBLIC_CONFIG_KEYS]
+  // O rascunho do que o host está digitando só volta pra ele mesmo.
+  if (isHost) visible.push('customFieldValues')
+  return Object.fromEntries(visible.filter((k) => k in config).map((k) => [k, config[k]]))
+}
+
 /**
  * Estado público da sala. `viewerPlayerId` decide se o rascunho de conteúdo
  * secreto do host (customFieldValues — palavra/dica/termos do modo
@@ -44,6 +62,7 @@ export async function getRoomPublicState(code: string, viewerPlayerId?: string |
           id: true,
           nick: true,
           color: true,
+          face: true,
           isHost: true,
           connected: true,
           joinedAt: true,
@@ -56,11 +75,7 @@ export async function getRoomPublicState(code: string, viewerPlayerId?: string |
 
   const stats = await getRoomStats(room.id)
 
-  let config = room.config
-  if (viewerPlayerId !== room.hostPlayerId && config && typeof config === 'object' && !Array.isArray(config)) {
-    const { customFieldValues: _omit, ...rest } = config as Record<string, unknown>
-    config = rest as typeof room.config
-  }
+  const config = publicRoomConfig(room.config, viewerPlayerId === room.hostPlayerId)
 
   return { ...room, config, stats }
 }

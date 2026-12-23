@@ -1,20 +1,12 @@
 import type { Metadata, Viewport } from 'next'
-import { Bricolage_Grotesque, Hanken_Grotesk } from 'next/font/google'
+import { Onest } from 'next/font/google'
 import './globals.css'
 import { InstallPrompt } from '@/components/pwa/install-prompt'
 import { PullToRefresh } from '@/components/pwa/pull-to-refresh'
 
-const bricolage = Bricolage_Grotesque({
+const onest = Onest({
   subsets: ['latin', 'latin-ext'],
-  weight: ['400', '600', '700', '800'],
-  variable: '--font-bricolage',
-  display: 'swap',
-})
-
-const hanken = Hanken_Grotesk({
-  subsets: ['latin', 'latin-ext'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-hanken',
+  variable: '--font-onest',
   display: 'swap',
 })
 
@@ -28,44 +20,23 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    statusBarStyle: 'default',
+    statusBarStyle: 'black-translucent',
     title: 'Camaleão',
   },
 }
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#F6EDDC' },
-    { media: '(prefers-color-scheme: dark)', color: '#1B1712' },
-  ],
+  themeColor: '#17795B',
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  // Ocupa a tela toda no iPhone; as barras compensam com env(safe-area-inset-*).
+  viewportFit: 'cover',
 }
-
-// Roda ANTES da hidratação (bloqueante, no <head>) pra decidir claro/escuro
-// sem flash: lê a preferência salva (components/ui/theme-toggle.tsx) e, na
-// primeira visita (sem nada salvo), cai pro prefers-color-scheme do SO.
-const themeInitScript = `
-(function () {
-  try {
-    var stored = localStorage.getItem('cml-theme');
-    var theme = stored === 'light' || stored === 'dark'
-      ? stored
-      : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    document.documentElement.setAttribute('data-theme', theme);
-  } catch (e) {}
-})();
-`
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${bricolage.variable} ${hanken.variable} h-full`} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-      </head>
-      <body className="min-h-full flex flex-col bg-paper">
+    <html lang="pt-BR" className={`${onest.variable} h-full`} suppressHydrationWarning>
+      <body className="min-h-full flex flex-col">
         {children}
         <PullToRefresh />
         <InstallPrompt />

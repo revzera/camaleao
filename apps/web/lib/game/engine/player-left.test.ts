@@ -23,7 +23,9 @@ describe('handlePlayerLeftGame — clueGiving (word-hint/hidden-name)', () => {
     const g = await prisma.game.findUnique({ where: { id: game.id } })
     const turnOrder = (g!.configSnap as Record<string, unknown>).turnOrder as string[]
     // Alguém que ainda não falou (não é o próximo da vez) sai da sala.
-    const departed = turnOrder[turnOrder.length - 1]
+    // Não pode ser o impostor: a saída dele anula a partida (teste próprio).
+    const impostor = await prisma.assignment.findFirst({ where: { gameId: game.id, role: 'impostor' } })
+    const departed = turnOrder.slice(1).reverse().find((id) => id !== impostor!.playerId)!
 
     await handlePlayerLeftGame(game.id, departed)
 
@@ -50,7 +52,7 @@ describe('handlePlayerLeftGame — clueGiving (word-hint/hidden-name)', () => {
   })
 
   it('se o departido era o último faltando dar dica, avança sozinho pra discussion', async () => {
-    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio', 'Dudu'])
     roomId = room.id
     const game = await startGame(room.code, players[0].id, {
       modeId: 'word-hint',
@@ -60,7 +62,11 @@ describe('handlePlayerLeftGame — clueGiving (word-hint/hidden-name)', () => {
     })
 
     const g = await prisma.game.findUnique({ where: { id: game.id } })
-    const turnOrder = (g!.configSnap as Record<string, unknown>).turnOrder as string[]
+    const snap = g!.configSnap as Record<string, unknown>
+    // Põe um civil por último: a saída do impostor anula a partida.
+    const impostor = await prisma.assignment.findFirst({ where: { gameId: game.id, role: 'impostor' } })
+    const turnOrder = [...(snap.turnOrder as string[])].sort((a) => (a === impostor!.playerId ? -1 : 0))
+    await prisma.game.update({ where: { id: game.id }, data: { configSnap: { ...snap, turnOrder } as object } })
 
     // Todos menos o último dão dica.
     for (let i = 0; i < turnOrder.length - 1; i++) {

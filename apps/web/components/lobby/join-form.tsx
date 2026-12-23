@@ -6,9 +6,11 @@ import { PLAYER_COLORS } from '@/lib/game/content/player-colors'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Avatar } from '@/components/ui/avatar'
-import { CamaleaoBackground } from '@/components/ui/background'
-import { useBackgroundVariant } from '@/lib/hooks/use-background-variant'
+import { FaceButton, FacePicker } from './face-picker'
+import { useMyFace } from '@/lib/hooks/use-my-face'
+import { Table } from '@/components/ui/table'
+import { ColorDots } from './color-dots'
+import { postAction } from '@/lib/hooks/use-game-action'
 
 function firstFreeColor(takenColors: string[]): string {
   return PLAYER_COLORS.find((c) => !takenColors.includes(c)) ?? PLAYER_COLORS[0]
@@ -20,7 +22,9 @@ export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; tak
   const [color, setColor] = useState(() => firstFreeColor(takenColors))
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [bgVariant] = useBackgroundVariant()
+  const [face, setFace] = useMyFace()
+  const [facesOpen, setFacesOpen] = useState(false)
+  const someColorIsFree = PLAYER_COLORS.some((c) => !takenColors.includes(c))
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -28,15 +32,9 @@ export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; tak
     setLoading(true)
     setError(null)
 
-    const res = await fetch(`/api/rooms/${roomCode}/join`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nick: nick.trim(), color }),
-    })
-
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}))
-      setError(data.error ?? 'Erro ao entrar na sala')
+    const result = await postAction(`/api/rooms/${roomCode}/join`, { nick: nick.trim(), color, face })
+    if (!result.ok) {
+      setError(result.error)
       setLoading(false)
       return
     }
@@ -45,20 +43,7 @@ export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; tak
   }
 
   return (
-    <main
-      style={{
-        position: 'relative',
-        zIndex: 0,
-        minHeight: '100dvh',
-        background: 'var(--color-paper)',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '24px 20px',
-      }}
-    >
-      <CamaleaoBackground variant={bgVariant} />
+    <Table as="main" style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px 20px' }}>
       <div style={{ width: '100%', maxWidth: 360, position: 'relative' }}>
 
         {/* Title */}
@@ -80,8 +65,8 @@ export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; tak
         </div>
 
         {/* Avatar preview */}
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 24 }}>
-          <Avatar nick={nick || '?'} color={color} size={100} tilt={-4} />
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
+          <FaceButton nick={nick} color={color} face={face} size={132} onClick={() => setFacesOpen(true)} />
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -95,77 +80,17 @@ export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; tak
             autoFocus
           />
 
-          {/* Color picker */}
-          <div>
-            <div style={{ textAlign: 'center', marginBottom: 14 }}>
-              <Badge tone="neutral">Escolha sua cor</Badge>
-            </div>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(4, 1fr)',
-                gap: 14,
-                justifyItems: 'center',
-              }}
-            >
-              {PLAYER_COLORS.map((c) => {
-                const on = color === c
-                const taken = takenColors.includes(c)
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => !taken && setColor(c)}
-                    disabled={taken}
-                    aria-label={taken ? `${c} (ocupada)` : c}
-                    style={{
-                      width: 46,
-                      height: 46,
-                      borderRadius: 14,
-                      cursor: taken ? 'not-allowed' : 'pointer',
-                      background: c,
-                      border: '2.5px solid var(--color-ink)',
-                      opacity: taken ? 0.35 : 1,
-                      position: 'relative',
-                      boxShadow: on
-                        ? '0 0 0 3px var(--color-paper), 0 0 0 5.5px var(--color-ink)'
-                        : taken
-                          ? 'none'
-                          : '3px 3px 0 var(--color-shadow-ink)',
-                      transform: on ? 'translate(-1px, -1px)' : 'none',
-                      transition: 'transform 0.12s, box-shadow 0.12s',
-                    }}
-                  >
-                    {taken && (
-                      <span
-                        style={{
-                          position: 'absolute',
-                          inset: 0,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: 18,
-                          lineHeight: 1,
-                        }}
-                      >
-                        ✕
-                      </span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+          <ColorDots value={color} taken={someColorIsFree ? takenColors : []} onChange={setColor} />
 
           {error && (
-            <p style={{ fontSize: 13, color: 'var(--color-tomato)', fontWeight: 600, margin: 0 }}>
+            <p style={{ fontSize: 15, color: 'var(--color-tomato)', fontWeight: 700, margin: 0 }}>
               {error}
             </p>
           )}
 
           <Button
             type="submit"
-            variant="primary"
+            variant="accent"
             size="lg"
             fullWidth
             disabled={loading || !nick.trim()}
@@ -174,6 +99,7 @@ export function JoinForm({ roomCode, takenColors = [] }: { roomCode: string; tak
           </Button>
         </form>
       </div>
-    </main>
+      <FacePicker open={facesOpen} onClose={() => setFacesOpen(false)} color={color} value={face} onChange={setFace} />
+    </Table>
   )
 }

@@ -17,7 +17,7 @@ describe('PhaseGuess', () => {
     )
     expect(screen.getByText('O impostor foi pego')).toBeInTheDocument()
     expect(screen.queryByPlaceholderText('Qual era a palavra?')).not.toBeInTheDocument()
-    expect(screen.getByText('Aguardando o palpite')).toBeInTheDocument()
+    expect(screen.getByText(/Aguardando o palpite/)).toBeInTheDocument()
   })
 
   it('botão Palpitar desabilitado com input vazio, habilita com texto', () => {

@@ -1,12 +1,18 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { GameScreen } from '@/components/game/game-screen'
+import { PLAYER_COLORS } from '@/lib/game/content/player-colors'
 
 // Guard de produção fica em app/dev/layout.tsx (server-side, roda antes
 // desta página renderizar).
 
 // ─── Dados mockados ───────────────────────────────────────────────────────────
+
+// ?n=20 enche a mesa
+const CROWD = ['Maria Eduarda', 'Fê', 'Gil', 'Hugo', 'Iara', 'João', 'Kaká', 'Lu', 'Nando', 'Otávio', 'Pri', 'Sofia', 'Tati', 'Vitor']
+  .map((nick, i) => ({ id: `p${i + 7}`, nick, color: PLAYER_COLORS[(i + 3) % PLAYER_COLORS.length], isHost: false, connected: true }))
 
 const PLAYERS = [
   { id: 'p1', nick: 'Você', color: '#3b82f6', isHost: true, connected: true },
@@ -17,8 +23,8 @@ const PLAYERS = [
   { id: 'p6', nick: 'Rafa', color: '#14b8a6', isHost: false, connected: true },
 ]
 
-type Phase = 'clueGiving' | 'discussion' | 'voting' | 'impostorGuess' | 'answering' | 'teamAssign' | 'teamAnswering' | 'roundReveal' | 'betting' | 'reveal'
-type ModeId = 'word-hint' | 'hidden-name' | 'top10-duvido' | 'who-knows-you' | 'quem-sabe-mais'
+type Phase = 'cardVoting' | 'characterAssign' | 'clueGiving' | 'discussion' | 'voting' | 'impostorGuess' | 'answering' | 'teamAssign' | 'teamAnswering' | 'roundReveal' | 'betting' | 'reveal'
+type ModeId = 'amigo-da-onca' | 'who-am-i' | 'word-hint' | 'hidden-name' | 'top10-duvido' | 'who-knows-you' | 'quem-sabe-mais'
 type Role = 'civilian' | 'impostor'
 type WkQuestionType = 'player' | 'free' | 'freeAboutMember'
 
@@ -26,9 +32,13 @@ const PHASES_WORD_HINT: Phase[] = ['clueGiving', 'discussion', 'voting', 'impost
 const PHASES_HIDDEN_NAME: Phase[] = ['clueGiving', 'discussion', 'voting', 'reveal']
 const PHASES_TOP10: Phase[] = ['answering', 'reveal']
 const PHASES_WHO_KNOWS: Phase[] = ['teamAssign', 'teamAnswering', 'roundReveal', 'reveal']
+const PHASES_ONCA: Phase[] = ['cardVoting', 'roundReveal', 'reveal']
+const PHASES_WHO_AM_I: Phase[] = ['characterAssign', 'discussion', 'reveal']
 const PHASES_QSM: Phase[] = ['answering', 'betting', 'roundReveal', 'reveal']
 
 const PHASE_LABELS: Record<Phase, string> = {
+  characterAssign: 'Personagens',
+  cardVoting: 'Votação',
   clueGiving: 'Dicas',
   discussion: 'Discussão',
   voting: 'Votação',
@@ -39,6 +49,24 @@ const PHASE_LABELS: Record<Phase, string> = {
   roundReveal: 'Revelação',
   betting: 'Aposta',
   reveal: 'Resultado',
+}
+
+// amigo-da-onca: rodada 2 é a revota; passo 1 ou mais, a carta rasgada
+const ONCA_TEXT = 'Quem ajudaria a esconder o corpo e contaria no mesmo dia?'
+function buildOnca(phase: Phase, answered: boolean, round: number, step: number, extraPlayers: number) {
+  const revote = phase === 'cardVoting' && round === 2
+  const shares: Record<string, number> = step > 0 ? { p2: 1, p3: 1 } : { p3: 2 }
+  return {
+    goal: 5, scores: { p1: 2, p2: 3, p3: 10, p4: 0, p5: 1, p6: 4 }, activePlayerIds: [...PLAYERS, ...CROWD.slice(0, extraPlayers)].map((p) => p.id),
+    roundNumber: round, ballot: String(round), readerId: null,
+    card: { text: ONCA_TEXT, theme: 'caos' },
+    votedPlayerIds: answered ? ['p1', 'p2', 'p4'] : ['p2'],
+    revoteCandidates: revote ? ['p2', 'p3'] : null,
+    lastRound: phase === 'roundReveal'
+      ? { cardId: 'x', text: ONCA_TEXT, theme: 'caos', shares, votes: { p1: 'p3', p2: 'p3', p3: 'p2', p4: 'p3', p5: 'p6', p6: step > 0 ? 'p2' : 'p3' } as Record<string, string> }
+      : null,
+    hasWinner: false,
+  }
 }
 
 // quem-sabe-mais: mock com 3 jogadores ativos (p1 Você, p2 Bob, p3 Carlos)
@@ -193,6 +221,7 @@ function buildGameState(
   qsmAnswered = false,
   qsmRevealStep = 0,
   qsmIsLastRound = false,
+  extraPlayers = 0,
 ) {
   const turnOrder = ['p2', 'p3', 'p4', 'p1']
 
@@ -301,6 +330,31 @@ function buildGameState(
               reason: 'p1 venceu com 8 moedas',
               winnerPlayerIds: ['p1'],
             }
+          : modeId === 'amigo-da-onca'
+          ? {
+              winner: 'players' as const,
+              impostorIds: [],
+              eliminatedId: null,
+              reason: 'Amigo da Onça oficial',
+              winnerPlayerIds: ['p3'],
+              oncaAwards: [
+                { id: 'narcisista' as const, playerIds: ['p1'], count: 2 },
+                { id: 'perseguidor' as const, playerIds: ['p2'], count: 4, targetId: 'p3' },
+              ],
+              oncaCards: ['falsidade', 'dinheiro', 'amor', 'caos', 'ego'].map((theme) => ({ text: ONCA_TEXT, theme, shares: { p3: 2 } })),
+            }
+          : modeId === 'who-am-i'
+          ? {
+              winner: 'players' as const,
+              impostorIds: [],
+              eliminatedId: null,
+              reason: '',
+              characters: PLAYERS.map((p, i) => ({
+                playerId: p.id, nick: p.nick, color: p.color, image: null, note: i % 2 ? '' : 'Canta, brasileira, famosa',
+                character: ['Anitta', 'Batman', 'Pelé', 'Rainha Elizabeth II', 'Xuxa', 'Napoleão Bonaparte'][i] ?? 'Shrek',
+                solved: i < 4, solvedOrder: i < 4 ? i + 1 : null, points: i < 3 ? 3 - i : 0,
+              })),
+            }
           : modeId === 'who-knows-you'
           ? {
               winner: 'team' as const,
@@ -324,7 +378,8 @@ function buildGameState(
               ],
             }
         : null,
-    players: PLAYERS,
+    players: [...PLAYERS, ...CROWD.slice(0, extraPlayers)],
+    ...(modeId === 'amigo-da-onca' ? { onca: buildOnca(phase, wkAnswered, wkRound, wkRevealStep, extraPlayers) } : {}),
     ...(modeId === 'who-knows-you'
       ? buildWhoKnowsFields(phase, wkQuestionType, wkAnswered, wkRevealStep, wkRound)
       : {
@@ -377,26 +432,35 @@ function buildAssignment(modeId: ModeId, role: Role) {
 // ─── Página ───────────────────────────────────────────────────────────────────
 
 export default function DevPreviewPage() {
-  const [modeId, setModeId] = useState<ModeId>('word-hint')
-  const [phase, setPhase] = useState<Phase>('discussion')
-  const [role, setRole] = useState<Role>('civilian')
-  const [isHost, setIsHost] = useState(true)
-  const [isMyTurn, setIsMyTurn] = useState(false)
-  const [myTurnDone, setMyTurnDone] = useState(false)
-  const [wkQuestionType, setWkQuestionType] = useState<WkQuestionType>('player')
-  const [wkAnswered, setWkAnswered] = useState(false)
-  const [wkRevealStep, setWkRevealStep] = useState(0)
-  const [wkRound, setWkRound] = useState(2)
-  const [sessionMode, setSessionMode] = useState<'local' | 'online'>('local')
-  const [qsmAnswered, setQsmAnswered] = useState(false)
-  const [qsmRevealStep, setQsmRevealStep] = useState(0)
-  const [qsmIsLastRound, setQsmIsLastRound] = useState(false)
+  return <Suspense><DevPreview /></Suspense>
+}
+
+/** Dá pra abrir direto numa tela: /dev?m=word-hint&f=voting&bare=1&turn=1 */
+function DevPreview() {
+  const q = useSearchParams()
+  const num = (key: string, fallback: number) => Number(q.get(key) ?? fallback)
+  const [modeId, setModeId] = useState<ModeId>((q.get('m') ?? 'word-hint') as ModeId)
+  const [phase, setPhase] = useState<Phase>((q.get('f') ?? 'discussion') as Phase)
+  const [role, setRole] = useState<Role>((q.get('role') ?? 'civilian') as Role)
+  const [isHost, setIsHost] = useState(q.get('host') !== '0')
+  const [isMyTurn, setIsMyTurn] = useState(q.has('turn'))
+  const [myTurnDone, setMyTurnDone] = useState(q.has('done'))
+  const [wkQuestionType, setWkQuestionType] = useState<WkQuestionType>((q.get('type') ?? 'player') as WkQuestionType)
+  const [wkAnswered, setWkAnswered] = useState(q.has('done'))
+  const [wkRevealStep, setWkRevealStep] = useState(num('step', 0))
+  const [wkRound, setWkRound] = useState(num('round', 2))
+  const [sessionMode, setSessionMode] = useState<'local' | 'online'>(q.has('online') ? 'online' : 'local')
+  const [qsmAnswered, setQsmAnswered] = useState(q.has('done'))
+  const [qsmRevealStep, setQsmRevealStep] = useState(num('step', 0))
+  const [qsmIsLastRound, setQsmIsLastRound] = useState(q.has('last'))
 
   const availablePhases =
     modeId === 'word-hint' ? PHASES_WORD_HINT
     : modeId === 'hidden-name' ? PHASES_HIDDEN_NAME
     : modeId === 'who-knows-you' ? PHASES_WHO_KNOWS
     : modeId === 'quem-sabe-mais' ? PHASES_QSM
+    : modeId === 'who-am-i' ? PHASES_WHO_AM_I
+    : modeId === 'amigo-da-onca' ? PHASES_ONCA
     : PHASES_TOP10
   const safePhase = availablePhases.includes(phase) ? phase : availablePhases[0]
 
@@ -409,7 +473,7 @@ export default function DevPreviewPage() {
     <div style={{ display: 'flex', height: '100dvh', background: '#090909', fontFamily: 'system-ui, sans-serif' }}>
 
       {/* Painel de controles */}
-      <aside style={{
+      {!q.has('bare') && <aside style={{
         width: 220,
         borderRight: '1px solid #1a1a1a',
         padding: '16px 14px',
@@ -583,12 +647,12 @@ export default function DevPreviewPage() {
             Impostor mockado: <span style={{ color: '#555' }}>Carlos</span>
           </p>
         </div>
-      </aside>
+      </aside>}
 
       {/* Preview */}
       <main style={{ flex: 1, overflow: 'auto', position: 'relative' }}>
         {/* Badge DEV */}
-        <div style={{
+        <div hidden={q.has('bare')} style={{
           position: 'absolute', top: 12, right: 12, zIndex: 10,
           fontSize: '10px', color: '#555', background: '#111',
           border: '1px solid #222', borderRadius: 100,

@@ -2,6 +2,15 @@
 
 import { useCallback, useEffect, useState } from 'react'
 
+export function TimeBar({ pct, urgent, children }: { pct: number; urgent: boolean; children: React.ReactNode }) {
+  return (
+    <div className={`timebar ${urgent ? 'is-urgent' : ''}`}>
+      <span className="timebar-track"><span suppressHydrationWarning style={{ width: `${pct}%` }} /></span>
+      <span className="timebar-text" suppressHydrationWarning>{children}</span>
+    </div>
+  )
+}
+
 /** Barra horizontal de contagem regressiva — puramente visual, dirigida por
  * `game.turnExpiresAt`/`game.answerTimeSec` (genéricos no engine). NUNCA
  * dispara nada sozinha: quem fecha o turno/rodada vencida é sempre o
@@ -22,29 +31,5 @@ export function AnswerCountdownBar({ expiresAt, totalSec }: { expiresAt: number;
   }, [expiresAt, getSecsLeft])
 
   const pct = totalSec > 0 ? Math.max(0, Math.min(100, (secsLeft / totalSec) * 100)) : 0
-  const urgent = secsLeft <= 5
-
-  return (
-    <div>
-      <div style={{ height: 6, background: 'var(--color-paper-3)', borderRadius: 99, overflow: 'hidden', border: '1.5px solid var(--color-ink)' }}>
-        <div style={{
-          height: '100%',
-          width: `${pct}%`,
-          background: urgent ? 'var(--color-tomato)' : 'var(--color-marigold)',
-          transition: 'width 0.5s linear, background 0.3s',
-          borderRadius: 99,
-        }} />
-      </div>
-      <p style={{
-        margin: '6px 0 0',
-        textAlign: 'center',
-        fontSize: 13,
-        fontWeight: 700,
-        color: urgent ? 'var(--color-tomato)' : 'var(--color-ink-soft)',
-        fontFamily: 'var(--font-display)',
-      }}>
-        {secsLeft}s restantes
-      </p>
-    </div>
-  )
+  return <TimeBar pct={pct} urgent={secsLeft <= 5}>{secsLeft}s restantes</TimeBar>
 }

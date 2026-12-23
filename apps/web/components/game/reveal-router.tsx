@@ -1,10 +1,12 @@
 'use client'
 
-import type { GameState, Player, Clue, QsmRoundHistoryEntry } from '@/components/game/game-types'
+import type { GameState, Player, Clue, OncaState, QsmRoundHistoryEntry } from '@/components/game/game-types'
 import { WhoAmIRevealView } from '@/components/game/who-am-i-panel'
 import { Top10RevealView } from '@/components/game/modes/top10-duvido/reveal-view'
 import { WhoKnowsYouRevealView } from '@/components/game/modes/who-knows-you/reveal-view'
 import { QuemSabeMaisRevealView } from '@/components/game/modes/quem-sabe-mais/reveal-view'
+import { OncaRevealView } from '@/components/game/modes/amigo-da-onca/reveal-view'
+import type { GameSound } from '@/lib/hooks/use-game-sounds'
 import { ImpostorRevealView } from '@/components/game/shared/impostor-reveal-view'
 
 export function PhaseReveal(props: {
@@ -24,7 +26,10 @@ export function PhaseReveal(props: {
   qsmPlayerCoins?: Record<string, number> | null
   qsmRoundHistory?: unknown[] | null
   qsmScoringMode?: string | null
+  onca?: OncaState | null
+  onSound?: (sound: GameSound) => void
 }) {
+  const hostNick = props.players.find((p) => p.isHost)?.nick
   if (props.modeId === 'who-am-i') {
     return (
       <WhoAmIRevealView
@@ -44,6 +49,7 @@ export function PhaseReveal(props: {
         isHost={props.isHost}
         onReset={props.onReset}
         loading={props.loading}
+        hostNick={hostNick}
       />
     )
   }
@@ -58,6 +64,7 @@ export function PhaseReveal(props: {
         isHost={props.isHost}
         onReset={props.onReset}
         loading={props.loading}
+        hostNick={hostNick}
       />
     )
   }
@@ -73,8 +80,24 @@ export function PhaseReveal(props: {
         isHost={props.isHost}
         onReset={props.onReset}
         loading={props.loading}
+        hostNick={hostNick}
       />
     )
   }
-  return <ImpostorRevealView {...props} />
+  if (props.modeId === 'amigo-da-onca') {
+    return (
+      <OncaRevealView
+        result={props.result}
+        players={props.players}
+        onca={props.onca ?? null}
+        onSound={props.onSound}
+        currentPlayerId={props.currentPlayerId}
+        isHost={props.isHost}
+        onReset={props.onReset}
+        loading={props.loading}
+        hostNick={hostNick}
+      />
+    )
+  }
+  return <ImpostorRevealView {...props} hostNick={hostNick} />
 }

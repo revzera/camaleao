@@ -1211,6 +1211,7 @@ export const PlayerScalarFieldEnum = {
   roomId: 'roomId',
   nick: 'nick',
   color: 'color',
+  face: 'face',
   isHost: 'isHost',
   accountId: 'accountId',
   connected: 'connected',

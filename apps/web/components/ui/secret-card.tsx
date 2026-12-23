@@ -1,135 +1,69 @@
 'use client'
 
 import { useState } from 'react'
-
 import { Eye, EyeOff } from 'lucide-react'
+import { GameCard, GameCardBack } from '@/components/table/game-card'
+import { CardText } from '@/components/table/card-text'
 
 interface SecretCardProps {
   role: 'civilian' | 'impostor'
   modeId: string
   secret: Record<string, unknown>
+  /** Faixa em vez de carta, pra quando o meio da mesa tem outra coisa. */
   compact?: boolean
   defaultRevealed?: boolean
-  /** 'online': cada jogador está sozinho na própria tela — não há risco de
-   *  vazar a cor/conteúdo do card pra quem está do lado, então já vem aberto. */
+  /** 'online': cada jogador está sozinho na própria tela, então já vem aberto. */
   sessionMode?: 'local' | 'online'
 }
 
-export function SecretCard({
-  role,
-  modeId,
-  secret,
-  compact = false,
-  defaultRevealed = false,
-  sessionMode = 'local',
-}: SecretCardProps) {
+export function SecretCard({ role, modeId, secret, compact = false, defaultRevealed = false, sessionMode = 'local' }: SecretCardProps) {
   const [revealed, setRevealed] = useState(sessionMode === 'online' ? true : defaultRevealed)
+  const toggle = () => setRevealed((v) => !v)
 
-  // No hidden-name o impostor não sabe que é o impostor — card idêntico ao dos civis
-  const maskedRole = modeId === 'hidden-name' ? 'civilian' : role
-  const isImpostor = maskedRole === 'impostor'
-  // Card fica neutro (papel) enquanto oculto — só muda de cor ao revelar,
-  // para que ninguém veja a cor diferente pelo celular do outro antes da hora
-  const cardBg = revealed && isImpostor ? 'var(--color-tomato)' : 'var(--color-paper)'
-  const textColor = revealed && isImpostor ? 'var(--color-paper)' : 'var(--color-ink)'
-  const mutedColor = revealed && isImpostor ? 'rgba(246,237,220,0.75)' : 'var(--color-ink-soft)'
+  // No hidden-name o impostor não sabe que é o impostor: card idêntico ao dos civis.
+  const isImpostor = modeId !== 'hidden-name' && role === 'impostor'
+  const label = modeId === 'hidden-name' ? 'Seu nome' : isImpostor ? 'Sua dica' : String(secret.label ?? 'Palavra secreta')
+  const text = String((modeId === 'hidden-name' ? secret.name : isImpostor ? secret.hint : secret.word) ?? '')
+  const note = isImpostor ? 'Você é o impostor' : modeId === 'word-hint' && secret.category ? String(secret.category) : null
+  // Presencial, a carta preta denunciaria o impostor de longe: fica igual à dos outros.
+  const dark = isImpostor && sessionMode === 'online'
 
-  function renderSecret() {
-    if (modeId === 'hidden-name') {
-      return (
-        <div>
-          <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: mutedColor, margin: '0 0 4px' }}>
-            Seu nome
-          </p>
-          <p style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: compact ? 22 : 30, letterSpacing: '-0.03em', color: textColor, margin: 0, lineHeight: 1 }}>
-            {String(secret.name ?? '')}
-          </p>
-        </div>
-      )
-    }
+  const eye = (
+    <button
+      type="button"
+      className={compact ? 'secret-eye' : 'sr-only'}
+      onClick={(e) => { e.stopPropagation(); toggle() }}
+      aria-label={revealed ? 'Ocultar card' : 'Revelar card'}
+    >
+      {revealed ? <EyeOff size={20} /> : <Eye size={20} />}
+    </button>
+  )
 
-    if (isImpostor) {
-      return (
-        <div>
-          <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: mutedColor, margin: '0 0 4px' }}>
-            Sua dica
-          </p>
-          <p style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: compact ? 22 : 30, letterSpacing: '-0.03em', color: textColor, margin: 0, lineHeight: 1 }}>
-            {String(secret.hint ?? '')}
-          </p>
-          <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: mutedColor, margin: '8px 0 0' }}>
-            Você é o impostor
-          </p>
-        </div>
-      )
-    }
-
+  if (compact) {
     return (
-      <div>
-        <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: mutedColor, margin: '0 0 4px' }}>
-          {String(secret.label ?? 'Palavra secreta')}
-        </p>
-        <p style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: compact ? 22 : 30, letterSpacing: '-0.03em', color: textColor, margin: 0, lineHeight: 1 }}>
-          {String(secret.word ?? '')}
-        </p>
-        {!!secret.category && (
-          <p style={{ fontSize: 12, color: mutedColor, margin: '6px 0 0', fontWeight: 600 }}>
-            {String(secret.category)}
-          </p>
-        )}
+      <div className={`secret-strip ${revealed ? 'is-open' : ''}`} onClick={toggle}>
+        <span>
+          {revealed ? (<><small>{label}</small><strong>{text}</strong>{note && <small>{note}</small>}</>) : 'Toque para ver seu card'}
+        </span>
+        {eye}
       </div>
     )
   }
 
   return (
-    <div
-      onClick={() => setRevealed((v) => !v)}
-      style={{
-        background: cardBg,
-        border: '2.5px solid var(--color-ink)',
-        borderRadius: 'var(--radius-card)',
-        boxShadow: 'var(--shadow-hard-lg)',
-        padding: compact ? '12px 16px' : '20px',
-        cursor: 'pointer',
-        userSelect: 'none',
-        position: 'relative',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
-        <div style={{ flex: 1 }}>
-          {revealed ? (
-            renderSecret()
-          ) : (
-            <div style={{ textAlign: 'center', padding: compact ? '4px 0' : '12px 0' }}>
-              <p style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: 14,
-                fontWeight: 700,
-                color: textColor,
-                margin: 0,
-                opacity: 0.7,
-              }}>
-                Toque para ver seu card
-              </p>
-            </div>
-          )}
-        </div>
-        <button
-          onClick={(e) => { e.stopPropagation(); setRevealed((v) => !v) }}
-          style={{
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            padding: 4,
-            color: textColor,
-            opacity: 0.6,
-            flexShrink: 0,
-          }}
-          aria-label={revealed ? 'Ocultar card' : 'Revelar card'}
-        >
-          {revealed ? <EyeOff size={18} /> : <Eye size={18} />}
-        </button>
-      </div>
+    <div className="secret" onClick={toggle}>
+      {revealed ? (
+        <GameCard key="face" modeId={modeId} dark={dark} label={label} className="secret-flip">
+          <CardText>{text}</CardText>
+          {note && <small className="secret-note">{note}</small>}
+        </GameCard>
+      ) : (
+        <>
+          <GameCardBack key="back" modeId={modeId} className="secret-flip" />
+          <span className="secret-hint">Toque para ver seu card</span>
+        </>
+      )}
+      {eye}
     </div>
   )
 }

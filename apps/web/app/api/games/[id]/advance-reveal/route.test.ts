@@ -6,8 +6,8 @@ import { setSessionPlayer, jsonRequest } from '@/lib/game/testing/route-helpers'
 import { createTestRoom, cleanupTestRoom } from '@/lib/game/testing/db-helpers'
 import { POST } from './route'
 
-function call(gameId: string) {
-  const req = jsonRequest(`http://localhost/api/games/${gameId}/advance-reveal`, undefined)
+function call(gameId: string, body?: unknown) {
+  const req = jsonRequest(`http://localhost/api/games/${gameId}/advance-reveal`, body)
   return POST(req, { params: Promise.resolve({ id: gameId }) })
 }
 
@@ -40,10 +40,15 @@ describe('POST /api/games/[id]/advance-reveal', () => {
     }
 
     setSessionPlayer(players[0].id)
-    const res = await call(game.id)
+    const { revealKey } = (await getPublicGameState(game.id))!
+    const res = await call(game.id, { fromKey: revealKey })
     expect(res.status).toBe(200)
-    const data = await res.json()
-    expect(data).toHaveProperty('phaseChanged')
+    expect(await res.json()).toHaveProperty('phaseChanged')
+    expect((await getPublicGameState(game.id))!.revealStep).toBe(1)
+
+    // Segundo toque com a tela velha: não abre a próxima.
+    expect((await call(game.id, { fromKey: revealKey })).status).toBe(200)
+    expect((await getPublicGameState(game.id))!.revealStep).toBe(1)
   })
 
   it('não-host não pode revelar: 400', async () => {

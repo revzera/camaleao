@@ -1,8 +1,10 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
-import { Badge } from '@/components/ui/badge'
-import { VoteOption } from '@/components/ui/vote-option'
+import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react'
+import { Check } from 'lucide-react'
+import { TableRing } from '@/components/table/table-ring'
+import { GameCard } from '@/components/table/game-card'
+import { TimeBar } from '@/components/game/shared/answer-countdown-bar'
 import type { GameState } from '@/components/game/game-types'
 
 export function PhaseVoting({
@@ -13,6 +15,7 @@ export function PhaseVoting({
   onVote,
   isHost,
   onForce,
+  card,
 }: {
   game: GameState
   currentPlayerId: string
@@ -21,6 +24,8 @@ export function PhaseVoting({
   onVote: (id: string) => void
   isHost: boolean
   onForce: () => void
+  /** Carta secreta de quem está nesta tela. */
+  card?: ReactNode
 }) {
   const TOTAL_SECS = 30
   const CLOSE_SECS = 5
@@ -81,96 +86,33 @@ export function PhaseVoting({
     : (timeLeft / TOTAL_SECS) * 100
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div className="phase phase--fill">
+      <h2 className="phase-title">Quem é o impostor?</h2>
+      <TimeBar pct={timerPct} urgent={shouldClose || urgent}>
+        {shouldClose ? `Encerrando em ${closeCountdown}s…` : `${timeLeft}s restantes`}
+      </TimeBar>
 
-      {/* Header */}
-      <div style={{ textAlign: 'center' }}>
-        <Badge tone="impostor">Votação</Badge>
-        <h2
-          style={{
-            margin: '12px 0 0',
-            fontFamily: 'var(--font-display)',
-            fontWeight: 800,
-            fontSize: 32,
-            letterSpacing: '-0.03em',
-            color: 'var(--color-ink)',
-          }}
-        >
-          Quem é o impostor?
-        </h2>
-      </div>
+      <TableRing
+        people={game.players}
+        meId={currentPlayerId}
+        canPick={(p) => p.id !== currentPlayerId}
+        onSeat={(p) => { if (!shouldClose && !loading) onVote(p.id) }}
+        lit={(p) => p.id === votedFor}
+        badge={(p) => (votedSet.has(p.id) ? <span className="seat-check" title="Já votou"><Check size={15} strokeWidth={4} /></span> : null)}
+        toss={{ givenTo: votedFor, disabled: shouldClose, onAim: () => { try { navigator.vibrate?.(12) } catch { /* sem suporte */ } } }}
+      >
+        <GameCard art modeId={game.modeId} className="toss-card">É você!</GameCard>
+      </TableRing>
 
-      {/* Timer bar */}
-      <div>
-        <div style={{ height: 6, background: 'var(--color-paper-3)', borderRadius: 99, overflow: 'hidden', border: '1.5px solid var(--color-ink)' }}>
-          <div style={{
-            height: '100%',
-            width: `${timerPct}%`,
-            background: shouldClose ? 'var(--color-tomato)' : urgent ? 'var(--color-tomato)' : 'var(--color-marigold)',
-            transition: 'width 0.5s linear, background 0.3s',
-            borderRadius: 99,
-          }} />
-        </div>
-        <p style={{
-          margin: '6px 0 0',
-          textAlign: 'center',
-          fontSize: 13,
-          fontWeight: 700,
-          color: shouldClose ? 'var(--color-tomato)' : urgent ? 'var(--color-tomato)' : 'var(--color-ink-soft)',
-          fontFamily: 'var(--font-display)',
-        }}>
+      <p className="phase-status" role="status">
+        <span>{count} de {total} votaram</span>
+        <small>
           {shouldClose
-            ? `Encerrando em ${closeCountdown}s…`
-            : `${timeLeft}s restantes`}
-        </p>
-      </div>
-
-      {/* Vote progress dots */}
-      <div style={{ display: 'flex', gap: 5, justifyContent: 'center', flexWrap: 'wrap' }}>
-        {game.players.slice(0, total).map((p) => {
-          const hasVoted = votedSet.has(p.id)
-          return (
-            <span
-              key={p.id}
-              title={hasVoted ? p.nick : undefined}
-              style={{
-                width: 26, height: 12, borderRadius: 4,
-                border: '2px solid var(--color-ink)',
-                background: hasVoted ? p.color : 'var(--color-paper)',
-                display: 'inline-block',
-                transition: 'background 0.25s',
-              }}
-            />
-          )
-        })}
-      </div>
-      <p style={{ margin: '-8px 0 0', textAlign: 'center', fontSize: 12, fontWeight: 600, color: 'var(--color-ink-soft)' }}>
-        {count} de {total} votaram
+            ? `${allVoted ? 'Todos votaram!' : 'Tempo esgotado!'} Mudanças encerradas.`
+            : votedFor ? 'Dá pra trocar até fechar.' : 'Jogue a carta em quem está fingindo.'}
+        </small>
       </p>
-
-      {/* Vote grid — always visible */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-        {game.players
-          .filter((p) => p.id !== currentPlayerId)
-          .map((p, i) => (
-            <VoteOption
-              key={p.id}
-              nick={p.nick}
-              color={p.color}
-              selected={votedFor === p.id}
-              dimmed={!!votedFor && votedFor !== p.id}
-              onSelect={() => !shouldClose && onVote(p.id)}
-              tilt={i % 2 ? 4 : -4}
-              disabled={loading || shouldClose}
-            />
-          ))}
-      </div>
-
-      {shouldClose && (
-        <p style={{ textAlign: 'center', fontSize: 13, fontWeight: 600, color: 'var(--color-ink-soft)', margin: 0 }}>
-          {allVoted ? 'Todos votaram!' : 'Tempo esgotado!'} Mudanças encerradas.
-        </p>
-      )}
+      {card}
     </div>
   )
 }

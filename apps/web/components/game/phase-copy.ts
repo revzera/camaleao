@@ -10,13 +10,14 @@ export function phaseLabel(phase: string, modeId?: string): string {
     teamAnswering:   'Respostas',
     roundReveal:     'Revelação',
     betting:         'Aposta',
+    cardVoting:      'Voto secreto',
     reveal:          'Resultado',
   }
   return labels[phase] ?? phase
 }
 
 export function phaseTitleShort(phase: string, modeId?: string): string {
-  if (phase === 'clueGiving') return modeId === 'word-hint' ? 'Fase de perguntas' : 'Fase de dicas'
+  if (phase === 'clueGiving') return modeId === 'word-hint' ? 'Perguntas' : 'Dicas'
   if (phase === 'answering' && modeId === 'quem-sabe-mais') return 'Quem Sabe Mais?'
   if (phase === 'roundReveal' && modeId === 'quem-sabe-mais') return 'Revelação'
   const labels: Record<string, string> = {
@@ -29,6 +30,7 @@ export function phaseTitleShort(phase: string, modeId?: string): string {
     teamAnswering:   'Bronexão',
     roundReveal:     'Revelação',
     betting:         'Aposta',
+    cardVoting:      'Quem faria isso?',
     reveal:          'Resultado',
   }
   return labels[phase] ?? phase

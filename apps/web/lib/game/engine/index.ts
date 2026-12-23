@@ -2,7 +2,7 @@ import { prisma } from '@/lib/db/prisma'
 import { Prisma } from '@/lib/db/generated/client'
 import { getMode } from '../modes'
 import { resolveWinRule, topVoted } from '../win-rules'
-import type { SetupContext, WinRuleId, ContentSourceType, RoleAssignment, ModeRuntimeHelpers } from '../types'
+import type { SetupContext, WinRuleId, ContentSourceType, RoleAssignment, ModeRuntimeHelpers, GameResult } from '../types'
 
 const j = (v: unknown) => v as unknown as Prisma.InputJsonValue
 
@@ -32,10 +32,25 @@ function buildRuntimeHelpers(gameId: string, snap: Record<string, unknown>, clie
     }))
   }
 
+  // Acumula os patches desta chamada: dois updateSnap seguidos na mesma ação
+  // somam, em vez de o segundo apagar o primeiro.
+  let current = snap
+
   return {
     snap,
+    db: client,
     async updateSnap(patch) {
-      await client.game.update({ where: { id: gameId }, data: { configSnap: j({ ...snap, ...patch }) } })
+      current = { ...current, ...patch }
+      await client.game.update({ where: { id: gameId }, data: { configSnap: j(current) } })
+    },
+    async updateRoomConfig(patch) {
+      const game = await client.game.findUnique({
+        where: { id: gameId },
+        select: { roomId: true, room: { select: { config: true } } },
+      })
+      if (!game) throw new Error('Jogo não encontrado')
+      const config = { ...((game.room.config as Record<string, unknown> | null) ?? {}), ...patch }
+      await client.room.update({ where: { id: game.roomId }, data: { config: j(config) } })
     },
     async updatePhase(phase) {
       await client.game.update({ where: { id: gameId }, data: { phase } })
@@ -81,6 +96,129 @@ function buildRuntimeHelpers(gameId: string, snap: Record<string, unknown>, clie
   }
 }
 
+// ─── Porta única de escrita ───────────────────────────────────────────────────
+
+type LockedGame = NonNullable<Awaited<ReturnType<typeof loadLockedGame>>>
+
+async function loadLockedGame(tx: Prisma.TransactionClient, gameId: string) {
+  await tx.$queryRaw`SELECT id FROM "Game" WHERE id = ${gameId} FOR UPDATE`
+  return tx.game.findUnique({
+    where: { id: gameId },
+    include: { room: { select: { hostPlayerId: true } } },
+  })
+}
+
+/**
+ * TODA escrita numa partida em andamento passa por aqui. A linha do Game é
+ * travada e só DEPOIS o estado é lido: duas ações simultâneas entram em fila,
+ * e a segunda enxerga o que a primeira gravou. Sem isso, dois celulares
+ * enviando juntos liam o mesmo configSnap e um apagava a resposta do outro.
+ *
+ * Dentro de `fn`, usar sempre `tx` (ou os helpers), nunca o `prisma` global:
+ * outra conexão esperaria a linha que esta transação segura.
+ */
+async function withGameLock<T>(
+  gameId: string,
+  fn: (tx: Prisma.TransactionClient, game: LockedGame) => Promise<T>,
+): Promise<T> {
+  return prisma.$transaction(
+    async (tx) => {
+      const game = await loadLockedGame(tx, gameId)
+      if (!game) throw new Error('Jogo não encontrado')
+      return fn(tx, game)
+    },
+    // O default de 5s do Prisma estoura fácil com a latência da Neon.
+    { timeout: 15_000, maxWait: 10_000 },
+  )
+}
+
+function assertHost(game: LockedGame, playerId: string, message: string) {
+  if (game.room.hostPlayerId !== playerId) throw new Error(message)
+}
+
+/** Executa uma ação de modo dentro de uma trava já aberta. */
+async function runModeAction<T>(
+  tx: Prisma.TransactionClient,
+  game: { id: string; modeId: string; phase: string; configSnap: unknown },
+  playerId: string,
+  actionName: string,
+  args: Record<string, unknown> = {},
+): Promise<T> {
+  const action = getMode(game.modeId).actions?.[actionName]
+  if (!action) throw new Error('Ação não suportada por este modo')
+  const helpers = buildRuntimeHelpers(game.id, game.configSnap as Record<string, unknown>, tx)
+  return action({ gameId: game.id, playerId, phase: game.phase, args, ...helpers }) as Promise<T>
+}
+
+/** Trava a partida e executa a ação do modo. */
+async function dispatchAction<T>(
+  gameId: string,
+  playerId: string,
+  actionName: string,
+  args: Record<string, unknown> = {},
+  hostOnlyMessage?: string,
+): Promise<T> {
+  return withGameLock(gameId, (tx, game) => {
+    if (hostOnlyMessage) assertHost(game, playerId, hostOnlyMessage)
+    return runModeAction<T>(tx, game, playerId, actionName, args)
+  })
+}
+
+/** Leituras de modo não disputam a trava: são chamadas a cada poll. */
+async function readModeState<T>(gameId: string, playerId: string, actionName: string): Promise<T> {
+  const game = await prisma.game.findUnique({ where: { id: gameId } })
+  if (!game) throw new Error('Jogo não encontrado')
+  const action = getMode(game.modeId).actions?.[actionName]
+  if (!action) throw new Error('Ação não suportada por este modo')
+  const helpers = buildRuntimeHelpers(gameId, game.configSnap as Record<string, unknown>)
+  return action({ gameId, playerId, phase: game.phase, args: {}, ...helpers }) as Promise<T>
+}
+
+// ─── Turnos de dica ───────────────────────────────────────────────────────────
+
+/**
+ * De quem é a vez vem de um índice próprio, não da contagem de dicas: quando
+ * alguém sai da sala as dicas dela são apagadas, e a contagem voltaria atrás.
+ * O fallback cobre partidas iniciadas antes deste campo existir.
+ */
+function turnIndexOf(snap: Record<string, unknown>, clueCount: number): number {
+  return typeof snap.turnIndex === 'number' ? snap.turnIndex : clueCount
+}
+
+/** Rodada (a partir de 0) da posição `index`: quantas vezes aquele jogador já
+ *  apareceu antes na ordem. Continua certa depois que alguém sai. */
+function roundOfTurn(turnOrder: string[], index: number): number {
+  if (turnOrder.length === 0) return 0
+  const i = Math.min(index, turnOrder.length - 1)
+  return turnOrder.slice(0, i).filter((id) => id === turnOrder[i]).length
+}
+
+function freshTurnDeadline(snap: Record<string, unknown>): number | undefined {
+  const sec = snap.answerTimeSec
+  return typeof sec === 'number' && sec > 0 ? Date.now() + sec * 1000 : undefined
+}
+
+/** Fecha o turno atual com `text` e passa a vez, tudo na transação recebida. */
+async function closeTurn(tx: Prisma.TransactionClient, game: LockedGame, text: string) {
+  const snap = game.configSnap as Record<string, unknown>
+  const turnOrder = (snap.turnOrder as string[]) ?? []
+  const index = turnIndexOf(snap, await tx.clue.count({ where: { gameId: game.id } }))
+  if (index >= turnOrder.length) throw new Error('Todos já jogaram')
+
+  const clue = await tx.clue.create({
+    data: { gameId: game.id, playerId: turnOrder[index], text, order: index },
+  })
+  const finished = index + 1 >= turnOrder.length
+  await tx.game.update({
+    where: { id: game.id },
+    data: {
+      configSnap: j({ ...snap, turnIndex: index + 1, turnExpiresAt: finished ? undefined : freshTurnDeadline(snap) }),
+      ...(finished ? { phase: 'discussion' } : {}),
+    },
+  })
+  return { clue, phaseChanged: finished ? ('discussion' as const) : null }
+}
+
 export interface GameConfig {
   modeId: string
   winRule?: WinRuleId
@@ -98,6 +236,7 @@ export interface GameConfig {
   // top10-duvido
   customItems?: string
   livesPerPlayer?: number
+  top10EndRule?: 'lives' | 'list'
   listId?: string
   excludedCategories?: string[]
   // who-knows-you
@@ -111,6 +250,11 @@ export interface GameConfig {
    * colocação (com aposta na final) ou +1/-1 por mais perto/mais longe (sem
    * aposta). Ver setup() em lib/game/modes/quem-sabe-mais.ts. */
   qsmScoringMode?: string
+  // amigo-da-onca
+  /** Quem lê a carta antes dos outros (null = todo mundo vê junto). */
+  oncaReaderId?: string | null
+  oncaAdult?: boolean
+  oncaGoal?: number
 }
 
 // ─── Start ────────────────────────────────────────────────────────────────────
@@ -193,7 +337,10 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
     : Array.from({ length: rounds }, () => singleRound).flat()
 
   // Primeira fase real (pula 'setup' que é interno)
-  const firstPhase = mode.phases.filter((p) => p !== 'setup')[0] ?? 'discussion'
+  const firstPhase =
+    (Array.isArray(setupResult) ? undefined : setupResult.firstPhase) ??
+    mode.phases.filter((p) => p !== 'setup')[0] ??
+    'discussion'
   const votingExpiresAt = firstPhase === 'voting' ? Date.now() + 30_000 : undefined
   // word-hint: timer por turno na fase de perguntas (0/indefinido = sem limite).
   // quem-sabe-mais: mesmo campo/mecanismo, controlando a fase 'answering'
@@ -212,13 +359,23 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
       : undefined
 
   const game = await prisma.$transaction(async (tx) => {
+    // Dois toques em "Começar" criavam duas partidas na mesma sala. A trava
+    // na Room enfileira os inícios, e o segundo encontra a partida do primeiro.
+    await tx.$queryRaw`SELECT id FROM "Room" WHERE id = ${room.id} FOR UPDATE`
+    const fresh = await tx.room.findUnique({ where: { id: room.id }, select: { status: true } })
+    const running = await tx.game.findFirst({ where: { roomId: room.id, endedAt: null }, select: { id: true } })
+    if (running && fresh?.status === 'IN_GAME') throw new Error('Jogo já em andamento')
+    if (running) {
+      await tx.game.updateMany({ where: { roomId: room.id, endedAt: null }, data: { endedAt: new Date() } })
+    }
+
     const g = await tx.game.create({
       data: {
         roomId: room.id,
         modeId: config.modeId,
         phase: firstPhase,
         configSnap: j({
-          ...config, turnOrder,
+          ...config, turnOrder, turnIndex: 0,
           // Persiste o default aplicado (ex.: 15s do quem-sabe-mais) quando o
           // host não escolheu nada — assim o próprio modo, ao reabrir
           // 'answering' pra próxima rodada (ver advanceReveal em
@@ -303,7 +460,7 @@ export async function getPublicGameState(gameId: string) {
       room: {
         include: {
           players: {
-            select: { id: true, nick: true, color: true, isHost: true, connected: true },
+            select: { id: true, nick: true, color: true, face: true, isHost: true, connected: true },
             orderBy: { joinedAt: 'asc' },
           },
         },
@@ -318,10 +475,15 @@ export async function getPublicGameState(gameId: string) {
   // word-hint repaginado: 1 pergunta coringa por rodada, todo mundo responde
   // (a resposta é o próprio Clue). Rodada atual = quantas voltas completas de
   // turnOrder já rolaram, igual ao cálculo de "de quem é a vez" acima.
-  const clueRoundQuestions = (snap.roundQuestions as string[] | undefined) ?? null
-  const clueUniquePlayerCount = new Set(turnOrder).size || 1
-  const currentClueRoundIndex = Math.floor(game.clues.length / clueUniquePlayerCount)
-  const currentClueQuestion = clueRoundQuestions ? (clueRoundQuestions[currentClueRoundIndex] ?? null) : null
+  // `roundQuestions` também é usado pelo who-knows-you, com outro formato e com
+  // as rodadas futuras dentro: só o word-hint pode expor este campo.
+  const turnIndex = turnIndexOf(snap, game.clues.length)
+  const currentClueRoundIndex = roundOfTurn(turnOrder, turnIndex)
+  const clueRoundQuestions =
+    game.modeId === 'word-hint'
+      ? ((snap.roundQuestions as string[] | undefined)?.slice(0, currentClueRoundIndex + 1) ?? null)
+      : null
+  const currentClueQuestion = clueRoundQuestions?.[currentClueRoundIndex] ?? null
 
   // Três leituras independentes (não dependem uma da outra) — chamado a cada
   // poll/refetch de CADA jogador durante a partida inteira, então rodar em
@@ -396,16 +558,20 @@ export async function getPublicGameState(gameId: string) {
   return {
     id: game.id,
     phase: game.phase,
+    revealKey: revealKeyOf(game),
     modeId: game.modeId,
     // O tema/categoria é público (precisa ser, senão ninguém sabe o que responder) —
     // só os 10 itens da lista (top10Targets) são segredo e nunca saem daqui.
     top10Title: (snap.top10Title as string | undefined) ?? null,
+    top10ListNumber: ((snap.top10FinishedTitles as string[] | undefined)?.length ?? 0) + 1,
     currentClueQuestion,
     clueRoundQuestions: clueRoundQuestions,
     turnOrder,
+    turnIndex,
+    clueRound: currentClueRoundIndex,
     currentTurnPlayerId:
       game.phase === 'clueGiving'
-        ? (turnOrder[game.clues.length] ?? null)
+        ? (turnOrder[turnIndex] ?? null)
         : game.phase === 'answering'
         ? ((snap.currentTurnPlayerId as string | undefined) ?? null)
         : null,
@@ -414,18 +580,21 @@ export async function getPublicGameState(gameId: string) {
       nick: c.player.nick,
       text: c.text,
       order: c.order,
+      round: roundOfTurn(turnOrder, c.order),
     })),
     voteCount,
     votedPlayerIds: votes.map((v) => v.voterId),
     eligibleVoters,
     votingExpiresAt: (snap.votingExpiresAt as number | undefined) ?? null,
     turnExpiresAt: (snap.turnExpiresAt as number | undefined) ?? null,
+    guesserId: (snap.guesserId as string | undefined) ?? null,
+    guessExpiresAt: (snap.guessExpiresAt as number | undefined) ?? null,
     answerTimeSec: (snap.answerTimeSec as number | undefined) ?? null,
     livesByPlayer: (snap.livesByPlayer as Record<string, number> | undefined) ?? null,
     pendingAnswer: pendingAnswerSnap
       ? { playerId: pendingAnswerSnap.playerId, text: pendingAnswerSnap.text }
       : null,
-    answers: answers.map((a) => ({
+    answers: answers.filter((a) => a.order >= ((snap.top10ListStart as number | undefined) ?? 0)).map((a) => ({
       playerId: a.playerId,
       nick: a.player.nick,
       text: a.text,
@@ -528,120 +697,111 @@ export async function getPublicGameState(gameId: string) {
         qsmScoringMode: (snap.qsmScoringMode as string | undefined) ?? 'coins',
       }
     })(),
+    ...getMode(game.modeId).publicState?.({ snap, phase: game.phase, hostPlayerId: game.room.hostPlayerId }),
   }
 }
 
 // ─── Jogador saiu no meio da partida ──────────────────────────────────────────
 
+const MIN_PLAYERS_WITH_IMPOSTOR = 3
+
 /**
- * Reconcilia as estruturas de turno/rodada quando um jogador sai durante uma
- * partida em andamento. Sem isso, o turno/rodada fica esperando pra sempre por
- * alguém que nunca mais vai agir (o jogador foi removido do banco).
+ * Ajusta a partida quando alguém sai no meio. Com `removePlayer`, apaga o
+ * jogador na MESMA transação: entre ajustar o turno e apagar, nenhuma outra
+ * ação enxerga um estado pela metade.
  *
- * CRÍTICO: precisa rodar ANTES de deletar o Player (cascade apaga Assignment/
- * Clue/Answer do jogador — se rodar depois, `game.clues.length` já viria
- * errado e a matemática de índice do turno quebraria).
+ * O ajuste roda ANTES de apagar porque o delete leva junto Assignment, Clue,
+ * Answer e votos do jogador.
  */
-export async function handlePlayerLeftGame(gameId: string, departedPlayerId: string) {
-  const game = await prisma.game.findUnique({ where: { id: gameId }, include: { clues: true } })
-  if (!game || game.endedAt) return
+export async function handlePlayerLeftGame(
+  gameId: string,
+  departedPlayerId: string,
+  { removePlayer = false }: { removePlayer?: boolean } = {},
+) {
+  await withGameLock(gameId, async (tx, game) => {
+    if (!game.endedAt) await reconcileDeparture(tx, game, departedPlayerId)
+    if (removePlayer) await tx.player.deleteMany({ where: { id: departedPlayerId } })
+  })
+}
 
+async function reconcileDeparture(tx: Prisma.TransactionClient, game: LockedGame, departedPlayerId: string) {
   const snap = game.configSnap as Record<string, unknown>
+  const mode = getMode(game.modeId)
+  const assignments = await tx.assignment.findMany({ where: { gameId: game.id } })
+  const departed = assignments.find((a) => a.playerId === departedPlayerId)
+  if (!departed) return
 
-  // word-hint / hidden-name: turno de dicas
-  if (game.phase === 'clueGiving') {
-    const turnOrder = (snap.turnOrder as string[] | undefined) ?? []
-    if (!turnOrder.includes(departedPlayerId)) return
-
-    const currentIndex = game.clues.length
-    const prefix = turnOrder.slice(0, currentIndex)
-    const suffix = turnOrder.slice(currentIndex).filter((id) => id !== departedPlayerId)
-    const newTurnOrder = [...prefix, ...suffix]
-
-    // word-hint: reinicia o timer, já que quem estava na vez pode ter mudado.
-    const answerTimeSec = snap.answerTimeSec as number | undefined
-    const turnExpiresAt =
-      typeof answerTimeSec === 'number' && answerTimeSec > 0 ? Date.now() + answerTimeSec * 1000 : undefined
-
-    if (currentIndex >= newTurnOrder.length) {
-      await prisma.game.update({
-        where: { id: gameId },
-        data: { phase: 'discussion', configSnap: j({ ...snap, turnOrder: newTurnOrder }) },
-      })
-    } else {
-      await prisma.game.update({
-        where: { id: gameId },
-        data: { configSnap: j({ ...snap, turnOrder: newTurnOrder, ...(turnExpiresAt ? { turnExpiresAt } : {}) }) },
-      })
+  if (mode.defaultImpostors > 0 && !departed.isDealer) {
+    // Pego e saiu na hora do palpite: vale como palpite não dado.
+    if (game.phase === 'impostorGuess') {
+      if (((snap.guesserId as string | undefined) ?? departedPlayerId) === departedPlayerId && departed.role === 'impostor') {
+        await revealGame(tx, game.id)
+      }
+      return
     }
-    return
-  }
 
-  // word-hint: o impostor saiu bem na hora do próprio palpite — ninguém mais
-  // pode responder por ele, então revela direto (conta como palpite não dado).
-  if (game.phase === 'impostorGuess') {
-    const assignments = await prisma.assignment.findMany({ where: { gameId } })
-    const impostorAssignment = assignments.find((a) => a.role === 'impostor')
-    if (impostorAssignment?.playerId === departedPlayerId) {
-      await revealGame(gameId)
-    }
-    return
-  }
-
-  // Modos já migrados pro contrato onPlayerLeft (ADR-004) reconciliam o
-  // próprio estado aqui — o engine não sabe (nem precisa saber) o shape
-  // interno de cada modo. Modos ainda não migrados caem nos blocos abaixo.
-  {
-    const mode = getMode(game.modeId)
-    if (mode.onPlayerLeft) {
-      const helpers = buildRuntimeHelpers(gameId, snap)
-      await mode.onPlayerLeft({ gameId, departedPlayerId, phase: game.phase, ...helpers })
+    // Sem impostor não há quem caçar, e com dois jogadores não há o que
+    // descobrir: anula, em vez de dar a vitória a quem foi embora.
+    const remaining = assignments.filter((a) => a.playerId !== departedPlayerId && !a.isDealer)
+    const impostorsLeft = remaining.some((a) => a.role === 'impostor')
+    if (!impostorsLeft || remaining.length < MIN_PLAYERS_WITH_IMPOSTOR) {
+      await revealGame(
+        tx,
+        game.id,
+        impostorsLeft ? 'Ficou pouca gente pra continuar' : 'O impostor saiu da sala',
+      )
       return
     }
   }
 
+  if (game.phase === 'clueGiving') {
+    const turnOrder = (snap.turnOrder as string[] | undefined) ?? []
+    if (!turnOrder.includes(departedPlayerId)) return
+    const index = turnIndexOf(snap, await tx.clue.count({ where: { gameId: game.id } }))
+    const nextOrder = [
+      ...turnOrder.slice(0, index),
+      ...turnOrder.slice(index).filter((id) => id !== departedPlayerId),
+    ]
+    const finished = index >= nextOrder.length
+    const wasTheirTurn = turnOrder[index] === departedPlayerId
+    await tx.game.update({
+      where: { id: game.id },
+      data: {
+        configSnap: j({
+          ...snap,
+          turnOrder: nextOrder,
+          turnIndex: index,
+          ...(finished ? { turnExpiresAt: undefined } : wasTheirTurn ? { turnExpiresAt: freshTurnDeadline(snap) } : {}),
+        }),
+        ...(finished ? { phase: 'discussion' } : {}),
+      },
+    })
+    return
+  }
+
+  // Cada modo ajusta o próprio estado (ADR-004): o engine não conhece o shape.
+  if (mode.onPlayerLeft) {
+    const helpers = buildRuntimeHelpers(game.id, snap, tx)
+    await mode.onPlayerLeft({ gameId: game.id, departedPlayerId, phase: game.phase, ...helpers })
+  }
 }
 
 // ─── Dica ─────────────────────────────────────────────────────────────────────
 
 export async function submitClue(gameId: string, playerId: string, text: string) {
-  const game = await prisma.game.findUnique({
-    where: { id: gameId },
-    include: { clues: true },
+  return withGameLock(gameId, async (tx, game) => {
+    if (game.phase !== 'clueGiving') throw new Error('Não é fase de dicas')
+    const snap = game.configSnap as Record<string, unknown>
+    const index = turnIndexOf(snap, await tx.clue.count({ where: { gameId } }))
+    if ((snap.turnOrder as string[])[index] !== playerId) throw new Error('Não é a sua vez')
+    return closeTurn(tx, game, text.trim())
   })
-  if (!game) throw new Error('Jogo não encontrado')
-  if (game.phase !== 'clueGiving') throw new Error('Não é fase de dicas')
-
-  const snap = game.configSnap as Record<string, unknown>
-  const turnOrder = snap.turnOrder as string[]
-  const currentIndex = game.clues.length
-
-  if (turnOrder[currentIndex] !== playerId) throw new Error('Não é a sua vez')
-
-  const clue = await prisma.clue.create({
-    data: { gameId, playerId, text: text.trim(), order: currentIndex },
-  })
-
-  // Auto-avança para discussion quando todos derem dica
-  const nextIndex = currentIndex + 1
-  if (nextIndex >= turnOrder.length) {
-    await prisma.game.update({ where: { id: gameId }, data: { phase: 'discussion' } })
-    return { clue, phaseChanged: 'discussion' as const }
-  }
-
-  // word-hint: reinicia o timer do próximo turno.
-  const answerTimeSec = snap.answerTimeSec as number | undefined
-  if (typeof answerTimeSec === 'number' && answerTimeSec > 0) {
-    await prisma.game.update({
-      where: { id: gameId },
-      data: { configSnap: j({ ...snap, turnExpiresAt: Date.now() + answerTimeSec * 1000 }) },
-    })
-  }
-
-  return { clue, phaseChanged: null }
 }
 
 // ─── Avanço de fase ───────────────────────────────────────────────────────────
+
+const VOTING_MS = 30_000
+const IMPOSTOR_GUESS_MS = 60_000
 
 const phaseFlow: Record<string, string> = {
   clueGiving: 'discussion', // host pode encerrar dicas antes do tempo
@@ -650,526 +810,283 @@ const phaseFlow: Record<string, string> = {
   impostorGuess: 'reveal',
 }
 
-export async function advancePhase(gameId: string, hostPlayerId: string) {
-  const game = await prisma.game.findUnique({
-    where: { id: gameId },
-    include: { room: { select: { hostPlayerId: true } } },
-  })
-  if (!game) throw new Error('Jogo não encontrado')
-  if (game.room.hostPlayerId !== hostPlayerId) throw new Error('Apenas o host pode avançar a fase')
+/** Fases que um modo encerra com ação própria em vez da transição genérica. */
+const modePhaseExit: Record<string, { action: string; next: string }> = {
+  'who-am-i:discussion': { action: 'resolveReveal', next: 'reveal' },
+  'who-knows-you:teamAssign': { action: 'confirmTeams', next: 'teamAnswering' },
+}
 
-  // who-am-i: sem votação — discussion vai direto pro reveal, com apuração
-  // própria (mode.actions.resolveReveal), não a genérica de impostor.
-  if (game.modeId === 'who-am-i' && game.phase === 'discussion') {
-    const mode = getMode(game.modeId)
-    const action = mode.actions?.resolveReveal
-    if (!action) throw new Error('Ação não suportada por este modo')
-    const snap = game.configSnap as Record<string, unknown>
-    const helpers = buildRuntimeHelpers(gameId, snap)
-    await action({ gameId, playerId: hostPlayerId, phase: game.phase, args: {}, ...helpers })
-    return 'reveal'
-  }
+/**
+ * `fromPhase` é a fase que o host estava vendo ao tocar. Se a partida já saiu
+ * dela (segundo toque, ou o relógio chegou antes), não faz nada: sem isso, o
+ * toque repetido pulava a votação inteira.
+ */
+export async function advancePhase(gameId: string, hostPlayerId: string, fromPhase?: string): Promise<string> {
+  return withGameLock(gameId, async (tx, game) => {
+    assertHost(game, hostPlayerId, 'Apenas o host pode avançar a fase')
+    if (fromPhase && fromPhase !== game.phase) return game.phase
 
-  // who-knows-you: fechar a montagem de times precisa recalcular o alvo das
-  // perguntas "freeAboutMember" com a composição FINAL (pode ter mudado com
-  // trocas de time), não a genérica de transição de fase.
-  if (game.modeId === 'who-knows-you' && game.phase === 'teamAssign') {
-    const mode = getMode(game.modeId)
-    const action = mode.actions?.confirmTeams
-    if (!action) throw new Error('Ação não suportada por este modo')
-    const snap = game.configSnap as Record<string, unknown>
-    const helpers = buildRuntimeHelpers(gameId, snap)
-    await action({ gameId, playerId: hostPlayerId, phase: game.phase, args: {}, ...helpers })
-    return 'teamAnswering'
-  }
-
-  const next = phaseFlow[game.phase]
-  if (!next) throw new Error(`Não é possível avançar a partir de: ${game.phase}`)
-
-  // voting→reveal precisa rodar o reveal (apurar votos)
-  if (next === 'reveal') {
-    const snap = game.configSnap as Record<string, unknown>
-    const winRule = snap.winRule as string
-    if (winRule === 'IMPOSTOR_VOTED_BUT_GUESSES_WINS' && game.phase === 'voting') {
-      await prisma.game.update({ where: { id: gameId }, data: { phase: 'impostorGuess' } })
-      return 'impostorGuess'
+    const exit = modePhaseExit[`${game.modeId}:${game.phase}`]
+    if (exit) {
+      await runModeAction(tx, game, hostPlayerId, exit.action)
+      return exit.next
     }
-    return await revealGame(gameId)
-  }
 
-  // Ao entrar em voting, grava o timestamp de expiração para sincronizar clientes
-  if (next === 'voting') {
+    const next = phaseFlow[game.phase]
+    if (!next) throw new Error(`Não é possível avançar a partir de: ${game.phase}`)
+    if (game.phase === 'voting') return closeVoting(tx, game)
+    if (next === 'reveal') return revealGame(tx, gameId)
+
     const snap = game.configSnap as Record<string, unknown>
-    await prisma.game.update({
+    await tx.game.update({
       where: { id: gameId },
-      data: { phase: next, configSnap: j({ ...snap, votingExpiresAt: Date.now() + 30_000 }) },
+      data: {
+        phase: next,
+        configSnap: j({
+          ...snap,
+          turnExpiresAt: undefined,
+          ...(next === 'voting' ? { votingExpiresAt: Date.now() + VOTING_MS } : {}),
+        }),
+      },
     })
     return next
-  }
+  })
+}
 
-  await prisma.game.update({ where: { id: gameId }, data: { phase: next } })
-  return next
+/** Apura a votação. Na regra "Última chance", só abre o palpite se um impostor
+ *  foi mesmo o mais votado, e só ele pode palpitar. */
+async function closeVoting(
+  tx: Prisma.TransactionClient,
+  game: LockedGame,
+): Promise<'reveal' | 'voting' | 'impostorGuess'> {
+  const snap = game.configSnap as Record<string, unknown>
+  if (snap.winRule === 'IMPOSTOR_VOTED_BUT_GUESSES_WINS') {
+    const votes = await tx.vote.findMany({ where: { gameId: game.id }, select: { voterId: true, targetId: true } })
+    const eliminated = topVoted(votes)
+    const target = eliminated
+      ? await tx.assignment.findUnique({ where: { gameId_playerId: { gameId: game.id, playerId: eliminated } } })
+      : null
+    if (target?.role === 'impostor') {
+      await tx.game.update({
+        where: { id: game.id },
+        data: {
+          phase: 'impostorGuess',
+          configSnap: j({
+            ...snap,
+            votingExpiresAt: undefined,
+            guesserId: eliminated,
+            guessExpiresAt: Date.now() + IMPOSTOR_GUESS_MS,
+          }),
+        },
+      })
+      return 'impostorGuess'
+    }
+  }
+  return revealGame(tx, game.id)
 }
 
 // ─── Pular turno (host) ───────────────────────────────────────────────────────
 
-async function skipTurnInternal(gameId: string) {
-  const game = await prisma.game.findUnique({
-    where: { id: gameId },
-    include: { clues: true },
-  })
-  if (!game) throw new Error('Jogo não encontrado')
-  if (game.phase !== 'clueGiving') throw new Error('Não é fase de dicas')
-
-  const snap = game.configSnap as Record<string, unknown>
-  const turnOrder = snap.turnOrder as string[]
-  const currentIndex = game.clues.length
-  if (currentIndex >= turnOrder.length) throw new Error('Todos já jogaram')
-
-  await prisma.clue.create({
-    data: { gameId, playerId: turnOrder[currentIndex], text: '—', order: currentIndex },
-  })
-
-  const nextIndex = currentIndex + 1
-  if (nextIndex >= turnOrder.length) {
-    await prisma.game.update({ where: { id: gameId }, data: { phase: 'discussion' } })
-    return { phaseChanged: 'discussion' as const }
-  }
-
-  // word-hint: reinicia o timer do próximo turno.
-  const answerTimeSec = snap.answerTimeSec as number | undefined
-  if (typeof answerTimeSec === 'number' && answerTimeSec > 0) {
-    await prisma.game.update({
-      where: { id: gameId },
-      data: { configSnap: j({ ...snap, turnExpiresAt: Date.now() + answerTimeSec * 1000 }) },
-    })
-  }
-
-  return { phaseChanged: null }
-}
-
-export async function skipTurn(gameId: string, hostPlayerId: string) {
-  const game = await prisma.game.findUnique({
-    where: { id: gameId },
-    include: { room: { select: { hostPlayerId: true } } },
-  })
-  if (!game) throw new Error('Jogo não encontrado')
-  if (game.room.hostPlayerId !== hostPlayerId) throw new Error('Apenas o host pode pular turno')
-  return skipTurnInternal(gameId)
-}
-
-// ─── Expiração preguiçosa de timers (voto/turno) ──────────────────────────────
-// Não há cron/processo em background na Vercel (serverless, ver CLAUDE.md §3)
-// — então em vez disso, QUALQUER poll de estado público (getPublicGameState)
-// verifica se o timer da fase atual já venceu e, se sim, aplica a mesma
-// transição que o host aplicaria manualmente (fechar votação / pular turno).
-// Não é gated em hostPlayerId: precisa disparar a partir do poll de QUALQUER
-// jogador, inclusive se o host caiu.
-//
-// Idempotência: cada "claim" roda dentro de uma transação com lock (SELECT
-// ... FOR UPDATE no Game) que primeiro CONFERE a fase/expiração e already
-// LIMPA o campo de expiração antes de qualquer efeito colateral (revealGame,
-// skipTurnInternal) — dois polls concorrentes disputam a mesma linha
-// travada; só o primeiro vê o timer ainda "armado" e ganha o direito de
-// disparar a transição, o segundo já vê o campo limpo e não faz nada.
-
-async function claimVotingExpiry(gameId: string): Promise<{ winRule: string } | null> {
-  return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "Game" WHERE id = ${gameId} FOR UPDATE`
-    const game = await tx.game.findUnique({ where: { id: gameId } })
-    if (!game || game.phase !== 'voting') return null
+/** `expectedTurn` é o turno que o host via: se já passou, não pula o seguinte. */
+export async function skipTurn(gameId: string, hostPlayerId: string, expectedTurn?: number) {
+  return withGameLock(gameId, async (tx, game) => {
+    assertHost(game, hostPlayerId, 'Apenas o host pode pular turno')
+    if (game.phase !== 'clueGiving') throw new Error('Não é fase de dicas')
     const snap = game.configSnap as Record<string, unknown>
-    const votingExpiresAt = snap.votingExpiresAt as number | undefined
-    if (!votingExpiresAt || Date.now() < votingExpiresAt) return null
-
-    const nextSnap = { ...snap }
-    delete nextSnap.votingExpiresAt
-    await tx.game.update({ where: { id: gameId }, data: { configSnap: j(nextSnap) } })
-    return { winRule: (snap.winRule as string) ?? '' }
+    const index = turnIndexOf(snap, await tx.clue.count({ where: { gameId } }))
+    if (expectedTurn !== undefined && expectedTurn !== index) return { phaseChanged: null }
+    const { phaseChanged } = await closeTurn(tx, game, '—')
+    return { phaseChanged }
   })
 }
 
-async function claimTurnExpiry(gameId: string): Promise<boolean> {
-  return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "Game" WHERE id = ${gameId} FOR UPDATE`
-    const game = await tx.game.findUnique({ where: { id: gameId } })
-    if (!game || game.phase !== 'clueGiving') return false
-    const snap = game.configSnap as Record<string, unknown>
-    const turnExpiresAt = snap.turnExpiresAt as number | undefined
-    if (!turnExpiresAt || Date.now() < turnExpiresAt) return false
+// ─── Expiração de timers ──────────────────────────────────────────────────────
+// A Vercel não mantém processo em segundo plano: quem aplica o prazo vencido é
+// o próximo poll de QUALQUER jogador. Conferir o prazo e aplicar a transição
+// acontecem na mesma transação. Antes o prazo era limpo primeiro, e uma queda
+// no meio deixava a partida sem relógio e sem transição.
 
-    const nextSnap = { ...snap }
-    delete nextSnap.turnExpiresAt
-    await tx.game.update({ where: { id: gameId }, data: { configSnap: j(nextSnap) } })
-    return true
-  })
+const deadlineOfPhase: Record<string, string> = {
+  voting: 'votingExpiresAt',
+  impostorGuess: 'guessExpiresAt',
+  clueGiving: 'turnExpiresAt',
+  answering: 'turnExpiresAt',
+  cardVoting: 'turnExpiresAt',
 }
 
-async function claimAnsweringExpiry(gameId: string): Promise<boolean> {
-  return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "Game" WHERE id = ${gameId} FOR UPDATE`
-    const game = await tx.game.findUnique({ where: { id: gameId } })
-    if (!game || game.phase !== 'answering') return false
-    const snap = game.configSnap as Record<string, unknown>
-    const turnExpiresAt = snap.turnExpiresAt as number | undefined
-    if (!turnExpiresAt || Date.now() < turnExpiresAt) return false
-
-    const nextSnap = { ...snap }
-    delete nextSnap.turnExpiresAt
-    await tx.game.update({ where: { id: gameId }, data: { configSnap: j(nextSnap) } })
-    return true
-  })
+function isExpired(phase: string, snap: Record<string, unknown>): boolean {
+  const deadline = snap[deadlineOfPhase[phase] ?? '']
+  return typeof deadline === 'number' && Date.now() >= deadline
 }
 
-/**
- * Fecha genericamente a rodada de "palpite pendente" de qualquer modo que
- * tenha fase 'answering' com timer e registre a ação `skipPendingAnswers` no
- * próprio registry (ex.: quem-sabe-mais) — igual ao que o host dispararia na
- * mão, só que sem exigir `hostPlayerId`. O engine não conhece o shape
- * interno do modo: só sabe que "existe uma ação chamada assim, dispare-a".
- */
-async function autoSkipPendingAnswers(gameId: string): Promise<void> {
-  const game = await prisma.game.findUnique({ where: { id: gameId } })
-  if (!game) return
-  const mode = getMode(game.modeId)
-  const action = mode.actions?.skipPendingAnswers
-  if (!action) return
-  const snap = game.configSnap as Record<string, unknown>
-  const helpers = buildRuntimeHelpers(gameId, snap)
-  try {
-    await action({ gameId, playerId: '', phase: game.phase, args: {}, ...helpers })
-  } catch {
-    // Idempotência: entre o claim (que já limpou turnExpiresAt) e esta chamada,
-    // outro poll concorrente ou o host podem ter fechado a rodada manualmente
-    // — skipPendingAnswers lança nesse caso ("nada pendente"), tratado como no-op.
-  }
-}
-
-/**
- * Verificação preguiçosa: se o deadline da fase atual (votação, turno de
- * dicas ou palpite) já passou e ninguém (nenhum host) já fechou manualmente,
- * resolve aqui mesmo — reaproveitando a MESMA lógica de fechamento que o
- * host dispararia (`revealGame`/`skipTurnInternal`/`skipPendingAnswers`), só
- * que sem exigir `hostPlayerId`. Chamado no topo de `getPublicGameState`
- * (ver ali). Não lança em condições normais (nada expirado) — só propaga
- * erros inesperados de banco.
- */
 export async function resolveExpiredTimers(gameId: string): Promise<void> {
-  // Traz o configSnap JUNTO nesta primeira leitura (era só phase/endedAt) pra
-  // conseguir pré-filtrar a expiração FORA do lock. Continua sendo 1 round-trip.
-  const game = await prisma.game.findUnique({
+  // Filtro barato, sem trava: na maioria dos polls nada venceu.
+  const peek = await prisma.game.findUnique({
     where: { id: gameId },
     select: { phase: true, endedAt: true, configSnap: true },
   })
-  if (!game || game.endedAt) return
+  if (!peek || peek.endedAt || !isExpired(peek.phase, peek.configSnap as Record<string, unknown>)) return
 
-  const snap = game.configSnap as Record<string, unknown>
-  // Pré-filtro barato: só entra na transação com SELECT ... FOR UPDATE quando o
-  // prazo JÁ parece vencido — que é exatamente quando o lock se justifica. Na
-  // esmagadora maioria dos polls nada venceu, e antes cada um pagava
-  // BEGIN + FOR UPDATE + findUnique + COMMIT (4 round-trips) só pra reconfirmar
-  // isso. A `claim*` dentro do lock continua reconferindo fase+expiração, então
-  // a idempotência não muda — este check é só um atalho pra não travar a linha
-  // no caso comum. Ver auditoria de performance (achado P0).
-  const notExpired = (expiresAt: number | undefined): boolean =>
-    !expiresAt || Date.now() < expiresAt
+  await withGameLock(gameId, async (tx, game) => {
+    // Reconfere já com a trava: outro poll pode ter resolvido antes.
+    const snap = game.configSnap as Record<string, unknown>
+    if (game.endedAt || !isExpired(game.phase, snap)) return
 
-  if (game.phase === 'voting') {
-    if (notExpired(snap.votingExpiresAt as number | undefined)) return
-    const claimed = await claimVotingExpiry(gameId)
-    if (!claimed) return
-    if (claimed.winRule === 'IMPOSTOR_VOTED_BUT_GUESSES_WINS') {
-      await prisma.game.update({ where: { id: gameId }, data: { phase: 'impostorGuess' } })
-    } else {
-      await revealGame(gameId)
+    if (game.phase === 'voting') await closeVoting(tx, game)
+    else if (game.phase === 'impostorGuess') await revealGame(tx, gameId)
+    else if (game.phase === 'clueGiving') await closeTurn(tx, game, '—')
+    else if (game.phase === 'answering' || game.phase === 'cardVoting') {
+      const cleared = { ...snap }
+      delete cleared.turnExpiresAt
+      await tx.game.update({ where: { id: gameId }, data: { configSnap: j(cleared) } })
+      if (getMode(game.modeId).actions?.skipPendingAnswers) {
+        await runModeAction(tx, { ...game, configSnap: cleared }, '', 'skipPendingAnswers')
+      }
     }
-    return
-  }
-
-  if (game.phase === 'clueGiving') {
-    if (notExpired(snap.turnExpiresAt as number | undefined)) return
-    const claimed = await claimTurnExpiry(gameId)
-    if (!claimed) return
-    await skipTurnInternal(gameId)
-    return
-  }
-
-  if (game.phase === 'answering') {
-    if (notExpired(snap.turnExpiresAt as number | undefined)) return
-    const claimed = await claimAnsweringExpiry(gameId)
-    if (!claimed) return
-    await autoSkipPendingAnswers(gameId)
-  }
+  })
 }
 
 // ─── Voto ─────────────────────────────────────────────────────────────────────
 
 export async function submitVote(gameId: string, voterId: string, targetId: string) {
-  const game = await prisma.game.findUnique({ where: { id: gameId } })
-  if (!game) throw new Error('Jogo não encontrado')
-  if (game.phase !== 'voting') throw new Error('Não é fase de votação')
+  return withGameLock(gameId, async (tx, game) => {
+    if (game.phase !== 'voting') throw new Error('Não é fase de votação')
+    if (voterId === targetId) throw new Error('Você não pode votar em si mesmo')
 
-  if (voterId === targetId) throw new Error('Você não pode votar em si mesmo')
+    // Nunca confiar que voterId/targetId participam DESTE jogo: qualquer
+    // jogador logado poderia votar numa partida alheia direto pela API.
+    const assignments = await tx.assignment.findMany({
+      where: { gameId, playerId: { in: [voterId, targetId] }, isDealer: false },
+      select: { playerId: true },
+    })
+    const ids = new Set(assignments.map((a) => a.playerId))
+    if (!ids.has(voterId)) throw new Error('Você não pode votar nesta partida')
+    if (!ids.has(targetId)) throw new Error('Alvo de voto inválido')
 
-  // Nunca confiar que voterId/targetId realmente participam DESTE jogo — sem
-  // isso, qualquer jogador logado (de qualquer sala) podia votar direto via
-  // API num gameId alheio e manipular quem é eliminado.
-  const [voterAssignment, targetAssignment] = await Promise.all([
-    prisma.assignment.findUnique({ where: { gameId_playerId: { gameId, playerId: voterId } } }),
-    prisma.assignment.findUnique({ where: { gameId_playerId: { gameId, playerId: targetId } } }),
-  ])
-  if (!voterAssignment || voterAssignment.isDealer) throw new Error('Você não pode votar nesta partida')
-  if (!targetAssignment || targetAssignment.isDealer) throw new Error('Alvo de voto inválido')
-
-  // Upsert em vez de deleteMany+create: evita erro de corrida num duplo-clique
-  // (duas requisições concorrentes disputando a constraint única).
-  await prisma.vote.upsert({
-    where: { gameId_voterId_phase: { gameId, voterId, phase: game.phase } },
-    update: { targetId },
-    create: { gameId, voterId, targetId, phase: game.phase },
+    await tx.vote.upsert({
+      where: { gameId_voterId_phase: { gameId, voterId, phase: game.phase } },
+      update: { targetId },
+      create: { gameId, voterId, targetId, phase: game.phase },
+    })
+    return { phaseChanged: null }
   })
-
-  return { phaseChanged: null }
 }
 
-// ─── top10-duvido: resposta + duvido ──────────────────────────────────────────
-// Lógica real mora em lib/game/modes/top10-duvido.ts (mode.actions) — ver
-// ADR-004. Aqui só busca o jogo, monta os helpers e despacha.
+// ─── Ações dos modos ──────────────────────────────────────────────────────────
+// A regra de cada uma mora em lib/game/modes/*.ts (ADR-004). Aqui só trava,
+// confere host quando preciso e despacha.
 
-export async function submitAnswer(gameId: string, playerId: string, text: string) {
-  const game = await prisma.game.findUnique({ where: { id: gameId } })
-  if (!game) throw new Error('Jogo não encontrado')
-  const mode = getMode(game.modeId)
-  const action = mode.actions?.submitAnswer
-  if (!action) throw new Error('Ação não suportada por este modo')
-  const snap = game.configSnap as Record<string, unknown>
-  const helpers = buildRuntimeHelpers(gameId, snap)
-  return action({ gameId, playerId, phase: game.phase, args: { text }, ...helpers }) as Promise<{ ok: true }>
+export function submitAnswer(gameId: string, playerId: string, text: string) {
+  return dispatchAction<{ ok: true; phaseChanged: 'reveal' | null }>(gameId, playerId, 'submitAnswer', { text })
 }
 
-export async function submitChallenge(gameId: string, challengerId: string) {
-  const game = await prisma.game.findUnique({ where: { id: gameId } })
-  if (!game) throw new Error('Jogo não encontrado')
-  const mode = getMode(game.modeId)
-  const action = mode.actions?.submitChallenge
-  if (!action) throw new Error('Ação não suportada por este modo')
-  const snap = game.configSnap as Record<string, unknown>
-  const helpers = buildRuntimeHelpers(gameId, snap)
-  return action({ gameId, playerId: challengerId, phase: game.phase, args: {}, ...helpers }) as Promise<{ phaseChanged: 'reveal' | null }>
+export function submitChallenge(gameId: string, challengerId: string) {
+  return dispatchAction<{ phaseChanged: 'reveal' | null }>(gameId, challengerId, 'submitChallenge')
 }
 
-// ─── who-knows-you: resposta em time + revelação encenada ────────────────────
-// Lógica real mora em lib/game/modes/who-knows-you.ts (mode.actions) — ver
-// ADR-004. Aqui só busca o jogo (e, no advanceReveal, confere o host), monta
-// os helpers e despacha.
-
-export async function submitTeamAnswer(gameId: string, playerId: string, value: string) {
-  const game = await prisma.game.findUnique({ where: { id: gameId } })
-  if (!game) throw new Error('Jogo não encontrado')
-  const mode = getMode(game.modeId)
-  const action = mode.actions?.submitTeamAnswer
-  if (!action) throw new Error('Ação não suportada por este modo')
-  const snap = game.configSnap as Record<string, unknown>
-  const helpers = buildRuntimeHelpers(gameId, snap)
-  return action({ gameId, playerId, phase: game.phase, args: { value }, ...helpers }) as Promise<{ phaseChanged: 'roundReveal' | null }>
+export function submitTeamAnswer(gameId: string, playerId: string, value: string) {
+  return dispatchAction<{ phaseChanged: 'roundReveal' | null }>(gameId, playerId, 'submitTeamAnswer', { value })
 }
 
-export async function advanceReveal(gameId: string, hostPlayerId: string) {
-  const game = await prisma.game.findUnique({
-    where: { id: gameId },
-    include: { room: { select: { hostPlayerId: true } } },
+/** Em que passo da revelação a partida está (rodada e carta), seja qual for o modo. */
+function revealKeyOf(game: { phase: string; configSnap: unknown }): string {
+  const s = game.configSnap as Record<string, unknown>
+  const round = s.qsmCurrentRoundIndex ?? s.currentRoundIndex ?? s.oncaRoundIndex ?? 0
+  return `${game.phase}:${round}:${s.qsmRevealStep ?? s.revealStep ?? 0}`
+}
+
+/** `fromKey` é o passo que o host estava vendo: um segundo toque atrasado não
+ *  revela a carta seguinte nem pula o resultado da rodada. */
+export function advanceReveal(gameId: string, hostPlayerId: string, fromKey?: string) {
+  return withGameLock(gameId, async (tx, game): Promise<{ phaseChanged: string | null }> => {
+    assertHost(game, hostPlayerId, 'Apenas o host pode revelar')
+    if (fromKey !== undefined && fromKey !== revealKeyOf(game)) return { phaseChanged: null }
+    return runModeAction(tx, game, hostPlayerId, 'advanceReveal')
   })
-  if (!game) throw new Error('Jogo não encontrado')
-  if (game.room.hostPlayerId !== hostPlayerId) throw new Error('Apenas o host pode revelar')
-  const mode = getMode(game.modeId)
-  const action = mode.actions?.advanceReveal
-  if (!action) throw new Error('Ação não suportada por este modo')
-  const snap = game.configSnap as Record<string, unknown>
-  const helpers = buildRuntimeHelpers(gameId, snap)
-  return action({ gameId, playerId: hostPlayerId, phase: game.phase, args: {}, ...helpers }) as Promise<{ phaseChanged: 'roundReveal' | 'teamAnswering' | 'reveal' | null }>
 }
 
-export async function skipPendingAnswers(gameId: string, hostPlayerId: string) {
-  const game = await prisma.game.findUnique({
-    where: { id: gameId },
-    include: { room: { select: { hostPlayerId: true } } },
-  })
-  if (!game) throw new Error('Jogo não encontrado')
-  if (game.room.hostPlayerId !== hostPlayerId) throw new Error('Apenas o host pode pular')
-  const mode = getMode(game.modeId)
-  const action = mode.actions?.skipPendingAnswers
-  if (!action) throw new Error('Ação não suportada por este modo')
-  const snap = game.configSnap as Record<string, unknown>
-  const helpers = buildRuntimeHelpers(gameId, snap)
-  return action({ gameId, playerId: hostPlayerId, phase: game.phase, args: {}, ...helpers }) as Promise<{ phaseChanged: 'roundReveal' | null }>
+export function skipPendingAnswers(gameId: string, hostPlayerId: string) {
+  return dispatchAction<{ phaseChanged: 'roundReveal' | null }>(
+    gameId, hostPlayerId, 'skipPendingAnswers', {}, 'Apenas o host pode pular',
+  )
 }
 
-// ─── quem-sabe-mais: palpite numérico + aposta final ──────────────────────────
-// Lógica real mora em lib/game/modes/quem-sabe-mais.ts (mode.actions) — ver
-// ADR-004. Aqui só busca o jogo, monta os helpers e despacha. `skipPendingAnswers`
-// já existente acima é reaproveitado (o modo usa a mesma chave de ação).
-
-export async function submitGuess(gameId: string, playerId: string, value: number) {
-  const game = await prisma.game.findUnique({ where: { id: gameId } })
-  if (!game) throw new Error('Jogo não encontrado')
-  const mode = getMode(game.modeId)
-  const action = mode.actions?.submitGuess
-  if (!action) throw new Error('Ação não suportada por este modo')
-  const snap = game.configSnap as Record<string, unknown>
-  const helpers = buildRuntimeHelpers(gameId, snap)
-  return action({ gameId, playerId, phase: game.phase, args: { value }, ...helpers }) as Promise<{ phaseChanged: 'betting' | 'roundReveal' | null }>
+export function submitGuess(gameId: string, playerId: string, value: number) {
+  return dispatchAction<{ phaseChanged: 'betting' | 'roundReveal' | null }>(gameId, playerId, 'submitGuess', { value })
 }
 
-export async function submitBet(gameId: string, playerId: string, targetPlayerId: string, amount: number) {
-  const game = await prisma.game.findUnique({ where: { id: gameId } })
-  if (!game) throw new Error('Jogo não encontrado')
-  const mode = getMode(game.modeId)
-  const action = mode.actions?.submitBet
-  if (!action) throw new Error('Ação não suportada por este modo')
-  const snap = game.configSnap as Record<string, unknown>
-  const helpers = buildRuntimeHelpers(gameId, snap)
-  return action({ gameId, playerId, phase: game.phase, args: { targetPlayerId, amount }, ...helpers }) as Promise<{ phaseChanged: 'roundReveal' | null }>
+export function submitBet(gameId: string, playerId: string, targetPlayerId: string, amount: number) {
+  return dispatchAction<{ phaseChanged: 'roundReveal' | null }>(gameId, playerId, 'submitBet', { targetPlayerId, amount })
 }
 
-export async function switchTeam(gameId: string, playerId: string, teamId: string) {
-  const game = await prisma.game.findUnique({ where: { id: gameId } })
-  if (!game) throw new Error('Jogo não encontrado')
-  const mode = getMode(game.modeId)
-  const action = mode.actions?.switchTeam
-  if (!action) throw new Error('Ação não suportada por este modo')
-  const snap = game.configSnap as Record<string, unknown>
-  const helpers = buildRuntimeHelpers(gameId, snap)
-  await action({ gameId, playerId, phase: game.phase, args: { teamId }, ...helpers })
+export function submitCardVote(gameId: string, playerId: string, targetId: string, ballot: string) {
+  return dispatchAction<{ phaseChanged: string | null }>(gameId, playerId, 'submitCardVote', { targetId, ballot })
 }
 
-export async function renameTeam(gameId: string, playerId: string, teamId: string, name: string) {
-  const game = await prisma.game.findUnique({ where: { id: gameId } })
-  if (!game) throw new Error('Jogo não encontrado')
-  const mode = getMode(game.modeId)
-  const action = mode.actions?.renameTeam
-  if (!action) throw new Error('Ação não suportada por este modo')
-  const snap = game.configSnap as Record<string, unknown>
-  const helpers = buildRuntimeHelpers(gameId, snap)
-  await action({ gameId, playerId, phase: game.phase, args: { teamId, name }, ...helpers })
+export function getMyCard(gameId: string, playerId: string) {
+  return readModeState<unknown>(gameId, playerId, 'getMyCard')
 }
 
-// ─── Quem Sou Eu ──────────────────────────────────────────────────────────────
-// Lógica real mora em lib/game/modes/who-am-i.ts (mode.actions) — ver
-// ADR-004. Aqui só busca o jogo, monta os helpers e despacha.
-
-// Distribuição de personagens tem estado compartilhado sensível a corrida
-// (pendingVotes/usedCharacters em configSnap, lido-modificado-escrito por
-// jogador): sem lock, dois votos quase simultâneos podem ler o mesmo snap
-// "velho" e o segundo escrever por cima do primeiro (voto some) ou disparar
-// dois sorteios de candidatos (personagem repetido). SELECT ... FOR UPDATE
-// serializa os dispatches desta partida — só desta partida, não trava outras.
-// Só as actions que de fato mutam estado compartilhado (voto/escrita de
-// personagem, palpite) precisam do lock transacional — ver dispatchWhoAmI.
-// Leituras (getWhoAmIState/getOthersCharacters/getGuessStatus) são chamadas a
-// cada poll/refetch de cada jogador; se também passassem pelo SELECT FOR
-// UPDATE, ficariam disputando a mesma linha com as escritas o tempo todo,
-// empurrando a duração real da transação de escrita pra perto do timeout (foi
-// isso que estourou os 5s default do Prisma na Neon).
-function dispatchWhoAmIReadOnly(actionName: string) {
-  return async (gameId: string, playerId: string, arg?: unknown) => {
-    const game = await prisma.game.findUnique({ where: { id: gameId } })
-    if (!game) throw new Error('Jogo não encontrado')
-    const mode = getMode(game.modeId)
-    const action = mode.actions?.[actionName]
-    if (!action) throw new Error('Ação não suportada por este modo')
-    const snap = game.configSnap as Record<string, unknown>
-    const helpers = buildRuntimeHelpers(gameId, snap)
-    const args = arg === undefined ? {} : (typeof arg === 'object' && arg !== null ? arg as Record<string, unknown> : { value: arg })
-    return action({ gameId, playerId, phase: game.phase, args, ...helpers })
-  }
+export function switchTeam(gameId: string, playerId: string, teamId: string) {
+  return dispatchAction<void>(gameId, playerId, 'switchTeam', { teamId })
 }
 
-function dispatchWhoAmI(actionName: string) {
-  return async (gameId: string, playerId: string, arg?: unknown) => {
-    return prisma.$transaction(
-      async (tx) => {
-        await tx.$queryRaw`SELECT id FROM "Game" WHERE id = ${gameId} FOR UPDATE`
-        const game = await tx.game.findUnique({ where: { id: gameId } })
-        if (!game) throw new Error('Jogo não encontrado')
-        const mode = getMode(game.modeId)
-        const action = mode.actions?.[actionName]
-        if (!action) throw new Error('Ação não suportada por este modo')
-        const snap = game.configSnap as Record<string, unknown>
-        const helpers = buildRuntimeHelpers(gameId, snap, tx)
-        const args = arg === undefined ? {} : (typeof arg === 'object' && arg !== null ? arg as Record<string, unknown> : { value: arg })
-        return action({ gameId, playerId, phase: game.phase, args, ...helpers })
-      },
-      // Default do Prisma é 5s — no Neon (serverless, latência maior por
-      // round-trip), resolver o último voto de uma rodada (várias queries
-      // sequenciais dentro do lock) estourava isso e a transação era
-      // abortada no meio, sem nada ter sido de fato commitado.
-      { timeout: 15_000, maxWait: 10_000 },
-    )
-  }
+export function renameTeam(gameId: string, playerId: string, teamId: string, name: string) {
+  return dispatchAction<void>(gameId, playerId, 'renameTeam', { teamId, name })
 }
 
-export async function submitCharacterWrite(gameId: string, writerId: string, character: string) {
-  return dispatchWhoAmI('submitCharacterWrite')(gameId, writerId, { character }) as Promise<{ phaseChanged: 'discussion' | null }>
+export function submitCharacterWrite(gameId: string, writerId: string, character: string) {
+  return dispatchAction<{ phaseChanged: 'discussion' | null }>(gameId, writerId, 'submitCharacterWrite', { character })
 }
 
-// Escape hatch do host: se o escritor/votante sorteado pra vez nunca
-// responde, a fase de distribuição de personagens travava pra sempre sem
-// nenhum recurso (ver ADR — mesma família de skipPendingAnswers/
-// skipTeamAnswerPending). Precisa do mesmo lock transacional de
-// dispatchWhoAmI (estado compartilhado sensível a corrida), então passa
-// pelo host check ANTES de entrar na transação, e delega o resto pro modo.
-export async function skipPendingCharacterWrites(gameId: string, hostPlayerId: string) {
-  const game = await prisma.game.findUnique({
-    where: { id: gameId },
-    include: { room: { select: { hostPlayerId: true } } },
-  })
-  if (!game) throw new Error('Jogo não encontrado')
-  if (game.room.hostPlayerId !== hostPlayerId) throw new Error('Apenas o host pode pular')
-  return dispatchWhoAmI('skipPendingCharacterWrites')(gameId, hostPlayerId) as Promise<{ phaseChanged: 'discussion' | null }>
+export function skipPendingCharacterWrites(gameId: string, hostPlayerId: string) {
+  return dispatchAction<{ phaseChanged: 'discussion' | null }>(
+    gameId, hostPlayerId, 'skipPendingCharacterWrites', {}, 'Apenas o host pode pular',
+  )
 }
 
-export async function submitCharacterVote(gameId: string, voterId: string, candidateIndex: number) {
-  return dispatchWhoAmI('submitCharacterVote')(gameId, voterId, { candidateIndex }) as Promise<{ phaseChanged: 'discussion' | null }>
+export function submitCharacterVote(gameId: string, voterId: string, candidateIndex: number) {
+  return dispatchAction<{ phaseChanged: 'discussion' | null }>(gameId, voterId, 'submitCharacterVote', { candidateIndex })
 }
 
-export async function getWhoAmIState(gameId: string, playerId: string) {
-  return dispatchWhoAmIReadOnly('getWhoAmIState')(gameId, playerId)
+export function submitCharacterGuess(gameId: string, playerId: string, guess: string) {
+  return dispatchAction<{ correct: boolean; alreadySolved: boolean; attempts?: number; phaseChanged?: 'reveal' }>(
+    gameId, playerId, 'submitCharacterGuess', { guess },
+  )
+}
+
+export function getWhoAmIState(gameId: string, playerId: string) {
+  return readModeState<unknown>(gameId, playerId, 'getWhoAmIState')
 }
 
 export async function getOthersCharacters(gameId: string, playerId: string) {
-  const result = await dispatchWhoAmIReadOnly('getOthersCharacters')(gameId, playerId) as { others: unknown[] }
-  return result.others
+  return (await readModeState<{ others: unknown[] }>(gameId, playerId, 'getOthersCharacters')).others
 }
 
-export async function submitCharacterGuess(gameId: string, playerId: string, guess: string) {
-  return dispatchWhoAmI('submitCharacterGuess')(gameId, playerId, { guess }) as Promise<{ correct: boolean; alreadySolved: boolean; attempts?: number; phaseChanged?: 'reveal' }>
-}
-
-export async function getGuessStatus(gameId: string, playerId: string) {
-  return dispatchWhoAmIReadOnly('getGuessStatus')(gameId, playerId)
+export function getGuessStatus(gameId: string, playerId: string) {
+  return readModeState<unknown>(gameId, playerId, 'getGuessStatus')
 }
 
 // ─── Palpite do impostor (regra B) ────────────────────────────────────────────
 
 export async function submitImpostorGuess(gameId: string, impostorId: string, guess: string) {
-  const game = await prisma.game.findUnique({ where: { id: gameId } })
-  if (!game) throw new Error('Jogo não encontrado')
-  if (game.phase !== 'impostorGuess') throw new Error('Não é fase de palpite')
-
-  const assignment = await prisma.assignment.findUnique({
-    where: { gameId_playerId: { gameId, playerId: impostorId } },
+  return withGameLock(gameId, async (tx, game) => {
+    if (game.phase !== 'impostorGuess') throw new Error('Não é fase de palpite')
+    const snap = game.configSnap as Record<string, unknown>
+    const assignment = await tx.assignment.findUnique({
+      where: { gameId_playerId: { gameId, playerId: impostorId } },
+    })
+    const guesserId = (snap.guesserId as string | undefined) ?? impostorId
+    if (assignment?.role !== 'impostor' || guesserId !== impostorId) {
+      throw new Error('Apenas o impostor eliminado pode palpitar')
+    }
+    await tx.game.update({
+      where: { id: gameId },
+      data: { configSnap: j({ ...snap, impostorGuess: guess.trim() }) },
+    })
+    await revealGame(tx, gameId)
+    return { phaseChanged: 'reveal' as const }
   })
-  if (assignment?.role !== 'impostor') throw new Error('Apenas o impostor pode palpitar')
-
-  // Salva o palpite no configSnap
-  const snap = game.configSnap as Record<string, unknown>
-  await prisma.game.update({
-    where: { id: gameId },
-    data: { configSnap: { ...snap, impostorGuess: guess.trim() } },
-  })
-
-  await revealGame(gameId)
-  return { phaseChanged: 'reveal' as const }
 }
 
 // ─── Reveal ───────────────────────────────────────────────────────────────────
@@ -1179,8 +1096,13 @@ export async function submitImpostorGuess(gameId: string, impostorId: string, gu
 // Sem esse teto, um grupo empatando sempre ficaria preso votando pra sempre.
 const MAX_REVOTES = 2
 
-async function revealGame(gameId: string): Promise<'reveal' | 'voting'> {
-  const game = await prisma.game.findUnique({
+/** Apura e encerra. Com `voidReason`, encerra sem vencedor (partida anulada). */
+async function revealGame(
+  tx: Prisma.TransactionClient,
+  gameId: string,
+  voidReason?: string,
+): Promise<'reveal' | 'voting'> {
+  const game = await tx.game.findUnique({
     where: { id: gameId },
     include: {
       assignments: true,
@@ -1196,34 +1118,36 @@ async function revealGame(gameId: string): Promise<'reveal' | 'voting'> {
   // Regra D "revota": empate real reabre a votação em vez de resolver na
   // hora, até um teto de tentativas — depois disso cai no desfecho padrão
   // (empate final, impostor vence).
-  if (winRule === 'TIE_REVOTE') {
+  if (winRule === 'TIE_REVOTE' && !voidReason) {
     const votes = game.votes.map((v) => ({ voterId: v.voterId, targetId: v.targetId }))
     const eliminated = topVoted(votes)
     const revoteCount = (snap.revoteCount as number | undefined) ?? 0
     if (eliminated === null && revoteCount < MAX_REVOTES) {
-      await prisma.$transaction([
-        prisma.vote.deleteMany({ where: { gameId, phase: game.phase } }),
-        prisma.game.update({
-          where: { id: gameId },
-          data: {
-            phase: 'voting',
-            configSnap: j({ ...snap, revoteCount: revoteCount + 1, votingExpiresAt: Date.now() + 30_000 }),
-          },
-        }),
-      ])
+      await tx.vote.deleteMany({ where: { gameId, phase: game.phase } })
+      await tx.game.update({
+        where: { id: gameId },
+        data: {
+          phase: 'voting',
+          configSnap: j({ ...snap, revoteCount: revoteCount + 1, votingExpiresAt: Date.now() + VOTING_MS }),
+        },
+      })
       return 'voting'
     }
   }
 
   // Busca a palavra correta para validar palpite da regra B
-  const impostorAssignment = game.assignments.find((a) => a.role === 'impostor')
   const civilianSecret = game.assignments.find((a) => a.role === 'civilian')?.secret as Record<
     string,
     unknown
   > | null
   const correctWord = (civilianSecret?.word as string) ?? ''
 
-  const result = resolveWinRule({
+  const result: GameResult = voidReason ? {
+    winner: 'none',
+    impostorIds: game.assignments.filter((a) => a.role === 'impostor').map((a) => a.playerId),
+    eliminatedId: null,
+    reason: `${voidReason} — partida anulada`,
+  } : resolveWinRule({
     assignments: game.assignments.map((a) => ({
       playerId: a.playerId,
       role: a.role as 'civilian' | 'impostor',
@@ -1246,7 +1170,7 @@ async function revealGame(gameId: string): Promise<'reveal' | 'voting'> {
 
   const voteLog = game.votes.map((v) => ({ voterId: v.voterId, targetId: v.targetId }))
 
-  await prisma.game.update({
+  await tx.game.update({
     where: { id: gameId },
     data: { phase: 'reveal', result: j({ ...result, revealSecrets, voteLog }), endedAt: new Date() },
   })

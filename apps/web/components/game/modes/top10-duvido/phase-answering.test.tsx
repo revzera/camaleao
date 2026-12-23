@@ -59,7 +59,6 @@ describe('PhaseAnswering', () => {
         loading={false}
       />,
     )
-    expect(screen.getByText('Sua vez!')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Diga um item da lista...')).toBeInTheDocument()
   })
 

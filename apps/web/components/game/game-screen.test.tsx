@@ -12,6 +12,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 vi.mock('@/lib/realtime/client', () => ({
+  resetRealtime: vi.fn(),
   useAblyEvent: vi.fn(),
   useAblyPresenceSync: vi.fn(),
 }))
@@ -223,8 +224,11 @@ describe('GameScreen', () => {
       />,
     )
     await userEvent.click(screen.getByText('Sair da partida'))
+    // O primeiro toque só pede confirmação.
+    expect(fetch).not.toHaveBeenCalledWith('/api/rooms/AB12/leave', expect.anything())
+    await userEvent.click(screen.getByText(/Sair mesmo/))
     await waitFor(() => {
-      expect(fetch).toHaveBeenCalledWith('/api/rooms/AB12/leave', { method: 'POST' })
+      expect(fetch).toHaveBeenCalledWith('/api/rooms/AB12/leave', expect.objectContaining({ method: 'POST' }))
     })
     expect(push).toHaveBeenCalledWith('/')
   })
@@ -265,5 +269,21 @@ describe('GameScreen', () => {
     })
     // Card secreto some na fase clueGiving? Não — só reveal esconde. Confere PhaseClue renderizado.
     expect(screen.getByTestId('phase-clue')).toBeInTheDocument()
+  })
+
+  it('avisa quando a internet cai', async () => {
+    render(
+      <GameScreen roomCode="AB12" gameId="g1" initialState={baseGame({ currentTurnPlayerId: 'p2' })} currentPlayerId="p1" isHost={false} />,
+    )
+    expect(screen.queryByText(/Sem conexão/)).not.toBeInTheDocument()
+    window.dispatchEvent(new Event('offline'))
+    expect(await screen.findByText(/Sem conexão/)).toBeInTheDocument()
+  })
+
+  it('na minha vez o topo vira "Sua vez!"', async () => {
+    render(
+      <GameScreen roomCode="AB12" gameId="g1" initialState={baseGame()} currentPlayerId="p1" isHost={false} />,
+    )
+    expect(await screen.findByText('Sua vez!')).toBeInTheDocument()
   })
 })

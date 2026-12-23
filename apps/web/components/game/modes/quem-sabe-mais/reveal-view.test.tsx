@@ -102,7 +102,7 @@ describe('QuemSabeMaisRevealView', () => {
         loading={false}
       />,
     )
-    await userEvent.click(screen.getByRole('button', { name: /Voltar pro lobby/ }))
+    await userEvent.click(screen.getByRole('button', { name: /Jogar de novo/ }))
     expect(onReset).toHaveBeenCalledTimes(1)
   })
 
@@ -152,6 +152,6 @@ describe('QuemSabeMaisRevealView', () => {
         loading={false}
       />,
     )
-    expect(screen.queryByRole('button', { name: /Voltar pro lobby/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Jogar de novo/ })).not.toBeInTheDocument()
   })
 })

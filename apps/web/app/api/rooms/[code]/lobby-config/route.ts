@@ -16,12 +16,16 @@ const bodySchema = z.object({
   rounds: z.number().int().min(1).max(20).optional(),
   impostorCount: z.number().int().min(0).max(8).optional(),
   livesPerPlayer: z.number().int().min(1).max(9).optional(),
+  top10EndRule: z.enum(['lives', 'list']).optional(),
   teamsCount: z.number().int().min(2).max(12).optional(),
   playersPerTeam: z.number().int().min(2).max(3).optional(),
   scoringMode: z.enum(['mamao', 'melhores-amigos']).optional(),
   contentRating: z.enum(['family', 'roupa-suja']).optional(),
   answerTimeSec: z.number().int().min(0).max(120).optional(),
   qsmScoringMode: z.enum(['coins', 'closest-farthest']).optional(),
+  oncaReaderId: z.string().max(60).nullable().optional(),
+  oncaAdult: z.boolean().optional(),
+  oncaGoal: z.union([z.literal(4), z.literal(5), z.literal(7)]).optional(),
   customFieldValues: z.record(z.string().max(60), z.string().max(2000)).optional(),
 })
 

@@ -34,8 +34,8 @@ export function Sheet({ open, onClose, title, children, maxHeight = '72%', foote
         onClick={onClose}
         aria-hidden={!open}
         style={{
-          position: 'fixed', inset: 0, zIndex: 30,
-          background: 'rgba(33,27,20,0.45)',
+          position: 'fixed', inset: 0, zIndex: 60,
+          background: 'rgb(0 0 0 / 0.5)',
           opacity: open ? 1 : 0,
           pointerEvents: open ? 'auto' : 'none',
           transition: 'opacity 0.26s ease',
@@ -45,11 +45,13 @@ export function Sheet({ open, onClose, title, children, maxHeight = '72%', foote
       <div
         role="dialog"
         aria-modal="true"
+        // Fechado continua no DOM pra animar; inert tira do foco e do leitor de tela.
+        inert={!open}
         style={{
-          position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 40,
+          position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 61,
           maxHeight,
           background: 'var(--color-paper)',
-          borderTop: '3px solid var(--color-ink)',
+          borderTop: 'var(--edge)',
           borderTopLeftRadius: 28, borderTopRightRadius: 28,
           display: 'flex', flexDirection: 'column',
           transform: open ? 'translateY(0)' : 'translateY(101%)',
@@ -59,7 +61,7 @@ export function Sheet({ open, onClose, title, children, maxHeight = '72%', foote
       >
         {/* Handle */}
         <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 10, flexShrink: 0 }}>
-          <div style={{ width: 44, height: 5, borderRadius: 99, background: 'var(--color-paper-3)', border: '1.5px solid var(--color-ink)' }} />
+          <div style={{ width: 44, height: 5, borderRadius: 99, background: 'var(--color-paper-3)' }} />
         </div>
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px 8px', flexShrink: 0 }}>
@@ -70,23 +72,18 @@ export function Sheet({ open, onClose, title, children, maxHeight = '72%', foote
             type="button"
             onClick={onClose}
             aria-label="Fechar"
-            style={{
-              width: 36, height: 36, borderRadius: 11,
-              border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
-              boxShadow: '2px 2px 0 var(--color-shadow-ink)',
-              cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}
+            className="cml-icon-btn"
           >
             <X size={17} />
           </button>
         </div>
         {/* Body — rolável, isolado do resto da página */}
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: '4px 18px 20px', WebkitOverflowScrolling: 'touch' }}>
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: '4px 18px calc(20px + env(safe-area-inset-bottom))', WebkitOverflowScrolling: 'touch' }}>
           {children}
         </div>
         {/* Footer — fora da área rolável, sempre visível */}
         {footer && (
-          <div style={{ flexShrink: 0, padding: '10px 18px 18px', borderTop: '2px solid var(--color-paper-3)' }}>
+          <div style={{ flexShrink: 0, padding: '10px 18px calc(18px + env(safe-area-inset-bottom))', borderTop: '2px solid var(--color-paper-3)' }}>
             {footer}
           </div>
         )}

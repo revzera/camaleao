@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPlayerId } from '@/lib/session'
+import { isParticipant } from '@/lib/game/participants'
 import { getWhoAmIState } from '@/lib/game/engine'
 
 export async function GET(
@@ -9,6 +10,9 @@ export async function GET(
   const { id: gameId } = await params
   const playerId = await getPlayerId()
   if (!playerId) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 })
+  if (!(await isParticipant(gameId, playerId))) {
+    return NextResponse.json({ error: 'Você não está nesta partida' }, { status: 403 })
+  }
 
   try {
     const state = await getWhoAmIState(gameId, playerId)

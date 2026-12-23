@@ -3,34 +3,30 @@
 import { useState, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import {
-  Play, LogOut, Copy, Check, Users, VenetianMask,
+  Play, LogOut, Check, Users, VenetianMask,
   Link as LinkIcon, Repeat2, Minus, Plus, X, Trophy, Crown,
 } from 'lucide-react'
-import { useAblyEvent, useAblyPresenceSync } from '@/lib/realtime/client'
-import { ModeCarousel } from './mode-carousel'
+import { useAblyEvent, useAblyPresenceSync, resetRealtime } from '@/lib/realtime/client'
+import { postAction } from '@/lib/hooks/use-game-action'
+import { ModeFacts, ModePicker } from './mode-picker'
+import { InviteButtons } from './invite'
+import { FacePicker } from './face-picker'
+import { PlayerFaces } from '@/components/ui/player-faces'
+import { useMyFace } from '@/lib/hooks/use-my-face'
 import { Sheet } from '@/components/ui/sheet'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Avatar } from '@/components/ui/avatar'
 import { modesMeta, type ModeMeta } from '@/lib/game/modes/meta'
 import type { WinRuleId } from '@/lib/game/types'
-import { Lightbulb, Sparkles, CircleCheckBig, TriangleAlert, Wifi, MapPin, Image as ImageIcon, HeartHandshake, Clock, Drama } from 'lucide-react'
-import { CamaleaoBackground } from '@/components/ui/background'
-import { BackgroundSwatchPicker } from '@/components/ui/background-picker'
-import { ThemeSwitcher } from '@/components/ui/theme-toggle'
-import { useBackgroundVariant } from '@/lib/hooks/use-background-variant'
+import { CircleCheckBig, TriangleAlert, Wifi, MapPin, Volume2, Clock, HelpCircle, Flag, BookOpen, Flame } from 'lucide-react'
+import { Table } from '@/components/ui/table'
+import { TableRing } from '@/components/table/table-ring'
+import { GameCard } from '@/components/table/game-card'
+import { SoundToggle } from '@/components/ui/sound-toggle'
+import { useGameSounds } from '@/lib/hooks/use-game-sounds'
 import { TourSheet, MODE_TOURS } from '@/components/game/tour-sheet'
 
-// ── icons per mode id ────────────────────────────────────────────
 import type { LucideIcon } from 'lucide-react'
-const MODE_ICONS: Record<string, LucideIcon> = {
-  'word-hint':     Lightbulb,
-  'hidden-name':   VenetianMask,
-  'top10-duvido':  Sparkles,
-  'who-knows-you': HeartHandshake,
-  'who-am-i':      Drama,
-}
 
 // ── win rule catalogue ───────────────────────────────────────────
 const WIN_RULES: { id: WinRuleId; name: string; desc: string }[] = [
@@ -40,16 +36,32 @@ const WIN_RULES: { id: WinRuleId; name: string; desc: string }[] = [
   { id: 'TIE_NO_ELIMINATION',              name: 'Empate',         desc: 'Empate na votação → ninguém sai, revota.' },
 ]
 
-type PickerKey = 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'teams' | 'teamSize' | 'scoring' | 'session' | 'contentRating' | 'background' | 'answerTime' | 'qsmScoring' | null
+type PickerKey = 'mode' | 'face' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'endRule' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'sound' | 'answerTime' | 'qsmScoring' | 'oncaReader' | 'oncaDeck' | 'oncaGoal' | null
 
 const SCORING_MODES = [
   { id: 'mamao', name: 'Mamão com açúcar', desc: '2 de 3 respostas iguais = 5 pts. As 3 iguais = 10 pts.' },
   { id: 'melhores-amigos', name: 'Melhores amigos', desc: 'Só pontua (10 pts) se os 3 acertarem juntos.' },
 ] as const
 
+const TOP10_END_RULES = [
+  { id: 'lives', name: 'Até acabar as vidas', desc: 'Joga até sobrar um. Se os 10 itens saírem antes, vem outra lista e as vidas continuam.' },
+  { id: 'list', name: 'Fim da lista', desc: 'Saíram os 10 itens, acabou. Ganha quem tiver mais vidas; empate divide a vitória.' },
+] as const
+
 const QSM_SCORING_MODES = [
   { id: 'coins', name: 'Moedas por colocação', desc: 'Pódio de moedas (1º/2º/3º) — aposte tudo na rodada final.' },
   { id: 'closest-farthest', name: 'Mais perto / mais longe', desc: '+1 pra quem chega mais perto, -1 pra quem chuta mais longe. Sem aposta.' },
+] as const
+
+const ONCA_DECKS = [
+  { adult: false, name: 'Normal', desc: 'Situações do dia a dia, pra qualquer roda.' },
+  { adult: true, name: 'Normal + Adulto', desc: 'Entram as cartas +18. Só com todo mundo maior de idade.' },
+] as const
+
+const ONCA_GOALS = [
+  { id: 4, name: '4 cartas', desc: 'Partida rápida.' },
+  { id: 5, name: '5 cartas', desc: 'O padrão.' },
+  { id: 7, name: '7 cartas', desc: 'Partida longa.' },
 ] as const
 
 const CONTENT_RATINGS = [
@@ -79,10 +91,10 @@ const QSM_ANSWER_TIME_OPTIONS = [
 // mais longas que as do word-hint/quem-sabe-mais — dá tempo de puxar da
 // memória sem travar quem já respondeu tudo que sabia.
 const TOP10_ANSWER_TIME_OPTIONS = [
-  { id: 45, name: '45s', desc: 'Rápido — mantém o ritmo do jogo.' },
-  { id: 60, name: '1min', desc: 'O padrão — dá tempo de pensar num item novo.' },
-  { id: 90, name: '1min30s', desc: 'Bem tranquilo, pra grupos mais lentos.' },
-  { id: 0, name: 'Sem tempo', desc: 'Ninguém é pulado automaticamente — o turno espera o quanto for preciso.' },
+  { id: 45, name: '45s', desc: 'Rápido. Estourou, perde uma vida.' },
+  { id: 60, name: '1min', desc: 'Dá tempo de pensar num item novo. Estourou, perde uma vida.' },
+  { id: 90, name: '1min30s', desc: 'Bem tranquilo. Estourou, perde uma vida.' },
+  { id: 0, name: 'Sem tempo', desc: 'Ninguém perde vida por demorar: o turno espera o quanto for preciso.' },
 ] as const
 
 function answerTimeOptionsFor(modeId: string) {
@@ -91,16 +103,13 @@ function answerTimeOptionsFor(modeId: string) {
   return ANSWER_TIME_OPTIONS
 }
 
-const TEAM_SIZE_OPTIONS = [
-  { id: 2, name: '2 por time', desc: 'Times mais enxutos — dá pra jogar com só 4 pessoas.' },
-  { id: 3, name: '3 por time', desc: 'O padrão original do Bronexão.' },
-] as const
 type Top10ListSummary = { id: string; title: string; category: string }
 
 interface Player {
   id: string
   nick: string
   color: string
+  face?: string | null
   isHost: boolean
   connected: boolean
 }
@@ -127,104 +136,6 @@ const SESSION_MODES = [
 
 // ── sub-components ───────────────────────────────────────────────
 
-function SectionLabel({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 11 }}>
-      <Badge tone="neutral">{children}</Badge>
-      {right && (
-        <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12, color: 'var(--color-ink-soft)' }}>
-          {right}
-        </span>
-      )}
-    </div>
-  )
-}
-
-function RosterStrip({
-  players,
-  currentPlayerId,
-  isHost,
-  onKick,
-  stats,
-}: {
-  players: Player[]
-  currentPlayerId: string
-  isHost: boolean
-  onKick: (id: string) => void
-  stats: RoomStats
-}) {
-  // Campeão = quem tem mais vitórias na sala (empate mostra coroa nos dois)
-  const maxWins = Math.max(0, ...players.map((p) => stats[p.id]?.wins ?? 0))
-
-  return (
-    <div style={{ display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 4, scrollbarWidth: 'none' }}>
-      {players.map((p, i) => {
-        const entry = stats[p.id]
-        const wins = entry?.wins ?? 0
-        const gamesPlayed = entry?.games ?? 0
-        const isChampion = maxWins > 0 && wins === maxWins
-        return (
-          <div
-            key={p.id}
-            title={`${p.nick} — ${wins} vitória${wins === 1 ? '' : 's'} em ${gamesPlayed} partida${gamesPlayed === 1 ? '' : 's'}`}
-            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, flexShrink: 0, width: 54 }}
-          >
-            <div style={{ position: 'relative' }}>
-              {isChampion && (
-                <Crown
-                  size={16}
-                  fill="var(--color-marigold)"
-                  color="var(--color-ink)"
-                  style={{ position: 'absolute', top: -13, left: '50%', transform: 'translateX(-50%) rotate(-8deg)', zIndex: 1 }}
-                />
-              )}
-              <Avatar nick={p.nick} color={p.color} size={48} connected={p.connected} tilt={i % 2 ? 5 : -5} />
-              {/* Kick button — host sees X on non-host players */}
-              {isHost && !p.isHost && p.id !== currentPlayerId && (
-                <button
-                  type="button"
-                  onClick={() => onKick(p.id)}
-                  aria-label={`Kick ${p.nick}`}
-                  style={{
-                    position: 'absolute', top: -5, right: -5,
-                    width: 18, height: 18, borderRadius: '50%',
-                    border: '2px solid var(--color-ink)',
-                    background: 'var(--color-paper)',
-                    cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  }}
-                >
-                  <X size={9} />
-                </button>
-              )}
-              {wins > 0 && (
-                <div style={{
-                  position: 'absolute', bottom: -4, right: -6,
-                  display: 'flex', alignItems: 'center', gap: 2,
-                  background: 'var(--color-paper)', border: '2px solid var(--color-ink)',
-                  borderRadius: 99, padding: '1px 5px 1px 3px',
-                }}>
-                  <Trophy size={9} color="var(--color-marigold)" fill="var(--color-marigold)" />
-                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 10, color: 'var(--color-ink)' }}>
-                    {wins}
-                  </span>
-                </div>
-              )}
-            </div>
-            <span style={{
-              fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12,
-              color: 'var(--color-ink)',
-              maxWidth: 54, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-            }}>
-              {p.nick}{p.id === currentPlayerId ? '*' : ''}
-            </span>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
 function SettingRow({
   icon: Icon,
   label,
@@ -246,14 +157,13 @@ function SettingRow({
       style={{
         display: 'flex', alignItems: 'center', gap: 13,
         width: '100%', textAlign: 'left', cursor: disabled ? 'default' : 'pointer',
-        background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
-        borderRadius: 15, boxShadow: '2px 2px 0 var(--color-shadow-ink)',
-        padding: '12px 14px', opacity: disabled ? 0.7 : 1,
+        background: 'var(--color-paper)', border: 0,
+        borderRadius: 20, padding: '12px 14px', opacity: disabled ? 0.7 : 1,
       }}
     >
       <span style={{
         width: 36, height: 36, borderRadius: 11,
-        border: '2.5px solid var(--color-ink)', background: 'var(--color-paper-2)',
+        border: 'var(--edge)', background: 'var(--color-paper-2)',
         display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
       }}>
         <Icon size={17} />
@@ -294,11 +204,13 @@ function PickerRow({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={on}
+      className={on ? 'on-accent' : undefined}
       style={{
         display: 'flex', alignItems: 'center', gap: 12,
         width: '100%', textAlign: 'left', cursor: 'pointer',
         background: on ? 'var(--color-marigold)' : 'var(--color-paper)',
-        border: '2.5px solid var(--color-ink)', borderRadius: 14,
+        border: 'var(--edge)', borderRadius: 14,
         boxShadow: on ? '3px 3px 0 var(--color-shadow-ink)' : '2px 2px 0 var(--color-shadow-ink)',
         transform: on ? 'none' : 'translate(1px, 1px)',
         padding: 13, transition: 'all 0.12s',
@@ -316,7 +228,7 @@ function PickerRow({
       </span>
       <span style={{
         width: 24, height: 24, borderRadius: 99,
-        border: '2.5px solid var(--color-ink)',
+        border: 'var(--edge)',
         background: on ? 'var(--color-ink)' : 'var(--color-paper)',
         display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
       }}>
@@ -342,8 +254,8 @@ function StepperRow({
   const atMin = disabled || value <= min
   const atMax = disabled || value >= max
   const btnStyle = (disabled: boolean): React.CSSProperties => ({
-    width: 34, height: 34, borderRadius: 10,
-    border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
+    width: 46, height: 46, borderRadius: 12,
+    border: 'var(--edge)', background: 'var(--color-paper)',
     boxShadow: disabled ? 'none' : '2px 2px 0 var(--color-shadow-ink)',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     cursor: disabled ? 'not-allowed' : 'pointer',
@@ -352,7 +264,7 @@ function StepperRow({
   return (
     <div style={{
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-      background: 'var(--color-paper-2)', border: '2.5px solid var(--color-ink)',
+      background: 'var(--color-paper-2)', border: 'var(--edge)',
       borderRadius: 14, padding: '14px 16px', boxShadow: '2px 2px 0 var(--color-shadow-ink)',
     }}>
       <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 18, color: 'var(--color-ink)' }}>
@@ -367,24 +279,6 @@ function StepperRow({
         </button>
       </div>
     </div>
-  )
-}
-
-// ── Copy button with tick feedback ───────────────────────────────
-function CopyBtn({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false)
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(value)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch { /* ignore */ }
-  }
-  return (
-    <Button variant="secondary" size="sm" onClick={handleCopy}>
-      {copied ? <Check size={15} /> : <Copy size={15} />}
-      {copied ? 'Copiado' : 'Copiar'}
-    </Button>
   )
 }
 
@@ -408,9 +302,9 @@ export function LobbyRealtime({
   const [players, setPlayers] = useState(initialPlayers)
   const [stats, setStats] = useState<RoomStats>(initialStats)
   const [sessionMode, setSessionMode] = useState<'local' | 'online'>(initialSessionMode)
-  const [bgVariant, setBgVariant] = useBackgroundVariant()
   const [tourModeId, setTourModeId] = useState<string | null>(null)
   const [tourOpen, setTourOpen] = useState(false)
+  const [kickId, setKickId] = useState<string | null>(null)
   const [changingSessionMode, setChangingSessionMode] = useState(false)
   const [selectedMode, setSelectedMode] = useState<ModeMeta>(initialMode)
   const [contentSource, setContentSource] = useState<'library' | 'hostCustom'>(
@@ -435,9 +329,14 @@ export function LobbyRealtime({
     (cfg.answerTimeSec as number) ??
       (initialMode.id === 'quem-sabe-mais' ? 15 : initialMode.id === 'top10-duvido' ? 60 : 45),
   )
+  const [top10EndRule, setTop10EndRule] = useState<'lives' | 'list'>(cfg.top10EndRule === 'list' ? 'list' : 'lives')
   const [qsmScoringMode, setQsmScoringMode] = useState<'coins' | 'closest-farthest'>(
     (cfg.qsmScoringMode as 'coins' | 'closest-farthest') ?? 'coins',
   )
+  // amigo-da-onca
+  const [oncaReaderId, setOncaReaderId] = useState<string | null>((cfg.oncaReaderId as string | null) ?? null)
+  const [oncaAdult, setOncaAdult] = useState(cfg.oncaAdult === true)
+  const [oncaGoal, setOncaGoal] = useState<4 | 5 | 7>((cfg.oncaGoal as 4 | 5 | 7) ?? 5)
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({})
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
@@ -500,8 +399,13 @@ export function LobbyRealtime({
   }
 
   useAblyPresenceSync(`room:${roomCode}`, roomCode, currentPlayerId, currentNick, false, refetch)
-  useAblyEvent(`room:${roomCode}`, 'player:joined', refetch)
+  const play = useGameSounds()
+  useAblyEvent(`room:${roomCode}`, 'player:joined', () => {
+    refetch()
+    if (isHost) play('entrou')
+  })
   useAblyEvent(`room:${roomCode}`, 'player:left', refetch)
+  useAblyEvent(`room:${roomCode}`, 'player:updated', refetch)
   useAblyEvent(`room:${roomCode}`, 'room:settings-updated', (msg) => {
     if (msg.data?.sessionMode) setSessionMode(msg.data.sessionMode)
   })
@@ -522,12 +426,16 @@ export function LobbyRealtime({
     if (typeof d.rounds === 'number') setRounds(d.rounds)
     if (typeof d.impostorCount === 'number') setImpostorCount(d.impostorCount)
     if (typeof d.livesPerPlayer === 'number') setLivesPerPlayer(d.livesPerPlayer)
+    if (d.top10EndRule === 'lives' || d.top10EndRule === 'list') setTop10EndRule(d.top10EndRule)
     if (typeof d.teamsCount === 'number') setTeamsCount(d.teamsCount)
     if (typeof d.playersPerTeam === 'number') setPlayersPerTeam(d.playersPerTeam)
     if (d.scoringMode === 'mamao' || d.scoringMode === 'melhores-amigos') setScoringMode(d.scoringMode)
     if (d.contentRating === 'family' || d.contentRating === 'roupa-suja') setContentRating(d.contentRating)
     if (typeof d.answerTimeSec === 'number') setAnswerTimeSec(d.answerTimeSec)
     if (d.qsmScoringMode === 'coins' || d.qsmScoringMode === 'closest-farthest') setQsmScoringMode(d.qsmScoringMode)
+    if (typeof d.oncaReaderId === 'string' || d.oncaReaderId === null) setOncaReaderId(d.oncaReaderId as string | null)
+    if (typeof d.oncaAdult === 'boolean') setOncaAdult(d.oncaAdult)
+    if (d.oncaGoal === 4 || d.oncaGoal === 5 || d.oncaGoal === 7) setOncaGoal(d.oncaGoal)
     // customFieldValues (palavra/dica/termos custom) NUNCA vem nesse evento —
     // é o conteúdo secreto do modo hostCustom, filtrado no servidor antes de
     // publicar (ver §5 do CLAUDE.md). Cada jogador só vê o próprio quando o
@@ -540,8 +448,9 @@ export function LobbyRealtime({
     if (!isHost) return
     const payload = {
       modeId: selectedMode.id, winRule, contentSource, category, contentGranularity,
-      selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer,
+      selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer, top10EndRule,
       teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
+      oncaReaderId, oncaAdult, oncaGoal,
     }
     const t = setTimeout(() => {
       fetch(`/api/rooms/${roomCode}/lobby-config`, {
@@ -553,18 +462,33 @@ export function LobbyRealtime({
     return () => clearTimeout(t)
   }, [
     isHost, roomCode, selectedMode, winRule, contentSource, category, contentGranularity,
-    selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer,
+    selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer, top10EndRule,
     teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
+    oncaReaderId, oncaAdult, oncaGoal,
   ])
   useAblyEvent(`room:${roomCode}`, 'player:kicked', (msg) => {
-    if (msg.data?.playerId === currentPlayerId) router.push('/')
-    else refetch()
+    if (msg.data?.playerId === currentPlayerId) {
+      resetRealtime()
+      router.push('/')
+    } else refetch()
   })
   useAblyEvent(`room:${roomCode}`, 'game:started', () => {
     router.refresh()
     setTimeout(() => router.refresh(), 700)
     setTimeout(() => router.refresh(), 2000)
   })
+
+  const [, rememberFace] = useMyFace()
+  async function handleFace(face: string) {
+    rememberFace(face)
+    const previous = players
+    setPlayers((all) => all.map((p) => (p.id === currentPlayerId ? { ...p, face } : p)))
+    const result = await postAction(`/api/rooms/${roomCode}/face`, { face })
+    if (!result.ok) {
+      setPlayers(previous)
+      setStartError(result.error)
+    }
+  }
 
   async function handleKick(targetPlayerId: string) {
     await fetch(`/api/rooms/${roomCode}/kick`, {
@@ -576,7 +500,12 @@ export function LobbyRealtime({
   }
 
   async function handleLeave() {
-    await fetch(`/api/rooms/${roomCode}/leave`, { method: 'POST' })
+    const result = await postAction(`/api/rooms/${roomCode}/leave`)
+    if (!result.ok) {
+      setStartError(result.error)
+      return
+    }
+    resetRealtime()
     router.push('/')
   }
 
@@ -588,6 +517,7 @@ export function LobbyRealtime({
     setImpostorCount(mode.defaultImpostors)
     setRounds(mode.teamsConfig ? 10 : 3)
     setLivesPerPlayer(mode.livesConfig?.defaultValue ?? 1)
+    setTop10EndRule('lives')
     setTeamsCount(mode.teamsConfig?.defaultValue ?? 2)
     setPlayersPerTeam(mode.teamsConfig?.playersPerTeam ?? 3)
     setScoringMode('mamao')
@@ -596,6 +526,9 @@ export function LobbyRealtime({
     setExcludedCategories([])
     setAnswerTimeSec(mode.id === 'quem-sabe-mais' ? 15 : 45)
     setQsmScoringMode('coins')
+    setOncaReaderId(null)
+    setOncaAdult(false)
+    setOncaGoal(5)
     const firstSupported = WIN_RULES.find((r) => mode.supportedWinRules.includes(r.id))
     if (firstSupported) setWinRule(firstSupported.id)
   }
@@ -606,23 +539,27 @@ export function LobbyRealtime({
     )
   }
 
-  const hasCluePhase = selectedMode.phases.includes('Dicas')
+  const hasCluePhase = selectedMode.phases.some((p) => p === 'Dicas' || p === 'Perguntas') && selectedMode.usesImpostors !== false
   const showRounds = hasCluePhase || !!selectedMode.teamsConfig || selectedMode.id === 'quem-sabe-mais'
   const usesImpostors = selectedMode.usesImpostors !== false
   const maxImpostors = Math.max(1, Math.floor((players.length - 1) / 2))
   const isTop10 = selectedMode.id === 'top10-duvido'
   const isWhoAmI = selectedMode.id === 'who-am-i'
+  const isOnca = selectedMode.id === 'amigo-da-onca'
   const specificListValid =
     !isTop10 || contentSource !== 'library' || contentGranularity !== 'specific' || !!selectedListId
   const customFieldsValid =
     contentSource === 'library' ||
-    selectedMode.hostCustomFields.every((f) => (customFieldValues[f.key] ?? '').trim())
+    selectedMode.hostCustomFields.every((f) => f.optional || (customFieldValues[f.key] ?? '').trim())
   // Não precisa mais bater um múltiplo exato de playersPerTeam — só o
   // mínimo de 2 por time. O motor distribui o mais parelho possível e os
   // jogadores ainda podem trocar de time manualmente antes de começar (fase
   // teamAssign), então isso aqui só bloqueia o caso realmente inviável.
   const teamsValid = !selectedMode.teamsConfig || players.length >= teamsCount * 2
   const canStart = players.length >= selectedMode.minPlayers && customFieldsValid && specificListValid && teamsValid
+
+  // Quem ia ler pode ter saído da sala: volta pra "todo mundo".
+  const oncaReader = players.find((p) => p.id === oncaReaderId)
 
   async function handleStart() {
     setStarting(true)
@@ -640,11 +577,13 @@ export function LobbyRealtime({
       if (isTop10 && excludedCategories.length > 0) modeFields.excludedCategories = excludedCategories
     }
     if (selectedMode.livesConfig) modeFields.livesPerPlayer = livesPerPlayer
+    if (isTop10) modeFields.top10EndRule = top10EndRule
     if (selectedMode.teamsConfig) { modeFields.teamsCount = teamsCount; modeFields.playersPerTeam = playersPerTeam; modeFields.scoringMode = scoringMode; modeFields.rounds = rounds; modeFields.contentRating = contentRating }
     if (selectedMode.id === 'word-hint' || selectedMode.id === 'quem-sabe-mais' || selectedMode.id === 'top10-duvido') modeFields.answerTimeSec = answerTimeSec
     if (selectedMode.id === 'quem-sabe-mais') { modeFields.rounds = rounds; modeFields.qsmScoringMode = qsmScoringMode }
     try {
       const body: Record<string, unknown> = { modeId: selectedMode.id, contentSource, ...modeFields }
+      if (isOnca) { body.oncaReaderId = oncaReader?.id ?? null; body.oncaAdult = oncaAdult; body.oncaGoal = oncaGoal }
       if (usesImpostors) { body.impostorCount = impostorCount; body.rounds = rounds }
       if (selectedMode.supportedWinRules.length > 0) body.winRule = winRule
       const res = await fetch(`/api/rooms/${roomCode}/start`, {
@@ -675,7 +614,6 @@ export function LobbyRealtime({
   const roundsLabel = `${rounds}×`
   const livesLabel = `${livesPerPlayer}`
   const teamsLabel = `${teamsCount}`
-  const teamSizeLabel = TEAM_SIZE_OPTIONS.find((t) => t.id === playersPerTeam)?.name ?? `${playersPerTeam} por time`
   const scoringLabel = SCORING_MODES.find((s) => s.id === scoringMode)?.name ?? '—'
   const contentRatingLabel = CONTENT_RATINGS.find((c) => c.id === contentRating)?.name ?? '—'
   const answerTimeLabel = answerTimeOptionsFor(selectedMode.id).find((t) => t.id === answerTimeSec)?.name ?? '—'
@@ -684,102 +622,92 @@ export function LobbyRealtime({
   // Win rules available for current mode
   const availableRules = WIN_RULES.filter((r) => selectedMode.supportedWinRules.includes(r.id))
 
-  return (
-    <div style={{ position: 'relative', zIndex: 0, minHeight: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--color-paper)' }}>
-      <CamaleaoBackground variant={bgVariant} />
+  // Campeão da sala: quem mais venceu (empate mostra a coroa nos dois).
+  const maxWins = Math.max(0, ...players.map((p) => stats[p.id]?.wins ?? 0))
+  const canRemove = (p: Player) => isHost && !p.isHost && p.id !== currentPlayerId
+  const me = players.find((p) => p.id === currentPlayerId)
+  const kickTarget = players.find((p) => p.id === kickId)
+  function openTour(mode: ModeMeta) {
+    setPicker(null)
+    setTourModeId(mode.id)
+    setTourOpen(true)
+  }
 
-      {/* ── Header band (tomato) ── */}
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '12px 18px',
-        background: 'var(--color-tomato)', borderBottom: '2.5px solid var(--color-ink)',
-        flexShrink: 0,
-      }}>
+  return (
+    <PlayerFaces players={players}>
+    <Table modeId={selectedMode.id} style={{ position: 'relative', zIndex: 0, height: '100dvh', display: 'flex', flexDirection: 'column' }}>
+      <header className="cml-header">
         <div>
-          <div style={{
-            fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 11,
-            letterSpacing: '0.12em', textTransform: 'uppercase',
-            color: 'var(--color-paper)', opacity: 0.85,
-          }}>
-            Sala
-          </div>
-          <div style={{
-            fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 28,
-            letterSpacing: '0.01em', color: 'var(--color-paper)', lineHeight: 1,
-          }}>
-            {roomCode}
-          </div>
+          <p className="cml-header-eyebrow">Sala</p>
+          <p className="cml-header-title">{roomCode}</p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {inviteUrl && <CopyBtn value={inviteUrl} />}
-          <button
-            type="button"
-            onClick={() => setPicker('background')}
-            aria-label="Fundo"
-            style={{
-              width: 36, height: 36, borderRadius: 11, flexShrink: 0,
-              border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
-              boxShadow: '2px 2px 0 var(--color-shadow-ink)',
-              cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}
-          >
-            <ImageIcon size={17} />
-          </button>
-          <button
-            type="button"
-            onClick={() => setPicker('session')}
-            aria-label="Sessão"
-            style={{
-              width: 36, height: 36, borderRadius: 11, flexShrink: 0,
-              border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
-              boxShadow: '2px 2px 0 var(--color-shadow-ink)',
-              cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}
-          >
-            {sessionMode === 'online' ? <Wifi size={17} /> : <MapPin size={17} />}
-          </button>
-        </div>
-      </div>
+        {inviteUrl && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+            <InviteButtons url={inviteUrl} roomCode={roomCode} />
+          </div>
+        )}
+      </header>
 
       {/* ── Scrollable content ── */}
-      <div style={{ flex: 1, overflowY: 'auto' }}>
-      <div style={{ maxWidth: 430, margin: '0 auto', padding: 18 }}>
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
+      <div style={{ maxWidth: 430, margin: '0 auto', padding: '4px 14px 18px' }}>
 
-        {/* Roster — troféu de vitórias + coroa do campeão por jogador */}
-        <SectionLabel right={`${players.length} na sala`}>Jogadores</SectionLabel>
-        <RosterStrip
-          players={players}
-          currentPlayerId={currentPlayerId}
-          isHost={isHost}
-          onKick={handleKick}
-          stats={stats}
-        />
+        <TableRing
+          people={players}
+          meId={currentPlayerId}
+          height="clamp(340px, 58dvh, 560px)"
+          canPick={(p) => p.id === currentPlayerId || canRemove(p)}
+          seatLabel={(p) => (p.id === currentPlayerId ? 'Trocar meu rosto' : canRemove(p) ? `Opções de ${p.nick}` : p.nick)}
+          faded={(p) => !p.connected}
+          onSeat={(p) => {
+            if (p.id === currentPlayerId) { setPicker('face'); return }
+            setKickId(p.id)
+            setPicker('kick')
+          }}
+          badge={(p) => {
+            const wins = stats[p.id]?.wins ?? 0
+            if (!wins) return null
+            return (
+              <span className="seat-badge" title={`${wins} vitória${wins === 1 ? '' : 's'}`}>
+                {wins === maxWins ? <Crown size={19} fill="var(--card)" color="#141414" /> : <Trophy size={14} />} {wins}
+              </span>
+            )
+          }}
+        >
+          {isHost ? (
+            <button type="button" className="lobby-card" aria-label="Trocar jogo" onClick={() => setPicker('mode')}>
+              <GameCard art modeId={selectedMode.id}>{selectedMode.name}</GameCard>
+              <span className="lobby-swap"><Repeat2 size={22} strokeWidth={2.6} /></span>
+            </button>
+          ) : (
+            <span className="lobby-card"><GameCard art modeId={selectedMode.id}>{selectedMode.name}</GameCard></span>
+          )}
+        </TableRing>
 
-        {/* Mode carousel — visível pra todos; só o host pode trocar */}
-        <div style={{ marginTop: 24 }}>
-          <SectionLabel right={isHost ? 'arraste →' : undefined}>Modo de jogo</SectionLabel>
-          <ModeCarousel
-            modes={modesMeta}
-            selectedId={selectedMode.id}
-            onSelect={handleSelectMode}
-            onInfoClick={(mode) => { setTourModeId(mode.id); setTourOpen(true) }}
-            icons={MODE_ICONS}
-            disabled={!isHost}
-          />
-          <p style={{ fontSize: 12, color: 'var(--color-ink-faint)', fontWeight: 600, margin: '8px 0 0' }}>
-            Toque no ícone do modo pra ver como jogar.
-          </p>
+        <div className="lobby-pitch">
+          <p>{selectedMode.hook}</p>
+          <ModeFacts mode={selectedMode} />
+          <button type="button" className="cml-btn cml-btn--ghost" onClick={() => openTour(selectedMode)}>
+            <HelpCircle size={18} /> Como joga
+          </button>
         </div>
 
         {/* Setting rows inline — mesma tela pro host e pros demais, só que
             os não-host não conseguem abrir os sheets pra alterar. */}
-        <div style={{ marginTop: 20 }}>
-          <SectionLabel>Ajustes da partida</SectionLabel>
+        <div style={{ marginTop: 26 }}>
+          <h2 className="cml-label">Ajustes</h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
             {availableRules.length > 0 && (
               <SettingRow icon={VenetianMask} label="Regra"      value={ruleLabel}      onClick={() => setPicker('rule')} disabled={!isHost} />
             )}
-            {!selectedMode.teamsConfig && (
+            {isOnca && (
+              <>
+                <SettingRow icon={BookOpen} label="Quem vê a carta" value={oncaReader ? `${oncaReader.nick} lê` : 'Todo mundo'} onClick={() => setPicker('oncaReader')} disabled={!isHost} />
+                <SettingRow icon={Flame} label="Baralho" value={oncaAdult ? 'Normal + Adulto' : 'Normal'} onClick={() => setPicker('oncaDeck')} disabled={!isHost} />
+                <SettingRow icon={Trophy} label="Cartas pra ganhar" value={`${oncaGoal}`} onClick={() => setPicker('oncaGoal')} disabled={!isHost} />
+              </>
+            )}
+            {!selectedMode.teamsConfig && !isOnca && (
               <SettingRow icon={LinkIcon}     label="Conteúdo"   value={contentLabel}   onClick={() => setPicker('content')} disabled={!isHost} />
             )}
             {showRounds && (
@@ -791,11 +719,11 @@ export function LobbyRealtime({
             {selectedMode.livesConfig && (
               <SettingRow icon={Users}        label="Vidas"      value={livesLabel}     onClick={() => setPicker('lives')} disabled={!isHost} />
             )}
+            {isTop10 && (
+              <SettingRow icon={Flag}         label="Quando acaba" value={top10EndRule === 'list' ? 'Fim da lista' : 'Fim das vidas'} onClick={() => setPicker('endRule')} disabled={!isHost} />
+            )}
             {selectedMode.teamsConfig && (
               <SettingRow icon={Users}        label="Times"      value={teamsLabel}     onClick={() => setPicker('teams')} disabled={!isHost} />
-            )}
-            {selectedMode.teamsConfig?.playersPerTeamOptions && (
-              <SettingRow icon={Users}        label="Tamanho do time" value={teamSizeLabel} onClick={() => setPicker('teamSize')} disabled={!isHost} />
             )}
             {selectedMode.teamsConfig && (
               <SettingRow icon={VenetianMask} label="Pontuação"  value={scoringLabel}   onClick={() => setPicker('scoring')} disabled={!isHost} />
@@ -813,7 +741,7 @@ export function LobbyRealtime({
           {selectedMode.teamsConfig && (
             <div style={{
               display: 'flex', alignItems: 'center', gap: 8, marginTop: 10,
-              padding: '9px 12px', borderRadius: 11,
+              padding: '9px 12px', minHeight: 44, borderRadius: 11,
               border: `2px solid ${teamsValid ? 'var(--color-teal)' : 'var(--color-tomato)'}`,
               background: teamsValid ? 'rgba(30,143,118,0.1)' : 'rgba(225,75,51,0.1)',
             }}>
@@ -833,61 +761,74 @@ export function LobbyRealtime({
           )}
         </div>
 
-        {!isHost && (
-          <div style={{
-            marginTop: 16, textAlign: 'center',
-            background: 'var(--color-paper-2)',
-            border: '2.5px solid var(--color-ink)',
-            borderRadius: 18, padding: '14px 16px',
-            boxShadow: '3px 3px 0 var(--color-shadow-ink)',
-          }}>
-            <p style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--color-ink-soft)', margin: 0 }}>
-              Aguardando o host iniciar a partida...
-            </p>
-          </div>
-        )}
+        <div style={{ marginTop: 22, display: 'flex', flexDirection: 'column', gap: 9 }}>
+          <h2 className="cml-label" style={{ margin: '0 0 2px' }}>Sala</h2>
+          <SettingRow icon={sessionMode === 'online' ? Wifi : MapPin} label="Sessão" value={sessionMode === 'online' ? 'Online' : 'Presencial'} onClick={() => setPicker('session')} />
+          <SettingRow icon={Volume2} label="Som" value="" onClick={() => setPicker('sound')} />
+          <Button variant="ghost" size="md" fullWidth onClick={handleLeave} style={{ marginTop: 6 }}>
+            <LogOut size={17} /> Sair da sala
+          </Button>
+        </div>
       </div>{/* /centered */}
       </div>{/* /scrollable */}
 
-      {/* ── Footer ── */}
-      <div style={{ position: 'relative', flexShrink: 0, borderTop: '2px solid var(--color-paper-3)', background: 'var(--color-paper)' }}>
-      <div style={{ maxWidth: 430, margin: '0 auto', padding: '12px 18px 18px' }}>
-        {isHost && (
-          <>
-            {startError && (
-              <p style={{ fontSize: 13, color: 'var(--color-tomato)', fontWeight: 600, margin: '0 0 10px' }}>
-                {startError}
-              </p>
-            )}
+      <div style={{ flexShrink: 0 }}>
+      <div style={{ maxWidth: 430, margin: '0 auto', padding: '12px 18px calc(12px + env(safe-area-inset-bottom))' }}>
+        {startError && (
+          <p role="alert" style={{ fontSize: 15, color: 'var(--color-ink)', fontWeight: 700, margin: '0 0 10px' }}>
+            {startError}
+          </p>
+        )}
+        {isHost ? (
             <Button
               variant="accent"
               size="lg"
               fullWidth
               onClick={handleStart}
               disabled={starting || !canStart}
-              style={{ marginBottom: 10 }}
+              style={{ minHeight: 58 }}
             >
               {starting
                 ? 'Iniciando...'
                 : players.length < selectedMode.minPlayers
-                ? `Aguardando jogadores (mín. ${selectedMode.minPlayers})`
+                ? selectedMode.minPlayers - players.length === 1 ? 'Falta 1 pessoa' : `Faltam ${selectedMode.minPlayers - players.length} pessoas`
                 : !teamsValid
-                ? `Precisa de pelo menos ${teamsCount * 2} jogadores pra ${teamsCount} times (há ${players.length})`
-                : 'Começar o jogo'}
+                ? `Faltam ${teamsCount * 2 - players.length} pra ${teamsCount} times`
+                : `Começar com ${players.length}`}
               {!starting && canStart && <Play size={18} />}
             </Button>
-          </>
+        ) : (
+          <p className="cml-bar-note">Esperando {players.find((p) => p.isHost)?.nick ?? 'o host'} começar</p>
         )}
-        <Button
-          variant="ghost"
-          size="sm"
-          fullWidth
-          onClick={handleLeave}
-        >
-          <LogOut size={15} /> Sair da sala
-        </Button>
       </div>{/* /footer-inner */}
       </div>{/* /footer-outer */}
+
+      {isHost && (
+        <ModePicker
+          open={picker === 'mode'}
+          onClose={() => setPicker(null)}
+          selectedId={selectedMode.id}
+          playerCount={players.length}
+          onSelect={(mode) => { if (mode.id !== selectedMode.id) handleSelectMode(mode); setPicker(null) }}
+          onHowTo={openTour}
+        />
+      )}
+
+      <FacePicker
+        open={picker === 'face'}
+        onClose={() => setPicker(null)}
+        color={me?.color ?? '#F4B53F'}
+        value={me?.face ?? null}
+        onChange={handleFace}
+      />
+
+      <Sheet open={picker === 'kick'} onClose={() => setPicker(null)} title={kickTarget?.nick ?? ''}>
+        {kickTarget && (
+          <Button variant="accent" size="lg" fullWidth onClick={() => { handleKick(kickTarget.id); setPicker(null) }}>
+            <X size={18} /> Remover {kickTarget.nick} da sala
+          </Button>
+        )}
+      </Sheet>
 
       {/* ── Rule sheet ── */}
       <Sheet open={picker === 'rule'} onClose={() => setPicker(null)} title="Regra de vitória">
@@ -935,10 +876,10 @@ export function LobbyRealtime({
               onClick={() => setContentGranularity('random')}
               style={{
                 flex: 1, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5,
-                cursor: 'pointer', padding: '9px 10px', borderRadius: 11,
-                border: '2.5px solid var(--color-ink)',
+                cursor: 'pointer', padding: '9px 10px', minHeight: 44, borderRadius: 11,
+                border: 'var(--edge)',
                 background: contentGranularity === 'random' ? 'var(--color-selected-fill)' : 'var(--color-paper)',
-                color: 'var(--color-ink)',
+                color: contentGranularity === 'random' ? '#141414' : 'var(--color-ink)',
                 boxShadow: contentGranularity === 'random' ? 'none' : '2px 2px 0 var(--color-shadow-ink)',
                 transform: contentGranularity === 'random' ? 'translate(2px, 2px)' : 'none',
               }}
@@ -950,10 +891,10 @@ export function LobbyRealtime({
               onClick={() => setContentGranularity('specific')}
               style={{
                 flex: 1, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5,
-                cursor: 'pointer', padding: '9px 10px', borderRadius: 11,
-                border: '2.5px solid var(--color-ink)',
+                cursor: 'pointer', padding: '9px 10px', minHeight: 44, borderRadius: 11,
+                border: 'var(--edge)',
                 background: contentGranularity === 'specific' ? 'var(--color-selected-fill)' : 'var(--color-paper)',
-                color: 'var(--color-ink)',
+                color: contentGranularity === 'specific' ? '#141414' : 'var(--color-ink)',
                 boxShadow: contentGranularity === 'specific' ? 'none' : '2px 2px 0 var(--color-shadow-ink)',
                 transform: contentGranularity === 'specific' ? 'translate(2px, 2px)' : 'none',
               }}
@@ -966,7 +907,7 @@ export function LobbyRealtime({
         {/* Category picker (library + word-hint, ou top10-duvido no modo "por tema") */}
         {contentSource === 'library' && selectedMode.categories && (!isTop10 || contentGranularity === 'random') && (
           <div style={{ marginTop: 18 }}>
-            <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'var(--color-ink-soft)', margin: '0 0 10px' }}>
+            <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-ink-soft)', margin: '0 0 10px' }}>
               Categoria
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 9 }}>
@@ -977,10 +918,10 @@ export function LobbyRealtime({
                   onClick={() => setCategory(c.value)}
                   style={{
                     fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5,
-                    cursor: 'pointer', padding: '8px 14px', borderRadius: 11,
-                    border: '2.5px solid var(--color-ink)',
+                    cursor: 'pointer', padding: '8px 14px', minHeight: 44, borderRadius: 11,
+                    border: 'var(--edge)',
                     background: category === c.value ? 'var(--color-selected-fill)' : 'var(--color-paper)',
-                    color: 'var(--color-ink)',
+                    color: category === c.value ? '#141414' : 'var(--color-ink)',
                     boxShadow: category === c.value ? 'none' : '2px 2px 0 var(--color-shadow-ink)',
                     transform: category === c.value ? 'translate(2px, 2px)' : 'none',
                     transition: 'all 0.12s',
@@ -994,7 +935,7 @@ export function LobbyRealtime({
             {/* Excluir temas — só faz sentido quando "Aleatória" (sem categoria única escolhida) */}
             {isTop10 && category === '' && (
               <div style={{ marginTop: 16 }}>
-                <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'var(--color-ink-soft)', margin: '0 0 10px' }}>
+                <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-ink-soft)', margin: '0 0 10px' }}>
                   Evitar temas (opcional)
                 </p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 9 }}>
@@ -1007,10 +948,10 @@ export function LobbyRealtime({
                         onClick={() => toggleExcludedCategory(c.value)}
                         style={{
                           fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13,
-                          cursor: 'pointer', padding: '7px 12px', borderRadius: 11,
-                          border: '2.5px solid var(--color-ink)',
+                          cursor: 'pointer', padding: '7px 12px', minHeight: 44, borderRadius: 11,
+                          border: 'var(--edge)',
                           background: excluded ? 'var(--color-paper-2)' : 'var(--color-teal)',
-                          color: excluded ? 'var(--color-ink-faint)' : 'var(--color-paper)',
+                          color: excluded ? 'var(--color-ink-faint)' : '#141414',
                           textDecoration: excluded ? 'line-through' : 'none',
                           opacity: excluded ? 0.6 : 1,
                           transition: 'all 0.12s',
@@ -1034,7 +975,7 @@ export function LobbyRealtime({
               if (listsInCategory.length === 0) return null
               return (
                 <div key={c.value}>
-                  <p style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-ink-faint)', margin: '0 0 7px' }}>
+                  <p style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--color-ink-faint)', margin: '0 0 7px' }}>
                     {c.label}
                   </p>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -1047,12 +988,12 @@ export function LobbyRealtime({
                           display: 'flex', alignItems: 'center', gap: 8,
                           width: '100%', textAlign: 'left', cursor: 'pointer',
                           fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5,
-                          padding: '9px 12px', borderRadius: 11,
-                          border: '2.5px solid var(--color-ink)',
+                          padding: '9px 12px', minHeight: 44, borderRadius: 11,
+                          border: 'var(--edge)',
                           background: selectedListId === l.id ? 'var(--color-marigold)' : 'var(--color-paper)',
                           boxShadow: selectedListId === l.id ? 'none' : '2px 2px 0 var(--color-shadow-ink)',
                           transform: selectedListId === l.id ? 'translate(2px, 2px)' : 'none',
-                          color: 'var(--color-ink)',
+                          color: selectedListId === l.id ? '#141414' : 'var(--color-ink)',
                         }}
                       >
                         {selectedListId === l.id && <Check size={14} />}
@@ -1167,6 +1108,22 @@ export function LobbyRealtime({
         </Sheet>
       )}
 
+      {isTop10 && (
+        <Sheet open={picker === 'endRule'} onClose={() => setPicker(null)} title="Quando acaba">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {TOP10_END_RULES.map((r) => (
+              <PickerRow
+                key={r.id}
+                name={r.name}
+                desc={r.desc}
+                on={top10EndRule === r.id}
+                onClick={() => { setTop10EndRule(r.id); setPicker(null) }}
+              />
+            ))}
+          </div>
+        </Sheet>
+      )}
+
       {/* ── Teams sheet ── */}
       {selectedMode.teamsConfig && (
         <Sheet
@@ -1186,23 +1143,6 @@ export function LobbyRealtime({
             min={selectedMode.teamsConfig.min}
             max={selectedMode.teamsConfig.max}
           />
-        </Sheet>
-      )}
-
-      {/* ── Team size sheet ── */}
-      {selectedMode.teamsConfig?.playersPerTeamOptions && (
-        <Sheet open={picker === 'teamSize'} onClose={() => setPicker(null)} title="Tamanho do time">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-            {TEAM_SIZE_OPTIONS.filter((t) => selectedMode.teamsConfig!.playersPerTeamOptions!.includes(t.id)).map((t) => (
-              <PickerRow
-                key={t.id}
-                name={t.name}
-                desc={t.desc}
-                on={playersPerTeam === t.id}
-                onClick={() => { setPlayersPerTeam(t.id); setPicker(null) }}
-              />
-            ))}
-          </div>
         </Sheet>
       )}
 
@@ -1274,16 +1214,53 @@ export function LobbyRealtime({
         </Sheet>
       )}
 
-      {/* ── Background sheet ── */}
-      <Sheet open={picker === 'background'} onClose={() => setPicker(null)} title="Fundo">
+      {/* ── Amigo da Onça ── */}
+      {isOnca && (
+        <>
+          <Sheet open={picker === 'oncaReader'} onClose={() => setPicker(null)} title="Quem vê a carta">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+              <PickerRow
+                name="Todo mundo"
+                desc="A carta aparece em todos os celulares ao mesmo tempo."
+                on={!oncaReader}
+                onClick={() => { setOncaReaderId(null); setPicker(null) }}
+              />
+              {players.map((p) => (
+                <PickerRow
+                  key={p.id}
+                  name={`${p.nick} lê`}
+                  desc="Só essa pessoa vê a carta, e lê em voz alta."
+                  on={oncaReader?.id === p.id}
+                  onClick={() => { setOncaReaderId(p.id); setPicker(null) }}
+                />
+              ))}
+            </div>
+          </Sheet>
+          <Sheet open={picker === 'oncaDeck'} onClose={() => setPicker(null)} title="Baralho">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+              {ONCA_DECKS.map((d) => (
+                <PickerRow key={d.name} name={d.name} desc={d.desc} on={oncaAdult === d.adult} onClick={() => { setOncaAdult(d.adult); setPicker(null) }} />
+              ))}
+            </div>
+          </Sheet>
+          <Sheet open={picker === 'oncaGoal'} onClose={() => setPicker(null)} title="Cartas pra ganhar">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+              {ONCA_GOALS.map((g) => (
+                <PickerRow key={g.id} name={g.name} desc={g.desc} on={oncaGoal === g.id} onClick={() => { setOncaGoal(g.id); setPicker(null) }} />
+              ))}
+            </div>
+          </Sheet>
+        </>
+      )}
+
+      {/* ── Som ── */}
+      <Sheet open={picker === 'sound'} onClose={() => setPicker(null)} title="Som">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <BackgroundSwatchPicker value={bgVariant} onChange={(v) => setBgVariant(v)} />
-          <div>
-            <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'var(--color-ink-soft)', margin: '0 0 10px', textAlign: 'center' }}>
-              Tema
-            </p>
-            <ThemeSwitcher />
-          </div>
+          <SoundToggle />
+          <p style={{ margin: 0, textAlign: 'center', fontSize: 12.5, fontWeight: 600, color: 'var(--color-ink-soft)' }}>
+            Rostos de Davis Uche, Micah Lanier, Lisa Wischofsky e Ashley Seo, adaptados (
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>CC BY 4.0</a>)
+          </p>
         </div>
       </Sheet>
 
@@ -1316,6 +1293,7 @@ export function LobbyRealtime({
           </p>
         )}
       </Sheet>
-    </div>
+    </Table>
+    </PlayerFaces>
   )
 }

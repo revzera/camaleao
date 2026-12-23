@@ -70,7 +70,7 @@ describe('PhaseBetting', () => {
         onSkipPending={vi.fn()}
       />,
     )
-    expect(screen.getByText('Ana (você)')).toBeInTheDocument()
+    expect(screen.getByText('Você')).toBeInTheDocument()
     expect(screen.getByText('Bia')).toBeInTheDocument()
     expect(screen.getByText('Caio')).toBeInTheDocument()
   })

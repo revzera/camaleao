@@ -2,6 +2,7 @@ export interface Player {
   id: string
   nick: string
   color: string
+  face?: string | null
   isHost: boolean
   connected: boolean
 }
@@ -11,6 +12,8 @@ export interface Clue {
   nick: string
   text: string
   order: number
+  /** Rodada (a partir de 0), calculada no servidor. */
+  round?: number
 }
 
 export interface Top10Answer {
@@ -27,8 +30,16 @@ export interface GameState {
   phase: string
   modeId: string
   turnOrder: string[]
+  /** Posição atual em turnOrder. Não usar clues.length: sair da sala apaga dicas. */
+  turnIndex?: number
+  /** Passo atual da revelação: vai junto no "Revelar" pra um toque repetido não valer. */
+  revealKey?: string
+  /** Rodada de dicas atual, a partir de 0. */
+  clueRound?: number
   currentTurnPlayerId: string | null
   top10Title: string | null
+  /** 1 na primeira lista; sobe quando os 10 itens saem e vem outra. */
+  top10ListNumber?: number
   currentClueQuestion: string | null
   clueRoundQuestions: string[] | null
   clues: Clue[]
@@ -37,6 +48,9 @@ export interface GameState {
   eligibleVoters: number
   votingExpiresAt: number | null
   turnExpiresAt: number | null
+  /** Última chance: quem pode palpitar e até quando. */
+  guesserId?: string | null
+  guessExpiresAt?: number | null
   answerTimeSec: number | null
   /** Timestamp do servidor no momento da resposta (só em `/api/games/[id]`,
    * usado pra corrigir votingExpiresAt/turnExpiresAt contra o relógio do
@@ -58,6 +72,7 @@ export interface GameState {
     }
     top10Reveal?: {
       title: string
+      finishedTitles?: string[]
       valueLabel: string | null
       targets: { rank: number; id: string; names: string[]; value: string | null }[]
       log: {
@@ -73,8 +88,10 @@ export interface GameState {
     winnerTeamId?: string | null
     teamScores?: Record<string, number>
     voteLog?: { voterId: string; targetId: string }[]
+    oncaAwards?: OncaAward[]
+    oncaCards?: Pick<OncaRound, 'text' | 'theme' | 'shares'>[]
     // who-am-i
-    characters?: { playerId: string; nick: string; color: string; character: string | null; image: string | null; note: string; solved?: boolean; solvedOrder?: number | null }[]
+    characters?: { playerId: string; nick: string; color: string; character: string | null; image: string | null; note: string; solved?: boolean; solvedOrder?: number | null; points?: number }[]
   } | null
   players: Player[]
   // who-knows-you
@@ -123,6 +140,42 @@ export interface GameState {
   } | null
   qsmRoundHistory?: unknown[] | null
   qsmScoringMode?: string | null
+  // amigo-da-onca (ausente nos outros modos)
+  onca?: OncaState | null
+}
+
+export interface OncaRound {
+  cardId: string
+  text: string
+  theme: string
+  /** Quem votou em quem na primeira votação da carta. */
+  votes: Record<string, string>
+  /** Meias cartas: 2 = inteira, 1 = meia. */
+  shares: Record<string, number>
+}
+
+export interface OncaAward {
+  id: 'narcisista' | 'perseguidor' | 'maria' | 'do-contra' | 'santinho' | 'indeciso'
+  playerIds: string[]
+  count: number
+  targetId?: string
+}
+
+export interface OncaState {
+  goal: number
+  /** Meias cartas por jogador. */
+  scores: Record<string, number>
+  activePlayerIds: string[]
+  roundNumber: number
+  /** Identifica a votação aberta; muda a cada carta e na revota. */
+  ballot: string
+  readerId: string | null
+  /** null enquanto o leitor ainda não liberou. */
+  card: { text: string; theme: string } | null
+  votedPlayerIds: string[]
+  revoteCandidates: string[] | null
+  lastRound: OncaRound | null
+  hasWinner: boolean
 }
 
 export interface QsmRoundHistoryEntry {

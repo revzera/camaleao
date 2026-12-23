@@ -88,11 +88,10 @@ describe('isolamento de segredos entre jogadores reais (GET /api/games/[id]/me)'
     setSessionPlayer(impostorAssignment.playerId)
     const impostorData = await (await callMe(game.id)).json()
 
-    // Role não vaza pro jogador errado: cada resposta só carrega a role de
-    // quem fez a chamada (o mecanismo de sessão troca o playerId, então o
-    // conteúdo devolvido tem que trocar junto).
+    // Neste modo o impostor NÃO sabe que é o impostor: as duas respostas têm
+    // que ser indistinguíveis, fora o próprio nome.
     expect(civilianData.role).toBe('civilian')
-    expect(impostorData.role).toBe('impostor')
+    expect(impostorData.role).toBe('civilian')
 
     const civilianName = (civilianAssignment.secret as { name: string }).name
     const impostorName = (impostorAssignment.secret as { name: string }).name

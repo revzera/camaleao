@@ -33,6 +33,8 @@ model Player {
   room          Room             @relation(fields: [roomId], references: [id], onDelete: Cascade)
   nick          String
   color         String           @default("#3b82f6")
+  /// Rosto escolhido na galeria (ver player-faces.ts). Nulo = sorteado pelo nome.
+  face          String?
   isHost        Boolean          @default(false)
   accountId     String?
   connected     Boolean          @default(true)
