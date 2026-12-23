@@ -252,7 +252,11 @@ describe('amigo-da-onca: baralho', () => {
   it('ids únicos, textos únicos e sempre uma pergunta sobre "quem"', () => {
     expect(new Set(oncaCards.map((c) => c.id)).size).toBe(oncaCards.length)
     expect(new Set(oncaCards.map((c) => c.text)).size).toBe(oncaCards.length)
-    for (const c of oncaCards) expect(c.text).toMatch(/^Quem .+\?$/)
+    for (const c of oncaCards) {
+      expect(c.text).toMatch(/^Quem .+\?$/)
+      // Mais que isso não cabe na carta.
+      expect(c.text.length, c.text).toBeLessThanOrEqual(66)
+    }
   })
 
   it('carta adulta só sai com o baralho adulto ligado', () => {

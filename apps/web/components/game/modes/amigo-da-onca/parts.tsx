@@ -1,18 +1,27 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import {
-  Beer, BriefcaseBusiness, Flame, HandCoins, HeartCrack, House, Laugh, PartyPopper, Plane, Smartphone, Tornado,
-  type LucideIcon,
+  BriefcaseBusiness, Coins, Crown, Drama, Flame, Frown, Heart, HeartCrack, Hourglass, PartyPopper, Smartphone, type LucideIcon,
 } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
-import { OncaFace, OncaRosettes } from './card-art'
+import { OncaArt, OncaRosettes } from './card-art'
 import type { OncaState, Player } from '@/components/game/game-types'
 
-/** O "naipe" da carta é o tema dela. */
-const SUITS: Record<string, LucideIcon> = {
-  festa: PartyPopper, bebida: Beer, amor: HeartCrack, vergonha: Laugh, dinheiro: HandCoins, celular: Smartphone,
-  trabalho: BriefcaseBusiness, viagem: Plane, casa: House, caos: Tornado, adulto: Flame,
+/** Naipe e cores de cada tema. As cores são fixas: a carta é a mesma nos temas
+ *  claro e escuro do app. `line` é desenho e moldura; `text`, a pergunta. */
+const THEMES: Record<string, { suit: LucideIcon; bg: string; line: string; text: string }> = {
+  falsidade: { suit: Drama,             bg: '#43205E', line: '#E3B3F0', text: '#FBEFFF' },
+  ego:       { suit: Crown,             bg: '#EDB63F', line: '#3A2208', text: '#2A1805' },
+  amor:      { suit: HeartCrack,        bg: '#A3203A', line: '#FFC9BF', text: '#FFF1EC' },
+  dinheiro:  { suit: Coins,             bg: '#0E4736', line: '#E9C767', text: '#FBF5DF' },
+  vergonha:  { suit: Frown,             bg: '#F2A3A0', line: '#5E1430', text: '#450C22' },
+  trabalho:  { suit: BriefcaseBusiness, bg: '#EFE4CB', line: '#24406B', text: '#182C4C' },
+  festa:     { suit: PartyPopper,       bg: '#E4602B', line: '#2B1035', text: '#22092B' },
+  redes:     { suit: Smartphone,        bg: '#262B86', line: '#8BE0EE', text: '#EFFBFF' },
+  caos:      { suit: Flame,             bg: '#1C1614', line: '#FF6A45', text: '#FFEDE5' },
+  futuro:    { suit: Hourglass,         bg: '#122A47', line: '#E9B44C', text: '#FFF3DC' },
+  adulto:    { suit: Heart,             bg: '#211018', line: '#FF7BAE', text: '#FFEAF2' },
 }
 
 /** Carta de baralho: naipe do tema e número da rodada nos cantos. Tudo dentro
@@ -23,13 +32,14 @@ export function OncaCardFace({ text, theme, number, size = 'md' }: {
   number: number
   size?: 'md' | 'lg'
 }) {
-  const Suit = SUITS[theme] ?? Tornado
+  const { suit: Suit, bg, line, text: textColor } = THEMES[theme] ?? THEMES.caos
+  const colors = { '--onca-bg': bg, '--onca-line': line, '--onca-text': textColor } as CSSProperties
   const index = <><b>{number}</b><Suit strokeWidth={2.2} /></>
   return (
-    <article className={`onca-card onca-card--${size}`}>
+    <article className={`onca-card onca-card--${size}`} style={colors}>
       <div className="onca-card-in">
         <span className="onca-index" aria-hidden>{index}</span>
-        <OncaFace />
+        <OncaArt theme={theme} />
         <p className="onca-card-text">{text}</p>
         <span className="onca-card-rule" aria-hidden><Suit strokeWidth={2} /></span>
         <span className="onca-index onca-index--end" aria-hidden>{index}</span>

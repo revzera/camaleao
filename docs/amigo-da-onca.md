@@ -27,7 +27,8 @@ Com leitor, só ele vê a carta e lê em voz alta. A votação já nasce aberta 
 ## Cartas
 
 - Texto original. Jogos de carta parecidos servem de inspiração de tom, nunca de cópia: nome e perguntas são das editoras.
-- Primeira versão: uma ilustração por **tema** (bebida, relacionamento, vergonha...). Imagem única por carta fica pra depois.
+- Primeira versão: carta de baralho, com cor, naipe e uma onça fantasiada por **tema** (falsidade, ego, amor, dinheiro, vergonha, trabalho, festa, redes, caos, futuro e +18). O verso é igual em todas. Imagem única por carta fica pra depois.
+- Tom ácido, pra doer um pouco em quem leva. O alvo é o comportamento, nunca aparência, corpo, origem ou crença.
 - A sala não repete carta até esgotar o baralho.
 
 ## Fim da partida

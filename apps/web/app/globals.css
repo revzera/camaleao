@@ -341,14 +341,14 @@
 .onca-title { margin: 0; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 28px; line-height: 1.1; letter-spacing: -0.03em; color: var(--color-ink); overflow-wrap: anywhere; }
 .onca-note { margin: 0; text-align: center; font-size: 15px; font-weight: 600; color: var(--color-ink-soft); }
 
-/* Carta de baralho, preta e dourada nos dois temas. */
-.onca-card { position: relative; container-type: inline-size; aspect-ratio: 5 / 7; margin: 0 auto; background: #211B14; border: 2px solid #000; border-radius: 7% / 5%; box-shadow: 0 8px 18px rgb(0 0 0 / 0.38); color: #E9B44C; }
+/* Carta de baralho. As cores vêm do tema da pergunta; o padrão é o do verso. */
+.onca-card { --onca-bg: #211B14; --onca-line: #E9B44C; --onca-text: #FFF3DC; position: relative; container-type: inline-size; aspect-ratio: 5 / 7; margin: 0 auto; background: var(--onca-bg); border: 2px solid #120D09; border-radius: 7% / 5%; box-shadow: 0 8px 18px rgb(0 0 0 / 0.38); color: var(--onca-line); }
 .onca-card--lg { width: min(100%, 300px); }
 .onca-card--md { width: min(66%, 232px); }
 .onca-card--sm { width: 92px; margin: 0; flex-shrink: 0; }
-.onca-card-in { position: absolute; inset: 3cqw; display: flex; flex-direction: column; align-items: center; padding: 8cqw 5cqw 9cqw; border: 1.5px solid #E9B44C; border-radius: 4.5cqw; overflow: hidden; }
-.onca-face { width: 45cqw; height: 45cqw; flex-shrink: 0; }
-.onca-card-text { flex: 1; display: flex; align-items: center; margin: 0; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 8.4cqw; line-height: 1.14; letter-spacing: -0.02em; color: #FFF3DC; text-wrap: balance; }
+.onca-card-in { position: absolute; inset: 3cqw; display: flex; flex-direction: column; align-items: center; padding: 6cqw 5cqw 8cqw; border: 1.5px solid currentColor; border-radius: 4.5cqw; overflow: hidden; }
+.onca-face { width: 52cqw; height: 54cqw; flex-shrink: 0; }
+.onca-card-text { flex: 1; display: flex; align-items: center; margin: 0; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 8.4cqw; line-height: 1.14; letter-spacing: -0.02em; color: var(--onca-text); text-wrap: balance; }
 .onca-card-rule { display: flex; align-items: center; gap: 3cqw; width: 54cqw; }
 .onca-card-rule::before, .onca-card-rule::after { content: ''; flex: 1; height: 1.5px; background: currentColor; }
 .onca-card-rule svg { width: 8.5cqw; height: 8.5cqw; }
