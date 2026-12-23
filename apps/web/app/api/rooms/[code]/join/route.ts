@@ -25,7 +25,7 @@ export async function POST(
   // costumam estar na mesma rede (mesmo Wi-Fi de casa/evento) = mesmo IP
   // público. O objetivo aqui é barrar um script tentando adivinhar códigos
   // de sala em série, não travar um grupo de amigos entrando junto.
-  const limited = rateLimit(req, 'rooms:join', { limit: 30, windowMs: 60_000 })
+  const limited = rateLimit(req, 'rooms:join', { limit: 60, windowMs: 60_000 })
   if (limited) return limited
 
   const body = await req.json().catch(() => null)

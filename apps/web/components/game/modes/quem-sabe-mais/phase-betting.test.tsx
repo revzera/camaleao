@@ -137,4 +137,11 @@ describe('PhaseBetting', () => {
     await userEvent.click(screen.getByRole('button', { name: /Pular quem faltou/ }))
     expect(onSkipPending).toHaveBeenCalledTimes(1)
   })
+
+  it('mesa cheia mostra a unidade uma vez só, fora das cabeças', () => {
+    const players = Array.from({ length: 12 }, (_, i) => ({ id: `p${i}`, nick: `J${i}`, color: '#111', isHost: i === 0, connected: true }))
+    render(<PhaseBetting game={makeGame({ players, currentQuestionUnit: 'anos', qsmCurrentRoundGuesses: Object.fromEntries(players.map((p, i) => [p.id, 100 + i])) })} currentPlayerId="p0" loading={false} onSend={vi.fn()} isHost={false} onSkipPending={vi.fn()} />)
+    expect(screen.getAllByText(/anos/)).toHaveLength(1)
+    expect(screen.getByText('105')).toBeInTheDocument()
+  })
 })

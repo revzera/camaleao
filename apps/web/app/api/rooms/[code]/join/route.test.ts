@@ -87,7 +87,7 @@ describe('POST /api/rooms/[code]/join', () => {
     expect(reconnected?.connected).toBe(true)
   })
 
-  it('rate limit: barra depois de 30 tentativas por IP em 1 minuto (429)', async () => {
+  it('rate limit: barra depois de 60 tentativas por IP em 1 minuto (429)', async () => {
     const { room, players } = await createTestRoom(['Ana'])
     roomId = room.id
     setSessionPlayer(null)
@@ -106,7 +106,7 @@ describe('POST /api/rooms/[code]/join', () => {
         body: JSON.stringify({ nick: 'Bia', color: players[0].color }),
       })
 
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 60; i++) {
       const res = await POST(makeReq(), { params: Promise.resolve({ code: room.code }) })
       expect(res.status).toBe(409)
     }
