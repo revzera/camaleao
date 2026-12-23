@@ -3,5 +3,6 @@ import { personalidade } from './personalidade'
 import { lugar } from './lugar'
 import { objeto } from './objeto'
 import { historia } from './historia'
+import { tela } from './tela'
 
-export const pistasCards: PistasCard[] = [...personalidade, ...lugar, ...objeto, ...historia]
+export const pistasCards: PistasCard[] = [...personalidade, ...lugar, ...objeto, ...historia, ...tela]
