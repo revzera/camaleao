@@ -84,7 +84,7 @@ test.describe('word-hint: partida multiplayer completa', () => {
       expect(roomCode).toBeTruthy()
 
       // Lobby do host carregou (roster + botão de iniciar visível)
-      await expect(host.page.getByText(roomCode!)).toBeVisible()
+      await expect(host.page.getByText(roomCode!, { exact: true })).toBeVisible()
 
       // ── 2. Os demais entram pelo link/código, escolhem nick ─────
       for (const p of [p2, p3]) {
@@ -92,20 +92,20 @@ test.describe('word-hint: partida multiplayer completa', () => {
         await fillNickAndSubmit(p.page, p.name)
         await p.page.getByRole('button', { name: /entrar na sala/i }).click()
         // Espera a troca real pro lobby (o join faz um router.refresh() client-side,
-        // networkidle sozinho não garante que o RSC já re-renderizou). O badge
-        // "Jogadores" é só visualmente maiúsculo via CSS (text-transform),
-        // o texto real no DOM é "Jogadores" — daí o matcher case-insensitive.
-        await expect(p.page.getByText('Jogadores', { exact: true })).toBeVisible({ timeout: 15_000 })
+        // networkidle sozinho não garante que o RSC já re-renderizou).
+        await expect(p.page.getByText(/^Esperando .+ começar$/)).toBeVisible({ timeout: 15_000 })
       }
 
       // Todos os clientes devem eventualmente ver os 3 jogadores no roster
       for (const p of players) {
-        await expect(p.page.getByText('3 na sala')).toBeVisible({ timeout: 15_000 })
+        for (const other of players) {
+          if (other !== p) await expect(p.page.getByText(other.name, { exact: true }).first()).toBeVisible({ timeout: 15_000 })
+        }
       }
 
       // ── 3. Host confirma modo padrão (Camaleão / word-hint) e inicia ──
-      await expect(host.page.getByRole('button', { name: /começar o jogo/i })).toBeEnabled({ timeout: 15_000 })
-      await host.page.getByRole('button', { name: /começar o jogo/i }).click()
+      await expect(host.page.getByRole('button', { name: /começar com 3/i })).toBeEnabled({ timeout: 15_000 })
+      await host.page.getByRole('button', { name: /começar com 3/i }).click()
 
       // Todos devem sair do lobby e entrar na tela de jogo (fase de perguntas)
       for (const p of players) {
@@ -130,7 +130,7 @@ test.describe('word-hint: partida multiplayer completa', () => {
 
         for (const p of players) {
           await closeTourIfOpen(p.page, tourClosed)
-          const isMyTurn = await p.page.getByText('Sua vez!').isVisible().catch(() => false)
+          const isMyTurn = await p.page.locator('.cml-header-title', { hasText: 'Sua vez!' }).isVisible().catch(() => false)
           if (!isMyTurn) continue
           // Round-trip de rede lento no dev server pode fazer o fill/click
           // colidir com um re-render no meio (input perde foco/valor) — não
@@ -179,16 +179,16 @@ test.describe('word-hint: partida multiplayer completa', () => {
 
       // ── 7. Host reinicia -> volta ao lobby (sem recarregar a página) ──
       await host.page.getByRole('button', { name: /jogar de novo/i }).click()
-      await expect(host.page.getByRole('button', { name: /começar o jogo/i })).toBeVisible({ timeout: 20_000 })
+      await expect(host.page.getByRole('button', { name: /começar com 3/i })).toBeVisible({ timeout: 20_000 })
 
       // Os demais também devem ter voltado ao lobby (via evento Ably
       // game:reset-to-lobby + refetch de segurança)
       for (const p of [p2, p3]) {
-        await expect(p.page.getByText('Aguardando o host iniciar a partida...')).toBeVisible({ timeout: 20_000 })
+        await expect(p.page.getByText(/^Esperando .+ começar$/)).toBeVisible({ timeout: 20_000 })
       }
 
       // ── 8. Segunda partida na mesma sala, sem reload manual ──────
-      await host.page.getByRole('button', { name: /começar o jogo/i }).click()
+      await host.page.getByRole('button', { name: /começar com 3/i }).click()
       for (const p of players) {
         await expect(p.page.getByText('Fase · Perguntas')).toBeVisible({ timeout: 20_000 })
       }

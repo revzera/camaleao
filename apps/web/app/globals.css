@@ -296,7 +296,7 @@
 .lobby-card { display: block; padding: 0; background: none; border: 0; font: inherit; color: inherit; }
 button.lobby-card { cursor: pointer; }
 .lobby-card .game-card { width: var(--middle); box-shadow: 0 14px 30px rgb(0 0 0 / 0.35); }
-.lobby-swap { position: absolute; right: -14px; top: -14px; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #141414; font-size: 15px; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 12px rgb(0 0 0 / 0.3); }
+.lobby-swap { position: absolute; right: 7%; top: 5%; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #141414; font-size: 15px; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 12px rgb(0 0 0 / 0.3); }
 .lobby-pitch { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 18px; text-align: center; }
 .lobby-pitch p { margin: 0; font-size: 21px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
 
@@ -419,6 +419,34 @@ button.lobby-card { cursor: pointer; }
 .who-solved { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0; padding: 15px; border-radius: 28px; background: var(--card); color: #141414; font-size: 18px; font-weight: 800; }
 .who-mini { width: 62px; height: 78px; flex-shrink: 0; display: grid; place-items: center; overflow: hidden; border-radius: 12px; background: rgb(0 0 0 / 0.2); font-size: 32px; font-weight: 800; }
 .tally-medal { flex-shrink: 0; font-size: 18px; font-weight: 800; white-space: nowrap; }
+
+/* Tutorial */
+.tour-shade { position: fixed; inset: 0; z-index: 70; background: rgb(0 0 0 / 0.55); opacity: 0; pointer-events: none; transition: opacity 0.26s; }
+.tour-shade[data-open='true'] { opacity: 1; pointer-events: auto; }
+.tour { position: fixed; left: 0; right: 0; bottom: 0; z-index: 71; max-height: 96dvh; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 16px; padding: 14px 18px calc(18px + env(safe-area-inset-bottom)); border-radius: 28px 28px 0 0; background: var(--table); transform: translateY(101%); transition: transform 0.3s cubic-bezier(0.2, 0, 0.1, 1); }
+.tour[data-open='true'] { transform: none; }
+.tour header { display: flex; align-items: center; justify-content: space-between; font-size: 19px; }
+.tour footer { display: flex; gap: 10px; }
+.tour footer .cml-btn--big { flex: 1; }
+.tour-dots { display: flex; justify-content: center; }
+.tour-dots button { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; background: none; border: 0; cursor: pointer; }
+.tour-dots button::before { content: ''; width: 10px; height: 10px; border-radius: 5px; background: rgb(255 255 255 / 0.4); transition: width 0.2s; }
+.tour-dots [aria-current='true']::before { width: 24px; background: #fff; }
+.tour-step { min-height: 340px; animation: reveal-pop 0.3s ease-out both; }
+.tour-art { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 178px; margin-bottom: 18px; }
+.tour-art .onca-card { width: 104px; margin: 0; flex-shrink: 0; }
+.tour-art > .onca-card:only-child { width: 128px; }
+.tour-art > .onca-card:nth-child(odd) { rotate: -3deg; }
+.tour-art > .onca-card:nth-child(even) { rotate: 3deg; }
+.tour-art .game-card-body { font-size: 17cqw; }
+.tour-art .game-card-body small { font-size: 13cqw; }
+.tour-forehead .onca-card { width: 88px; }
+.tour-say { padding: 9px 15px 10px; border-radius: 18px; background: #fff; color: #141414; font-size: 17px; font-weight: 700; line-height: 1.2; }
+.tour-talk { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.tour-talk .tour-say:last-child { align-self: flex-end; background: var(--card); }
+.tour-pick { position: relative; line-height: 0; }
+.tour-forehead { display: flex; flex-direction: column; align-items: center; }
+.tour-forehead > :last-child { margin-top: -22px; }
 
 /* ── A mesa ── */
 .cml-table { font-family: var(--font-body); }

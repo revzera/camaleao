@@ -709,7 +709,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
       >
         <div style={{ marginBottom: 14 }}><SoundToggle /></div>
         {myAssignment && (
-          <div style={{ marginBottom: 14, paddingBottom: 14, borderBottom: '2px dashed var(--color-paper-3)' }}>
+          <div style={{ marginBottom: 20 }}>
             <Button
               variant="secondary"
               size="lg"
@@ -720,15 +720,15 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
               <TriangleAlert size={17} />
               {flagStatus === 'done' ? 'Marcado! Revisamos depois' : 'Marcar conteúdo pra revisão'}
             </Button>
-            <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--color-ink-faint)', fontWeight: 600, textAlign: 'center' }}>
-              Achou a palavra/dica/pergunta confusa ou fácil demais? Marca aqui sem parar o jogo — dá pra revisar depois.
+            <p style={{ margin: '8px 0 0', fontSize: 15, color: 'var(--color-ink-soft)', fontWeight: 600, textAlign: 'center' }}>
+              Achou confusa ou fácil demais? Marca aqui, sem parar o jogo.
             </p>
           </div>
         )}
         {isHost ? (
           confirmEndMatch ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--color-ink-soft)', lineHeight: 1.4 }}>
+              <p style={{ margin: 0, fontSize: 16, fontWeight: 600, color: 'var(--color-ink)', lineHeight: 1.35 }}>
                 Isso encerra a partida pra todo mundo agora e volta a sala pro lobby. Tem certeza?
               </p>
               <Button variant="accent" size="lg" fullWidth onClick={resetGame} disabled={loading}>
@@ -744,7 +744,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             </Button>
           )
         ) : (
-          <p style={{ margin: 0, fontSize: 13.5, fontWeight: 600, color: 'var(--color-ink-faint)', textAlign: 'center' }}>
+          <p style={{ margin: 0, fontSize: 16, fontWeight: 600, color: 'var(--color-ink-soft)', textAlign: 'center' }}>
             Só o host pode encerrar a partida.
           </p>
         )}

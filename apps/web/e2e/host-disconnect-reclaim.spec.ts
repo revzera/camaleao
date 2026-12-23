@@ -75,11 +75,11 @@ test.describe('host desconecta no meio da partida', () => {
         await p.page.goto(`/room/${roomCode}`)
         await p.page.getByPlaceholder('Seu nome').fill(p.name)
         await p.page.getByRole('button', { name: /entrar na sala/i }).click()
-        await expect(p.page.getByText('Jogadores', { exact: true })).toBeVisible({ timeout: 15_000 })
+        await expect(p.page.getByText(/^Esperando .+ começar$/)).toBeVisible({ timeout: 15_000 })
       }
-      await expect(host.page.getByText('3 na sala')).toBeVisible({ timeout: 15_000 })
+      await expect(host.page.getByRole('button', { name: /começar com 3/i })).toBeVisible({ timeout: 15_000 })
 
-      await host.page.getByRole('button', { name: /começar o jogo/i }).click()
+      await host.page.getByRole('button', { name: /começar com 3/i }).click()
       for (const p of [host, p2, p3]) {
         await expect(p.page.getByText('Fase · Perguntas')).toBeVisible({ timeout: 20_000 })
       }
@@ -109,7 +109,7 @@ test.describe('host desconecta no meio da partida', () => {
 
         for (const p of survivors) {
           await closeTourIfOpen(p.page, tourClosed)
-          const isMyTurn = await p.page.getByText('Sua vez!').isVisible().catch(() => false)
+          const isMyTurn = await p.page.locator('.cml-header-title', { hasText: 'Sua vez!' }).isVisible().catch(() => false)
           if (!isMyTurn) continue
           try {
             const input = p.page.getByPlaceholder('Sua resposta...')

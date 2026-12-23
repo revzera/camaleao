@@ -3,11 +3,16 @@
 import { Suspense, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { GameScreen } from '@/components/game/game-screen'
+import { PLAYER_COLORS } from '@/lib/game/content/player-colors'
 
 // Guard de produção fica em app/dev/layout.tsx (server-side, roda antes
 // desta página renderizar).
 
 // ─── Dados mockados ───────────────────────────────────────────────────────────
+
+// ?n=20 enche a mesa
+const CROWD = ['Maria Eduarda', 'Fê', 'Gil', 'Hugo', 'Iara', 'João', 'Kaká', 'Lu', 'Nando', 'Otávio', 'Pri', 'Sofia', 'Tati', 'Vitor']
+  .map((nick, i) => ({ id: `p${i + 7}`, nick, color: PLAYER_COLORS[(i + 3) % PLAYER_COLORS.length], isHost: false, connected: true }))
 
 const PLAYERS = [
   { id: 'p1', nick: 'Você', color: '#3b82f6', isHost: true, connected: true },
@@ -48,11 +53,11 @@ const PHASE_LABELS: Record<Phase, string> = {
 
 // amigo-da-onca: rodada 2 é a revota; passo 1 ou mais, a carta rasgada
 const ONCA_TEXT = 'Quem ajudaria a esconder o corpo e contaria no mesmo dia?'
-function buildOnca(phase: Phase, answered: boolean, round: number, step: number) {
+function buildOnca(phase: Phase, answered: boolean, round: number, step: number, extraPlayers: number) {
   const revote = phase === 'cardVoting' && round === 2
   const shares: Record<string, number> = step > 0 ? { p2: 1, p3: 1 } : { p3: 2 }
   return {
-    goal: 5, scores: { p1: 2, p2: 3, p3: 10, p4: 0, p5: 1, p6: 4 }, activePlayerIds: PLAYERS.map((p) => p.id),
+    goal: 5, scores: { p1: 2, p2: 3, p3: 10, p4: 0, p5: 1, p6: 4 }, activePlayerIds: [...PLAYERS, ...CROWD.slice(0, extraPlayers)].map((p) => p.id),
     roundNumber: round, ballot: String(round), readerId: null,
     card: { text: ONCA_TEXT, theme: 'caos' },
     votedPlayerIds: answered ? ['p1', 'p2', 'p4'] : ['p2'],
@@ -216,6 +221,7 @@ function buildGameState(
   qsmAnswered = false,
   qsmRevealStep = 0,
   qsmIsLastRound = false,
+  extraPlayers = 0,
 ) {
   const turnOrder = ['p2', 'p3', 'p4', 'p1']
 
@@ -372,8 +378,8 @@ function buildGameState(
               ],
             }
         : null,
-    players: PLAYERS,
-    ...(modeId === 'amigo-da-onca' ? { onca: buildOnca(phase, wkAnswered, wkRound, wkRevealStep) } : {}),
+    players: [...PLAYERS, ...CROWD.slice(0, extraPlayers)],
+    ...(modeId === 'amigo-da-onca' ? { onca: buildOnca(phase, wkAnswered, wkRound, wkRevealStep, extraPlayers) } : {}),
     ...(modeId === 'who-knows-you'
       ? buildWhoKnowsFields(phase, wkQuestionType, wkAnswered, wkRevealStep, wkRound)
       : {

@@ -34,7 +34,7 @@ export function Sheet({ open, onClose, title, children, maxHeight = '72%', foote
         onClick={onClose}
         aria-hidden={!open}
         style={{
-          position: 'fixed', inset: 0, zIndex: 30,
+          position: 'fixed', inset: 0, zIndex: 60,
           background: 'rgb(0 0 0 / 0.5)',
           opacity: open ? 1 : 0,
           pointerEvents: open ? 'auto' : 'none',
@@ -48,7 +48,7 @@ export function Sheet({ open, onClose, title, children, maxHeight = '72%', foote
         // Fechado continua no DOM pra animar; inert tira do foco e do leitor de tela.
         inert={!open}
         style={{
-          position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 40,
+          position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 61,
           maxHeight,
           background: 'var(--color-paper)',
           borderTop: 'var(--edge)',
@@ -72,12 +72,7 @@ export function Sheet({ open, onClose, title, children, maxHeight = '72%', foote
             type="button"
             onClick={onClose}
             aria-label="Fechar"
-            style={{
-              width: 44, height: 44, borderRadius: 11,
-              border: 'var(--edge)', background: 'var(--color-paper)',
-              boxShadow: '2px 2px 0 var(--color-shadow-ink)',
-              cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}
+            className="cml-icon-btn"
           >
             <X size={17} />
           </button>
