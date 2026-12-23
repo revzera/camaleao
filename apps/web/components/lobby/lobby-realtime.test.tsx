@@ -321,7 +321,7 @@ describe('LobbyRealtime', () => {
   it('convidado espia outro jogo e volta pro escolhido', async () => {
     renderLobby(false)
     expect(screen.getByText('Ana escolheu')).toBeInTheDocument()
-    expect(games().getAllByRole('button')).toHaveLength(7)
+    expect(games().getAllByRole('button')).toHaveLength(8)
     expect(screen.queryByRole('button', { name: 'Voltar pro escolhido' })).not.toBeInTheDocument()
 
     await userEvent.click(games().getByRole('button', { name: 'Bronexão' }))
@@ -344,5 +344,49 @@ describe('LobbyRealtime', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ana trocou pra Amigo da Onça' }))
     expect(games().getByRole('button', { name: 'Amigo da Onça, jogo escolhido' })).toHaveAttribute('aria-current', 'true')
     expect(screen.queryByText(/trocou pra/)).not.toBeInTheDocument()
+  })
+
+  describe('opções do Pistas', () => {
+    const lobby = (sessionMode: 'local' | 'online', isHost = true, config: Record<string, unknown> = {}) => render(
+      <LobbyRealtime
+        roomCode="AB12" initialPlayers={players} initialStats={{}} currentPlayerId={isHost ? 'p1' : 'p2'} currentNick="x"
+        isHost={isHost} initialSessionMode={sessionMode} initialConfig={{ modeId: 'pistas', ...config }}
+      />,
+    )
+    const startBody = async () => {
+      await userEvent.click(screen.getByText('Começar com 3'))
+      return waitFor(() => {
+        const call = vi.mocked(fetch).mock.calls.find((c) => c[0] === '/api/rooms/AB12/start')
+        return JSON.parse(String(call![1]!.body))
+      })
+    }
+
+    it('padrões: na vez, com poder, 50 casas, e quem confere segue o tipo da sala', async () => {
+      lobby('local')
+      expect(screen.getByRole('button', { name: /Quem confere/ })).toHaveTextContent('Mediador')
+      await userEvent.click(screen.getByRole('button', { name: /^Sessão/ }))
+      await userEvent.click(screen.getByText('Online'))
+      await waitFor(() => expect(screen.getByRole('button', { name: /Quem confere/ })).toHaveTextContent('App e galera'))
+      expect(await startBody()).toMatchObject({ modeId: 'pistas', pistasGuess: 'vez', pistasJudge: 'app', pistasPowers: true, pistasGoal: 50 })
+    })
+
+    it('escolha do host sobrevive à troca do tipo da sala', async () => {
+      lobby('local')
+      await userEvent.click(screen.getByRole('button', { name: /Quem confere/ }))
+      await userEvent.click(screen.getByText(/Um de vocês vê a resposta/))
+      await userEvent.click(screen.getByRole('button', { name: /^Sessão/ }))
+      await userEvent.click(screen.getByText('Online'))
+      await userEvent.click(screen.getByRole('button', { name: /Quem chuta/ }))
+      await userEvent.click(screen.getByText('Livre'))
+      await userEvent.click(screen.getByRole('button', { name: /^Tabuleiro/ }))
+      await userEvent.click(screen.getByText('30 casas'))
+      expect(await startBody()).toMatchObject({ pistasGuess: 'livre', pistasJudge: 'mediador', pistasGoal: 30 })
+    })
+
+    it('convidado só lê o resumo', () => {
+      lobby('online', false, { pistasPowers: false, pistasGoal: 70 })
+      expect(screen.queryByRole('button', { name: /Quem confere/ })).toBeNull()
+      expect(screen.getByText(/o app confere, sem cartas de poder, 70 casas/)).toBeInTheDocument()
+    })
   })
 })

@@ -18,6 +18,7 @@ export interface ModeTour {
 }
 
 type ArtKind =
+  | 'clue' | 'picks' | 'judges' | 'powers' | 'houses'
   | 'cover' | 'heads' | 'split' | 'names' | 'mine' | 'turns' | 'chat' | 'types' | 'points' | 'give' | 'openone'
   | 'list' | 'claim' | 'doubt' | 'lives' | 'guess' | 'coins' | 'bet' | 'forehead' | 'methods' | 'notes' | 'podium' | 'halves' | 'crown'
 
@@ -55,6 +56,11 @@ function StepArt({ kind, modeId }: { kind: ArtKind; modeId: string }) {
     case 'notes': return <>{says('Mulher, brasileira, cantora...')}</>
     case 'podium': return <>{card(<><small>2º</small>+2</>)}{card(<><small>1º</small>+3</>, true)}{card(<><small>3º</small>+1</>)}</>
     case 'halves': return <>{head(LEO, 50)}{card('½')}{card('½')}{head(ANA, 50)}</>
+    case 'picks': return <>{card(<b className="tour-number">3</b>)}{card(<b className="tour-number">7</b>, true)}{card(<b className="tour-number">9</b>)}</>
+    case 'clue': return <>{card(<><small>Pista 7</small>Visto casaco amarelo</>)}{says('Banana!')}{head(ANA, 84)}</>
+    case 'judges': return <>{card('Mediador')}{card('App e galera', true)}</>
+    case 'powers': return <>{card('Congela')}{card('Dobro', true)}{card('Chute extra')}</>
+    case 'houses': return <>{card(<><small>1 pista</small>+9</>)}{card(<><small>5 pistas</small>+5</>, true)}{head(LEO, 84)}</>
     case 'crown': return <span className="tour-forehead"><Crown size={48} fill="var(--card)" color="#141414" />{head(LEO, 110)}</span>
   }
 }
@@ -122,6 +128,17 @@ export const MODE_TOURS: Record<string, ModeTour> = {
       { title: 'Tudo em voz alta', body: 'Pergunte pros outros, e eles respondem sim ou não. É tudo ao vivo.', art: 'chat' },
       { title: 'Anote as pistas', body: 'Vá anotando o que descobrir sobre você. Os outros só veem suas anotações no final.', art: 'notes' },
       { title: 'Pódio: 3, 2 e 1', body: 'Os três primeiros a descobrir fazem 3, 2 e 1 pontos. No final, todo mundo vê quem era quem, com as anotações de cada um.', art: 'podium' },
+    ],
+  },
+  'pistas': {
+    modeId: 'pistas',
+    modeName: 'Pistas',
+    steps: [
+      { title: 'Escolha um número', body: 'A carta esconde uma resposta e 10 pistas. Na sua vez, escolha um número: a pista abre e fica na mesa pra todos.', art: 'picks' },
+      { title: 'Chute quando quiser', body: 'Cada pista dá direito a um chute. O host decide se chuta só quem abriu ou todo mundo. Na dúvida, passe.', art: 'clue' },
+      { title: 'Quem confere', body: 'Com mediador, um de vocês vê a resposta e diz quem acertou. Sem ele, todos digitam, o app confere e dá pra contestar.', art: 'judges' },
+      { title: 'Cartas de poder', body: 'Uma por pista. Quem não pontua numa carta ganha mais uma. O host pode jogar sem elas.', art: 'powers' },
+      { title: 'Corrida no tabuleiro', body: 'Menos pistas, mais casas: 9 com uma pista, 8 com duas... O mediador anda mais quando a galera demora. Quem chegar primeiro ganha.', art: 'houses' },
     ],
   },
   'amigo-da-onca': {

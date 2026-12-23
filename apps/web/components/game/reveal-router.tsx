@@ -6,6 +6,7 @@ import { Top10RevealView } from '@/components/game/modes/top10-duvido/reveal-vie
 import { WhoKnowsYouRevealView } from '@/components/game/modes/who-knows-you/reveal-view'
 import { QuemSabeMaisRevealView } from '@/components/game/modes/quem-sabe-mais/reveal-view'
 import { OncaRevealView } from '@/components/game/modes/amigo-da-onca/reveal-view'
+import { PistasRevealView } from '@/components/game/modes/pistas/reveal-view'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
 import { ImpostorRevealView } from '@/components/game/shared/impostor-reveal-view'
 
@@ -27,6 +28,7 @@ export function PhaseReveal(props: {
   qsmRoundHistory?: unknown[] | null
   qsmScoringMode?: string | null
   onca?: OncaState | null
+  pistas?: GameState['pistas']
   onSound?: (sound: GameSound) => void
 }) {
   const hostNick = props.players.find((p) => p.isHost)?.nick
@@ -91,6 +93,20 @@ export function PhaseReveal(props: {
         players={props.players}
         onca={props.onca ?? null}
         onSound={props.onSound}
+        currentPlayerId={props.currentPlayerId}
+        isHost={props.isHost}
+        onReset={props.onReset}
+        loading={props.loading}
+        hostNick={hostNick}
+      />
+    )
+  }
+  if (props.modeId === 'pistas') {
+    return (
+      <PistasRevealView
+        result={props.result}
+        players={props.players}
+        pistas={props.pistas ?? null}
         currentPlayerId={props.currentPlayerId}
         isHost={props.isHost}
         onReset={props.onReset}

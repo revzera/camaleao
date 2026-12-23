@@ -20,7 +20,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { modesMeta, type ModeMeta } from '@/lib/game/modes/meta'
 import type { WinRuleId } from '@/lib/game/types'
-import { CircleCheckBig, TriangleAlert, Wifi, MapPin, Volume2, Clock, HelpCircle, Flag, BookOpen, Flame } from 'lucide-react'
+import { defaultJudge, type GuessRule, type JudgeRule } from '@/lib/game/modes/pistas-rules'
+import { CircleCheckBig, TriangleAlert, Wifi, MapPin, Volume2, Clock, HelpCircle, Flag, BookOpen, Flame, MessageCircle, Scale, Layers } from 'lucide-react'
 import { Table } from '@/components/ui/table'
 import { TableRing } from '@/components/table/table-ring'
 import { ModeCard } from '@/components/table/mode-card'
@@ -38,7 +39,7 @@ const WIN_RULES: { id: WinRuleId; name: string; desc: string }[] = [
   { id: 'TIE_NO_ELIMINATION',              name: 'Empate',         desc: 'Empate na votação → ninguém sai, revota.' },
 ]
 
-type PickerKey = 'mode' | 'face' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'endRule' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'sound' | 'answerTime' | 'qsmScoring' | 'oncaReader' | 'oncaDeck' | 'oncaGoal' | null
+type PickerKey = 'mode' | 'face' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'endRule' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'sound' | 'answerTime' | 'qsmScoring' | 'oncaReader' | 'oncaDeck' | 'oncaGoal' | 'pistasGuess' | 'pistasJudge' | 'pistasPowers' | 'pistasGoal' | null
 
 const SCORING_MODES = [
   { id: 'mamao', name: 'Mamão com açúcar', desc: '2 de 3 respostas iguais = 5 pts. As 3 iguais = 10 pts.' },
@@ -53,6 +54,27 @@ const TOP10_END_RULES = [
 const QSM_SCORING_MODES = [
   { id: 'coins', name: 'Moedas por colocação', desc: 'Pódio de moedas (1º/2º/3º) — aposte tudo na rodada final.' },
   { id: 'closest-farthest', name: 'Mais perto / mais longe', desc: '+1 pra quem chega mais perto, -1 pra quem chuta mais longe. Sem aposta.' },
+] as const
+
+const PISTAS_GUESS = [
+  { id: 'vez', name: 'Na vez', desc: 'Só quem abriu a pista chuta.' },
+  { id: 'livre', name: 'Livre', desc: 'A cada pista, todo mundo tem um chute.' },
+] as const
+
+const PISTAS_JUDGE = [
+  { id: 'mediador', name: 'Mediador', desc: 'Um de vocês vê a resposta, lê as pistas e diz quem acertou. O papel roda a cada carta.' },
+  { id: 'app', name: 'App e galera', desc: 'Todo mundo joga e digita o chute. O app confere, e a galera vota se alguém contestar.' },
+] as const
+
+const PISTAS_POWERS = [
+  { on: true, name: 'Com cartas de poder', desc: 'Cada um começa com duas: trocar a carta, chutar de novo, congelar alguém...' },
+  { on: false, name: 'Sem cartas de poder', desc: 'Só as pistas e o tabuleiro.' },
+] as const
+
+const PISTAS_GOAL_OPTIONS = [
+  { id: 30, name: '30 casas', desc: 'Partida rápida.' },
+  { id: 50, name: '50 casas', desc: 'O padrão.' },
+  { id: 70, name: '70 casas', desc: 'Partida longa.' },
 ] as const
 
 const ONCA_DECKS = [
@@ -353,6 +375,11 @@ export function LobbyRealtime({
   const [oncaReaderId, setOncaReaderId] = useState<string | null>((cfg.oncaReaderId as string | null) ?? null)
   const [oncaAdult, setOncaAdult] = useState(cfg.oncaAdult === true)
   const [oncaGoal, setOncaGoal] = useState<4 | 5 | 7>((cfg.oncaGoal as 4 | 5 | 7) ?? 5)
+  // pistas. `pistasJudge` null = o host não escolheu, vale o padrão da sessão.
+  const [pistasGuess, setPistasGuess] = useState<GuessRule>(cfg.pistasGuess === 'livre' ? 'livre' : 'vez')
+  const [pistasJudge, setPistasJudge] = useState<JudgeRule | null>((cfg.pistasJudge as JudgeRule | null) ?? null)
+  const [pistasPowers, setPistasPowers] = useState(cfg.pistasPowers !== false)
+  const [pistasGoal, setPistasGoal] = useState<30 | 50 | 70>((cfg.pistasGoal as 30 | 50 | 70) ?? 50)
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({})
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
@@ -457,6 +484,10 @@ export function LobbyRealtime({
     if (typeof d.oncaReaderId === 'string' || d.oncaReaderId === null) setOncaReaderId(d.oncaReaderId as string | null)
     if (typeof d.oncaAdult === 'boolean') setOncaAdult(d.oncaAdult)
     if (d.oncaGoal === 4 || d.oncaGoal === 5 || d.oncaGoal === 7) setOncaGoal(d.oncaGoal)
+    if (d.pistasGuess === 'vez' || d.pistasGuess === 'livre') setPistasGuess(d.pistasGuess)
+    if (d.pistasJudge === 'mediador' || d.pistasJudge === 'app' || d.pistasJudge === null) setPistasJudge(d.pistasJudge)
+    if (typeof d.pistasPowers === 'boolean') setPistasPowers(d.pistasPowers)
+    if (d.pistasGoal === 30 || d.pistasGoal === 50 || d.pistasGoal === 70) setPistasGoal(d.pistasGoal)
     // customFieldValues (palavra/dica/termos custom) NUNCA vem nesse evento —
     // é o conteúdo secreto do modo hostCustom, filtrado no servidor antes de
     // publicar (ver §5 do CLAUDE.md). Cada jogador só vê o próprio quando o
@@ -472,6 +503,7 @@ export function LobbyRealtime({
       selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer, top10EndRule,
       teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
       oncaReaderId, oncaAdult, oncaGoal,
+      pistasGuess, pistasJudge, pistasPowers, pistasGoal,
     }
     const t = setTimeout(() => {
       fetch(`/api/rooms/${roomCode}/lobby-config`, {
@@ -486,6 +518,7 @@ export function LobbyRealtime({
     selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer, top10EndRule,
     teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
     oncaReaderId, oncaAdult, oncaGoal,
+    pistasGuess, pistasJudge, pistasPowers, pistasGoal,
   ])
   useAblyEvent(`room:${roomCode}`, 'player:kicked', (msg) => {
     if (msg.data?.playerId === currentPlayerId) {
@@ -560,6 +593,10 @@ export function LobbyRealtime({
     setOncaReaderId(null)
     setOncaAdult(false)
     setOncaGoal(5)
+    setPistasGuess('vez')
+    setPistasJudge(null)
+    setPistasPowers(true)
+    setPistasGoal(50)
     const firstSupported = WIN_RULES.find((r) => mode.supportedWinRules.includes(r.id))
     if (firstSupported) setWinRule(firstSupported.id)
   }
@@ -582,6 +619,8 @@ export function LobbyRealtime({
   const isTop10 = selectedMode.id === 'top10-duvido'
   const isWhoAmI = selectedMode.id === 'who-am-i'
   const isOnca = selectedMode.id === 'amigo-da-onca'
+  const isPistas = selectedMode.id === 'pistas'
+  const judge = pistasJudge ?? defaultJudge(sessionMode)
   const specificListValid =
     !isTop10 || contentSource !== 'library' || contentGranularity !== 'specific' || !!selectedListId
   const customFieldsValid =
@@ -620,6 +659,7 @@ export function LobbyRealtime({
     try {
       const body: Record<string, unknown> = { modeId: selectedMode.id, contentSource, ...modeFields }
       if (isOnca) { body.oncaReaderId = oncaReader?.id ?? null; body.oncaAdult = oncaAdult; body.oncaGoal = oncaGoal }
+      if (isPistas) { body.pistasGuess = pistasGuess; body.pistasJudge = judge; body.pistasPowers = pistasPowers; body.pistasGoal = pistasGoal }
       if (usesImpostors) { body.impostorCount = impostorCount; body.rounds = rounds }
       if (selectedMode.supportedWinRules.length > 0) body.winRule = winRule
       const res = await fetch(`/api/rooms/${roomCode}/start`, {
@@ -671,7 +711,15 @@ export function LobbyRealtime({
       { picker: 'oncaGoal', icon: Trophy, label: 'Cartas pra ganhar', value: `${oncaGoal}`, short: `ganha com ${oncaGoal} cartas` },
     )
   }
-  if (!selectedMode.teamsConfig && !isOnca) settings.push({ picker: 'content', icon: LinkIcon, label: 'Conteúdo', value: contentLabel, short: contentSource === 'library' && contentGranularity === 'random' ? '' : isWhoAmI ? 'vocês escrevem os personagens' : contentSource === 'library' ? `lista “${contentLabel}”` : 'o host escreve' })
+  if (isPistas) {
+    settings.push(
+      { picker: 'pistasGuess', icon: MessageCircle, label: 'Quem chuta', value: pistasGuess === 'vez' ? 'Na vez' : 'Livre', short: pistasGuess === 'vez' ? 'chuta quem abriu a pista' : 'todo mundo chuta' },
+      { picker: 'pistasJudge', icon: Scale, label: 'Quem confere', value: judge === 'mediador' ? 'Mediador' : 'App e galera', short: judge === 'mediador' ? 'com mediador' : 'o app confere' },
+      { picker: 'pistasPowers', icon: Layers, label: 'Cartas de poder', value: pistasPowers ? 'Com' : 'Sem', short: pistasPowers ? 'com cartas de poder' : 'sem cartas de poder' },
+      { picker: 'pistasGoal', icon: Flag, label: 'Tabuleiro', value: `${pistasGoal} casas`, short: `${pistasGoal} casas` },
+    )
+  }
+  if (!selectedMode.teamsConfig && !isOnca && !isPistas) settings.push({ picker: 'content', icon: LinkIcon, label: 'Conteúdo', value: contentLabel, short: contentSource === 'library' && contentGranularity === 'random' ? '' : isWhoAmI ? 'vocês escrevem os personagens' : contentSource === 'library' ? `lista “${contentLabel}”` : 'o host escreve' })
   if (showRounds) settings.push({ picker: 'rounds', icon: Repeat2, label: 'Rodadas', value: roundsLabel, short: count(rounds, 'rodada', 'rodadas') })
   if (usesImpostors) settings.push({ picker: 'impostors', icon: Users, label: 'Impostores', value: impostorsLabel, short: count(impostorCount, 'impostor', 'impostores') })
   if (selectedMode.livesConfig) settings.push({ picker: 'lives', icon: Users, label: 'Vidas', value: livesLabel, short: count(livesPerPlayer, 'vida', 'vidas') })
@@ -1316,6 +1364,40 @@ export function LobbyRealtime({
             <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
               {ONCA_GOALS.map((g) => (
                 <PickerRow key={g.id} name={g.name} desc={g.desc} on={oncaGoal === g.id} onClick={() => { setOncaGoal(g.id); setPicker(null) }} />
+              ))}
+            </div>
+          </Sheet>
+        </>
+      )}
+
+      {/* ── Pistas ── */}
+      {isPistas && (
+        <>
+          <Sheet open={picker === 'pistasGuess'} onClose={() => setPicker(null)} title="Quem chuta">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+              {PISTAS_GUESS.map((o) => (
+                <PickerRow key={o.id} name={o.name} desc={o.desc} on={pistasGuess === o.id} onClick={() => { setPistasGuess(o.id); setPicker(null) }} />
+              ))}
+            </div>
+          </Sheet>
+          <Sheet open={picker === 'pistasJudge'} onClose={() => setPicker(null)} title="Quem confere">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+              {PISTAS_JUDGE.map((o) => (
+                <PickerRow key={o.id} name={o.name} desc={o.desc} on={judge === o.id} onClick={() => { setPistasJudge(o.id); setPicker(null) }} />
+              ))}
+            </div>
+          </Sheet>
+          <Sheet open={picker === 'pistasPowers'} onClose={() => setPicker(null)} title="Cartas de poder">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+              {PISTAS_POWERS.map((o) => (
+                <PickerRow key={o.name} name={o.name} desc={o.desc} on={pistasPowers === o.on} onClick={() => { setPistasPowers(o.on); setPicker(null) }} />
+              ))}
+            </div>
+          </Sheet>
+          <Sheet open={picker === 'pistasGoal'} onClose={() => setPicker(null)} title="Tabuleiro">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+              {PISTAS_GOAL_OPTIONS.map((o) => (
+                <PickerRow key={o.id} name={o.name} desc={o.desc} on={pistasGoal === o.id} onClick={() => { setPistasGoal(o.id); setPicker(null) }} />
               ))}
             </div>
           </Sheet>

@@ -7,19 +7,8 @@ import { TableRing } from '@/components/table/table-ring'
 import { TimeBar } from '@/components/game/shared/answer-countdown-bar'
 import type { OncaState, Player } from '@/components/game/game-types'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
+import { useSecondsLeft } from '@/lib/hooks/use-seconds-left'
 import { OncaCardBack, OncaCardDeal, OncaCardFace } from './parts'
-
-function useSecondsLeft(expiresAt: number | null): number | null {
-  const [left, setLeft] = useState<number | null>(null)
-  useEffect(() => {
-    if (!expiresAt) return
-    const tick = () => setLeft(Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000)))
-    const first = setTimeout(tick, 0)
-    const id = setInterval(tick, 250)
-    return () => { clearTimeout(first); clearInterval(id) }
-  }, [expiresAt])
-  return expiresAt ? left : null
-}
 
 export function PhaseCardVoting({
   gameId, onca, players, expiresAt, currentPlayerId, isHost, loading, onVote, onClose, onSound,

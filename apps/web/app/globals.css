@@ -494,6 +494,7 @@ button.lobby-card { cursor: pointer; }
 .tour-art > .onca-card:nth-child(even) { rotate: 3deg; }
 .tour-art .game-card-body { font-size: 17cqw; }
 .tour-art .game-card-body small { font-size: 13cqw; }
+.tour-number { font-size: 56cqw; line-height: 1; text-align: center; }
 .tour-forehead .onca-card { width: 88px; }
 .tour-say { padding: 9px 15px 10px; border-radius: 18px; background: #fff; color: #141414; font-size: 17px; font-weight: 700; line-height: 1.2; }
 .tour-talk { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
@@ -603,4 +604,96 @@ button.seat:not(:disabled) { cursor: pointer; }
 }
 .ptr--icon svg {
   stroke: var(--color-marigold) !important;
+}
+
+/* ── Pistas ── */
+.pis-phase { gap: 12px; }
+.pis-standings { list-style: none; display: flex; gap: 7px; margin: 0 calc(var(--spacing-gutter) * -1); padding: 2px var(--spacing-gutter) 4px; overflow-x: auto; scrollbar-width: none; }
+.pis-standings li { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; min-height: 42px; padding: 3px 10px 3px 4px; border-radius: 21px; background: rgb(0 0 0 / 0.24); }
+.pis-standings li.is-me { background: #fff; color: #141414; }
+.pis-standings strong { display: block; font-size: 18px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
+.pis-standings small { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; line-height: 1.1; }
+.pis-standing-face { position: relative; line-height: 0; }
+.pis-standing-face i { position: absolute; right: -4px; bottom: -3px; width: 19px; height: 19px; display: grid; place-items: center; border-radius: 50%; background: var(--card); color: #141414; }
+
+.pis-card { container-type: inline-size; padding: 14px 16px 16px; border-radius: 24px; background: var(--card); color: #141414; }
+.pis-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0; font-size: 15px; }
+.pis-card-top strong { font-weight: 800; }
+.pis-card-top span { font-weight: 700; white-space: nowrap; }
+.pis-answer { margin: 8px 0 0; font-size: clamp(26px, 8.5cqw, 52px); font-weight: 800; line-height: 1.04; letter-spacing: -0.045em; overflow-wrap: anywhere; }
+.pis-latest { display: flex; gap: 11px; margin: 12px 0 0; font-family: var(--font-display); font-size: clamp(20px, 6.6cqw, 44px); font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; text-wrap: balance; animation: reveal-pop 0.36s ease-out both; }
+.pis-latest > b { flex: 0 0 auto; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: #141414; color: var(--card); font-size: 17px; letter-spacing: 0; }
+.pis-latest--none { font-size: 20px; }
+.pis-clues { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 0 22px; margin: 13px 0 0; padding: 0; }
+.pis-clues li { display: flex; gap: 10px; padding: 8px 0; border-top: 1.5px solid rgb(0 0 0 / 0.16); font-size: 16px; font-weight: 600; line-height: 1.25; }
+.pis-clues b { flex: 0 0 20px; text-align: right; font-weight: 800; }
+
+.pis-secret { margin: 0; padding: 10px 16px 12px; border-radius: 18px; background: #141414; color: var(--card); }
+.pis-secret small { display: block; font-size: 14px; font-weight: 700; color: #fff; }
+.pis-secret strong { display: block; font-size: 25px; font-weight: 800; line-height: 1.08; letter-spacing: -0.04em; overflow-wrap: anywhere; }
+.pis-peeked { list-style: none; display: grid; gap: 6px; margin: 0; padding: 0; }
+.pis-peeked li { display: flex; flex-wrap: wrap; gap: 0 9px; padding: 9px 14px 11px; border: 2px dashed rgb(255 255 255 / 0.6); border-radius: 16px; font-size: 16px; font-weight: 600; line-height: 1.25; }
+.pis-peeked small { flex: 0 0 100%; font-size: 14px; font-weight: 700; }
+.pis-peeked span { flex: 1; min-width: 0; }
+.pis-notice { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; font-weight: 700; line-height: 1.25; }
+.pis-notice svg { flex-shrink: 0; }
+.pis-notice.is-strong { padding: 7px 14px 8px; border-radius: 16px; background: #fff; color: #141414; }
+.pis-log { margin: 0; font-size: 15px; font-weight: 600; }
+.pis-guesses { list-style: none; display: flex; flex-wrap: wrap; gap: 7px; margin: 0; padding: 0; }
+.pis-guesses li { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px 12px 7px; border-radius: 16px; background: #fff; color: #141414; font-size: 16px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.pis-guesses em { font-style: normal; color: #555; }
+
+.pis-status-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 10px; }
+.pis-status-row .phase-status { flex: 1; text-align: left; }
+.pis-hand-btn { flex-shrink: 0; min-width: 66px; min-height: 48px; padding: 8px 15px; font-size: 18px; }
+.pis-numbers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+.pis-numbers button { min-height: 50px; padding: 0; border: 0; border-radius: 14px; background: var(--card); color: #141414; font-family: var(--font-display); font-size: 23px; font-weight: 800; cursor: pointer; transition: transform 0.12s; }
+.pis-numbers button:active { transform: scale(0.94); }
+.pis-numbers button:disabled { background: rgb(0 0 0 / 0.24); color: rgb(255 255 255 / 0.55); cursor: default; }
+.pis-numbers button:focus-visible, .pis-faces button:focus-visible, .pis-power:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.pis-guess > div { display: grid; grid-template-columns: 1fr 1.7fr; gap: 8px; margin-top: 8px; }
+.pis-guess .cml-btn { min-height: 52px; font-size: 18px; }
+.pis-faces { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pis-faces button { min-width: 0; padding: 7px 3px 8px; border: 0; border-radius: 16px; background: rgb(0 0 0 / 0.24); color: #fff; font: 700 15px/1.2 var(--font-body); cursor: pointer; }
+.pis-faces button > :first-child { margin: 0 auto; }
+.pis-faces span:last-child { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Muita gente: duas linhas que correm pro lado, pra pista continuar à vista. */
+.pis-faces--strip { grid-template-columns: none; grid-template-rows: auto auto; grid-auto-flow: column; grid-auto-columns: 74px; gap: 6px; margin: 0 calc(var(--spacing-gutter) * -1); padding: 0 var(--spacing-gutter); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.pis-faces--strip button { padding: 5px 3px 6px; font-size: 14px; }
+.pis-gap { margin-top: 8px; }
+.pis-small-row { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
+.pis-small-row .cml-btn { white-space: nowrap; min-height: 44px; padding: 8px 14px; font-size: 15px; }
+.pis-warning { margin: 0 0 10px; font-size: 17px; font-weight: 600; line-height: 1.35; }
+
+.pis-hand { display: grid; gap: 9px; }
+.pis-power { display: flex; align-items: center; gap: 13px; min-height: 66px; padding: 10px 16px 11px; border: 0; border-radius: 18px; background: var(--card); color: #141414; text-align: left; font-family: var(--font-body); cursor: pointer; }
+.pis-power svg { flex-shrink: 0; }
+.pis-power strong { display: block; font-size: 19px; font-weight: 800; letter-spacing: -0.03em; }
+.pis-power small { display: block; font-size: 15px; font-weight: 600; line-height: 1.25; }
+.pis-power:disabled { background: rgb(0 0 0 / 0.26); color: rgb(255 255 255 / 0.82); cursor: default; }
+.pis-hand-note { margin: 4px 0 0; font-size: 15px; font-weight: 600; text-align: center; }
+
+.pis-contest { display: flex; align-items: center; gap: 14px; }
+.pis-contest p { flex: 1; min-width: 0; margin: 0; }
+.pis-contest small { display: block; font-size: 16px; font-weight: 700; }
+.pis-contest strong { display: block; font-size: 27px; font-weight: 800; line-height: 1.08; letter-spacing: -0.04em; overflow-wrap: anywhere; }
+.pis-vote { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.pis-vote .cml-btn { padding-inline: 8px; white-space: nowrap; }
+
+.pis-outcome { text-align: center; }
+.pis-outcome small { font-size: 16px; font-weight: 700; }
+.pis-outcome h2 { margin: 0; font-size: clamp(27px, 8.6vw, 42px); font-weight: 800; line-height: 1.04; letter-spacing: -0.05em; text-wrap: balance; overflow-wrap: anywhere; }
+.pis-outcome p { margin: 7px 0 0; font-size: 16px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
+.pis-board { position: relative; width: 100%; flex-shrink: 0; }
+.pis-house { position: absolute; display: grid; place-items: center; border-radius: 10px; background: rgb(0 0 0 / 0.2); color: rgb(255 255 255 / 0.85); font-size: 14px; font-weight: 700; }
+.pis-house.is-last { background: var(--card); color: #141414; }
+.pis-start { position: absolute; left: 2px; height: 32px; display: flex; align-items: center; font-size: 15px; font-weight: 700; }
+.pis-token { position: absolute; left: 0; top: 0; line-height: 0; transition: transform 0.2s cubic-bezier(0.3, 1.1, 0.5, 1); }
+.pis-token > span { display: block; }
+.pis-token.is-me::after { content: ''; position: absolute; inset: -2px; border: 2.5px solid #fff; border-radius: 50%; }
+.pis-hop { animation: pis-hop 0.2s ease-out; }
+@keyframes pis-hop { 45% { transform: translateY(-11px) scale(1.1); } }
+@media (prefers-reduced-motion: reduce) {
+  .pis-token { transition: none; }
+  .pis-hop, .pis-latest { animation: none; }
 }

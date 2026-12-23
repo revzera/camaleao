@@ -3,6 +3,7 @@
 import { Suspense, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { GameScreen } from '@/components/game/game-screen'
+import type { PistasPrivate, PistasState } from '@/lib/game/modes/pistas'
 import { PLAYER_COLORS } from '@/lib/game/content/player-colors'
 
 // Guard de produção fica em app/dev/layout.tsx (server-side, roda antes
@@ -23,8 +24,8 @@ const PLAYERS = [
   { id: 'p6', nick: 'Rafa', color: '#14b8a6', isHost: false, connected: true },
 ]
 
-type Phase = 'cardVoting' | 'characterAssign' | 'clueGiving' | 'discussion' | 'voting' | 'impostorGuess' | 'answering' | 'teamAssign' | 'teamAnswering' | 'roundReveal' | 'betting' | 'reveal'
-type ModeId = 'amigo-da-onca' | 'who-am-i' | 'word-hint' | 'hidden-name' | 'top10-duvido' | 'who-knows-you' | 'quem-sabe-mais'
+type Phase = 'cluePicking' | 'clueGuessing' | 'clueMarked' | 'clueContest' | 'clueBoard' | 'cardVoting' | 'characterAssign' | 'clueGiving' | 'discussion' | 'voting' | 'impostorGuess' | 'answering' | 'teamAssign' | 'teamAnswering' | 'roundReveal' | 'betting' | 'reveal'
+type ModeId = 'pistas' | 'amigo-da-onca' | 'who-am-i' | 'word-hint' | 'hidden-name' | 'top10-duvido' | 'who-knows-you' | 'quem-sabe-mais'
 type Role = 'civilian' | 'impostor'
 type WkQuestionType = 'player' | 'free' | 'freeAboutMember'
 
@@ -33,12 +34,18 @@ const PHASES_HIDDEN_NAME: Phase[] = ['clueGiving', 'discussion', 'voting', 'reve
 const PHASES_TOP10: Phase[] = ['answering', 'reveal']
 const PHASES_WHO_KNOWS: Phase[] = ['teamAssign', 'teamAnswering', 'roundReveal', 'reveal']
 const PHASES_ONCA: Phase[] = ['cardVoting', 'roundReveal', 'reveal']
+const PHASES_PISTAS: Phase[] = ['cluePicking', 'clueGuessing', 'clueMarked', 'clueContest', 'clueBoard', 'reveal']
 const PHASES_WHO_AM_I: Phase[] = ['characterAssign', 'discussion', 'reveal']
 const PHASES_QSM: Phase[] = ['answering', 'betting', 'roundReveal', 'reveal']
 
 const PHASE_LABELS: Record<Phase, string> = {
   characterAssign: 'Personagens',
   cardVoting: 'Votação',
+  cluePicking: 'Escolha da pista',
+  clueGuessing: 'Chute',
+  clueMarked: 'Acertou',
+  clueContest: 'Contestação',
+  clueBoard: 'Tabuleiro',
   clueGiving: 'Dicas',
   discussion: 'Discussão',
   voting: 'Votação',
@@ -66,6 +73,49 @@ function buildOnca(phase: Phase, answered: boolean, round: number, step: number,
       ? { cardId: 'x', text: ONCA_TEXT, theme: 'caos', shares, votes: { p1: 'p3', p2: 'p3', p3: 'p2', p4: 'p3', p5: 'p6', p6: step > 0 ? 'p2' : 'p3' } as Record<string, string> }
       : null,
     hasWinner: false,
+  }
+}
+
+// pistas: ?m=pistas&f=clueGuessing&judge=app&open=5&turn=1&goal=50&n=20
+const PISTAS_CLUES = [
+  'Uma canetinha ajudou meu pessoal a voltar pra casa.', 'Aconteci em julho de 1969.', 'Tem gente que jura que fui gravada em estúdio.',
+  'A concorrência soviética tentou chegar junto e se espatifou.', 'Uns 600 milhões de pessoas me viram pela TV.', 'Meus heróis voltaram direto pra quarentena.',
+  'Terminei com um mergulho no Pacífico.', 'Deixei uma placa dizendo que a visita era de paz.', 'Foram três na viagem, mas um não desceu.', 'Fiquei famosa por um pequeno passo.',
+]
+const PISTAS_HAND: PistasPrivate = { answer: null, hand: ['congela', 'dobro', 'extra'], peeked: [] }
+function buildPistas(phase: Phase, ids: string[], q: URLSearchParams): PistasState {
+  const judge = q.get('judge') === 'app' ? 'app' : 'mediador'
+  const contest = phase === 'clueContest'
+  const mediatorId = judge === 'app' ? null : q.has('med') ? 'p1' : 'p2'
+  const playing = ids.filter((id) => id !== mediatorId)
+  const pickerId = q.has('turn') ? 'p1' : playing.find((id) => id !== 'p1')!
+  const guessRule = q.has('livre') ? 'livre' : 'vez'
+  const done = q.has('done')
+  const spots = [6, 1, 9, 3, 0, 7, 4, 2, 8, 5].slice(0, Number(q.get('open') ?? 4))
+  const guessers = guessRule === 'livre' ? playing : [pickerId]
+  const scores = Object.fromEntries(ids.map((id, i) => [id, [14, 23, 9, 31, 0, 14, 14, 2, 23, 14, 5, 0, 38, 14, 23, 7, 0, 19, 14, 27][i]]))
+  const goal = (Number(q.get('goal')) || 50) as PistasState['goal']
+  if (phase === 'reveal') scores.p4 = goal + 2
+  const closed = phase === 'clueBoard' || phase === 'reveal'
+  const winnerId = playing.at(-1)!
+  return {
+    guessRule, judge, powersOn: !q.has('sem'), typing: judge === 'app' || q.has('online'), goal, moment: '3.0.4', cardNumber: 3, theme: 'historia',
+    clues: spots.map((spot, i) => ({ spot, text: PISTAS_CLUES[i] })),
+    answer: contest || closed ? 'Chegada do homem à Lua' : null,
+    activePlayerIds: ids, mediatorId, pickerId,
+    guessesLeft: phase === 'clueGuessing' || phase === 'clueMarked' ? Object.fromEntries(guessers.map((id, i) => [id, done && id === 'p1' ? 0 : i === 1 ? 2 : 1])) : {},
+    guesses: phase === 'cluePicking' || contest ? [] : (judge === 'app' || q.has('online')) && guessRule === 'livre' ? [{ playerId: playing[1], text: 'Segunda Guerra' }, { playerId: playing[2] ?? playing[1], text: null }, ...(done ? [{ playerId: 'p1', text: 'O primeiro foguete' }] : [])] : [],
+    frozenIds: q.has('gelo') ? [playing[1]] : [], freezeNextIds: [], doubledIds: ['p1'], usedPowerIds: [], swapped: false,
+    powerLog: q.has('gelo') ? [{ playerId: pickerId, power: 'congela', targetId: playing[1] }] : [],
+    handCounts: Object.fromEntries(ids.map((id, i) => [id, i % 4])),
+    markedId: phase === 'clueMarked' ? pickerId : null,
+    contest: contest ? { playerId: q.has('turn') ? 'p1' : playing[1], text: 'Quando pisaram na Lua', votes: { [ids[2]]: true }, hostDecides: q.has('host') && q.get('host') === 'decide' } : null,
+    outcome: closed ? {
+      cardNumber: 3, theme: 'historia', answer: 'Chegada do homem à Lua', opened: 4, winnerId, points: 6, doubled: false, mediatorId,
+      mediatorPoints: mediatorId ? 4 : 0, contestLostBy: null,
+      before: Object.fromEntries(ids.map((id) => [id, scores[id] - (id === winnerId ? Math.min(6, scores[id]) : id === mediatorId ? Math.min(4, scores[id]) : 0)])),
+    } : null,
+    voided: null, scores, hasWinner: phase === 'reveal',
   }
 }
 
@@ -330,6 +380,8 @@ function buildGameState(
               reason: 'p1 venceu com 8 moedas',
               winnerPlayerIds: ['p1'],
             }
+          : modeId === 'pistas'
+          ? { winner: 'players' as const, impostorIds: [], eliminatedId: null, reason: 'Chegou primeiro no fim do tabuleiro', winnerPlayerIds: ['p4'] }
           : modeId === 'amigo-da-onca'
           ? {
               winner: 'players' as const,
@@ -420,7 +472,7 @@ function buildAssignment(modeId: ModeId, role: Role) {
       ? { role: 'civilian' as const, isDealer: false, secret: { word: 'Sabrina Carpenter', label: 'palavra' } }
       : { role: 'impostor' as const, isDealer: false, secret: { hint: 'cantora pop', label: 'dica' } }
   }
-  if (modeId === 'top10-duvido' || modeId === 'who-knows-you' || modeId === 'quem-sabe-mais') {
+  if (modeId === 'pistas' || modeId === 'top10-duvido' || modeId === 'who-knows-you' || modeId === 'quem-sabe-mais') {
     return { role: 'civilian' as const, isDealer: false, secret: {} }
   }
   // hidden-name
@@ -461,10 +513,17 @@ function DevPreview() {
     : modeId === 'quem-sabe-mais' ? PHASES_QSM
     : modeId === 'who-am-i' ? PHASES_WHO_AM_I
     : modeId === 'amigo-da-onca' ? PHASES_ONCA
+    : modeId === 'pistas' ? PHASES_PISTAS
     : PHASES_TOP10
   const safePhase = availablePhases.includes(phase) ? phase : availablePhases[0]
 
-  const gameState = buildGameState(safePhase, modeId, isMyTurn, myTurnDone, wkQuestionType, wkAnswered, wkRevealStep, wkRound, qsmAnswered, qsmRevealStep, qsmIsLastRound)
+  const gameState = buildGameState(safePhase, modeId, isMyTurn, myTurnDone, wkQuestionType, wkAnswered, wkRevealStep, wkRound, qsmAnswered, qsmRevealStep, qsmIsLastRound, Math.max(0, num('n', 6) - 6))
+  const [turnExpiresAt] = useState(() => Date.now() + 5000)
+  if (modeId === 'pistas') {
+    gameState.players = gameState.players.slice(0, num('n', 6))
+    const pistas = buildPistas(safePhase, gameState.players.map((p) => p.id), new URLSearchParams(q.toString()))
+    Object.assign(gameState, { pistas, turnExpiresAt: safePhase === 'clueMarked' || (safePhase === 'clueContest' && !pistas.contest?.hostDecides) ? turnExpiresAt : null })
+  }
   const assignment = buildAssignment(modeId, role)
 
   const key = `${safePhase}-${modeId}-${role}-${isHost}-${isMyTurn}-${myTurnDone}-${wkQuestionType}-${wkAnswered}-${wkRevealStep}-${wkRound}-${sessionMode}-${qsmAnswered}-${qsmRevealStep}-${qsmIsLastRound}`
@@ -494,16 +553,16 @@ function DevPreview() {
 
         {/* Modo */}
         <ControlGroup label="Modo">
-          {(['word-hint', 'hidden-name', 'top10-duvido', 'who-knows-you', 'quem-sabe-mais'] as ModeId[]).map((m) => (
+          {(['word-hint', 'hidden-name', 'top10-duvido', 'who-knows-you', 'quem-sabe-mais', 'pistas'] as ModeId[]).map((m) => (
             <ControlBtn
               key={m}
               active={modeId === m}
               onClick={() => {
                 setModeId(m)
-                setPhase(m === 'word-hint' ? phase : m === 'hidden-name' ? 'discussion' : m === 'who-knows-you' ? 'teamAnswering' : m === 'quem-sabe-mais' ? 'answering' : 'answering')
+                setPhase(m === 'word-hint' ? phase : m === 'hidden-name' ? 'discussion' : m === 'who-knows-you' ? 'teamAnswering' : m === 'pistas' ? 'cluePicking' : m === 'quem-sabe-mais' ? 'answering' : 'answering')
               }}
             >
-              {m === 'word-hint' ? '🦎 Camaleão' : m === 'hidden-name' ? '🎭 Impostor Disfarçado' : m === 'top10-duvido' ? '🔟 Top 10 & Duvido' : m === 'who-knows-you' ? '🧠 Bronexão' : '🪙 Quem Sabe Mais?'}
+              {m === 'word-hint' ? '🦎 Camaleão' : m === 'hidden-name' ? '🎭 Impostor Disfarçado' : m === 'top10-duvido' ? '🔟 Top 10 & Duvido' : m === 'who-knows-you' ? '🧠 Bronexão' : m === 'pistas' ? '🔎 Pistas' : '🪙 Quem Sabe Mais?'}
             </ControlBtn>
           ))}
         </ControlGroup>
@@ -670,6 +729,7 @@ function DevPreview() {
           isHost={isHost}
           sessionMode={sessionMode}
           _devAssignment={assignment}
+          _devPistas={{ ...PISTAS_HAND, answer: q.has('med') ? 'Chegada do homem à Lua' : null, peeked: q.has('peek') ? [{ spot: 5, text: 'Foram três na viagem, mas um não desceu.' }] : [] }}
         />
       </main>
     </div>
