@@ -19,7 +19,6 @@ export type Phase =
   | 'teamAnswering'
   | 'roundReveal'
   | 'betting'
-  | 'cardReading'
   | 'cardVoting'
   | 'reveal'
 

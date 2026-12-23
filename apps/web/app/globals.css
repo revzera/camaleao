@@ -351,7 +351,7 @@
 
 .onca-deal { animation: onca-deal 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
 .onca-sway { animation: onca-sway 4.5s ease-in-out 0.55s infinite; transform-origin: 50% 0; }
-.onca-back { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 34px 18px; background: var(--color-paper); border: 3px solid var(--color-ink); border-radius: 22px; box-shadow: var(--shadow-hard-lg); }
+.onca-back { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 16px 18px; font-family: var(--font-display); font-weight: 800; font-size: 19px; line-height: 1.2; overflow-wrap: anywhere; background: var(--color-paper); border: 3px solid var(--color-ink); border-radius: 22px; box-shadow: var(--shadow-hard-lg); }
 
 .onca-revote { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 2.5px solid var(--color-ink); border-radius: 14px; font-family: var(--font-display); font-size: 18px; }
 .onca-revote-clock { font-weight: 800; font-size: 26px; font-variant-numeric: tabular-nums; }

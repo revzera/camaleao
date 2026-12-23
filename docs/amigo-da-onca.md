@@ -22,7 +22,7 @@ Modo novo do Camaleão. Uma carta pergunta quem da roda é mais provável de faz
 | Baralhos | **Normal**, e **Adulto** (18+) como extra |
 | Cartas pra ganhar | 4 (rápida), 5 (normal) ou 7 (longa) |
 
-Com leitor, a carta aparece primeiro só pra ele, que lê em voz alta e libera a votação.
+Com leitor, só ele vê a carta e lê em voz alta. A votação já nasce aberta pra todos, sem botão de liberar; o texto aparece pra sala na revelação.
 
 ## Cartas
 
@@ -47,7 +47,7 @@ Depois a tela escurece, a coroa de onça cai no avatar do vencedor e aparece "Am
 
 ## Encaixe no motor
 
-- Fases: `cardReading` (só com leitor), `cardVoting`, `roundReveal`, `reveal`. O voto não usa a fase `voting`, que é a do impostor: ela proíbe voto em si mesmo e encerra a partida.
+- Fases: `cardVoting`, `roundReveal`, `reveal`. O voto não usa a fase `voting`, que é a do impostor: ela proíbe voto em si mesmo e encerra a partida.
 - Voto passa pela trava única da partida. A troca de voto é contada, por causa do Indeciso.
 - Durante a votação, a API informa só **quem já votou**, nunca em quem.
 - Placar em meias cartas (inteiro), pra não somar fração.
@@ -55,7 +55,7 @@ Depois a tela escurece, a coroa de onça cai no avatar do vencedor e aparece "Am
 
 ## Casos de borda
 
-- Leitor que sai da sala: o host passa a ler. O host também pode abrir a votação sem esperar o leitor.
+- Leitor que sai da sala: o host passa a ler.
 - Quem votou em alguém que saiu vota de novo.
 - Com menos de 3 pessoas, a partida acaba e vence quem tiver mais cartas.
 - Duas pessoas chegam juntas na meta por meia carta: as duas são coroadas.

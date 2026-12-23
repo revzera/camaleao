@@ -10,7 +10,6 @@ export function phaseLabel(phase: string, modeId?: string): string {
     teamAnswering:   'Respostas',
     roundReveal:     'Revelação',
     betting:         'Aposta',
-    cardReading:     'Carta',
     cardVoting:      'Voto secreto',
     reveal:          'Resultado',
   }
@@ -31,7 +30,6 @@ export function phaseTitleShort(phase: string, modeId?: string): string {
     teamAnswering:   'Bronexão',
     roundReveal:     'Revelação',
     betting:         'Aposta',
-    cardReading:     'Amigo da Onça',
     cardVoting:      'Quem faria isso?',
     reveal:          'Resultado',
   }

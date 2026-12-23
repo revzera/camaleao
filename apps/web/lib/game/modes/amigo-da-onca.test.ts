@@ -139,17 +139,20 @@ describe('amigo-da-onca: empate', () => {
 })
 
 describe('amigo-da-onca: leitor', () => {
-  it('a carta só chega em quem lê, até ele liberar', async () => {
+  it('a votação já abre, e a carta só chega em quem lê, até a revelação', async () => {
     const t = table({ oncaReaderId: 'c' })
-    expect(t.state.phase).toBe('cardReading')
+    expect(t.state.phase).toBe('cardVoting')
     expect(t.pub().card).toBeNull()
     expect(t.pub().readerId).toBe('c')
     expect(await t.act('getMyCard', 'c')).toMatchObject({ card: { id: expect.any(String) } })
     expect(await t.act('getMyCard', 'a')).toMatchObject({ card: null })
-    await expect(t.act('releaseCard', 'b')).rejects.toThrow('Só quem lê')
-    await t.act('releaseCard', 'c')
-    expect(t.state.phase).toBe('cardVoting')
+    // Na revota também não: a carta só abre pra todos na revelação.
+    await t.votes('ab', 'bb', 'cc', 'dc')
+    expect(t.pub().card).toBeNull()
+    await t.votes('ab', 'bb', 'cb', 'dc')
+    expect(t.state.phase).toBe('roundReveal')
     expect(t.pub().card).not.toBeNull()
+    expect(await t.act('getMyCard', 'c')).toMatchObject({ card: null })
   })
 
   it('leitor que sai passa a leitura pro host, mesmo que o host mude', async () => {
@@ -159,8 +162,6 @@ describe('amigo-da-onca: leitor', () => {
     t.state.host = 'b'
     expect(t.pub().readerId).toBe('b')
     expect(await t.act('getMyCard', 'b')).toMatchObject({ card: { id: expect.any(String) } })
-    await t.act('releaseCard', 'b')
-    expect(t.state.phase).toBe('cardVoting')
   })
 })
 

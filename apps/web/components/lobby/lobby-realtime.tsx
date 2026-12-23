@@ -1331,7 +1331,7 @@ export function LobbyRealtime({
                 <PickerRow
                   key={p.id}
                   name={`${p.nick} lê`}
-                  desc="Vê primeiro, lê em voz alta e abre a votação."
+                  desc="Só essa pessoa vê a carta, e lê em voz alta."
                   on={oncaReader?.id === p.id}
                   onClick={() => { setOncaReaderId(p.id); setPicker(null) }}
                 />

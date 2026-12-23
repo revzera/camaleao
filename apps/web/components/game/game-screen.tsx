@@ -29,7 +29,6 @@ import { PhaseCharacterAssign, WhoAmIMainScreen } from '@/components/game/who-am
 import type { GameState, MyAssignment } from '@/components/game/game-types'
 import { adjustExpiryTimestampsForClockOffset } from '@/components/game/clock-offset'
 import { phaseLabel, phaseTitleShort } from '@/components/game/phase-copy'
-import { PhaseCardReading } from '@/components/game/modes/amigo-da-onca/phase-card-reading'
 import { PhaseCardVoting } from '@/components/game/modes/amigo-da-onca/phase-card-voting'
 import { PhaseCardReveal } from '@/components/game/modes/amigo-da-onca/phase-card-reveal'
 import { PhaseReveal } from '@/components/game/reveal-router'
@@ -277,7 +276,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const sendAdvanceReveal = () => act('advance-reveal')
   const skipTeamAnswerPending = () => act('skip-team-answer')
   const skipCharacterWritePending = () => act('skip-character-write')
-  const releaseCard = () => act('card-release')
   const skipPendingGuesses = () => act('skip-pending-guesses')
   // A fase e o turno que o host está VENDO vão junto: um segundo toque atrasado
   // não pula a fase nem o jogador seguintes.
@@ -363,7 +361,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     teamAnswering: 'var(--color-indigo)',
     roundReveal:   'var(--color-indigo)',
     betting:       'var(--color-tomato)',
-    cardReading:   'var(--color-marigold)',
     cardVoting:    'var(--color-tomato)',
     reveal:
       game.result?.winner === 'civilian' || game.result?.winner === 'players' || game.result?.winner === 'team'
@@ -653,17 +650,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         )}
 
         {/* ── amigo-da-onca ── */}
-        {game.phase === 'cardReading' && game.onca && (
-          <PhaseCardReading
-            gameId={gameId}
-            onca={game.onca}
-            players={game.players}
-            currentPlayerId={currentPlayerId}
-            isHost={isHost}
-            loading={loading}
-            onRelease={releaseCard}
-          />
-        )}
         {game.phase === 'cardVoting' && game.onca && (
           <PhaseCardVoting
             // Carta nova ou revota: remonta, pra não sobrar o voto anterior.

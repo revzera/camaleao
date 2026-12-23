@@ -1011,10 +1011,6 @@ export function submitCardVote(gameId: string, playerId: string, targetId: strin
   return dispatchAction<{ phaseChanged: string | null }>(gameId, playerId, 'submitCardVote', { targetId, ballot })
 }
 
-export function releaseCard(gameId: string, playerId: string) {
-  return dispatchAction<{ phaseChanged: string | null }>(gameId, playerId, 'releaseCard')
-}
-
 export function getMyCard(gameId: string, playerId: string) {
   return readModeState<unknown>(gameId, playerId, 'getMyCard')
 }

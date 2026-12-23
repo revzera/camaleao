@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { ActionBar } from '@/components/ui/action-bar'
+import { Avatar } from '@/components/ui/avatar'
 import { VoteOption } from '@/components/ui/vote-option'
 import type { OncaState, Player } from '@/components/game/game-types'
 import { OncaCardFace } from './parts'
@@ -34,18 +35,31 @@ export function PhaseCardVoting({
   const [vote, setVote] = useState<string | null>(null)
   const seconds = useSecondsLeft(expiresAt)
   const voted = onca.votedPlayerIds.includes(currentPlayerId)
+  const iRead = onca.readerId === currentPlayerId
+  const reader = players.find((p) => p.id === onca.readerId)
+  const [readerCard, setReaderCard] = useState<OncaState['card']>(null)
+  const card = onca.card ?? (iRead ? readerCard : null)
 
-  // Recarregou a página no meio da votação: busca de volta o próprio voto. O
-  // servidor é quem diz se ele ainda vale (o alvo pode ter saído da sala).
+  // Duas coisas não vêm no estado que a sala toda recebe: a carta, quando só o
+  // leitor a vê, e o próprio voto, pra quem recarregou a página. O servidor é
+  // quem diz se o voto ainda vale (o alvo pode ter saído da sala).
+  const needsCard = iRead && !card
   useEffect(() => {
-    if (!voted) return
+    if (!voted && !needsCard) return
     let cancelled = false
-    fetch(`/api/games/${gameId}/card-vote`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (!cancelled && d?.vote) setVote((v) => v ?? d.vote) })
-      .catch(() => null)
-    return () => { cancelled = true }
-  }, [gameId, voted])
+    let timer: ReturnType<typeof setTimeout>
+    async function load() {
+      const res = await fetch(`/api/games/${gameId}/card-vote`).catch(() => null)
+      const data = res?.ok ? await res.json().catch(() => null) : null
+      if (cancelled) return
+      if (data?.vote) setVote((v) => v ?? data.vote)
+      if (data?.card) setReaderCard(data.card)
+      else if (needsCard) timer = setTimeout(load, 1500)
+    }
+    load()
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [gameId, voted, needsCard])
+
 
   const options = onca.revoteCandidates ?? onca.activePlayerIds
   const canVote = onca.activePlayerIds.includes(currentPlayerId)
@@ -71,13 +85,21 @@ export function PhaseCardVoting({
         <p className="onca-eyebrow">Carta {onca.roundNumber}</p>
       )}
 
-      {onca.card && (
+      {card ? (
         <div className="onca-deal">
           <div className={onca.revoteCandidates ? undefined : 'onca-sway'}>
-            <OncaCardFace {...onca.card} compact />
+            <OncaCardFace {...card} compact />
           </div>
         </div>
+      ) : iRead ? (
+        <p className="onca-note" role="status">Pegando a carta...</p>
+      ) : (
+        <div className="onca-back">
+          {reader && <Avatar nick={reader.nick} color={reader.color} size={52} shadow={false} />}
+          <p>{reader?.nick ?? 'O host'} lê a carta em voz alta</p>
+        </div>
       )}
+      {iRead && <p className="onca-note">Leia em voz alta: só você vê a carta.</p>}
 
       <div className="onca-grid">
         {options.map((id, i) => {

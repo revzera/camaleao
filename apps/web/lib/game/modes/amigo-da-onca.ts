@@ -20,7 +20,8 @@ const HOST_READS = 'host'
 interface OncaSnap {
   oncaAdult: boolean
   oncaGoal: number
-  /** null = todo mundo vê a carta ao mesmo tempo. */
+  /** Quem lê a carta em voz alta; só essa pessoa a vê até a revelação.
+   *  null = todo mundo vê. */
   oncaReader: string | null
   /** Meias cartas por jogador. */
   oncaScores: Record<string, number>
@@ -35,7 +36,7 @@ interface OncaSnap {
   oncaUsedCardIds: string[]
 }
 
-type Phase = 'cardReading' | 'cardVoting' | 'roundReveal' | 'reveal'
+type Phase = 'cardVoting' | 'roundReveal' | 'reveal'
 type PhaseResult = { phaseChanged: Phase | null }
 type Helpers = ModeRuntimeHelpers & { gameId: string }
 
@@ -45,9 +46,6 @@ function activeIds(snap: OncaSnap): string[] {
   const gone = new Set(snap.oncaDeparted)
   return Object.keys(snap.oncaScores).filter((id) => !gone.has(id))
 }
-
-const phaseAfterCard = (snap: Pick<OncaSnap, 'oncaReader'>): Phase =>
-  snap.oncaReader ? 'cardReading' : 'cardVoting'
 
 async function hostId(ctx: Helpers): Promise<string | null> {
   const game = await ctx.db.game.findUnique({
@@ -132,22 +130,11 @@ async function submitCardVote(ctx: ModeActionContext): Promise<PhaseResult> {
 /** Identifica a votação aberta: carta + se é revota. */
 const ballotOf = (snap: OncaSnap) => `${snap.oncaRoundIndex}${snap.oncaRevote ? 'r' : ''}`
 
-/** Quem lê libera a votação. O host também pode, caso o leitor suma. */
-async function releaseCard(ctx: ModeActionContext): Promise<PhaseResult> {
-  if (ctx.phase !== 'cardReading') return { phaseChanged: null }
-  const snap = read(ctx.snap)
-  if (ctx.playerId !== snap.oncaReader && ctx.playerId !== (await hostId(ctx))) {
-    throw new Error('Só quem lê a carta pode liberar a votação')
-  }
-  await ctx.updatePhase('cardVoting')
-  return { phaseChanged: 'cardVoting' }
-}
-
 /** O que só este jogador pode ver: o próprio voto e, se for o leitor, a carta. */
 async function getMyCard(ctx: ModeActionContext): Promise<{ vote: string | null; card: OncaCard | null }> {
   const snap = read(ctx.snap)
   let reads = false
-  if (ctx.phase === 'cardReading') {
+  if (ctx.phase === 'cardVoting') {
     reads = snap.oncaReader === HOST_READS
       ? ctx.playerId === (await hostId(ctx))
       : ctx.playerId === snap.oncaReader
@@ -175,7 +162,6 @@ async function nextCard(ctx: Helpers, snap: OncaSnap): Promise<PhaseResult> {
   if (leaders(snap).length > 0) return finish(ctx, snap)
 
   const { card, usedIds } = drawOncaCard(snap.oncaAdult, snap.oncaUsedCardIds)
-  const phase = phaseAfterCard(snap)
   await ctx.updateSnap({
     oncaCard: card,
     oncaUsedCardIds: usedIds,
@@ -185,8 +171,8 @@ async function nextCard(ctx: Helpers, snap: OncaSnap): Promise<PhaseResult> {
     turnExpiresAt: undefined,
   })
   await ctx.updateRoomConfig({ oncaUsedCardIds: usedIds })
-  await ctx.updatePhase(phase)
-  return { phaseChanged: phase }
+  await ctx.updatePhase('cardVoting')
+  return { phaseChanged: 'cardVoting' }
 }
 
 async function advanceReveal(ctx: ModeActionContext): Promise<PhaseResult> {
@@ -228,7 +214,7 @@ async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
 }
 
 /** O que a sala inteira pode ver. Durante o voto, só QUEM já votou, nunca em
- *  quem; durante a leitura, nem a carta. */
+ *  quem; e, se há leitor, nem a carta. */
 function publicState({ snap: raw, phase, hostPlayerId }: ModePublicStateContext) {
   const snap = read(raw)
   const lastRound = phase === 'roundReveal' ? snap.oncaHistory.at(-1) ?? null : null
@@ -240,7 +226,7 @@ function publicState({ snap: raw, phase, hostPlayerId }: ModePublicStateContext)
       roundNumber: snap.oncaRoundIndex + 1,
       ballot: ballotOf(snap),
       readerId: snap.oncaReader === HOST_READS ? hostPlayerId : snap.oncaReader,
-      card: phase === 'cardReading' ? null : { text: snap.oncaCard.text, theme: snap.oncaCard.theme },
+      card: phase === 'cardVoting' && snap.oncaReader ? null : { text: snap.oncaCard.text, theme: snap.oncaCard.theme },
       votedPlayerIds: Object.keys(snap.oncaVotes),
       revoteCandidates: snap.oncaRevote?.candidates ?? null,
       lastRound,
@@ -261,7 +247,7 @@ export const amigoDaOncaMode: GameMode = {
   supportedWinRules: [],
   contentSources: ['library'],
   dealerMode: 'system',
-  phases: ['setup', 'cardReading', 'cardVoting', 'roundReveal', 'reveal'],
+  phases: ['setup', 'cardVoting', 'roundReveal', 'reveal'],
 
   setup(ctx: SetupContext): SetupResult {
     const adult = ctx.config.oncaAdult === true
@@ -292,7 +278,7 @@ export const amigoDaOncaMode: GameMode = {
       assignments,
       meta: snap as unknown as Record<string, unknown>,
       roomConfigPatch: { oncaUsedCardIds: usedIds },
-      firstPhase: phaseAfterCard(snap),
+      firstPhase: 'cardVoting',
     }
   },
 
@@ -313,7 +299,7 @@ export const amigoDaOncaMode: GameMode = {
     }
   },
 
-  actions: { submitCardVote, releaseCard, getMyCard, skipPendingAnswers, advanceReveal },
+  actions: { submitCardVote, getMyCard, skipPendingAnswers, advanceReveal },
   onPlayerLeft,
   publicState,
 }

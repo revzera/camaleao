@@ -12,7 +12,6 @@ import {
 import { createTestRoom, cleanupTestRoom } from '../testing/db-helpers'
 import { jsonRequest, setSessionPlayer } from '../testing/route-helpers'
 import { GET as getCard, POST as postVote } from '@/app/api/games/[id]/card-vote/route'
-import { POST as postRelease } from '@/app/api/games/[id]/card-release/route'
 import { POST as nextPhase } from '@/app/api/games/[id]/next-phase/route'
 
 type Onca = {
@@ -72,27 +71,24 @@ describe('amigo-da-onca no engine', { timeout: 90_000 }, () => {
   })
 
   it('rotas: carta só pro leitor, e nem carta nem voto saem no canal público', async () => {
-    const { gameId, ids } = await start({ oncaReaderId: null })
-    await prisma.game.delete({ where: { id: gameId } })
-    const room = await prisma.room.findUnique({ where: { id: roomId! } })
-    const game = await startGame(room!.code, ids[0], { modeId: 'amigo-da-onca', contentSource: 'library', oncaReaderId: ids[1] })
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+    const ids = players.map((p) => p.id)
+    const game = await startGame(room.code, ids[0], { modeId: 'amigo-da-onca', contentSource: 'library', oncaReaderId: ids[1] })
     const params = { params: Promise.resolve({ id: game.id }) }
     const url = `http://x/api/games/${game.id}/card-vote`
 
     expect((await oncaOf(game.id)).onca.card).toBeNull()
     setSessionPlayer(ids[2])
     expect((await (await getCard(jsonRequest(url, undefined, 'GET'), params)).json()).card).toBeNull()
-    expect((await postRelease(jsonRequest(url), params)).status).toBe(400)
     setSessionPlayer(ids[1])
     expect((await (await getCard(jsonRequest(url, undefined, 'GET'), params)).json()).card.text).toMatch(/^Quem/)
-    expect((await postRelease(jsonRequest(url), params)).status).toBe(200)
 
     const { ballot } = (await oncaOf(game.id)).onca
     expect((await postVote(jsonRequest(url, { targetId: ids[0], ballot }), params)).status).toBe(200)
     expect((await postVote(jsonRequest(url, { targetId: '' }), params)).status).toBe(400)
     expect((await (await getCard(jsonRequest(url, undefined, 'GET'), params)).json()).vote).toBe(ids[0])
     expect(publish.mock.calls).toEqual([
-      ['phase:changed', { gameId: game.id, phase: 'cardVoting' }],
       ['vote:cast', { gameId: game.id }],
     ])
 
