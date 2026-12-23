@@ -1,13 +1,14 @@
 'use client'
 
 import { useEffect } from 'react'
-import { Crown, RotateCcw } from 'lucide-react'
+import { RotateCcw } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import { ActionBar, ReplayBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
+import { WinnerHero } from '@/components/table/winner-hero'
 import type { GameState, OncaAward, OncaState, Player } from '@/components/game/game-types'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
-import { OncaScoreboard, formatCards, useSteps } from './parts'
+import { OncaFan, OncaScoreboard, formatCards, useSteps } from './parts'
 
 const FIRST_AWARD_MS = 700
 const PER_AWARD_MS = 2200
@@ -57,18 +58,17 @@ export function OncaRevealView({
   }, [crowned, hasWinner])
 
   const awardList = (
-    <ul className="onca-awards">
+    <ul className="tally">
       {awards.slice(0, crowned ? awards.length : step).map((a) => {
         const owners = a.playerIds.map((id) => byId.get(id)).filter((p): p is Player => !!p)
         return (
           <li key={a.id} className="onca-award">
-            <span className="onca-award-faces">
-              {owners.slice(0, 3).map((p) => <Avatar key={p.id} nick={p.nick} color={p.color} size={46} shadow={false} />)}
+            <span className="tally-voters">
+              {owners.slice(0, 3).map((p) => <span key={p.id}><Avatar nick={p.nick} color={p.color} size={50} shadow={false} /></span>)}
             </span>
-            <span style={{ minWidth: 0 }}>
-              <span className="onca-award-name">{AWARDS[a.id].name}</span>
-              <strong>{owners.map((p) => p.nick).join(', ')}</strong>
-              <span>{AWARDS[a.id].why(a, a.targetId ? byId.get(a.targetId)?.nick : undefined)}</span>
+            <span className="tally-name">
+              <strong>{AWARDS[a.id].name}</strong>
+              <small><b>{owners.map((p) => p.nick).join(', ')}</b>. {AWARDS[a.id].why(a, a.targetId ? byId.get(a.targetId)?.nick : undefined)}</small>
             </span>
           </li>
         )
@@ -78,40 +78,36 @@ export function OncaRevealView({
 
   if (!crowned) {
     return (
-      <>
-        <h2 className="onca-title">Antes da coroa, os prêmios</h2>
+      <div className="phase">
+        <h2 className="phase-title">Antes da coroa, os prêmios</h2>
         <div aria-live="polite">{awardList}</div>
         <ActionBar>
-          <button type="button" className="cml-btn cml-btn--outline cml-btn--big" onClick={skip}>Pular pra coroa</button>
+          <button type="button" className="cml-btn cml-btn--ghost cml-btn--big" onClick={skip}>Pular pra coroa</button>
         </ActionBar>
-      </>
+      </div>
     )
   }
 
   return (
-    <>
-      <div className="onca-coronation">
-        {hasWinner ? (
-          <>
-            <div className="onca-winner-faces">
-              {winners.map((p) => (
-                <span key={p.id} className="onca-crowned">
-                  <Crown className="onca-crown" size={winners.length > 1 ? 44 : 62} fill="#F4B53F" color="#141414" strokeWidth={1.8} aria-hidden />
-                  <Avatar nick={p.nick} color={p.color} size={winners.length > 1 ? 88 : 128} />
-                </span>
-              ))}
-            </div>
-            <h2 className="onca-title">{winners.map((p) => p.nick).join(' e ')}</h2>
-            <p className="onca-official">{winners.length > 1 ? 'Amigos da Onça oficiais' : 'Amigo da Onça oficial'}</p>
-            <p className="onca-coronation-note">
-              {winners.some((p) => p.id === currentPlayerId) ? 'É você mesmo. ' : ''}
-              {formatCards(onca?.scores[winners[0].id] ?? 0)} cartas
-            </p>
-          </>
-        ) : (
-          <h2 className="onca-title">Ninguém levou carta dessa vez</h2>
+    <div className="phase phase--center">
+      <WinnerHero winners={winners} title={hasWinner ? winners.map((p) => p.nick).join(' e ') : 'Ninguém levou carta dessa vez'}>
+        {hasWinner && (
+          <p className="phase-lead">
+            {winners.length > 1 ? 'Amigos da Onça oficiais' : 'Amigo da Onça oficial'}, com {formatCards(onca?.scores[winners[0].id] ?? 0)} cartas
+            {winners.some((p) => p.id === currentPlayerId) ? '. É você mesmo.' : ''}
+          </p>
         )}
-      </div>
+      </WinnerHero>
+
+      {winners.map((w) => {
+        const cards = (result.oncaCards ?? []).filter((c) => c.shares[w.id])
+        return cards.length > 0 && (
+          <section key={w.id}>
+            {winners.length > 1 && <h3 className="cml-label">As cartas de {w.nick}</h3>}
+            <OncaFan cards={cards} />
+          </section>
+        )
+      })}
 
       {awards.length > 0 && (
         <section>
@@ -119,11 +115,11 @@ export function OncaRevealView({
           {awardList}
         </section>
       )}
-      {onca && <OncaScoreboard onca={onca} players={players} />}
+      {onca && <OncaScoreboard onca={onca} players={players} winners={winners.map((w) => w.id)} />}
 
       <ReplayBar isHost={isHost} hostNick={hostNick} onReset={onReset} loading={loading}>
         <RotateCcw size={19} /> Jogar de novo
       </ReplayBar>
-    </>
+    </div>
   )
 }

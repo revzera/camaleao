@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Check, Volume2 } from 'lucide-react'
 import { ActionBar } from '@/components/ui/action-bar'
-import { Avatar } from '@/components/ui/avatar'
-import { VoteOption } from '@/components/ui/vote-option'
+import { TableRing } from '@/components/table/table-ring'
+import { TimeBar } from '@/components/game/shared/answer-countdown-bar'
 import type { OncaState, Player } from '@/components/game/game-types'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
 import { OncaCardBack, OncaCardDeal, OncaCardFace } from './parts'
@@ -67,7 +68,6 @@ export function PhaseCardVoting({
     return () => { cancelled = true; clearTimeout(timer) }
   }, [gameId, voted, needsCard])
 
-
   const options = onca.revoteCandidates ?? onca.activePlayerIds
   const canVote = onca.activePlayerIds.includes(currentPlayerId)
   const total = onca.activePlayerIds.length
@@ -82,62 +82,54 @@ export function PhaseCardVoting({
   }
 
   return (
-    <>
-      {onca.revoteCandidates ? (
-        <div className="onca-revote cml-fill-marigold" role="status">
-          <strong>Empatou! Revota relâmpago</strong>
-          <span className="onca-revote-clock">{seconds ?? 10}s</span>
-        </div>
+    <div className="phase phase--fill">
+      {isRevote ? (
+        <TimeBar pct={(seconds ?? 10) * 10} urgent>Empatou! Revota relâmpago: {seconds ?? 10}s</TimeBar>
       ) : (
-        <p className="onca-eyebrow">Carta {onca.roundNumber}</p>
+        <p className="phase-round">Carta {onca.roundNumber}</p>
       )}
-
       {card ? (
-        isRevote
-          ? <OncaCardFace {...card} number={onca.roundNumber} />
-          : <OncaCardDeal {...card} number={onca.roundNumber} />
-      ) : iRead ? (
-        <p className="onca-note" role="status">Pegando a carta...</p>
+        <h2 className="phase-question">{card.text}</h2>
       ) : (
-        <div className="onca-back">
-          <OncaCardBack />
-          {reader && <Avatar nick={reader.nick} color={reader.color} size={52} shadow={false} />}
-          <p>{reader?.nick ?? 'O host'} lê a carta em voz alta</p>
-        </div>
+        <h2 className="phase-question" role={iRead ? 'status' : undefined}>
+          {iRead ? 'Pegando a carta...' : `${reader?.nick ?? 'O host'} lê a carta em voz alta`}
+        </h2>
       )}
-      {iRead && <p className="onca-note">Leia em voz alta: só você vê a carta.</p>}
+      {iRead && <p className="phase-note">Leia em voz alta: só você vê a carta.</p>}
 
-      <div className="onca-grid">
-        {options.map((id, i) => {
-          const p = players.find((x) => x.id === id)
-          if (!p) return null
-          return (
-            <VoteOption
-              key={id}
-              nick={id === currentPlayerId ? `${p.nick} (você)` : p.nick}
-              color={p.color}
-              selected={target === id}
-              dimmed={!!target && target !== id}
-              onSelect={() => choose(id)}
-              tilt={i % 2 ? 4 : -4}
-              // Sem travar durante o envio: trocar de voto faz parte do jogo, e
-              // na revota são só 10 segundos.
-              disabled={!canVote}
-            />
-          )
-        })}
-      </div>
+      <TableRing
+        people={players.filter((p) => onca.activePlayerIds.includes(p.id))}
+        meId={currentPlayerId}
+        // Trocar de voto faz parte do jogo, e na revota são só 10 segundos:
+        // nada trava durante o envio.
+        canPick={(p) => canVote && options.includes(p.id)}
+        onSeat={(p) => choose(p.id)}
+        faded={(p) => !options.includes(p.id)}
+        lit={(p) => p.id === target}
+        badge={(p) => onca.votedPlayerIds.includes(p.id) ? (
+          <span className="seat-check" title="Já votou"><Check size={15} strokeWidth={4} /></span>
+        ) : p.id === onca.readerId ? (
+          <span className="seat-check" title="Lê a carta"><Volume2 size={15} strokeWidth={3} /></span>
+        ) : null}
+        toss={{ givenTo: target, disabled: !canVote, onAim: () => { try { navigator.vibrate?.(12) } catch { /* sem suporte */ } } }}
+      >
+        {card
+          ? <OncaCardFace theme={card.theme} number={onca.roundNumber} className="toss-card" />
+          : <OncaCardBack className="toss-card" />}
+      </TableRing>
+      {card && !isRevote && <OncaCardDeal {...card} number={onca.roundNumber} />}
 
-      <ActionBar>
-        <p className="cml-bar-note" role="status">
-          {count} de {total} votaram{target ? '. Dá pra trocar até fechar.' : ''}
-        </p>
-        {isHost && !onca.revoteCandidates && count > 0 && (
-          <button type="button" className="cml-btn cml-btn--outline cml-btn--big" onClick={onClose} disabled={loading}>
+      <p className="phase-status" role="status">
+        <span>{count} de {total} votaram</span>
+        <small>{target ? 'Dá pra trocar até fechar.' : canVote ? 'Jogue a carta em quem merece.' : 'Você está só assistindo.'}</small>
+      </p>
+      {isHost && !isRevote && count > 0 && (
+        <ActionBar>
+          <button type="button" className="cml-btn cml-btn--ghost cml-btn--big" onClick={onClose} disabled={loading}>
             Fechar sem esperar os outros
           </button>
-        )}
-      </ActionBar>
-    </>
+        </ActionBar>
+      )}
+    </div>
   )
 }

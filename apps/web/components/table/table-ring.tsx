@@ -23,6 +23,8 @@ interface TableRingProps<P extends Person> {
   /** Destaca o nome: é a vez da pessoa, ou ela foi a escolhida. */
   lit?: (person: P) => boolean
   faded?: (person: P) => boolean
+  /** Peças pequenas na cabeça de `at`; quando `at` muda, a peça voa. */
+  pieces?: { id: string; at: string; node: ReactNode }[]
   /** Com `toss`, o que está no meio é uma carta que se dá pra alguém. */
   toss?: { givenTo: string | null; disabled?: boolean; /** Largura do que se arremessa, se não for a carta. */ width?: number; onAim?: () => void; onHit?: () => void }
 }
@@ -31,7 +33,7 @@ const FLICK_SPEED = 350
 const FALLBACK = { w: 360, h: 460 }
 
 export function TableRing<P extends Person>({
-  people, meId, children, height, canPick = () => true, onSeat, seatLabel, badge, lit, faded, toss,
+  people, meId, children, height, canPick = () => true, onSeat, seatLabel, badge, lit, faded, pieces, toss,
 }: TableRingProps<P>) {
   const box = useRef<HTMLDivElement>(null)
   const card = useRef<HTMLDivElement>(null)
@@ -159,6 +161,20 @@ export function TableRing<P extends Person>({
             <span className="seat-name" style={{ background: p.color, color: textOn(p.color) }}>{p.id === meId ? 'Você' : p.nick}</span>
             {badge?.(p)}
           </Tag>
+        )
+      })}
+      {pieces?.map((piece, i) => {
+        const seat = seats[order.findIndex((p) => p.id === piece.at)]
+        if (!seat) return null
+        const below = pieces.slice(0, i).filter((q) => q.at === piece.at).length
+        return (
+          <span
+            key={piece.id}
+            className="mesa-piece"
+            style={{ width: size * 0.4, transform: at(seat.x + ((below % 5) - 2) * size * 0.1, seat.y - size * 0.3 - (below % 5) * 2, 1, ((below * 37) % 40) - 20) }}
+          >
+            {piece.node}
+          </span>
         )
       })}
       {children && (

@@ -18,8 +18,8 @@ const PLAYERS = [
   { id: 'p6', nick: 'Rafa', color: '#14b8a6', isHost: false, connected: true },
 ]
 
-type Phase = 'characterAssign' | 'clueGiving' | 'discussion' | 'voting' | 'impostorGuess' | 'answering' | 'teamAssign' | 'teamAnswering' | 'roundReveal' | 'betting' | 'reveal'
-type ModeId = 'who-am-i' | 'word-hint' | 'hidden-name' | 'top10-duvido' | 'who-knows-you' | 'quem-sabe-mais'
+type Phase = 'cardVoting' | 'characterAssign' | 'clueGiving' | 'discussion' | 'voting' | 'impostorGuess' | 'answering' | 'teamAssign' | 'teamAnswering' | 'roundReveal' | 'betting' | 'reveal'
+type ModeId = 'amigo-da-onca' | 'who-am-i' | 'word-hint' | 'hidden-name' | 'top10-duvido' | 'who-knows-you' | 'quem-sabe-mais'
 type Role = 'civilian' | 'impostor'
 type WkQuestionType = 'player' | 'free' | 'freeAboutMember'
 
@@ -27,11 +27,13 @@ const PHASES_WORD_HINT: Phase[] = ['clueGiving', 'discussion', 'voting', 'impost
 const PHASES_HIDDEN_NAME: Phase[] = ['clueGiving', 'discussion', 'voting', 'reveal']
 const PHASES_TOP10: Phase[] = ['answering', 'reveal']
 const PHASES_WHO_KNOWS: Phase[] = ['teamAssign', 'teamAnswering', 'roundReveal', 'reveal']
+const PHASES_ONCA: Phase[] = ['cardVoting', 'roundReveal', 'reveal']
 const PHASES_WHO_AM_I: Phase[] = ['characterAssign', 'discussion', 'reveal']
 const PHASES_QSM: Phase[] = ['answering', 'betting', 'roundReveal', 'reveal']
 
 const PHASE_LABELS: Record<Phase, string> = {
   characterAssign: 'Personagens',
+  cardVoting: 'Votação',
   clueGiving: 'Dicas',
   discussion: 'Discussão',
   voting: 'Votação',
@@ -42,6 +44,24 @@ const PHASE_LABELS: Record<Phase, string> = {
   roundReveal: 'Revelação',
   betting: 'Aposta',
   reveal: 'Resultado',
+}
+
+// amigo-da-onca: rodada 2 é a revota; passo 1 ou mais, a carta rasgada
+const ONCA_TEXT = 'Quem ajudaria a esconder o corpo e contaria no mesmo dia?'
+function buildOnca(phase: Phase, answered: boolean, round: number, step: number) {
+  const revote = phase === 'cardVoting' && round === 2
+  const shares: Record<string, number> = step > 0 ? { p2: 1, p3: 1 } : { p3: 2 }
+  return {
+    goal: 5, scores: { p1: 2, p2: 3, p3: 10, p4: 0, p5: 1, p6: 4 }, activePlayerIds: PLAYERS.map((p) => p.id),
+    roundNumber: round, ballot: String(round), readerId: null,
+    card: { text: ONCA_TEXT, theme: 'caos' },
+    votedPlayerIds: answered ? ['p1', 'p2', 'p4'] : ['p2'],
+    revoteCandidates: revote ? ['p2', 'p3'] : null,
+    lastRound: phase === 'roundReveal'
+      ? { cardId: 'x', text: ONCA_TEXT, theme: 'caos', shares, votes: { p1: 'p3', p2: 'p3', p3: 'p2', p4: 'p3', p5: 'p6', p6: step > 0 ? 'p2' : 'p3' } as Record<string, string> }
+      : null,
+    hasWinner: false,
+  }
 }
 
 // quem-sabe-mais: mock com 3 jogadores ativos (p1 Você, p2 Bob, p3 Carlos)
@@ -304,6 +324,31 @@ function buildGameState(
               reason: 'p1 venceu com 8 moedas',
               winnerPlayerIds: ['p1'],
             }
+          : modeId === 'amigo-da-onca'
+          ? {
+              winner: 'players' as const,
+              impostorIds: [],
+              eliminatedId: null,
+              reason: 'Amigo da Onça oficial',
+              winnerPlayerIds: ['p3'],
+              oncaAwards: [
+                { id: 'narcisista' as const, playerIds: ['p1'], count: 2 },
+                { id: 'perseguidor' as const, playerIds: ['p2'], count: 4, targetId: 'p3' },
+              ],
+              oncaCards: ['falsidade', 'dinheiro', 'amor', 'caos', 'ego'].map((theme) => ({ text: ONCA_TEXT, theme, shares: { p3: 2 } })),
+            }
+          : modeId === 'who-am-i'
+          ? {
+              winner: 'players' as const,
+              impostorIds: [],
+              eliminatedId: null,
+              reason: '',
+              characters: PLAYERS.map((p, i) => ({
+                playerId: p.id, nick: p.nick, color: p.color, image: null, note: i % 2 ? '' : 'Canta, brasileira, famosa',
+                character: ['Anitta', 'Batman', 'Pelé', 'Rainha Elizabeth II', 'Xuxa', 'Napoleão Bonaparte'][i] ?? 'Shrek',
+                solved: i < 4, solvedOrder: i < 4 ? i + 1 : null, points: i < 3 ? 3 - i : 0,
+              })),
+            }
           : modeId === 'who-knows-you'
           ? {
               winner: 'team' as const,
@@ -328,6 +373,7 @@ function buildGameState(
             }
         : null,
     players: PLAYERS,
+    ...(modeId === 'amigo-da-onca' ? { onca: buildOnca(phase, wkAnswered, wkRound, wkRevealStep) } : {}),
     ...(modeId === 'who-knows-you'
       ? buildWhoKnowsFields(phase, wkQuestionType, wkAnswered, wkRevealStep, wkRound)
       : {
@@ -408,6 +454,7 @@ function DevPreview() {
     : modeId === 'who-knows-you' ? PHASES_WHO_KNOWS
     : modeId === 'quem-sabe-mais' ? PHASES_QSM
     : modeId === 'who-am-i' ? PHASES_WHO_AM_I
+    : modeId === 'amigo-da-onca' ? PHASES_ONCA
     : PHASES_TOP10
   const safePhase = availablePhases.includes(phase) ? phase : availablePhases[0]
 

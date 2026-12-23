@@ -87,6 +87,7 @@ export interface GameState {
     teamScores?: Record<string, number>
     voteLog?: { voterId: string; targetId: string }[]
     oncaAwards?: OncaAward[]
+    oncaCards?: Pick<OncaRound, 'text' | 'theme' | 'shares'>[]
     // who-am-i
     characters?: { playerId: string; nick: string; color: string; character: string | null; image: string | null; note: string; solved?: boolean; solvedOrder?: number | null; points?: number }[]
   } | null

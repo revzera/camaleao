@@ -26,36 +26,57 @@ const THEMES: Record<string, { suit: LucideIcon; bg: string; line: string; text:
 
 /** Carta de baralho: naipe do tema e número da rodada nos cantos. Tudo dentro
  *  dela escala com a largura (cqw), então ela serve de grande a pequena. */
-export function OncaCardFace({ text, theme, number, size = 'md' }: {
-  text: string
+export function OncaCardFace({ text, theme, number, size = 'md', className = '' }: {
+  /** Sem texto, o desenho ocupa a carta. */
+  text?: string
   theme: string
-  number: number
+  number?: number
   size?: 'sm' | 'md' | 'lg'
+  className?: string
 }) {
   const { suit: Suit, bg, line, text: textColor } = THEMES[theme] ?? THEMES.caos
   const colors = { '--onca-bg': bg, '--onca-line': line, '--onca-text': textColor } as CSSProperties
-  const index = <><b>{number}</b><Suit strokeWidth={2.2} /></>
+  const index = <>{number !== undefined && <b>{number}</b>}<Suit strokeWidth={2.2} /></>
   return (
-    <article className={`onca-card onca-card--${size}`} style={colors}>
+    <article className={`onca-card onca-card--${size} ${text ? '' : 'onca-card--bare'} ${className}`} style={colors}>
       <div className="onca-card-in">
         <span className="onca-index" aria-hidden>{index}</span>
         <OncaArt theme={theme} />
-        <p className="onca-card-text">{text}</p>
-        <span className="onca-card-rule" aria-hidden><Suit strokeWidth={2} /></span>
+        {text && (
+          <>
+            <p className="onca-card-text">{text}</p>
+            <span className="onca-card-rule" aria-hidden><Suit strokeWidth={2} /></span>
+          </>
+        )}
         <span className="onca-index onca-index--end" aria-hidden>{index}</span>
       </div>
     </article>
   )
 }
 
-/** A carta chega virada pra baixo, bate na mesa e vira. */
+/** Carta em miniatura, só a cor do tema: é o voto que voa pela mesa. */
+export function OncaChip({ theme }: { theme: string }) {
+  const { bg, line } = THEMES[theme] ?? THEMES.caos
+  return <span className="onca-chip" style={{ background: bg, color: line }} aria-hidden />
+}
+
+const DEAL_MS = 3000
+
+/** A carta chega virada pra baixo, vira grande pra todo mundo ler e encolhe pra
+ *  mesa sozinha. Um toque adianta. */
 export function OncaCardDeal(props: { text: string; theme: string; number: number }) {
+  const [gone, setGone] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setGone(true), DEAL_MS)
+    return () => clearTimeout(t)
+  }, [])
+  if (gone) return null
   return (
-    <div className="onca-deal">
-      <div className="onca-sway">
+    <div className="onca-deal-stage" onPointerDown={() => setGone(true)} aria-hidden>
+      <div className="onca-deal">
         <div className="onca-flip">
-          <OncaCardFace {...props} />
-          <div className="onca-flip-back"><OncaCardBack size="md" /></div>
+          <OncaCardFace {...props} size="lg" />
+          <div className="onca-flip-back"><OncaCardBack size="lg" /></div>
         </div>
       </div>
     </div>
@@ -72,9 +93,9 @@ export function OncaCardTorn(props: { text: string; theme: string; number: numbe
   )
 }
 
-export function OncaCardBack({ size = 'sm' }: { size?: 'sm' | 'md' }) {
+export function OncaCardBack({ size = 'sm', className = '' }: { size?: 'sm' | 'md' | 'lg'; className?: string }) {
   return (
-    <div className={`onca-card onca-card--${size}`} aria-hidden>
+    <div className={`onca-card onca-card--${size} ${className}`} aria-hidden>
       <div className="onca-card-in"><OncaRosettes /></div>
     </div>
   )
@@ -87,7 +108,13 @@ export function formatCards(halves: number): string {
   return whole === 0 ? '½' : `${whole}½`
 }
 
-export function OncaScoreboard({ onca, players }: { onca: OncaState; players: Player[] }) {
+/** Placar em cartas. Com `votes`, mostra também quem votou em cada um. */
+export function OncaScoreboard({ onca, players, votes, winners = [] }: {
+  onca: OncaState
+  players: Player[]
+  votes?: Record<string, string>
+  winners?: string[]
+}) {
   const byId = new Map(players.map((p) => [p.id, p]))
   const rows = onca.activePlayerIds
     .map((id) => ({ player: byId.get(id), halves: onca.scores[id] ?? 0 }))
@@ -95,17 +122,59 @@ export function OncaScoreboard({ onca, players }: { onca: OncaState; players: Pl
     .sort((a, b) => b.halves - a.halves)
   return (
     <section>
-      <h3 className="cml-label" style={{ marginBottom: 8 }}>Cartas: ganha quem juntar {onca.goal}</h3>
-      <ul className="onca-score">
-        {rows.map(({ player, halves }) => (
-          <li key={player.id}>
-            <Avatar nick={player.nick} color={player.color} size={32} shadow={false} />
-            <span className="onca-score-nick">{player.nick}</span>
-            <strong>{formatCards(halves)}</strong>
-          </li>
-        ))}
+      <h3 className="cml-label">Cartas: ganha quem juntar {onca.goal}</h3>
+      <ul className="tally">
+        {rows.map(({ player, halves }) => {
+          const voters = Object.entries(votes ?? {}).filter(([, target]) => target === player.id)
+          return (
+            <li key={player.id} className={winners.includes(player.id) ? 'is-culprit' : undefined}>
+              <Avatar nick={player.nick} color={player.color} size={48} shadow={false} />
+              <span className="tally-name">
+                <strong>{player.nick}</strong>
+                {voters.length > 0 && (
+                  <span className="onca-voters">
+                    <small>Votos de</small>
+                    {voters.map(([id]) => {
+                      const v = byId.get(id)
+                      return v && <span key={id} title={v.nick}><Avatar nick={v.nick} color={v.color} size={30} shadow={false} /></span>
+                    })}
+                  </span>
+                )}
+              </span>
+              <span className="tally-score">{formatCards(halves)}</span>
+            </li>
+          )
+        })}
       </ul>
     </section>
+  )
+}
+
+/** As cartas que alguém levou, em leque. Tocar numa abre ela grande. */
+export function OncaFan({ cards }: { cards: { text: string; theme: string }[] }) {
+  const [open, setOpen] = useState<number | null>(null)
+  const middle = (cards.length - 1) / 2
+  const turn = Math.min(10, 56 / cards.length)
+  const gap = Math.min(44, 210 / cards.length)
+  return (
+    <>
+      <div className="onca-fan">
+        {cards.map((c, i) => (
+          <button
+            key={i} type="button" aria-label={c.text} onClick={() => setOpen(i)}
+            style={{ transform: `translateX(${(i - middle) * gap}px) translateY(${Math.abs(i - middle) ** 2 * (gap / 14)}px) rotate(${(i - middle) * turn}deg)` }}
+          >
+            <OncaCardFace theme={c.theme} size="sm" />
+          </button>
+        ))}
+      </div>
+      <p className="phase-note">Toque numa carta pra reler</p>
+      {open !== null && (
+        <button type="button" className="onca-open" onClick={() => setOpen(null)} aria-label={`Fechar: ${cards[open].text}`} autoFocus>
+          <OncaCardFace {...cards[open]} size="lg" />
+        </button>
+      )}
+    </>
   )
 }
 

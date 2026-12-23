@@ -22,23 +22,30 @@ describe('PhaseCardReveal: som e animação andam juntos', () => {
   }
   const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
 
-  it('suspense, carta entregue e um som por voto aberto', async () => {
+  it('suspense, um som por voto aberto e só então a carta entregue', async () => {
     const sounds = show({ p1: 2 })
     expect(sounds()).toEqual(['suspense'])
     await wait(2000)
-    expect(sounds()).toEqual(['suspense', 'leva'])
-    await wait(1600)
     await wait(550)
     await wait(550)
-    await wait(550)
-    expect(sounds().slice(2)).toEqual(['aberto', 'aberto', 'aberto', 'aberto'])
+    expect(sounds()).toEqual(['suspense', 'aberto', 'aberto', 'aberto'])
+    expect(screen.queryByText('levou a carta')).not.toBeInTheDocument()
+    await wait(900)
+    expect(sounds().at(-1)).toBe('leva')
+    expect(screen.getByText('levou a carta')).toBeInTheDocument()
     expect(screen.getByText('Próxima carta')).toBeInTheDocument()
+  })
+
+  it('"Mostrar tudo" pula direto pra quem levou', async () => {
+    const sounds = show({ p1: 2 })
+    await act(async () => { screen.getByRole('button', { name: 'Mostrar tudo' }).click() })
+    expect(sounds()).toEqual(['suspense', 'leva'])
   })
 
   it('empate final rasga a carta', async () => {
     const sounds = show({ p0: 1, p1: 1 })
-    await wait(2000)
-    expect(sounds()).toEqual(['suspense', 'rasgou'])
+    for (const ms of [2000, 550, 550, 900]) await wait(ms)
+    expect(sounds().at(-1)).toBe('rasgou')
     expect(screen.getByText('Empate de novo: a carta rasgou, meia pra cada.')).toBeInTheDocument()
   })
 })

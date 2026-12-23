@@ -153,7 +153,9 @@ const leaders = (snap: OncaSnap) => activeIds(snap).filter((id) => snap.oncaScor
 async function finish(ctx: Helpers, snap: OncaSnap): Promise<PhaseResult> {
   const active = activeIds(snap)
   const awards: OncaAward[] = computeAwards(active, snap.oncaHistory, snap.oncaSwitches)
-  await ctx.finalizeReveal({ extra: { oncaAwards: awards } })
+  // Quem levou cada carta, pro leque do final. Tudo aqui já foi revelado.
+  const cards = snap.oncaHistory.map(({ text, theme, shares }) => ({ text, theme, shares }))
+  await ctx.finalizeReveal({ extra: { oncaAwards: awards, oncaCards: cards } })
   return { phaseChanged: 'reveal' }
 }
 

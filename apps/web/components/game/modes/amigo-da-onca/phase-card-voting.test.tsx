@@ -25,7 +25,7 @@ describe('PhaseCardVoting com leitor', () => {
 
   it('o leitor vê a carta e já pode votar, sem botão no meio', async () => {
     const onVote = show('p1')
-    expect(await screen.findByText('Quem some?')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Quem some?' })).toBeInTheDocument()
     await userEvent.click(screen.getByText('Caio'))
     expect(onVote).toHaveBeenCalledWith('p2', '0')
   })
