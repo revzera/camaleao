@@ -12,9 +12,8 @@ export function Coin({ size = 18 }: CoinProps) {
         width: size,
         height: size,
         borderRadius: 9999,
-        background: 'var(--color-marigold)',
-        border: 'var(--edge)',
-        boxShadow: 'inset 0 0 0 2px var(--color-paper)',
+        background: '#FFD02B',
+        boxShadow: 'inset 0 0 0 2px #FFD02B, inset 0 0 0 3.5px #8A6400',
         boxSizing: 'border-box',
         flexShrink: 0,
       }}

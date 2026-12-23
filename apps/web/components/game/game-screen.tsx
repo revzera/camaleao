@@ -450,16 +450,14 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           </Card>
         )}
 
-        {/* top10-duvido: tema é público, não é segredo — mostra direto, sem "toque para ver" */}
-        {game.modeId === 'top10-duvido' && game.top10Title && (
-          <Card variant="gold" padding={14} style={{ textAlign: 'center' }}>
-            <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: 'var(--color-ink-soft)' }}>
+        {/* top10-duvido: o tema é público, não é segredo. No fim, a lista mostra o dela. */}
+        {game.modeId === 'top10-duvido' && game.top10Title && game.phase !== 'reveal' && (
+          <div>
+            <p className="phase-round">
               {(game.top10ListNumber ?? 1) > 1 ? `Saíram os 10! Lista ${game.top10ListNumber}` : 'A lista é'}
             </p>
-            <p style={{ margin: '4px 0 0', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20, letterSpacing: '-0.02em', color: 'var(--color-ink)' }}>
-              {game.top10Title}
-            </p>
-          </Card>
+            <h2 className="phase-question">{game.top10Title}</h2>
+          </div>
         )}
 
         {/* Flash "Você é o Impostor" — só word-hint + sessão online (§6) */}

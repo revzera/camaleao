@@ -1,91 +1,63 @@
 'use client'
 
-import { Lock, TrendingUp, Flame } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import type { ReactNode } from 'react'
+import { Check } from 'lucide-react'
 import { ActionBar } from '@/components/ui/action-bar'
-import { Avatar } from '@/components/ui/avatar'
 import { Coins } from '@/components/ui/coin'
 import { Keypad } from '@/components/ui/keypad'
 import { AnswerCountdownBar } from '@/components/game/shared/answer-countdown-bar'
+import { TableRing } from '@/components/table/table-ring'
+import { GameCardBack } from '@/components/table/game-card'
 import type { GameState } from '@/components/game/game-types'
 
-/** Barra marigold com "Rodada X de Y", nome do modo e saldo de moedas do
- * jogador — usada tanto na fase de palpite quanto na de aposta. */
-export function ModeHeader({
-  round,
-  total,
-  myCoins,
-  tag,
-}: {
-  round: number
-  total: number
-  myCoins: number
-  tag?: string
-}) {
+/** Rodada e saldo de moedas: vale pro palpite e pra aposta. */
+export function ModeHeader({ round, total, myCoins, tag }: { round: number; total: number; myCoins: number; tag?: string }) {
   return (
-    <div>
-      <div
-        className="on-accent"
-        style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: '8px 14px', background: 'var(--color-marigold)',
-          border: 'var(--edge)', borderRadius: 'var(--radius-card)',
-        }}
+    <div className="round-line">
+      <span>Rodada {round} de {total}{tag ? ` · ${tag}` : ''}</span>
+      <Coins value={myCoins} size={20} />
+    </div>
+  )
+}
+
+/** Já mandou a sua: a mesa mostra de quem ainda falta. */
+export function WaitingTable({ game, currentPlayerId, doneIds, title, status, isHost, onSkipPending, loading, children }: {
+  game: GameState
+  currentPlayerId: string
+  doneIds: string[]
+  title: string
+  status: string
+  isHost: boolean
+  onSkipPending: () => void
+  loading: boolean
+  children: ReactNode
+}) {
+  const pendingCount = game.players.length - doneIds.length
+  return (
+    <div className="phase phase--fill">
+      <h2 className="phase-title">{title}</h2>
+      <TableRing
+        people={game.players}
+        meId={currentPlayerId}
+        faded={(p) => !doneIds.includes(p.id)}
+        badge={(p) => (doneIds.includes(p.id) ? <span className="seat-check"><Check size={15} strokeWidth={4} /></span> : null)}
       >
-        <div>
-          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 10.5, color: 'var(--color-ink)', opacity: 0.72 }}>
-            Rodada {round} de {total}
-          </div>
-          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20, color: 'var(--color-ink)', lineHeight: 1.05, marginTop: 1 }}>
-            Quem sabe mais?
-          </div>
-        </div>
-        <div
-          style={{
-            display: 'flex', alignItems: 'center', gap: 6, background: 'var(--color-paper)',
-            border: 'var(--edge)', borderRadius: 11, padding: '6px 11px',
-            boxShadow: 'var(--shadow-hard-sm)',
-          }}
-        >
-          <Coins value={myCoins} size={16} />
-        </div>
-      </div>
-      {tag && (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '10px 0 0' }}>
-          <Badge tone="info">{tag}</Badge>
-        </div>
+        {children}
+      </TableRing>
+      <p className="phase-status" role="status">{doneIds.length} de {game.players.length} {status}</p>
+      {isHost && pendingCount > 0 && (
+        <ActionBar>
+          <button type="button" className="cml-btn cml-btn--ghost cml-btn--big" onClick={onSkipPending} disabled={loading}>
+            Pular quem faltou ({pendingCount} AFK)
+          </button>
+        </ActionBar>
       )}
     </div>
   )
 }
 
-function RuleChip() {
-  return (
-    <div
-      style={{
-        display: 'inline-flex', alignItems: 'center', gap: 7,
-        background: 'var(--color-paper-2)', border: '2px solid var(--color-paper-3)',
-        borderRadius: 99, padding: '6px 13px',
-      }}
-    >
-      <TrendingUp size={14} color="var(--color-ink-soft)" />
-      <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-ink-soft)' }}>
-        Mais perto <strong>sem estourar</strong>
-      </span>
-    </div>
-  )
-}
-
 export function PhaseGuessing({
-  game,
-  currentPlayerId,
-  guessInput,
-  setGuessInput,
-  onSend,
-  loading,
-  isHost,
-  onSkipPending,
+  game, currentPlayerId, guessInput, setGuessInput, onSend, loading, isHost, onSkipPending,
 }: {
   game: GameState
   currentPlayerId: string
@@ -98,94 +70,41 @@ export function PhaseGuessing({
 }) {
   const round = (game.qsmCurrentRoundIndex ?? 0) + 1
   const total = game.qsmRoundCount ?? 0
-  const myCoins = game.qsmPlayerCoins?.[currentPlayerId] ?? 0
   const isLastRound = round === total
-  const answered = (game.qsmAnsweredPlayerIds ?? []).includes(currentPlayerId)
-  const everyone = game.players
-  const answeredCount = (game.qsmAnsweredPlayerIds ?? []).length
-  const pendingCount = everyone.length - answeredCount
+  const doneIds = game.qsmAnsweredPlayerIds ?? []
 
-  if (answered) {
+  if (doneIds.includes(currentPlayerId)) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <ModeHeader round={round} total={total} myCoins={myCoins} tag={isLastRound ? 'Última pergunta' : 'Palpite'} />
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 6, padding: '10px 0' }}>
-          <div
-            style={{
-              display: 'inline-flex', width: 60, height: 60, borderRadius: 16,
-              border: 'var(--edge)', background: 'var(--color-marigold)',
-              alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-hard)',
-              transform: 'rotate(-5deg)', marginBottom: 6,
-            }}
-          >
-            <Lock size={28} color="#141414" />
-          </div>
-          <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 22, color: 'var(--color-ink)' }}>
-            Palpite travado!
-          </h3>
-          <p style={{ margin: '0 0 8px', fontSize: 14, color: 'var(--color-ink-soft)', fontWeight: 500, maxWidth: 260, lineHeight: 1.4 }}>
-            A revelação começa quando todos travarem.
-          </p>
-          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5, color: 'var(--color-ink)' }}>
-            {answeredCount} de {everyone.length} responderam
-          </div>
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginTop: 4 }}>
-            {everyone.map((p) => {
-              const done = (game.qsmAnsweredPlayerIds ?? []).includes(p.id)
-              return (
-                <span key={p.id} style={{ opacity: done ? 1 : 0.4 }}>
-                  <Avatar nick={p.nick} color={p.color} size={38} shadow={false} connected={done} />
-                </span>
-              )
-            })}
-          </div>
-          {isHost && pendingCount > 0 && (
-            <Button variant="ghost" size="sm" fullWidth onClick={onSkipPending} disabled={loading} style={{ marginTop: 8 }}>
-              Pular quem faltou ({pendingCount} AFK)
-            </Button>
-          )}
-        </div>
-      </div>
+      <WaitingTable
+        game={game} currentPlayerId={currentPlayerId} doneIds={doneIds} isHost={isHost} loading={loading}
+        onSkipPending={onSkipPending} title="Palpite travado!" status="responderam"
+      >
+        <GameCardBack modeId="quem-sabe-mais" className="toss-card" />
+      </WaitingTable>
     )
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <ModeHeader round={round} total={total} myCoins={myCoins} />
-      {isLastRound && (
-        <div style={{ display: 'flex', justifyContent: 'center' }}>
-          <span
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: 7, background: 'var(--color-tomato)',
-              color: '#141414', border: 'var(--edge)', borderRadius: 99,
-              padding: '6px 14px', boxShadow: 'var(--shadow-hard-sm)', fontFamily: 'var(--font-display)',
-              fontWeight: 700, fontSize: 12.5,
-            }}
-          >
-            <Flame size={15} /> Última pergunta — depois tem aposta
-          </span>
-        </div>
-      )}
-      <p style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 23, letterSpacing: '-0.03em', lineHeight: 1.1, color: 'var(--color-ink)', textAlign: 'center' }}>
-        {game.currentQuestionText}
-      </p>
-      <div style={{ display: 'flex', justifyContent: 'center' }}>
-        <RuleChip />
-      </div>
+    <div className="phase phase--fill">
+      <ModeHeader round={round} total={total} myCoins={game.qsmPlayerCoins?.[currentPlayerId] ?? 0} tag={isLastRound ? 'Última pergunta' : undefined} />
+      <h2 className="phase-question">{game.currentQuestionText}</h2>
       {!!game.turnExpiresAt && !!game.answerTimeSec && (
         <AnswerCountdownBar key={game.turnExpiresAt} expiresAt={game.turnExpiresAt} totalSec={game.answerTimeSec} />
       )}
       <Keypad value={guessInput} onChange={setGuessInput} unit={game.currentQuestionUnit ?? undefined} />
+      <p className="phase-note">
+        {game.qsmScoringMode === 'closest-farthest' ? 'O mais perto ganha, o mais longe perde.' : 'Ganha quem chegar mais perto sem passar.'}
+        {isLastRound && ' Depois tem aposta.'}
+      </p>
       <ActionBar>
-        <Button
-          variant="accent"
-          size="lg"
-          fullWidth
+        <button
+          type="button"
+          className="cml-btn cml-btn--accent cml-btn--big"
           disabled={!guessInput || loading}
           onClick={() => onSend(Number(guessInput.replace(',', '.')))}
         >
           {isLastRound ? 'Travar e apostar' : 'Travar palpite'}
-        </Button>
+        </button>
       </ActionBar>
     </div>
   )

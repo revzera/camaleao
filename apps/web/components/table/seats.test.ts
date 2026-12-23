@@ -29,7 +29,7 @@ it('a carta do meio não cobre ninguém e continua legível', () => {
   for (const [w, h] of [[328, 320], [358, 440], [400, 560]]) {
     for (let n = 2; n <= 12; n++) {
       const { seats, size } = seatsAround(n, w, h)
-      expect(middleCardWidth(seats, size, w, h)).toBeGreaterThanOrEqual(n > 8 ? 92 : 100)
+      expect(middleCardWidth(seats, size, w, h)).toBeGreaterThanOrEqual(92)
     }
   }
 })

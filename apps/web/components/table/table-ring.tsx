@@ -24,7 +24,7 @@ interface TableRingProps<P extends Person> {
   lit?: (person: P) => boolean
   faded?: (person: P) => boolean
   /** Com `toss`, o que está no meio é uma carta que se dá pra alguém. */
-  toss?: { givenTo: string | null; disabled?: boolean; onAim?: () => void; onHit?: () => void }
+  toss?: { givenTo: string | null; disabled?: boolean; /** Largura do que se arremessa, se não for a carta. */ width?: number; onAim?: () => void; onHit?: () => void }
 }
 
 const FLICK_SPEED = 350
@@ -60,7 +60,8 @@ export function TableRing<P extends Person>({
   const given = !reading && givenIndex >= 0 ? seats[givenIndex] : null
   const pickable = (i: number) => !!onSeat && canPick(order[i])
   // A carta deitada em cima de quem recebeu.
-  const givenScale = Math.min(0.3, (size * 0.62) / 200)
+  const cardWidth = middleCardWidth(seats, size, area.w, area.h)
+  const givenScale = Math.min(0.6, (size * 0.58) / (toss?.width ?? cardWidth))
   const home = given
     ? { x: given.x, y: given.y - size * 0.34, scale: givenScale, turn: givenIndex % 2 ? 9 : -8 }
     : { x: middle.x, y: middle.y, scale: reading ? 1.18 : 1, turn: 0 }
@@ -140,7 +141,7 @@ export function TableRing<P extends Person>({
   }
 
   return (
-    <div ref={box} className={`mesa ${height ? '' : 'mesa--fill'}`} style={{ height, '--head': `${size}px`, '--middle': `${middleCardWidth(seats, size, area.w, area.h)}px` } as CSSProperties}>
+    <div ref={box} className={`mesa ${height ? '' : 'mesa--fill'}`} style={{ height, '--head': `${size}px`, '--middle': `${cardWidth}px` } as CSSProperties}>
       {order.map((p, i) => {
         const can = pickable(i)
         const seat = seats[i]

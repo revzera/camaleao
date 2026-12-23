@@ -1,68 +1,18 @@
 'use client'
 
-import { Heart, HelpCircle, Clock } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import { Heart, Hand } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ActionBar } from '@/components/ui/action-bar'
 import { Input } from '@/components/ui/input'
-import { Card } from '@/components/ui/card'
 import { Avatar } from '@/components/ui/avatar'
 import { AnswerCountdownBar } from '@/components/game/shared/answer-countdown-bar'
-import type { GameState } from '@/components/game/game-types'
-
-function LivesRow({ game, currentPlayerId }: { game: GameState; currentPlayerId: string }) {
-  const lives = game.livesByPlayer ?? {}
-  const ids = Object.keys(lives)
-  return (
-    <div style={{ display: 'flex', gap: 10, overflowX: 'auto', padding: '2px 0', justifyContent: ids.length <= 6 ? 'center' : 'flex-start' }}>
-      {ids.map((id) => {
-        const p = game.players.find((pl) => pl.id === id)
-        if (!p) return null
-        const isCurrent = id === game.currentTurnPlayerId
-        const eliminated = (lives[id] ?? 0) <= 0
-        return (
-          <div
-            key={id}
-            style={{
-              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, flexShrink: 0,
-              opacity: eliminated ? 0.35 : 1,
-            }}
-          >
-            <div
-              style={{
-                borderRadius: '50%',
-                border: isCurrent ? 'var(--edge)' : '2px solid transparent',
-                boxShadow: isCurrent ? '0 0 0 2px var(--color-marigold)' : 'none',
-                transform: isCurrent ? 'scale(1.12)' : 'none',
-                transition: 'transform 0.2s, box-shadow 0.2s',
-              }}
-            >
-              <Avatar nick={p.nick} color={p.color} size={38} shadow={false} />
-            </div>
-            <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--color-ink-soft)', fontFamily: 'var(--font-display)', maxWidth: 46, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {p.nick}{id === currentPlayerId ? '*' : ''}
-            </span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-              {Array.from({ length: Math.max(0, lives[id] ?? 0) }).map((_, i) => (
-                <Heart key={i} size={10} fill="var(--color-tomato)" color="var(--color-tomato)" />
-              ))}
-              {eliminated && <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--color-ink-faint)' }}>fora</span>}
-            </span>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
+import { TableRing } from '@/components/table/table-ring'
+import { GameCard } from '@/components/table/game-card'
+import { CardText } from '@/components/table/card-text'
+import type { GameState, Player } from '@/components/game/game-types'
 
 export function PhaseAnswering({
-  game,
-  currentPlayerId,
-  answerInput,
-  setAnswerInput,
-  onSend,
-  onChallenge,
-  loading,
+  game, currentPlayerId, answerInput, setAnswerInput, onSend, onChallenge, loading,
 }: {
   game: GameState
   currentPlayerId: string
@@ -73,113 +23,101 @@ export function PhaseAnswering({
   loading: boolean
 }) {
   const pending = game.pendingAnswer
+  const lives = game.livesByPlayer ?? {}
+  const nickOf = (id?: string | null) => game.players.find((p) => p.id === id)?.nick ?? ''
   const isMyTurn = game.currentTurnPlayerId === currentPlayerId
-  const answererNick = game.players.find((p) => p.id === game.currentTurnPlayerId)?.nick ?? ''
 
-  // Sem prazo: o botão de duvidar fica sempre ativo enquanto houver uma
-  // resposta pendente — some só quando o próximo jogador responder.
-  const canChallenge = !!pending && pending.playerId !== currentPlayerId && (game.livesByPlayer?.[currentPlayerId] ?? 0) > 0
+  // Sem prazo: dá pra duvidar enquanto houver uma resposta pendente; só acaba
+  // quando o próximo jogador responder.
+  const canChallenge = !!pending && pending.playerId !== currentPlayerId && (lives[currentPlayerId] ?? 0) > 0
 
   const recentAnswers = [...game.answers].reverse().slice(0, 6)
+  const seated = Object.keys(lives).map((id) => game.players.find((p) => p.id === id)).filter((p): p is Player => !!p)
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div style={{ textAlign: 'center' }}>
-        <Badge tone="gold">Fase · Respostas</Badge>
-      </div>
-
-      <LivesRow game={game} currentPlayerId={currentPlayerId} />
-
-      {/* Resposta pendente — sempre duvidável, sem prazo, até a próxima resposta */}
-      {pending && (
-        <Card variant="sunken" padding={16}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <Avatar
-              nick={game.players.find((p) => p.id === pending.playerId)?.nick ?? ''}
-              color={game.players.find((p) => p.id === pending.playerId)?.color ?? '#999'}
-              size={44}
-              shadow={false}
-            />
-            <div style={{ flex: 1 }}>
-              <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: 'var(--color-ink-soft)' }}>
-                {game.players.find((p) => p.id === pending.playerId)?.nick} disse
-              </p>
-              <p style={{ margin: '2px 0 0', fontSize: 19, fontWeight: 800, color: 'var(--color-ink)', fontFamily: 'var(--font-display)' }}>
-                {pending.text}
-              </p>
-            </div>
-          </div>
-
-          <Button
-            variant="accent"
-            size="lg"
-            fullWidth
-            style={{ marginTop: 14 }}
-            onClick={onChallenge}
-            disabled={loading || !canChallenge}
-          >
-            <HelpCircle size={18} /> Duvido!
-          </Button>
-        </Card>
-      )}
-
-      {/* Timer do turno — visível pra todo mundo, não só quem está respondendo,
-          já que o resto da mesa também acompanha o tempo esgotando. */}
+    <div className="phase phase--fill">
+      <span className="sr-only">Fase · Respostas</span>
       {!!game.turnExpiresAt && !!game.answerTimeSec && (
         <AnswerCountdownBar key={game.turnExpiresAt} expiresAt={game.turnExpiresAt} totalSec={game.answerTimeSec} />
       )}
 
-      {!isMyTurn && (
-        <Card variant="sunken" padding={13}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 9, justifyContent: 'center' }}>
-            <Clock size={16} color="var(--color-ink-soft)" />
-            <span style={{ fontWeight: 600, color: 'var(--color-ink-soft)', fontSize: 14 }}>
-              Esperando {answererNick}
-            </span>
+      <TableRing
+        people={seated}
+        meId={currentPlayerId}
+        height="clamp(310px, 48dvh, 470px)"
+        lit={(p) => p.id === game.currentTurnPlayerId}
+        faded={(p) => (lives[p.id] ?? 0) <= 0}
+        badge={(p) => (
+          <span className="seat-badge" aria-label={(lives[p.id] ?? 0) > 0 ? `${lives[p.id]} vidas` : 'fora'}>
+            {(lives[p.id] ?? 0) <= 0 ? 'fora' : Array.from({ length: lives[p.id] }).map((_, i) => (
+              <Heart key={i} size={15} fill="#fff" color="#fff" />
+            ))}
+          </span>
+        )}
+      >
+        {pending ? (
+          <div
+            // O tapa na carta é atalho: o botão "Duvido!" embaixo faz o mesmo.
+            key={`${pending.playerId}-${pending.text}`}
+            className={`slap ${canChallenge ? 'slap--on' : ''}`}
+            onClick={() => { if (canChallenge && !loading) onChallenge() }}
+          >
+            <GameCard modeId="top10-duvido" label={`${pending.playerId === currentPlayerId ? 'Você' : nickOf(pending.playerId)} disse`}>
+              <CardText>{pending.text}</CardText>
+            </GameCard>
           </div>
-        </Card>
-      )}
+        ) : (
+          <GameCard art modeId="top10-duvido" className="toss-card">Top 10</GameCard>
+        )}
+      </TableRing>
+
+      {!isMyTurn && <p className="phase-status" role="status">Esperando {nickOf(game.currentTurnPlayerId)}</p>}
 
       {recentAnswers.length > 0 && (
-        <div>
-          <div style={{ marginBottom: 6 }}>
-            <Badge tone="neutral">Respostas recentes</Badge>
-          </div>
-          {recentAnswers.map((a) => (
-            <div
-              key={`${a.playerId}-${a.order}`}
-              style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0', borderBottom: '2px dashed var(--color-paper-3)' }}
-            >
-              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5, color: 'var(--color-ink-soft)', width: 64, flexShrink: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {a.nick}
-              </span>
-              <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-ink)', flex: 1 }}>{a.text}</span>
-              {a.challenged ? (
-                <Badge tone={a.valid ? 'success' : 'impostor'}>{a.valid ? 'verdade' : 'blefe'}</Badge>
-              ) : (
-                <Badge tone="neutral">aceito</Badge>
-              )}
-            </div>
-          ))}
-        </div>
+        <section>
+          <h3 className="cml-label">Já saíram</h3>
+          <ul className="clue-grid">
+            {recentAnswers.map((a) => {
+              const p = game.players.find((x) => x.id === a.playerId)
+              const lie = a.challenged && !a.valid
+              return (
+                <li key={`${a.playerId}-${a.order}`} className={`clue clue--short ${lie ? 'clue--empty' : ''}`}>
+                  <span className="clue-who">
+                    {p && <Avatar nick={p.nick} color={p.color} size={36} shadow={false} />}
+                    <span>{a.nick}</span>
+                    <b className="clue-tag">{a.challenged ? (a.valid ? 'verdade' : 'blefe') : 'aceito'}</b>
+                  </span>
+                  <span className={`clue-text ${lie ? 'is-struck' : ''}`} style={{ fontSize: a.text.length > 22 ? 17 : 20 }}>{a.text}</span>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
       )}
 
-      {isMyTurn && (
+      {(pending || isMyTurn) && (
         <ActionBar>
-          <div style={{ display: 'flex', gap: 9 }}>
-            <Input
-              value={answerInput}
-              onChange={(e) => setAnswerInput(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && onSend()}
-              placeholder="Diga um item da lista..."
-              maxLength={60}
-              style={{ flex: 1 }}
-              autoFocus
-            />
-            <Button variant="accent" size="md" onClick={onSend} disabled={loading || !answerInput.trim()}>
-              Enviar
-            </Button>
-          </div>
+          {pending && (
+            <button type="button" className="cml-btn cml-btn--accent cml-btn--big" onClick={onChallenge} disabled={loading || !canChallenge}>
+              <Hand size={21} /> Duvido!
+            </button>
+          )}
+          {isMyTurn && (
+            <div style={{ display: 'flex', gap: 9, marginTop: pending ? 10 : 0 }}>
+              <Input
+                value={answerInput}
+                onChange={(e) => setAnswerInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && onSend()}
+                placeholder="Diga um item da lista..."
+                maxLength={60}
+                style={{ flex: 1 }}
+                autoFocus
+              />
+              <Button variant="accent" size="md" onClick={onSend} disabled={loading || !answerInput.trim()}>
+                Enviar
+              </Button>
+            </div>
+          )}
         </ActionBar>
       )}
     </div>
