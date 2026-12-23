@@ -16,7 +16,7 @@ export const historia = [
     M0 Uns 600 milhões de pessoas me viram pela TV.
     M0 Terminei com um mergulho no Pacífico.
     F2 Tem gente que jura que fui gravada em estúdio.
-    F0 Neil Armstrong foi minha estrela.
+    F0 Meu astro principal disse uma frase que todo mundo repete.
     F1 Fiquei famosa por um pequeno passo.
     F0 Fincaram uma bandeira dos Estados Unidos em mim.
   `),
@@ -36,7 +36,7 @@ export const historia = [
     F0 Foi na primeira viagem.
     F0 A culpa foi de um pedaço de gelo.
     F0 Virei um filme de um bilhão de dólares.
-    F0 Um navio enorme terminou no fundo do Atlântico.
+    F0 Um gigante terminou no fundo do Atlântico.
   `),
   card('muro-de-berlim', 'historia', 'Queda do Muro de Berlim', ['Muro de Berlim', 'Fim do Muro de Berlim'], [
     'https://en.wikipedia.org/wiki/Fall_of_the_Berlin_Wall',
@@ -87,8 +87,8 @@ export const historia = [
     M0 Os irmãos Vinagre lutaram em mim.
     F0 Tenho um monumento do Niemeyer na capital do Pará.
     F0 O povo tomou Belém.
-    F0 Sou a revolta mais famosa do Pará.
-    F0 Quem lutou em mim era chamado de cabano.
+    F0 Nenhum livro de história do Pará me deixa de fora.
+    F0 Gente pobre derrubou o governo da província.
   `),
   card('proclamacao-republica', 'historia', 'Proclamação da República', ['15 de Novembro', 'Proclamação da República do Brasil'], [
     'https://pt.wikipedia.org/wiki/Proclama%C3%A7%C3%A3o_da_Rep%C3%BAblica_do_Brasil',
@@ -104,8 +104,8 @@ export const historia = [
     M0 Depois de mim veio um governo provisório.
     F0 Mandei dom Pedro II embora.
     F0 Marechal Deodoro foi minha estrela.
-    F0 Rendo feriado em novembro.
-    F0 Acabei com o Império no Brasil.
+    F0 Rendo feriado no fim do ano.
+    F0 Depois de mim, coroa só no museu.
   `),
   card('independencia-brasil', 'historia', 'Independência do Brasil', ['7 de Setembro', 'Grito do Ipiranga', 'Grito da Independência', 'Independência'], [
     'https://pt.wikipedia.org/wiki/Independ%C3%AAncia_do_Brasil',
@@ -120,10 +120,10 @@ export const historia = [
     M0 Antes de mim, teve o Dia do Fico.
     M0 José Bonifácio foi meu grande conselheiro.
     M0 Um quadro do Pedro Américo me deixou mais bonita do que eu fui.
-    F0 Ganhei um grito que ficou famoso.
+    F0 Uma frase curta minha todo mundo sabe de cor.
     F0 Dom Pedro I foi minha estrela.
     F0 Tenho desfile militar todo ano.
-    F0 O Brasil se separou de Portugal comigo.
+    F0 Um filho desobedeceu o pai, e deu nisso.
   `),
   card('sete-a-um', 'historia', '7 a 1', ['7x1', 'Sete a um', 'Brasil 1 x 7 Alemanha', 'Alemanha 7 a 1 Brasil', 'Mineiraço'], [
     'https://en.wikipedia.org/wiki/Brazil_v_Germany_(2014_FIFA_World_Cup)',
@@ -138,12 +138,13 @@ export const historia = [
     M0 O técnico era o Felipão.
     M0 A torcida acabou aplaudindo o adversário.
     F0 Uma Copa em casa terminou em vexame.
-    F0 Tenho apelido que mistura Mineirão com vexame.
+    F0 Virei jeito de dizer que deu tudo errado.
     F0 Teve criança chorando na arquibancada.
-    F0 A Alemanha não teve dó.
+    F0 O visitante não teve dó.
   `),
   card('morte-cesar', 'historia', 'Assassinato de Júlio César', ['Morte de Júlio César', 'Morte de César', 'Assassinato de César'], [
     'https://en.wikipedia.org/wiki/Assassination_of_Julius_Caesar',
+    'https://pt.wikipedia.org/wiki/Julho',
   ], `
     D0 Um adivinho avisou que o dia ia ser perigoso.
     D0 A esposa sonhou com a tragédia na véspera.
@@ -157,7 +158,7 @@ export const historia = [
     F0 "Até tu, Brutus?"
     F0 Um homem de confiança da vítima estava no meio.
     F0 Aconteci na Roma Antiga.
-    F0 A vítima virou nome de salada, mas a salada não é dela.
+    F1 Um mês do ano tem o nome da vítima.
   `),
   card('woodstock', 'historia', 'Woodstock', ['Festival de Woodstock'], [
     'https://en.wikipedia.org/wiki/Woodstock',
@@ -174,6 +175,6 @@ export const historia = [
     F0 Janis Joplin cantou em mim.
     F0 Jimi Hendrix fechou tudo na guitarra.
     F0 Os hippies me adoraram.
-    F0 Sou o festival de música mais famoso da história.
+    F0 Virei símbolo de uma geração inteira.
   `),
 ]

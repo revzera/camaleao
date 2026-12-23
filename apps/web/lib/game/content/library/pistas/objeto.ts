@@ -30,7 +30,7 @@ export const objeto = [
     M0 Minha primeira patente é de 1867.
     M0 Quem não tem chave às vezes me usa pra abrir fechadura.
     M0 Já fui assistente animado num programa de computador.
-    F0 Seguro papel sem precisar furar.
+    F0 Seguro um monte de folha sem precisar furar.
     F0 Moro em escritório.
     F0 Tenho versão coberta de plástico colorido.
     F0 O grampeador é meu rival.
@@ -42,7 +42,7 @@ export const objeto = [
     D0 Um escritor búlgaro foi envenenado por um igual a mim, em Londres.
     D0 Homem que me usava na Londres antiga passava vergonha.
     D0 Tenho costelas, mas não tenho carne.
-    M0 Nasci pra fazer sombra, não pra outra coisa.
+    M0 Nasci pra proteger do sol, não pra outra coisa.
     M0 Tem versão minha que abre sozinha, apertando um botão.
     M0 Tenho cabo, mas não sou panela.
     M0 O vento é meu maior inimigo.
@@ -50,7 +50,7 @@ export const objeto = [
     F0 Dobrado, eu caibo na bolsa.
     F0 Só lembram de mim quando o tempo fecha.
     F0 Me abrem na rua, em cima da cabeça.
-    F0 Deixo você andar no toró sem se molhar.
+    F0 Vivo sendo esquecido em ônibus e restaurante.
   `),
   card('micro-ondas', 'objeto', 'Micro-ondas', ['Microondas', 'Forno de micro-ondas', 'Forno micro-ondas'], [
     'https://en.wikipedia.org/wiki/Microwave_oven',
@@ -81,10 +81,10 @@ export const objeto = [
     M0 Preciso de dois pontos de apoio pra funcionar.
     M0 Não tenho pé nem colchão.
     M0 Vivo pendurada.
-    F0 Sou boa pra cochilar e balançar.
+    F0 Depois do almoço, sou a mais disputada da casa.
     F0 Duas árvores e uma sombra: não preciso de mais nada.
     F0 Troco de lugar com a cama em muita casa do Norte e do Nordeste.
-    F0 Quem deita em mim balança.
+    F0 Quem deita em mim não fica parado.
   `),
   card('escova-de-dentes', 'objeto', 'Escova de dentes', ['Escova dental', 'Escova de dente'], [
     'https://en.wikipedia.org/wiki/Toothbrush',
@@ -101,7 +101,7 @@ export const objeto = [
     F0 Me usam assim que acordam e antes de dormir.
     F0 Emprestar eu pra alguém é meio nojento.
     F0 Minha parceira é a boca.
-    F0 O dentista manda você me usar todo dia.
+    F0 Se você me esquece, seu hálito entrega.
   `),
   card('espelho', 'objeto', 'Espelho', ['Mirror'], [
     'https://en.wikipedia.org/wiki/Mirror',
@@ -118,7 +118,7 @@ export const objeto = [
     F0 A sua cara de manhã, eu vejo primeiro.
     F0 Mostro você ao contrário.
     F0 Sou de vidro, mas ninguém olha através de mim.
-    F0 Tudo que eu faço é refletir.
+    F0 Tudo que você faz, eu copio.
   `),
   card('berimbau', 'objeto', 'Berimbau', ['Berimbau de barriga', 'Urucungo'], [
     'https://en.wikipedia.org/wiki/Berimbau',
@@ -135,7 +135,7 @@ export const objeto = [
     F0 Sou um arco, mas não atiro flecha.
     F0 Sou um instrumento bem brasileiro, de raiz africana.
     F0 Sem mim, a roda não começa.
-    F0 Mando no ritmo da capoeira.
+    F0 Quem joga na roda obedece ao meu ritmo.
   `),
   card('bicicleta', 'objeto', 'Bicicleta', ['Bike', 'Magrela'], [
     'https://en.wikipedia.org/wiki/Bicycle',
@@ -149,7 +149,7 @@ export const objeto = [
     M0 Minha corrente solta na pior hora.
     M0 Tenho campainha, freio e marcha.
     M0 Virei moda de verdade nos anos 1890.
-    F0 Eu não ando sem alguém pedalando.
+    F0 Sem perna, eu não saio do lugar.
     F0 Quem me aprende cai, mas depois não esquece.
     F0 Tenho duas rodas, uma atrás da outra.
     F0 Sou boa pro trânsito, pro bolso e pra perna.
@@ -160,10 +160,10 @@ export const objeto = [
     D0 Me inspirei num calçado japonês de palha de arroz.
     D0 Nasci em 8 de junho de 1962.
     D0 Meu primeiro modelo era branco e azul.
-    D0 Fui feita de borracha no Brasil, mas meu nome lembra outro lugar.
+    D0 Nasci no Brasil, mas meu nome lembra outro lugar.
     M0 Chico Anysio já foi meu garoto-propaganda.
     M0 Didi, dos Trapalhões, já fez propaganda minha.
-    M0 Meu slogan jurava que eu não soltava as tiras.
+    M0 Meu slogan jurava que eu não deformava nem tinha cheiro.
     M0 Já saíram bilhões de pares de mim.
     M0 Meus comerciais adoram artista na praia.
     F0 Sou de borracha e moro na sua casa.

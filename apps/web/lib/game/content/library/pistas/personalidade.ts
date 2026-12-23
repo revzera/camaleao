@@ -15,8 +15,8 @@ export const personalidade = [
     M0 Meu primeiro transporte foi uma nuvem.
     F0 Levanta a mão aí: preciso da energia de todo mundo.
     F0 Quando fico com muita raiva, saio loiro.
-    F0 Já rodei o mundo atrás de sete esferas.
-    F0 Grito "Kamehameha" e sai de baixo.
+    F0 Já rodei o mundo juntando sete coisas redondas.
+    F0 Meu golpe mais famoso sai das duas mãos juntas.
   `),
   card('homem-de-ferro', 'personalidade', 'Homem de Ferro', ['Iron Man', 'Tony Stark', 'Stark'], [
     'https://en.wikipedia.org/wiki/Iron_Man',
@@ -50,8 +50,8 @@ export const personalidade = [
     M1 Divido a vila com uma senhora que chamam de bruxa.
     M0 Sou mexicano, mas fiz o Brasil inteiro rir.
     F0 Vivo me escondendo num barril.
-    F1 Brinco com o Quico e a Chiquinha.
-    F0 Roberto Bolaños me criou e me interpretou.
+    F1 Um dos meus amigos tem bochechas enormes e roupa de marinheiro.
+    F0 Quem me criou também me interpretou, já bem adulto.
     F1 Passei tantos anos no SBT que virei da família.
   `),
   card('wandinha', 'personalidade', 'Wandinha', ['Wednesday', 'Wandinha Addams', 'Wednesday Addams', 'Vandinha'], [
@@ -68,10 +68,10 @@ export const personalidade = [
     M0 Uso duas tranças.
     M1 Toco violoncelo.
     M1 Fiz uma dancinha que tomou conta do TikTok.
-    F1 Jenna Ortega virou a minha cara.
+    F1 Ganhei série própria na Netflix em 2022.
     F0 Sou pálida, séria e fascinada por morte.
     F1 Uma mão sem corpo é minha parceira.
-    F0 Minha mãe é a Mortícia.
+    F0 Minha família é esquisita e se orgulha disso.
   `),
   card('darth-vader', 'personalidade', 'Darth Vader', ['Vader', 'Anakin Skywalker', 'Anakin', 'Lord Vader'], [
     'https://en.wikipedia.org/wiki/Darth_Vader',
@@ -87,8 +87,8 @@ export const personalidade = [
     M0 Dizem que eu ia trazer equilíbrio, mas trouxe foi confusão.
     F0 Luto com um sabre de luz.
     F0 Respiro alto, e dá medo.
-    F0 Tenho uma notícia pra te dar, Luke: sou seu pai.
-    F0 Sou o vilão de preto de Star Wars.
+    F0 Dei a notícia de família mais chocante do cinema.
+    F0 Uso capa preta e capacete até pra trabalhar.
   `),
   card('pele', 'personalidade', 'Pelé', ['Edson Arantes do Nascimento', 'Rei Pelé'], [
     'https://en.wikipedia.org/wiki/Pel%C3%A9',
@@ -104,7 +104,7 @@ export const personalidade = [
     M0 O número da minha camisa foi escolhido pela Fifa, no meio de uma bagunça.
     F0 Ganhei três Copas.
     F0 Fui o maior ídolo do Santos.
-    F0 Me chamam de Rei.
+    F0 Meu apelido é coisa de quem usa coroa.
     F0 Passei dos mil gols.
   `),
   card('silvio-santos', 'personalidade', 'Silvio Santos', ['Senor Abravanel', 'Abravanel', 'Homem do Baú'], [
@@ -115,12 +115,12 @@ export const personalidade = [
     D0 Botei música, bar e bingo nas barcas de Niterói.
     D0 Tentei ser presidente do Brasil em 1989.
     M0 Já fui enredo de escola de samba.
-    M0 Fiz fortuna com o Baú da Felicidade.
+    M0 Fiz fortuna vendendo carnê.
     M0 Tive quatro filhas só no segundo casamento.
     M0 Meu microfone ficava preso na gravata.
     M0 Apresentei o Show do Milhão.
     F0 Fui dono do SBT.
-    F0 Uso nome artístico, e o de verdade é Senor, com E mesmo.
+    F0 Uso nome artístico: na certidão, é outro.
     F0 Fiz muita gente topar tudo por dinheiro.
     F0 "Quem quer dinheiro?"
   `),
@@ -140,7 +140,7 @@ export const personalidade = [
     F0 Canto, danço e bato cabelo sem parar.
     F0 Bota de salto com plataforma é minha marca registrada.
     F0 "Voando pro Pará" é minha.
-    F1 Fui a voz da Banda Calypso.
+    F1 Minha banda tinha nome de ritmo do Caribe.
   `),
   card('einstein', 'personalidade', 'Albert Einstein', ['Einstein'], [
     'https://en.wikipedia.org/wiki/Albert_Einstein',
@@ -157,7 +157,7 @@ export const personalidade = [
     M0 Fui morar nos Estados Unidos e fiquei em Princeton.
     F1 Na minha foto mais famosa, estou com a língua de fora.
     F0 Meu nome virou sinônimo de gênio.
-    F0 E = mc² é coisa minha.
+    F0 Escrevi a fórmula mais famosa do mundo.
     F0 Pra mim, tempo é relativo.
   `),
   card('marta', 'personalidade', 'Marta', ['Marta Vieira da Silva', 'Marta Silva'], [

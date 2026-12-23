@@ -17,10 +17,11 @@ export const tela = [
     F0 Começo com uma galinha fugindo.
     F0 Dadinho cresce em mim e troca de nome.
     F0 Buscapé é meu narrador.
-    F0 Meu vilão se chama Zé Pequeno.
+    F0 Uma frase do meu vilão todo mundo imita.
   `),
   card('auto-da-compadecida', 'tela', 'O Auto da Compadecida', ['Auto da Compadecida', 'A Compadecida'], [
     'https://pt.wikipedia.org/wiki/O_Auto_da_Compadecida_(filme)',
+    'https://pt.wikipedia.org/wiki/Chic%C3%B3',
   ], `
     D0 Fui minissérie antes de ser filme.
     D0 Fui gravado em Cabaceiras, na Paraíba.
@@ -32,12 +33,13 @@ export const tela = [
     M0 Fernanda Montenegro faz o papel de Nossa Senhora.
     M0 Tenho um julgamento com o diabo na acusação.
     F0 Matheus Nachtergaele e Selton Mello são minha dupla.
-    F0 João Grilo engana todo mundo em mim.
-    F0 Tenho um covarde que inventa história: o Chicó.
-    F0 Chicó conta cada mentira que só vendo.
+    F0 Um pobre esperto engana a cidade inteira em mim.
+    F0 Tenho um covarde que inventa cada história.
+    F1 "Não sei, só sei que foi assim."
   `),
   card('shrek', 'tela', 'Shrek', ['Sherek', 'Xereque', 'Shrek 1'], [
     'https://en.wikipedia.org/wiki/Shrek',
+    'https://en.wikiquote.org/wiki/Shrek',
   ], `
     D0 Nasci de um livro infantil de 1990.
     D0 Steven Spielberg quis me fazer primeiro, em desenho tradicional.
@@ -50,8 +52,8 @@ export const tela = [
     M0 Minha princesa esconde um segredo de noite.
     F0 Meu melhor amigo é um burro que não cala a boca.
     F0 Quero todo mundo fora do meu pântano.
-    F0 Sou um ogro.
-    F0 Sou verde, grandão e me casei com a Fiona.
+    F1 Comparo gente como eu com cebola.
+    F0 Sou verde, grandão e mal-humorado.
   `),
   card('rei-leao', 'tela', 'O Rei Leão', ['Rei Leão', 'Lion King', 'Simba'], [
     'https://en.wikipedia.org/wiki/The_Lion_King',
@@ -65,10 +67,10 @@ export const tela = [
     M0 Virei um musical gigante na Broadway.
     M0 Meu vilão é tio do herói.
     M0 Fiz uma geração inteira chorar por causa de um pai.
-    F0 Timão e Pumba são meus.
+    F0 Um suricato e um javali roubam a cena em mim.
     F0 "Hakuna Matata."
     F0 Todos os meus personagens são bichos da África.
-    F0 Um filhote cresce e volta pra virar rei.
+    F0 Um filhote cresce e volta pra tomar o que é dele.
   `),
   card('friends', 'tela', 'Friends', ['Série Friends'], [
     'https://en.wikipedia.org/wiki/Friends',
@@ -84,8 +86,8 @@ export const tela = [
     M0 Meu elenco principal tem seis pessoas.
     F0 Todo mundo se encontra no Central Perk.
     F0 Jennifer Aniston ficou famosa comigo.
-    F0 Ross, Rachel, Monica, Chandler, Joey e Phoebe.
-    F0 Sou uma série sobre uma turma de amigos em Nova York.
+    F0 Tem um sofá, muito café e mais piada ainda.
+    F0 Sou uma comédia que se passa em Nova York.
   `),
   card('stranger-things', 'tela', 'Stranger Things', ['Coisas Estranhas', 'Stranger Thing'], [
     'https://en.wikipedia.org/wiki/Stranger_Things',
@@ -96,12 +98,12 @@ export const tela = [
     D0 Meus criadores são irmãos.
     M0 Ressuscitei uma música da Kate Bush.
     M0 Me passo nos anos 80.
-    M0 A cidade onde tudo acontece se chama Hawkins.
+    M0 Tudo acontece numa cidadezinha de Indiana.
     M0 Winona Ryder é a mãe desesperada.
     M0 Uns meninos jogam RPG e acabam enfrentando monstro.
-    F0 Tem um tal de Mundo Invertido.
+    F0 Tem um lugar igualzinho ao nosso, só que sombrio.
     F0 Uma menina com número no lugar do nome mexe coisas com a mente.
-    F0 Millie Bobby Brown cresceu em mim.
+    F0 Meu elenco de crianças cresceu na frente das câmeras.
     F0 Sou uma das séries mais famosas da Netflix.
   `),
   card('round-6', 'tela', 'Round 6', ['Squid Game', 'Jogo da Lula', 'Round Six'], [
@@ -131,12 +133,12 @@ export const tela = [
     M0 Me passo em Albuquerque, no Novo México.
     M0 Um diagnóstico de câncer dá início a tudo.
     M0 Meu advogado picareta ganhou série própria.
-    M0 Meu protagonista usa Heisenberg como apelido.
+    M0 Meu protagonista usa um apelido de cientista.
     M0 Terminei com uma música do Badfinger.
-    F0 Um professor de química vira traficante em mim.
+    F0 Um professor doente muda de ramo, e muda feio.
     F0 Bryan Cranston é minha estrela.
-    F0 Jesse Pinkman é o parceiro do crime.
-    F0 Walter White é meu protagonista.
+    F0 O parceiro do crime é um ex-aluno.
+    F0 O produto que vendem em mim é azul.
   `),
   card('tropa-de-elite', 'tela', 'Tropa de Elite', ['Elite Squad'], [
     'https://pt.wikipedia.org/wiki/Tropa_de_Elite_(filme)',
@@ -154,8 +156,8 @@ export const tela = [
     M0 O elenco ralou num treino igual ao de policial.
     F0 Wagner Moura é minha estrela.
     F2 "Pede pra sair!"
-    F0 O BOPE é o centro de tudo.
-    F0 Quem me conta é o Capitão Nascimento.
+    F0 Farda preta com caveira é coisa minha.
+    F0 Quem me conta é um capitão muito estressado.
   `),
   card('matrix', 'tela', 'Matrix', ['The Matrix'], [
     'https://en.wikipedia.org/wiki/The_Matrix',
@@ -171,7 +173,7 @@ export const tela = [
     M0 Meu vilão usa terno e se chama Smith.
     F0 Todo mundo em mim adora óculos escuros.
     F0 Pílula vermelha ou pílula azul?
-    F0 Keanu Reeves é o escolhido.
+    F0 Meu herói descobre que é o escolhido.
     F0 E se o mundo inteiro fosse uma simulação?
   `),
 ]

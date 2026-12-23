@@ -16,7 +16,7 @@ export const lugar = [
     F0 Estou sempre de braços abertos.
     F0 Tenho a melhor vista do Rio de Janeiro.
     F0 Virei símbolo do Brasil lá fora.
-    F0 Sou uma estátua de Jesus.
+    F0 Quem me visita tira foto imitando a minha pose.
   `),
   card('torre-eiffel', 'lugar', 'Torre Eiffel', ['Eiffel', 'Eiffel Tower'], [
     'https://en.wikipedia.org/wiki/Eiffel_Tower',
@@ -32,7 +32,7 @@ export const lugar = [
     M0 Golpista já me vendeu pra ferro-velho.
     F0 Meu apelido é Dama de Ferro.
     F0 Tenho três andares pra visitar, e dá pra subir de escada até o segundo.
-    F0 Moro em Paris.
+    F0 Moro numa capital da Europa.
     F0 Meu sobrenome é o do engenheiro que me fez.
   `),
   card('marajo', 'lugar', 'Ilha do Marajó', ['Marajó', 'Ilha de Marajó'], [
@@ -46,16 +46,17 @@ export const lugar = [
     M0 De um lado tenho rio, do outro tenho mar.
     M1 Aqui se dança lundu e se faz cerâmica há séculos.
     M0 Fico na foz do Amazonas.
-    M0 Soure e Salvaterra são cidades minhas.
+    M0 Tenho mais de dez municípios.
     M1 Meu leite mais famoso não é de vaca.
     F0 Tenho mais búfalo do que você imagina.
     F0 Fico no Pará.
     F1 Dá pra visitar fazenda de búfalo e tomar banho em praia de água doce.
-    F1 Dizem que sou a maior ilha do mundo cercada por rio e mar.
+    F1 Dizem que sou a maior do mundo cercada por rio e mar.
   `),
   card('teatro-amazonas', 'lugar', 'Teatro Amazonas', ['Ópera de Manaus', 'Teatro de Manaus'], [
     'https://en.wikipedia.org/wiki/Amazon_Theatre',
     'https://pt.wikipedia.org/wiki/Teatro_Amazonas',
+    'https://pt.wikipedia.org/wiki/Cal%C3%A7ad%C3%A3o_de_Copacabana',
   ], `
     D0 Minha cúpula tem 36 mil peças de cerâmica.
     D0 Tenho quase 200 lustres, vários de vidro italiano.
@@ -64,12 +65,12 @@ export const lugar = [
     M0 Fui pago com dinheiro de borracha.
     M0 Apareço num filme do alemão Werner Herzog.
     M1 Virei Patrimônio Mundial em 2026.
-    M0 Recebo um festival de ópera no meio da floresta.
+    M0 Cantor lírico atravessa a floresta pra se apresentar em mim.
     M0 Os White Stripes já tocaram em mim.
     F0 Minha cúpula tem as cores da bandeira do Brasil.
-    F0 Fico em Manaus.
+    F1 Fico perto do encontro de dois rios que não se misturam.
     F1 Sou o maior símbolo cultural da minha cidade.
-    F0 Sou uma casa de ópera no meio da floresta.
+    F2 Na minha frente tem um calçadão de ondas pretas e brancas.
   `),
   card('muralha', 'lugar', 'Muralha da China', ['Grande Muralha', 'Muralha'], [
     'https://en.wikipedia.org/wiki/Great_Wall_of_China',
@@ -86,7 +87,7 @@ export const lugar = [
     F0 Dizem que dá pra me ver da Lua. É mentira.
     F0 Sou patrimônio mundial e fico na Ásia.
     F0 Fui eleita uma das novas sete maravilhas do mundo.
-    F0 Fui feita pra proteger a China.
+    F0 Sou comprida demais pra caber numa foto só.
   `),
   card('las-vegas', 'lugar', 'Las Vegas', ['Vegas'], [
     'https://en.wikipedia.org/wiki/Las_Vegas',
@@ -97,7 +98,7 @@ export const lugar = [
     D0 Uma represa enorme ajudou a me fazer crescer.
     M0 Fico no meio de um deserto.
     M0 Meu apelido é Cidade do Pecado.
-    M0 Sou a maior cidade de Nevada.
+    M0 Sou a maior cidade do meu estado.
     M0 Minha rua mais famosa nem fica dentro dos meus limites.
     M0 Tenho um museu só sobre a máfia.
     F0 Vivo de cassino.
@@ -119,7 +120,7 @@ export const lugar = [
     M0 Darwin passou por mim e anotou tudo.
     M1 Todo dia, golfinhos se reúnem numa das minhas baías.
     F0 Sou um arquipélago no Atlântico.
-    F0 A Baía do Sancho é minha.
+    F1 Uma praia minha já foi eleita a melhor do mundo.
     F0 Mergulho aqui é passeio obrigatório.
     F0 Vivo de turista que gosta de praia.
   `),
@@ -136,8 +137,8 @@ export const lugar = [
     M0 Também me chamam de Cidade das Máscaras.
     M0 Tenho um dos festivais de cinema mais famosos do mundo.
     F0 Carro aqui não entra: o táxi é um barco.
-    F0 Fico na Itália e vivo com água no pé.
-    F0 Turista me visita pra andar de gôndola.
+    F0 Vivo com água no pé.
+    F0 Meu passeio mais famoso é romântico e custa caro.
     F0 Minhas ruas são canais.
   `),
   card('antartida', 'lugar', 'Antártida', ['Antártica', 'Continente Antártico', 'Polo Sul'], [
@@ -147,14 +148,14 @@ export const lugar = [
     D0 Sou um deserto, mas ninguém pensa nisso.
     D0 No verão moram umas 5 mil pessoas em mim, todas a trabalho.
     D0 Já fiz 89 graus negativos.
-    M0 Sou o continente com menos gente.
+    M0 Sou maior que o Brasil.
     M0 Em 1911, um norueguês chegou primeiro no meu ponto mais disputado.
     M0 Guardo a maior parte da água doce do mundo.
     M0 Tenho um vulcão ativo.
     M0 No verão, meu sol não se põe.
     F0 Aqui tem foca, baleia e muito pinguim.
     F0 O imperador que mora em mim é um pinguim.
-    F0 Sou o continente mais frio.
+    F0 Nenhum lugar do mundo é mais frio que eu.
     F0 Sou quase toda coberta de gelo.
   `),
   card('ver-o-peso', 'lugar', 'Ver-o-Peso', ['Mercado Ver-o-Peso', 'Veropa'], [
@@ -172,9 +173,9 @@ export const lugar = [
     M2 Minhas erveiras têm banho pra tudo.
     M3 Aqui, açaí vem com peixe, e pedir açúcar entrega que você é turista.
     M2 Tenho mais de mil barracas.
-    F2 Sou o cartão-postal de Belém.
+    F2 Turista sai de mim com sacola cheia e cheiro de erva.
     F3 Vende-se tucupi, maniva, cupuaçu e castanha.
-    F2 Sou o mercado mais famoso do Pará.
-    F0 Meu nome parece ordem pra quem tá olhando a balança.
+    F2 Vendo de peixe fresco a remédio de mato.
+    F0 Meu nome tem hífen e parece uma ordem.
   `),
 ]

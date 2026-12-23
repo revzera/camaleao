@@ -34,7 +34,7 @@ export const comida = [
     M0 Sou de origem indígena.
     F0 Deixo sua boca dormente.
     F0 Levo jambu e tucupi.
-    F1 Sou um caldo famoso no Pará e no Amazonas.
+    F1 Fim de tarde em Belém combina comigo.
     F0 Me tomam, não me mastigam.
   `),
   card('manicoba', 'comida', 'Maniçoba', ['Feijoada paraense'], [
@@ -50,7 +50,7 @@ export const comida = [
     M0 Sou verde bem escura, e minha cara não ajuda.
     M0 Levo carne de porco, de boi e defumado.
     M1 Minha folha moída se chama maniva.
-    F0 Parente da feijoada, só que sem feijão.
+    F0 Pareço um prato com feijão, só que sem feijão.
     F0 Sou prato típico do Pará.
     F0 Quem me vê desconfia, quem me prova repete.
     F0 Perto de mim, até churrasco é comida rápida.
@@ -60,7 +60,7 @@ export const comida = [
     'https://en.wikipedia.org/wiki/P%C3%A3o_de_queijo',
   ], `
     D0 Nasci no século 18, dizem.
-    D0 No começo, aproveitavam queijo duro pra me fazer.
+    D0 No começo, aproveitavam sobra dura da fazenda pra me fazer.
     D1 Não tenho glúten.
     D1 Tenho versão recheada com goiabada derretida.
     M0 Não levo trigo: sou de mandioca.
@@ -104,7 +104,7 @@ export const comida = [
     M0 Meu tipo mais comum é um bolinho com peixe em cima.
     F0 Shoyu e wasabi andam comigo.
     F0 Muita gente me confunde com sashimi.
-    F0 Sou do Japão.
+    F0 Venho de um país feito de ilhas.
     F0 Quem tem medo de peixe cru passa longe de mim.
   `),
   card('pizza', 'comida', 'Pizza', ['Piza', 'Pitza'], [
@@ -118,11 +118,11 @@ export const comida = [
     M0 Gosto de forno a lenha.
     M0 Na Itália, chego na mesa sem estar cortada.
     M0 Botam até abacaxi em mim.
-    M0 Minha base é massa, tomate e queijo.
+    M0 Sou redonda, mas minha caixa é quadrada.
     F0 Chego de delivery na noite da preguiça.
     F0 Sirvo pra comer com a mão.
     F0 Me vendem até congelada no mercado.
-    F0 Metade calabresa, metade marguerita, por favor.
+    F0 Metade de um sabor, metade de outro, por favor.
   `),
   card('coxinha', 'comida', 'Coxinha', ['Coxinha de frango', 'Coxinha de galinha'], [
     'https://pt.wikipedia.org/wiki/Coxinha',
@@ -136,9 +136,9 @@ export const comida = [
     M0 Passo na farinha de rosca antes do óleo.
     M0 Minha massa leva o caldo do recheio.
     M0 Catupiry em mim é um luxo.
-    F0 Tenho nome de parte do frango.
+    F0 Tenho nome de um pedaço de bicho.
     F0 Sou um salgado frito.
-    F0 Sou recheada com frango desfiado.
+    F0 Meu recheio clássico é desfiado.
     F0 Me comem pela ponta ou pela bunda, e dá briga.
   `),
   card('brigadeiro', 'comida', 'Brigadeiro', ['Negrinho', 'Docinho de festa'], [
@@ -172,8 +172,8 @@ export const comida = [
     M0 Tenho cafeína.
     M0 Só cheguei na Europa no século 16.
     F0 Na Páscoa, viro ovo.
-    F0 Posso ser ao leite, amargo ou branco.
-    F0 Venho do cacau.
+    F0 Posso ser bem amargo ou bem doce.
+    F0 Venho de uma fruta que cresce na Amazônia.
     F0 Derreto na mão e na boca.
   `),
 ]
