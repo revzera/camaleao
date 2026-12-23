@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useAblyEvent } from '@/lib/realtime/client'
 import { LobbyRealtime } from './lobby-realtime'
 
 const push = vi.fn()
@@ -76,9 +77,9 @@ describe('LobbyRealtime', () => {
     )
     expect(screen.queryByText(/Começar com/)).not.toBeInTheDocument()
     expect(screen.getByText('Esperando Ana começar')).toBeInTheDocument()
-    // Setting rows renderizadas como <button disabled> pra não-host
-    const ruleRow = screen.getByText('Regra').closest('button')
-    expect(ruleRow).toBeDisabled()
+    // Quem não manda vê só o resumo dos ajustes.
+    expect(screen.queryByText('Regra')).not.toBeInTheDocument()
+    expect(screen.getByText(/regra “Pegou, perdeu”, 3 rodadas, 1 impostor/)).toBeInTheDocument()
   })
 
   it('host consegue abrir o sheet de regra e trocar a regra de vitória', async () => {
@@ -104,24 +105,6 @@ describe('LobbyRealtime', () => {
     await waitFor(() => {
       expect(ruleRow).toHaveTextContent('Passou batido')
     })
-  })
-
-  it('não-host não consegue trocar de regra (botão desabilitado, clique não muda o valor)', async () => {
-    render(
-      <LobbyRealtime
-        roomCode="AB12"
-        initialPlayers={players}
-        initialStats={{}}
-        currentPlayerId="p2"
-        currentNick="Léo"
-        isHost={false}
-      />,
-    )
-    const ruleRow = screen.getByText('Regra').closest('button')!
-    expect(ruleRow).toBeDisabled()
-    expect(ruleRow).toHaveTextContent('Pegou, perdeu')
-    await userEvent.click(ruleRow)
-    expect(ruleRow).toHaveTextContent('Pegou, perdeu')
   })
 
   it('avisa quando o tema tem menos perguntas que o pedido', async () => {
@@ -279,6 +262,39 @@ describe('LobbyRealtime', () => {
       />,
     )
 
+  const games = () => within(screen.getByRole('navigation', { name: 'Todos os jogos' }))
+
+  it('convidado pede um jogo e desiste; se der erro, o pedido volta atrás', async () => {
+    renderLobby(false)
+    await userEvent.click(games().getByRole('button', { name: 'Bronexão' }))
+    const want = screen.getByRole('button', { name: 'Quero esse' })
+    await userEvent.click(want)
+    expect(fetch).toHaveBeenCalledWith('/api/rooms/AB12/wish', expect.objectContaining({ body: JSON.stringify({ modeId: 'who-knows-you' }) }))
+    expect(want).toHaveAttribute('aria-pressed', 'true')
+    expect(games().getByRole('button', { name: 'Bronexão, Léo quer' })).toBeInTheDocument()
+    await userEvent.click(want)
+    expect(want).toHaveAttribute('aria-pressed', 'false')
+
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({ error: 'Jogo já em andamento' }, false) as never)
+    await userEvent.click(want)
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Jogo já em andamento'))
+    expect(want).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('host vê quem quer cada jogo e abre a carta tocando no ícone', async () => {
+    renderLobby(true)
+    const wish = (playerId: string) => {
+      const call = vi.mocked(useAblyEvent).mock.calls.filter((c) => c[1] === 'lobby:wish').at(-1)!
+      act(() => call[2]({ data: { playerId, modeId: 'who-am-i' } } as never))
+    }
+    wish('p2')
+    wish('p3')
+    wish('saiu-da-sala')
+    await userEvent.click(games().getByRole('button', { name: 'Quem Sou Eu?, Léo e Bia querem' }))
+    await userEvent.click(screen.getByRole('button', { name: /Quem Sou Eu\?.*min.*Léo e Bia querem/ }))
+    expect(games().getByRole('button', { name: /^Quem Sou Eu\?, jogo escolhido/ })).toBeInTheDocument()
+  })
+
   it('host troca de jogo pela lista e o cartão do jogo da vez muda', async () => {
     renderLobby(true)
     await userEvent.click(screen.getByRole('button', { name: 'Trocar jogo' }))
@@ -295,5 +311,38 @@ describe('LobbyRealtime', () => {
     expect(screen.queryByRole('button', { name: 'Trocar jogo' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Como joga' })).toBeInTheDocument()
     expect(screen.queryByLabelText(/^Opções de/)).not.toBeInTheDocument()
+  })
+
+  const hostPicks = (modeId: string) => {
+    const call = vi.mocked(useAblyEvent).mock.calls.filter((c) => c[1] === 'lobby:config-updated').at(-1)!
+    act(() => call[2]({ data: { modeId } } as never))
+  }
+
+  it('convidado espia outro jogo e volta pro escolhido', async () => {
+    renderLobby(false)
+    expect(screen.getByText('Ana escolheu')).toBeInTheDocument()
+    expect(games().getAllByRole('button')).toHaveLength(7)
+    expect(screen.queryByRole('button', { name: 'Voltar pro escolhido' })).not.toBeInTheDocument()
+
+    await userEvent.click(games().getByRole('button', { name: 'Bronexão' }))
+    expect(games().getByRole('button', { name: 'Bronexão' })).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByText(/^Camaleão:/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar pro escolhido' }))
+    expect(games().getByRole('button', { name: /jogo escolhido/ })).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('host troca de jogo: quem acompanha vai junto, quem está espiando só recebe o aviso', async () => {
+    renderLobby(false)
+    hostPicks('who-am-i')
+    expect(games().getByRole('button', { name: 'Quem Sou Eu?, jogo escolhido' })).toHaveAttribute('aria-current', 'true')
+    expect(screen.queryByText(/trocou pra/)).not.toBeInTheDocument()
+
+    await userEvent.click(games().getByRole('button', { name: 'Bronexão' }))
+    hostPicks('amigo-da-onca')
+    expect(games().getByRole('button', { name: 'Bronexão' })).toHaveAttribute('aria-current', 'true')
+    await userEvent.click(screen.getByRole('button', { name: 'Ana trocou pra Amigo da Onça' }))
+    expect(games().getByRole('button', { name: 'Amigo da Onça, jogo escolhido' })).toHaveAttribute('aria-current', 'true')
+    expect(screen.queryByText(/trocou pra/)).not.toBeInTheDocument()
   })
 })

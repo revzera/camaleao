@@ -28,6 +28,7 @@ const PUBLIC_CONFIG_KEYS = [
   'modeId', 'winRule', 'contentSource', 'category', 'contentGranularity', 'selectedListId',
   'excludedCategories', 'rounds', 'impostorCount', 'livesPerPlayer', 'top10EndRule', 'teamsCount', 'playersPerTeam',
   'scoringMode', 'contentRating', 'answerTimeSec', 'qsmScoringMode',
+  'oncaReaderId', 'oncaAdult', 'oncaGoal', 'wishes',
 ] as const
 
 function publicRoomConfig(raw: unknown, isHost: boolean): Record<string, unknown> | null {
