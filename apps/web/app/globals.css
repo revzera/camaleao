@@ -390,6 +390,7 @@ button.lobby-card { cursor: pointer; }
 .history-team { padding: 0 16px 6px; }
 .history-team p { display: flex; gap: 8px; margin: 0; font-size: 15px; font-weight: 600; line-height: 1.25; }
 .history-team p b { margin-left: auto; }
+.history-team p strong, .history-team p b { flex-shrink: 0; white-space: nowrap; }
 .history-team ul { padding: 4px 0 6px; }
 
 /* Quem Sou Eu? */
