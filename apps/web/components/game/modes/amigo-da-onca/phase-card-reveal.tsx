@@ -33,7 +33,7 @@ export function PhaseCardReveal({
     return (
       <>
         <div className="onca-suspense">
-          <OncaCardFace text={round.text} theme={round.theme} />
+          <OncaCardFace text={round.text} theme={round.theme} number={onca.roundNumber} size="lg" />
           <p className="onca-title" role="status">E a carta vai pra...</p>
         </div>
         <ActionBar><p className="cml-bar-note">Abrindo os votos</p></ActionBar>
@@ -55,7 +55,7 @@ export function PhaseCardReveal({
         <p className="onca-note">{split ? 'Empate de novo: a carta rasgou, meia pra cada.' : 'levou a carta'}</p>
       </div>
 
-      <OncaCardFace text={round.text} theme={round.theme} compact />
+      <OncaCardFace text={round.text} theme={round.theme} number={onca.roundNumber} />
 
       <section>
         <h3 className="cml-label" style={{ marginBottom: 8 }}>Quem votou em quem</h3>

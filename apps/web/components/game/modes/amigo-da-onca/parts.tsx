@@ -6,33 +6,43 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
+import { OncaFace, OncaRosettes } from './card-art'
 import type { OncaState, Player } from '@/components/game/game-types'
 
-/** Uma ilustração por tema. Imagem própria por carta fica pra depois. */
-const THEMES: Record<string, { icon: LucideIcon; label: string; fill: string }> = {
-  festa:    { icon: PartyPopper,       label: 'Festa',         fill: 'marigold' },
-  bebida:   { icon: Beer,              label: 'Bebida',        fill: 'marigold' },
-  amor:     { icon: HeartCrack,        label: 'Relacionamento', fill: 'tomato' },
-  vergonha: { icon: Laugh,             label: 'Vergonha',      fill: 'plum' },
-  dinheiro: { icon: HandCoins,         label: 'Dinheiro',      fill: 'teal' },
-  celular:  { icon: Smartphone,        label: 'Celular',       fill: 'indigo' },
-  trabalho: { icon: BriefcaseBusiness, label: 'Trabalho',      fill: 'indigo' },
-  viagem:   { icon: Plane,             label: 'Viagem',        fill: 'teal' },
-  casa:     { icon: House,             label: 'Casa',          fill: 'plum' },
-  caos:     { icon: Tornado,           label: 'Caos',          fill: 'tomato' },
-  adulto:   { icon: Flame,             label: '+18',           fill: 'tomato' },
+/** O "naipe" da carta é o tema dela. */
+const SUITS: Record<string, LucideIcon> = {
+  festa: PartyPopper, bebida: Beer, amor: HeartCrack, vergonha: Laugh, dinheiro: HandCoins, celular: Smartphone,
+  trabalho: BriefcaseBusiness, viagem: Plane, casa: House, caos: Tornado, adulto: Flame,
 }
 
-export function OncaCardFace({ text, theme, compact = false }: { text: string; theme: string; compact?: boolean }) {
-  const { icon: Icon, label, fill } = THEMES[theme] ?? THEMES.caos
+/** Carta de baralho: naipe do tema e número da rodada nos cantos. Tudo dentro
+ *  dela escala com a largura (cqw), então ela serve de grande a pequena. */
+export function OncaCardFace({ text, theme, number, size = 'md' }: {
+  text: string
+  theme: string
+  number: number
+  size?: 'md' | 'lg'
+}) {
+  const Suit = SUITS[theme] ?? Tornado
+  const index = <><b>{number}</b><Suit strokeWidth={2.2} /></>
   return (
-    <article className={`onca-card ${compact ? 'onca-card--compact' : ''}`}>
-      <div className={`onca-card-art cml-fill-${fill}`}>
-        <Icon size={compact ? 26 : 76} strokeWidth={1.8} aria-hidden />
-        <span className="onca-card-theme">{label}</span>
+    <article className={`onca-card onca-card--${size}`}>
+      <div className="onca-card-in">
+        <span className="onca-index" aria-hidden>{index}</span>
+        <OncaFace />
+        <p className="onca-card-text">{text}</p>
+        <span className="onca-card-rule" aria-hidden><Suit strokeWidth={2} /></span>
+        <span className="onca-index onca-index--end" aria-hidden>{index}</span>
       </div>
-      <p className="onca-card-text">{text}</p>
     </article>
+  )
+}
+
+export function OncaCardBack() {
+  return (
+    <div className="onca-card onca-card--sm" aria-hidden>
+      <div className="onca-card-in"><OncaRosettes /></div>
+    </div>
   )
 }
 

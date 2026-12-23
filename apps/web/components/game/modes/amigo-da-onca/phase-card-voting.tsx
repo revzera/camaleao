@@ -5,7 +5,7 @@ import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import { VoteOption } from '@/components/ui/vote-option'
 import type { OncaState, Player } from '@/components/game/game-types'
-import { OncaCardFace } from './parts'
+import { OncaCardBack, OncaCardFace } from './parts'
 
 function useSecondsLeft(expiresAt: number | null): number | null {
   const [left, setLeft] = useState<number | null>(null)
@@ -88,13 +88,14 @@ export function PhaseCardVoting({
       {card ? (
         <div className="onca-deal">
           <div className={onca.revoteCandidates ? undefined : 'onca-sway'}>
-            <OncaCardFace {...card} compact />
+            <OncaCardFace {...card} number={onca.roundNumber} />
           </div>
         </div>
       ) : iRead ? (
         <p className="onca-note" role="status">Pegando a carta...</p>
       ) : (
         <div className="onca-back">
+          <OncaCardBack />
           {reader && <Avatar nick={reader.nick} color={reader.color} size={52} shadow={false} />}
           <p>{reader?.nick ?? 'O host'} lê a carta em voz alta</p>
         </div>

@@ -341,13 +341,22 @@
 .onca-title { margin: 0; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 28px; line-height: 1.1; letter-spacing: -0.03em; color: var(--color-ink); overflow-wrap: anywhere; }
 .onca-note { margin: 0; text-align: center; font-size: 15px; font-weight: 600; color: var(--color-ink-soft); }
 
-.onca-card { overflow: hidden; width: 100%; max-width: 300px; margin: 0 auto; background: var(--color-paper); border: 3px solid var(--color-ink); border-radius: 22px; box-shadow: var(--shadow-hard-lg); }
-.onca-card-art { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; height: 168px; border-bottom: 3px solid var(--color-ink); }
-.onca-card-theme { font-family: var(--font-display); font-weight: 800; font-size: 14px; }
-.onca-card-text { margin: 0; padding: 20px 18px 24px; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 24px; line-height: 1.18; letter-spacing: -0.02em; color: var(--color-ink); text-wrap: balance; }
-.onca-card--compact { max-width: none; }
-.onca-card--compact .onca-card-art { flex-direction: row; height: 46px; }
-.onca-card--compact .onca-card-text { padding: 14px 16px 16px; font-size: 21px; }
+/* Carta de baralho, preta e dourada nos dois temas. */
+.onca-card { position: relative; container-type: inline-size; aspect-ratio: 5 / 7; margin: 0 auto; background: #211B14; border: 2px solid #000; border-radius: 7% / 5%; box-shadow: 0 8px 18px rgb(0 0 0 / 0.38); color: #E9B44C; }
+.onca-card--lg { width: min(100%, 300px); }
+.onca-card--md { width: min(66%, 232px); }
+.onca-card--sm { width: 92px; margin: 0; flex-shrink: 0; }
+.onca-card-in { position: absolute; inset: 3cqw; display: flex; flex-direction: column; align-items: center; padding: 8cqw 5cqw 9cqw; border: 1.5px solid #E9B44C; border-radius: 4.5cqw; overflow: hidden; }
+.onca-face { width: 45cqw; height: 45cqw; flex-shrink: 0; }
+.onca-card-text { flex: 1; display: flex; align-items: center; margin: 0; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 8.4cqw; line-height: 1.14; letter-spacing: -0.02em; color: #FFF3DC; text-wrap: balance; }
+.onca-card-rule { display: flex; align-items: center; gap: 3cqw; width: 54cqw; }
+.onca-card-rule::before, .onca-card-rule::after { content: ''; flex: 1; height: 1.5px; background: currentColor; }
+.onca-card-rule svg { width: 8.5cqw; height: 8.5cqw; }
+.onca-index { position: absolute; left: 3cqw; top: 3cqw; display: flex; flex-direction: column; align-items: center; min-width: 10cqw; }
+.onca-index--end { left: auto; top: auto; right: 3cqw; bottom: 3cqw; transform: rotate(180deg); }
+.onca-index b { font-family: var(--font-display); font-weight: 800; font-size: 10.5cqw; line-height: 1; }
+.onca-index svg { width: 7.5cqw; height: 7.5cqw; }
+.onca-rosettes { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 .onca-deal { animation: onca-deal 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
 .onca-sway { animation: onca-sway 4.5s ease-in-out 0.55s infinite; transform-origin: 50% 0; }
@@ -361,7 +370,7 @@
 .onca-suspense .onca-card { animation: onca-shake 0.4s ease-in-out infinite; }
 .onca-winner { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .onca-winner-faces { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin-bottom: 6px; animation: reveal-pop 0.5s ease-out both; }
-.onca-fly { position: absolute; left: 50%; top: 50%; width: 46px; height: 64px; margin: -32px 0 0 -23px; background: #F6EDDC; border: 2.5px solid #211B14; border-radius: 9px; opacity: 0; pointer-events: none; animation: onca-fly 1s ease-in 0.35s both; }
+.onca-fly { position: absolute; left: 50%; top: 50%; width: 46px; height: 64px; margin: -32px 0 0 -23px; background: #211B14; border: 2.5px solid #E9B44C; border-radius: 9px; opacity: 0; pointer-events: none; animation: onca-fly 1s ease-in 0.35s both; }
 .onca-fly--torn { clip-path: polygon(0 0, 44% 0, 56% 22%, 42% 45%, 58% 70%, 46% 100%, 0 100%); }
 
 .onca-score, .onca-votes, .onca-awards { list-style: none; margin: 0; padding: 0; }
