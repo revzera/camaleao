@@ -43,7 +43,7 @@ export function WhoKnowsYouRevealView({
   useEffect(() => {
     if (isDraw) return
     const burst = (opts: Parameters<typeof confetti>[0]) => confetti({ disableForReducedMotion: true, ...opts })
-    burst({ particleCount: 90, spread: 65, origin: { y: 0.55 }, colors: ['#1E8F76', '#F4B53F', '#F6EDDC', '#3A47A6'] })
+    burst({ particleCount: 90, spread: 65, origin: { y: 0.55 }, colors: ['#1E8F76', '#F4B53F', '#FFFFFF', '#3A47A6'] })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -61,9 +61,9 @@ export function WhoKnowsYouRevealView({
             style={{
               display: 'inline-block', margin: '10px 0 0', padding: '5px 14px', borderRadius: 99,
               fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13,
-              border: '2px solid var(--color-ink)',
+              border: 'var(--edge)',
               background: isDraw ? 'var(--color-paper-2)' : iWon ? 'var(--color-teal)' : 'var(--color-tomato)',
-              color: isDraw ? 'var(--color-ink)' : '#211B14',
+              color: isDraw ? 'var(--color-ink)' : '#141414',
             }}
           >
             {isDraw ? 'Seu time empatou' : iWon ? 'Seu time venceu! 🎉' : 'Seu time não levou dessa vez'}
@@ -82,7 +82,7 @@ export function WhoKnowsYouRevealView({
               className={lead ? 'on-accent' : undefined}
               style={{
                 position: 'relative',
-                border: isMine ? '3px solid var(--color-indigo)' : '2.5px solid var(--color-ink)', borderRadius: 18,
+                border: isMine ? '3px solid var(--color-paper-2)' : 'var(--edge)', borderRadius: 18,
                 boxShadow: lead ? 'var(--shadow-hard-lg)' : 'var(--shadow-hard)',
                 background: lead ? 'var(--color-marigold)' : 'var(--color-paper)', padding: 15,
               }}
@@ -109,7 +109,7 @@ export function WhoKnowsYouRevealView({
                 </div>
                 <div style={{ textAlign: 'right' }}>
                   <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 28, color: 'var(--color-ink)', lineHeight: 1 }}>{score}</div>
-                  <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-ink-soft)' }}>pontos</div>
+                  <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 10, color: 'var(--color-ink-soft)' }}>pontos</div>
                 </div>
               </div>
             </div>

@@ -28,7 +28,7 @@ export function Keypad({ value, onChange, unit, maxLength = 6 }: KeypadProps) {
     fontSize: 24,
     color: 'var(--color-ink)',
     background: 'var(--color-paper)',
-    border: '2.5px solid var(--color-ink)',
+    border: 'var(--edge)',
     borderRadius: 14,
     boxShadow: 'var(--shadow-hard-sm)',
     height: 'clamp(46px, 8dvh, 56px)',

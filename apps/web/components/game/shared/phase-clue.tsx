@@ -43,7 +43,7 @@ export function PhaseClue({
 
       {isQuestionMode && game.currentClueQuestion && (
         <Card variant="sunken" padding={15}>
-          <p style={{ margin: 0, fontSize: 12, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-ink-faint)' }}>
+          <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: 'var(--color-ink-faint)' }}>
             Pergunta da rodada
           </p>
           <p style={{ margin: '6px 0 0', fontSize: 17, fontWeight: 700, color: 'var(--color-ink)', lineHeight: 1.3 }}>

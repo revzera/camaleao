@@ -32,7 +32,7 @@ export function Top10RevealView({
     confetti({
       disableForReducedMotion: true,
       particleCount: 90, spread: 65, origin: { y: 0.55 },
-      colors: ['#1E8F76', '#F4B53F', '#F6EDDC', '#3A47A6'],
+      colors: ['#1E8F76', '#F4B53F', '#FFFFFF', '#3A47A6'],
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -59,12 +59,12 @@ export function Top10RevealView({
             fontSize: 32,
             letterSpacing: '-0.035em',
             lineHeight: 1.02,
-            color: '#211B14',
+            color: '#141414',
           }}
         >
           {winners.length === 0 ? 'Empate!' : `${names} ${winners.length > 1 ? 'venceram' : 'venceu'}!`}
         </h1>
-        <p style={{ margin: '10px auto 0', maxWidth: 280, fontSize: 14.5, fontWeight: 600, lineHeight: 1.4, color: '#211B14' }}>
+        <p style={{ margin: '10px auto 0', maxWidth: 280, fontSize: 14.5, fontWeight: 600, lineHeight: 1.4, color: '#141414' }}>
           {result.reason}
         </p>
       </Card>
@@ -83,9 +83,9 @@ export function Top10RevealView({
                   style={{
                     display: 'flex', alignItems: 'center', gap: 10,
                     padding: '8px 10px', borderRadius: 12,
-                    border: '2px solid var(--color-ink)',
+                    border: 'var(--edge)',
                     background: foundNick ? 'var(--color-teal)' : 'var(--color-paper-2)',
-                    color: foundNick ? '#211B14' : 'var(--color-ink)',
+                    color: foundNick ? '#141414' : 'var(--color-ink)',
                   }}
                 >
                   <span style={{
@@ -93,7 +93,7 @@ export function Top10RevealView({
                     width: 24, height: 24, borderRadius: '50%', flexShrink: 0,
                     fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 12,
                     background: 'var(--color-paper)', color: 'var(--color-ink)',
-                    border: '2px solid var(--color-ink)',
+                    border: 'var(--edge)',
                   }}>
                     {t.rank}
                   </span>

@@ -26,7 +26,7 @@ export function AnswerCountdownBar({ expiresAt, totalSec }: { expiresAt: number;
 
   return (
     <div>
-      <div style={{ height: 6, background: 'var(--color-paper-3)', borderRadius: 99, overflow: 'hidden', border: '1.5px solid var(--color-ink)' }}>
+      <div style={{ height: 6, background: 'var(--color-paper-3)', borderRadius: 99, overflow: 'hidden', border: 'var(--edge)' }}>
         <div style={{
           height: '100%',
           width: `${pct}%`,

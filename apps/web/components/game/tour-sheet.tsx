@@ -60,8 +60,8 @@ const PLUM = { background: '#7A4FB5', color: 'var(--color-paper)' }
 // ── ilustrações por passo — reaproveitam os primitivos reais do app ──
 function MiniCard({ bg, fg = 'var(--color-ink)', label, value }: { bg?: string; fg?: string; label: string; value: string }) {
   return (
-    <div style={{ textAlign: 'center', background: bg ?? 'var(--color-paper)', border: '2.5px solid var(--color-ink)', borderRadius: 14, boxShadow: 'var(--shadow-hard-sm)', padding: '12px 14px', minWidth: 96 }}>
-      <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 10, letterSpacing: '0.1em', textTransform: 'uppercase', color: fg, opacity: 0.7 }}>{label}</div>
+    <div style={{ textAlign: 'center', background: bg ?? 'var(--color-paper)', border: 'var(--edge)', borderRadius: 14, boxShadow: 'var(--shadow-hard-sm)', padding: '12px 14px', minWidth: 96 }}>
+      <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 10, color: fg, opacity: 0.7 }}>{label}</div>
       <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 17, color: fg, marginTop: 4, lineHeight: 1.05 }}>{value}</div>
     </div>
   )
@@ -100,7 +100,7 @@ function StepArt({ kind }: { kind: string }) {
             key={i}
             style={{
               fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 14, padding: '7px 12px',
-              borderRadius: 10, border: '2.5px solid var(--color-ink)',
+              borderRadius: 10, border: 'var(--edge)',
               background: i === 3 ? 'var(--color-tomato)' : 'var(--color-paper)',
               color: i === 3 ? 'var(--color-paper)' : 'var(--color-ink)',
               boxShadow: 'var(--shadow-hard-sm)',
@@ -116,7 +116,7 @@ function StepArt({ kind }: { kind: string }) {
     return (
       <div style={{ display: 'flex', gap: 8, justifyContent: 'center', alignItems: 'center' }}>
         <Avatar nick="Bia" color="#3A47A6" size={40} />
-        <span style={{ background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)', borderRadius: 99, padding: '6px 12px', fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 13, boxShadow: 'var(--shadow-hard-sm)' }}>
+        <span style={{ background: 'var(--color-paper)', border: 'var(--edge)', borderRadius: 99, padding: '6px 12px', fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 13, boxShadow: 'var(--shadow-hard-sm)' }}>
           &ldquo;cantora...&rdquo;
         </span>
         <ArrowRight size={16} color="var(--color-ink-soft)" />
@@ -127,10 +127,10 @@ function StepArt({ kind }: { kind: string }) {
   if (kind === 'chat') {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 7, alignItems: 'center' }}>
-        <span style={{ background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)', borderRadius: '14px 14px 14px 4px', padding: '7px 12px', fontWeight: 600, fontSize: 13, boxShadow: 'var(--shadow-hard-sm)' }}>
+        <span style={{ background: 'var(--color-paper)', border: 'var(--edge)', borderRadius: '14px 14px 14px 4px', padding: '7px 12px', fontWeight: 600, fontSize: 13, boxShadow: 'var(--shadow-hard-sm)' }}>
           &ldquo;Como ele joga?&rdquo;
         </span>
-        <span style={{ background: 'var(--color-marigold)', border: '2.5px solid var(--color-ink)', borderRadius: '14px 14px 4px 14px', padding: '7px 12px', fontWeight: 600, fontSize: 13, boxShadow: 'var(--shadow-hard-sm)' }}>
+        <span style={{ background: 'var(--color-marigold)', border: 'var(--edge)', borderRadius: '14px 14px 4px 14px', padding: '7px 12px', fontWeight: 600, fontSize: 13, boxShadow: 'var(--shadow-hard-sm)' }}>
           &ldquo;Ahn... bem?&rdquo;
         </span>
       </div>
@@ -172,12 +172,12 @@ function StepArt({ kind }: { kind: string }) {
   if (kind === 'revealAB') {
     return (
       <div style={{ display: 'flex', gap: 10, justifyContent: 'center', alignItems: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 7, background: 'var(--color-indigo)', border: '2.5px solid var(--color-ink)', borderRadius: 12, boxShadow: 'var(--shadow-hard-sm)', padding: '10px 13px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7, background: 'var(--color-paper-2)', border: 'var(--edge)', borderRadius: 12, boxShadow: 'var(--shadow-hard-sm)', padding: '10px 13px' }}>
           <Eye size={16} color="var(--color-paper)" />
           <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 14, color: 'var(--color-paper)' }}>Time A</span>
         </div>
         <ArrowRight size={18} color="var(--color-ink-soft)" />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 7, background: 'var(--color-paper-2)', border: '2.5px solid var(--color-ink)', borderRadius: 12, padding: '10px 13px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7, background: 'var(--color-paper-2)', border: 'var(--edge)', borderRadius: 12, padding: '10px 13px' }}>
           <EyeOff size={16} color="var(--color-ink-soft)" />
           <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 14, color: 'var(--color-ink-soft)' }}>Time B</span>
         </div>
@@ -188,7 +188,7 @@ function StepArt({ kind }: { kind: string }) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 5, alignItems: 'stretch', maxWidth: 220, margin: '0 auto' }}>
         {[1, 2, 3].map((n) => (
-          <div key={n} style={{ display: 'flex', alignItems: 'center', gap: 9, background: 'var(--color-paper)', border: '2px solid var(--color-ink)', borderRadius: 10, padding: '6px 10px', boxShadow: 'var(--shadow-hard-sm)' }}>
+          <div key={n} style={{ display: 'flex', alignItems: 'center', gap: 9, background: 'var(--color-paper)', border: 'var(--edge)', borderRadius: 10, padding: '6px 10px', boxShadow: 'var(--shadow-hard-sm)' }}>
             <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 14, width: 16 }}>{n}</span>
             <span style={{ height: 8, borderRadius: 4, background: 'var(--color-paper-3)', flex: 1 }} />
           </div>
@@ -408,7 +408,7 @@ export function TourHelpButton({ onClick }: { onClick: () => void }) {
       aria-label="Como jogar"
       style={{
         width: 44, height: 44, borderRadius: 11, flexShrink: 0,
-        border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
+        border: 'var(--edge)', background: 'var(--color-paper)',
         boxShadow: '2px 2px 0 var(--color-shadow-ink)',
         cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}
@@ -456,7 +456,7 @@ export function TourSheet({ open, onClose, tour }: { open: boolean; onClose: () 
         style={{
           position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 60,
           background: 'var(--color-paper)',
-          borderTop: '3px solid var(--color-ink)',
+          borderTop: 'var(--edge)',
           borderTopLeftRadius: 28, borderTopRightRadius: 28,
           display: 'flex', flexDirection: 'column',
           transform: open ? 'translateY(0)' : 'translateY(101%)',
@@ -471,7 +471,7 @@ export function TourSheet({ open, onClose, tour }: { open: boolean; onClose: () 
             aria-label="Fechar"
             style={{
               width: 32, height: 32, borderRadius: 10,
-              border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
+              border: 'var(--edge)', background: 'var(--color-paper)',
               boxShadow: '2px 2px 0 var(--color-shadow-ink)',
               cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}
@@ -483,7 +483,7 @@ export function TourSheet({ open, onClose, tour }: { open: boolean; onClose: () 
         <div style={{ padding: '8px 22px 4px', minHeight: 300 }}>
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
             <span style={{
-              width: 60, height: 60, borderRadius: 17, border: '3px solid var(--color-ink)',
+              width: 60, height: 60, borderRadius: 17, border: 'var(--edge)',
               background: 'var(--color-marigold)', display: 'flex', alignItems: 'center', justifyContent: 'center',
               boxShadow: 'var(--shadow-hard)', transform: 'rotate(-4deg)',
             }}>
@@ -491,7 +491,7 @@ export function TourSheet({ open, onClose, tour }: { open: boolean; onClose: () 
             </span>
           </div>
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--color-ink-soft)' }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 11, color: 'var(--color-ink-soft)' }}>
               {s.tag}
             </div>
             <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 28, letterSpacing: '-0.03em', color: 'var(--color-ink)', margin: '6px 0 0' }}>
@@ -512,7 +512,7 @@ export function TourSheet({ open, onClose, tour }: { open: boolean; onClose: () 
               aria-label={`Passo ${k + 1}`}
               style={{
                 width: k === i ? 26 : 11, height: 11, borderRadius: 99,
-                border: '2px solid var(--color-ink)', background: k === i ? 'var(--color-ink)' : 'var(--color-paper)',
+                border: 'var(--edge)', background: k === i ? 'var(--color-ink)' : 'var(--color-paper)',
                 cursor: 'pointer', padding: 0, transition: 'width 0.2s',
               }}
             />

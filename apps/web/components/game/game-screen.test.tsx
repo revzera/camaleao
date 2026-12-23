@@ -280,10 +280,10 @@ describe('GameScreen', () => {
     expect(await screen.findByText(/Sem conexão/)).toBeInTheDocument()
   })
 
-  it('na minha vez o topo vira "SUA VEZ!"', async () => {
+  it('na minha vez o topo vira "Sua vez!"', async () => {
     render(
       <GameScreen roomCode="AB12" gameId="g1" initialState={baseGame()} currentPlayerId="p1" isHost={false} />,
     )
-    expect(await screen.findByText('SUA VEZ!')).toBeInTheDocument()
+    expect(await screen.findByText('Sua vez!')).toBeInTheDocument()
   })
 })

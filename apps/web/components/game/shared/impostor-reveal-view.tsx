@@ -69,13 +69,13 @@ export function ImpostorRevealView({
 
     if (voided) return
     if (civ) {
-      burst({ particleCount: 90, spread: 65, origin: { y: 0.55 }, colors: ['#1E8F76', '#F4B53F', '#F6EDDC', '#3A47A6'] })
+      burst({ particleCount: 90, spread: 65, origin: { y: 0.55 }, colors: ['#1E8F76', '#F4B53F', '#FFFFFF', '#3A47A6'] })
       setTimeout(() => {
         burst({ particleCount: 45, angle: 60,  spread: 52, origin: { x: 0 }, colors: ['#1E8F76', '#F4B53F'] })
         burst({ particleCount: 45, angle: 120, spread: 52, origin: { x: 1 }, colors: ['#1E8F76', '#F4B53F'] })
       }, 280)
     } else {
-      burst({ particleCount: 60, spread: 55, origin: { y: 0.55 }, colors: ['#E14B33', '#7A4FB5', '#C0418A', '#211B14'] })
+      burst({ particleCount: 60, spread: 55, origin: { y: 0.55 }, colors: ['#E14B33', '#7A4FB5', '#C0418A', '#141414'] })
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -95,7 +95,7 @@ export function ImpostorRevealView({
             width: 54,
             height: 54,
             borderRadius: 16,
-            border: '2.5px solid var(--color-ink)',
+            border: 'var(--edge)',
             background: 'var(--color-paper)',
             alignItems: 'center',
             justifyContent: 'center',
@@ -114,7 +114,7 @@ export function ImpostorRevealView({
             fontSize: 36,
             letterSpacing: '-0.035em',
             lineHeight: 0.98,
-            color: '#211B14',
+            color: '#141414',
           }}
         >
           {voided ? 'Partida anulada' : civ ? 'Civis venceram!' : 'Impostor venceu!'}
@@ -126,7 +126,7 @@ export function ImpostorRevealView({
             fontSize: 14.5,
             fontWeight: 600,
             lineHeight: 1.4,
-            color: '#211B14',
+            color: '#141414',
           }}
         >
           {result.reason}
@@ -168,8 +168,6 @@ export function ImpostorRevealView({
                   fontFamily: 'var(--font-display)',
                   fontSize: 10.5,
                   fontWeight: 700,
-                  letterSpacing: '0.1em',
-                  textTransform: 'uppercase',
                   color: 'var(--color-ink)',
                   opacity: 0.7,
                   margin: 0,
@@ -198,9 +196,7 @@ export function ImpostorRevealView({
                     fontFamily: 'var(--font-display)',
                     fontSize: 10.5,
                     fontWeight: 700,
-                    letterSpacing: '0.1em',
-                    textTransform: 'uppercase',
-                    color: '#211B14',
+                    color: '#141414',
                     margin: 0,
                   }}
                 >
@@ -212,7 +208,7 @@ export function ImpostorRevealView({
                     fontWeight: 800,
                     fontSize: 18,
                     letterSpacing: '-0.02em',
-                    color: '#211B14',
+                    color: '#141414',
                     margin: '6px 0 0',
                     lineHeight: 1.1,
                   }}
@@ -242,8 +238,6 @@ export function ImpostorRevealView({
                   fontFamily: 'var(--font-display)',
                   fontSize: 10.5,
                   fontWeight: 700,
-                  letterSpacing: '0.1em',
-                  textTransform: 'uppercase',
                   color: 'var(--color-ink)',
                   opacity: 0.7,
                   margin: 0,
@@ -271,9 +265,7 @@ export function ImpostorRevealView({
                   fontFamily: 'var(--font-display)',
                   fontSize: 10.5,
                   fontWeight: 700,
-                  letterSpacing: '0.1em',
-                  textTransform: 'uppercase',
-                  color: '#211B14',
+                  color: '#141414',
                   margin: 0,
                 }}
               >
@@ -285,7 +277,7 @@ export function ImpostorRevealView({
                   fontWeight: 800,
                   fontSize: 18,
                   letterSpacing: '-0.02em',
-                  color: '#211B14',
+                  color: '#141414',
                   margin: '6px 0 0',
                   lineHeight: 1.1,
                 }}

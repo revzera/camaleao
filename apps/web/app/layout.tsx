@@ -1,20 +1,12 @@
 import type { Metadata, Viewport } from 'next'
-import { Bricolage_Grotesque, Hanken_Grotesk } from 'next/font/google'
+import { Onest } from 'next/font/google'
 import './globals.css'
 import { InstallPrompt } from '@/components/pwa/install-prompt'
 import { PullToRefresh } from '@/components/pwa/pull-to-refresh'
 
-const bricolage = Bricolage_Grotesque({
+const onest = Onest({
   subsets: ['latin', 'latin-ext'],
-  weight: ['400', '600', '700', '800'],
-  variable: '--font-bricolage',
-  display: 'swap',
-})
-
-const hanken = Hanken_Grotesk({
-  subsets: ['latin', 'latin-ext'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-hanken',
+  variable: '--font-onest',
   display: 'swap',
 })
 
@@ -28,38 +20,23 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    statusBarStyle: 'default',
+    statusBarStyle: 'black-translucent',
     title: 'Camaleão',
   },
 }
 
 export const viewport: Viewport = {
-  themeColor: '#F6EDDC',
+  themeColor: '#17795B',
   width: 'device-width',
   initialScale: 1,
   // Ocupa a tela toda no iPhone; as barras compensam com env(safe-area-inset-*).
   viewportFit: 'cover',
 }
 
-// Roda ANTES da hidratação (bloqueante, no <head>) pra não piscar claro. O
-// padrão do jogo é o CLARO; escuro só pra quem escolheu (theme-toggle.tsx).
-const themeInitScript = `
-(function () {
-  try {
-    var stored = localStorage.getItem('cml-theme');
-    var theme = stored === 'dark' || stored === 'night' ? stored : 'light';
-    document.documentElement.setAttribute('data-theme', theme);
-  } catch (e) {}
-})();
-`
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" data-theme="light" className={`${bricolage.variable} ${hanken.variable} h-full`} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-      </head>
-      <body className="min-h-full flex flex-col bg-paper">
+    <html lang="pt-BR" className={`${onest.variable} h-full`} suppressHydrationWarning>
+      <body className="min-h-full flex flex-col">
         {children}
         <PullToRefresh />
         <InstallPrompt />

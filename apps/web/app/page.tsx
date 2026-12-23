@@ -3,10 +3,11 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, MapPin, Wifi } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Avatar } from '@/components/ui/avatar'
+import { Table } from '@/components/ui/table'
+import { GameCard } from '@/components/table/game-card'
+import { ColorDots } from '@/components/lobby/color-dots'
 import { FaceButton, FacePicker } from '@/components/lobby/face-picker'
 import { useMyFace } from '@/lib/hooks/use-my-face'
 import { PLAYER_COLORS } from '@/lib/game/content/player-colors'
@@ -47,99 +48,20 @@ export default function LandingPage() {
   }
 
   return (
-    <main
-      style={{
-        minHeight: '100dvh',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'center',
-        padding: '32px 24px',
-        position: 'relative',
-        overflowX: 'hidden',
-        background: 'var(--color-paper)',
-      }}
-    >
-      {/* Decorative sticker avatars */}
-      <div style={{ position: 'absolute', top: 40, left: 26, pointerEvents: 'none' }}>
-        <Avatar nick="A" face="micah-09" color="#F4B53F" size={50} tilt={-12} />
-      </div>
-      <div style={{ position: 'absolute', top: 96, right: 28, pointerEvents: 'none' }}>
-        <Avatar nick="Z" face="adv-04" color="#1E8F76" size={44} tilt={10} />
-      </div>
-      <div style={{ position: 'absolute', bottom: 70, right: 34, pointerEvents: 'none' }}>
-        <Avatar nick="?" color="#3A47A6" size={40} tilt={-8} />
-      </div>
-      <div style={{ position: 'absolute', bottom: 120, left: 20, pointerEvents: 'none' }}>
-        <Avatar nick="M" color="#C0418A" size={36} tilt={6} />
-      </div>
-
-      <div style={{ position: 'relative', zIndex: 1, maxWidth: 360, width: '100%', margin: '0 auto' }}>
-        {/* Tab switcher */}
-        <div
-          style={{
-            display: 'flex',
-            gap: 0,
-            marginBottom: 20,
-            border: '2.5px solid var(--color-ink)',
-            borderRadius: 14,
-            overflow: 'hidden',
-            boxShadow: '3px 3px 0 var(--color-shadow-ink)',
-          }}
-        >
+    <Table as="main" className="home">
+      <div className="home-in">
+        <div className="home-fan" aria-hidden>
+          <GameCard art modeId="who-am-i" />
+          <GameCard art modeId="amigo-da-onca" />
+          <GameCard art modeId="word-hint" />
+        </div>
+        <h1 className="home-title">Camaleão</h1>
+        <div className="segment">
           {(['create', 'join'] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => { setTab(t); setError(null) }}
-              aria-pressed={tab === t}
-              className={tab === t ? 'on-accent' : undefined}
-              style={{
-                flex: 1,
-                padding: '13px 0',
-                fontFamily: 'var(--font-display)',
-                fontWeight: 700,
-                fontSize: 16,
-                cursor: 'pointer',
-                border: 'none',
-                borderRight: t === 'create' ? '2px solid var(--color-ink)' : 'none',
-                background: tab === t ? 'var(--color-selected-fill)' : 'var(--color-paper)',
-                color: 'var(--color-ink)',
-                transition: 'background 0.12s, color 0.12s',
-              }}
-            >
+            <button key={t} type="button" aria-pressed={tab === t} onClick={() => { setTab(t); setError(null) }}>
               {t === 'create' ? 'Criar sala' : 'Entrar com código'}
             </button>
           ))}
-        </div>
-
-        {/* Hero */}
-        <div style={{ marginBottom: 18 }}>
-          <Badge tone="impostor">Jogos de festa</Badge>
-          <h1
-            style={{
-              margin: '14px 0 0',
-              fontFamily: 'var(--font-display)',
-              fontWeight: 800,
-              fontSize: 'clamp(48px, 14vw, 68px)',
-              lineHeight: 0.92,
-              letterSpacing: '-0.04em',
-              color: 'var(--color-ink)',
-            }}
-          >
-            Camale<span style={{ color: 'var(--color-tomato)' }}>ã</span>o
-          </h1>
-          <p
-            style={{
-              margin: '10px 0 0',
-              fontSize: 16,
-              lineHeight: 1.42,
-              color: 'var(--color-ink-soft)',
-              fontWeight: 500,
-              maxWidth: 300,
-            }}
-          >
-            Junta a galera e escolhe o jogo: impostor, blefe, times... sempre tem um segredo rolando.
-          </p>
         </div>
 
         {tab === 'create' ? (
@@ -150,7 +72,7 @@ export default function LandingPage() {
               style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                <FaceButton nick={nick} color={color} face={face} size={56} onClick={() => setFacesOpen(true)} />
+                <FaceButton nick={nick} color={color} face={face} size={64} onClick={() => setFacesOpen(true)} />
                 <Input
                   type="text"
                   placeholder="Seu nome"
@@ -162,74 +84,19 @@ export default function LandingPage() {
                 />
               </div>
 
-              {/* Color picker */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(4, 1fr)',
-                  gap: 12,
-                  justifyItems: 'center',
-                }}
-              >
-                {PLAYER_COLORS.map((c) => {
-                  const on = color === c
-                  return (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setColor(c)}
-                      aria-label={c}
-                      style={{
-                        width: 44,
-                        height: 44,
-                        borderRadius: 13,
-                        cursor: 'pointer',
-                        background: c,
-                        border: '2.5px solid var(--color-ink)',
-                        boxShadow: on
-                          ? '0 0 0 3px var(--color-paper), 0 0 0 5.5px var(--color-ink)'
-                          : '3px 3px 0 var(--color-shadow-ink)',
-                        transform: on ? 'translate(-1px, -1px)' : 'none',
-                        transition: 'transform 0.12s, box-shadow 0.12s',
-                      }}
-                    />
-                  )
-                })}
-              </div>
+              <ColorDots value={color} onChange={setColor} />
 
-              {/* Sessão: presencial vs online — decide se os cards secretos
-                  vêm abertos e se há animações de reveal (dá pra trocar depois no lobby) */}
-              <div style={{ display: 'flex', gap: 9 }}>
-                {([['local', 'Presencial', MapPin], ['online', 'Online', Wifi]] as const).map(([m, label, Icon]) => {
-                  const on = sessionMode === m
-                  return (
-                    <button
-                      key={m}
-                      type="button"
-                        onClick={() => setSessionMode(m)}
-                      aria-pressed={on}
-                      className={on ? 'on-accent' : undefined}
-                      style={{
-                        flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5,
-                        padding: '11px 8px', cursor: 'pointer',
-                        background: on ? 'var(--color-marigold)' : 'var(--color-paper)',
-                        border: '2.5px solid var(--color-ink)', borderRadius: 14,
-                        boxShadow: on ? '3px 3px 0 var(--color-shadow-ink)' : '2px 2px 0 var(--color-shadow-ink)',
-                        transform: on ? 'none' : 'translate(1px, 1px)',
-                        transition: 'all 0.12s',
-                      }}
-                    >
-                      <Icon size={18} color="var(--color-ink)" />
-                      <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13, color: 'var(--color-ink)' }}>
-                        {label}
-                      </span>
-                    </button>
-                  )
-                })}
+              {/* Presencial ou online decide se os cards secretos vêm abertos (dá pra trocar no lobby) */}
+              <div className="segment">
+                {([['local', 'Presencial', MapPin], ['online', 'Online', Wifi]] as const).map(([m, label, Icon]) => (
+                  <button key={m} type="button" aria-pressed={sessionMode === m} onClick={() => setSessionMode(m)}>
+                    <Icon size={18} /> {label}
+                  </button>
+                ))}
               </div>
 
               {error && (
-                <p style={{ fontSize: 13, color: 'var(--color-tomato)', fontWeight: 600, margin: 0 }}>
+                <p style={{ fontSize: 15, color: 'var(--color-tomato)', fontWeight: 700, margin: 0 }}>
                   {error}
                 </p>
               )}
@@ -270,10 +137,10 @@ export default function LandingPage() {
               maxLength={8}
               align="center"
               autoFocus
-              style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 22, letterSpacing: '0.08em' }}
+              style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 22, }}
             />
             {error && (
-              <p style={{ fontSize: 13, color: 'var(--color-tomato)', fontWeight: 600, margin: 0 }}>
+              <p style={{ fontSize: 15, color: 'var(--color-tomato)', fontWeight: 700, margin: 0 }}>
                 {error}
               </p>
             )}
@@ -290,6 +157,6 @@ export default function LandingPage() {
         )}
       </div>
       <FacePicker open={facesOpen} onClose={() => setFacesOpen(false)} color={color} value={face} onChange={setFace} />
-    </main>
+    </Table>
   )
 }

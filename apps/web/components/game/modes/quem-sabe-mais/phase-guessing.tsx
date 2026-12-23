@@ -30,11 +30,11 @@ export function ModeHeader({
         style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           padding: '8px 14px', background: 'var(--color-marigold)',
-          border: '2.5px solid var(--color-ink)', borderRadius: 'var(--radius-card)',
+          border: 'var(--edge)', borderRadius: 'var(--radius-card)',
         }}
       >
         <div>
-          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 10.5, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--color-ink)', opacity: 0.72 }}>
+          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 10.5, color: 'var(--color-ink)', opacity: 0.72 }}>
             Rodada {round} de {total}
           </div>
           <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20, color: 'var(--color-ink)', lineHeight: 1.05, marginTop: 1 }}>
@@ -44,7 +44,7 @@ export function ModeHeader({
         <div
           style={{
             display: 'flex', alignItems: 'center', gap: 6, background: 'var(--color-paper)',
-            border: '2.5px solid var(--color-ink)', borderRadius: 11, padding: '6px 11px',
+            border: 'var(--edge)', borderRadius: 11, padding: '6px 11px',
             boxShadow: 'var(--shadow-hard-sm)',
           }}
         >
@@ -113,12 +113,12 @@ export function PhaseGuessing({
           <div
             style={{
               display: 'inline-flex', width: 60, height: 60, borderRadius: 16,
-              border: '2.5px solid var(--color-ink)', background: 'var(--color-marigold)',
+              border: 'var(--edge)', background: 'var(--color-marigold)',
               alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-hard)',
               transform: 'rotate(-5deg)', marginBottom: 6,
             }}
           >
-            <Lock size={28} color="#211B14" />
+            <Lock size={28} color="#141414" />
           </div>
           <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 22, color: 'var(--color-ink)' }}>
             Palpite travado!
@@ -157,7 +157,7 @@ export function PhaseGuessing({
           <span
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 7, background: 'var(--color-tomato)',
-              color: '#211B14', border: '2.5px solid var(--color-ink)', borderRadius: 99,
+              color: '#141414', border: 'var(--edge)', borderRadius: 99,
               padding: '6px 14px', boxShadow: 'var(--shadow-hard-sm)', fontFamily: 'var(--font-display)',
               fontWeight: 700, fontSize: 12.5,
             }}

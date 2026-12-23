@@ -22,7 +22,7 @@ export function teamLabel(teamId: string, teamNames?: Record<string, string> | n
 }
 export function teamColor(teamId: string, teams: NonNullable<GameState['teams']>): string {
   const idx = Object.keys(teams).indexOf(teamId)
-  return PLAYER_COLORS[idx % PLAYER_COLORS.length] ?? 'var(--color-indigo)'
+  return PLAYER_COLORS[idx % PLAYER_COLORS.length] ?? 'var(--color-paper-2)'
 }
 
 const QUESTION_TAGS: Record<string, { label: string; tone: 'gold' | 'success' | 'impostor' }> = {
@@ -55,7 +55,7 @@ export function TeamScoresRow({ game, currentPlayerId, showMembers = false }: { 
             style={{
               textAlign: 'center',
               background: 'var(--color-paper)',
-              border: isMine ? '2px solid var(--color-indigo)' : '2px solid var(--color-ink)',
+              border: isMine ? '2px solid var(--color-paper-2)' : 'var(--edge)',
               borderRadius: 9,
               padding: '3px 10px',
               minWidth: 64,
@@ -64,7 +64,7 @@ export function TeamScoresRow({ game, currentPlayerId, showMembers = false }: { 
             <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 17, color: 'var(--color-ink)', lineHeight: 1 }}>
               {scores[teamId] ?? 0}
             </div>
-            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 9, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-ink-soft)' }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 9, color: 'var(--color-ink-soft)' }}>
               {teamLabel(teamId, game.teamNames)}
             </div>
             {showMembers && members.length > 0 && (
@@ -142,7 +142,7 @@ export function PhaseTeamAnswering({
         <div
           style={{
             display: 'inline-flex', width: 60, height: 60, borderRadius: 16,
-            border: '2.5px solid var(--color-ink)', background: 'var(--color-indigo)',
+            border: 'var(--edge)', background: 'var(--color-paper-2)',
             alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-hard)',
             transform: 'rotate(-5deg)',
           }}
@@ -214,12 +214,12 @@ export function PhaseTeamAnswering({
           <div
             style={{
               display: 'inline-flex', width: 60, height: 60, borderRadius: 16,
-              border: '2.5px solid var(--color-ink)', background: 'var(--color-marigold)',
+              border: 'var(--edge)', background: 'var(--color-marigold)',
               alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-hard)',
               transform: 'rotate(-5deg)', marginBottom: 6,
             }}
           >
-            <CircleCheckBig size={28} color="#211B14" />
+            <CircleCheckBig size={28} color="#141414" />
           </div>
           <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 22, color: 'var(--color-ink)' }}>
             Resposta enviada!
@@ -282,7 +282,7 @@ export function PhaseTeamAnswering({
                     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 11,
                     flex: '0 1 calc(50% - 6px)', minWidth: 130,
                     padding: '20px 10px', cursor: loading ? 'not-allowed' : 'pointer',
-                    background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
+                    background: 'var(--color-paper)', border: 'var(--edge)',
                     borderRadius: 18, boxShadow: 'var(--shadow-hard-sm)',
                   }}
                 >

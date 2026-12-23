@@ -33,7 +33,7 @@ export function PhaseTeamAssign({
         <div
           style={{
             display: 'inline-flex', width: 60, height: 60, borderRadius: 16,
-            border: '2.5px solid var(--color-ink)', background: 'var(--color-indigo)',
+            border: 'var(--edge)', background: 'var(--color-paper-2)',
             alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-hard)',
             transform: 'rotate(-5deg)', marginBottom: 10,
           }}

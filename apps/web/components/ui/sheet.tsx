@@ -35,7 +35,7 @@ export function Sheet({ open, onClose, title, children, maxHeight = '72%', foote
         aria-hidden={!open}
         style={{
           position: 'fixed', inset: 0, zIndex: 30,
-          background: 'rgba(33,27,20,0.45)',
+          background: 'rgb(0 0 0 / 0.5)',
           opacity: open ? 1 : 0,
           pointerEvents: open ? 'auto' : 'none',
           transition: 'opacity 0.26s ease',
@@ -51,7 +51,7 @@ export function Sheet({ open, onClose, title, children, maxHeight = '72%', foote
           position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 40,
           maxHeight,
           background: 'var(--color-paper)',
-          borderTop: '3px solid var(--color-ink)',
+          borderTop: 'var(--edge)',
           borderTopLeftRadius: 28, borderTopRightRadius: 28,
           display: 'flex', flexDirection: 'column',
           transform: open ? 'translateY(0)' : 'translateY(101%)',
@@ -61,7 +61,7 @@ export function Sheet({ open, onClose, title, children, maxHeight = '72%', foote
       >
         {/* Handle */}
         <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 10, flexShrink: 0 }}>
-          <div style={{ width: 44, height: 5, borderRadius: 99, background: 'var(--color-paper-3)', border: '1.5px solid var(--color-ink)' }} />
+          <div style={{ width: 44, height: 5, borderRadius: 99, background: 'var(--color-paper-3)' }} />
         </div>
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px 8px', flexShrink: 0 }}>
@@ -74,7 +74,7 @@ export function Sheet({ open, onClose, title, children, maxHeight = '72%', foote
             aria-label="Fechar"
             style={{
               width: 44, height: 44, borderRadius: 11,
-              border: '2.5px solid var(--color-ink)', background: 'var(--color-paper)',
+              border: 'var(--edge)', background: 'var(--color-paper)',
               boxShadow: '2px 2px 0 var(--color-shadow-ink)',
               cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}

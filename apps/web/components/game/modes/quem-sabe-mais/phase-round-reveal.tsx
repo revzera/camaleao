@@ -42,8 +42,8 @@ export function PhaseRoundReveal({
       </div>
 
       {roundResult && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--color-paper-2)', border: '2.5px solid var(--color-ink)', borderRadius: 16, padding: '12px 16px', boxShadow: 'var(--shadow-hard)' }}>
-          <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--color-ink-soft)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--color-paper-2)', border: 'var(--edge)', borderRadius: 16, padding: '12px 16px', boxShadow: 'var(--shadow-hard)' }}>
+          <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 11, color: 'var(--color-ink-soft)' }}>
             Resposta certa
           </span>
           {fullyRevealed && roundResult.answer !== null ? (
@@ -68,7 +68,7 @@ export function PhaseRoundReveal({
 
             if (!shown || !pr || pr.guess === null) {
               return (
-                <div key={playerId} style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '13px 14px', border: '2.5px solid var(--color-ink)', borderRadius: 14, background: 'var(--color-paper-2)' }}>
+                <div key={playerId} style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '13px 14px', border: 'var(--edge)', borderRadius: 14, background: 'var(--color-paper-2)' }}>
                   <EyeOff size={18} color="var(--color-ink-faint)" />
                   <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--color-ink-faint)' }}>Aguardando revelação...</span>
                 </div>
@@ -83,7 +83,7 @@ export function PhaseRoundReveal({
                 key={playerId}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 11, padding: '11px 13px',
-                  border: '2.5px solid var(--color-ink)', borderRadius: 14,
+                  border: 'var(--edge)', borderRadius: 14,
                   background: isFirst ? 'var(--color-marigold)' : 'var(--color-paper)',
                   boxShadow: isFirst ? 'var(--shadow-hard)' : 'var(--shadow-hard-sm)',
                 }}
@@ -97,7 +97,7 @@ export function PhaseRoundReveal({
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 3 }}>
                     <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 19, color: 'var(--color-ink)' }}>{pr.guess}</span>
                     {bust ? (
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11.5, fontWeight: 700, fontFamily: 'var(--font-display)', letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--color-tomato)' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11.5, fontWeight: 700, fontFamily: 'var(--font-display)', color: 'var(--color-tomato)' }}>
                         <TriangleAlert size={13} /> Estourou
                       </span>
                     ) : fullyRevealed && roundResult.answer !== null ? (
@@ -127,7 +127,7 @@ export function PhaseRoundReveal({
             const on = playersById.get(b.targetPlayerId)
             if (!by || !on) return null
             return (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 13px', border: '2.5px solid var(--color-ink)', borderRadius: 14, background: b.correct ? 'var(--color-paper)' : 'var(--color-paper-2)', boxShadow: 'var(--shadow-hard-sm)' }}>
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 13px', border: 'var(--edge)', borderRadius: 14, background: b.correct ? 'var(--color-paper)' : 'var(--color-paper-2)', boxShadow: 'var(--shadow-hard-sm)' }}>
                 <Avatar nick={by.nick} color={by.color} size={34} shadow={false} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 14.5, color: 'var(--color-ink)' }}>{by.nick}</div>
@@ -139,7 +139,7 @@ export function PhaseRoundReveal({
                   <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 18, color: b.correct ? 'var(--color-teal)' : 'var(--color-tomato)', lineHeight: 1 }}>
                     {b.correct ? `+${b.amount}` : `−${b.amount}`}
                   </div>
-                  <div style={{ fontSize: 10, fontWeight: 700, fontFamily: 'var(--font-display)', letterSpacing: '0.05em', textTransform: 'uppercase', color: b.correct ? 'var(--color-teal)' : 'var(--color-tomato)' }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, fontFamily: 'var(--font-display)', color: b.correct ? 'var(--color-teal)' : 'var(--color-tomato)' }}>
                     {b.correct ? 'dobrou' : 'perdeu'}
                   </div>
                 </div>

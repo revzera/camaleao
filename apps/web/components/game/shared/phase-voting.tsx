@@ -102,7 +102,7 @@ export function PhaseVoting({
 
       {/* Timer bar */}
       <div>
-        <div style={{ height: 6, background: 'var(--color-paper-3)', borderRadius: 99, overflow: 'hidden', border: '1.5px solid var(--color-ink)' }}>
+        <div style={{ height: 6, background: 'var(--color-paper-3)', borderRadius: 99, overflow: 'hidden', border: 'var(--edge)' }}>
           <div style={{
             height: '100%',
             width: `${timerPct}%`,
@@ -135,7 +135,7 @@ export function PhaseVoting({
               title={hasVoted ? p.nick : undefined}
               style={{
                 width: 26, height: 12, borderRadius: 4,
-                border: '2px solid var(--color-ink)',
+                border: 'var(--edge)',
                 background: hasVoted ? p.color : 'var(--color-paper)',
                 display: 'inline-block',
                 transition: 'background 0.25s',

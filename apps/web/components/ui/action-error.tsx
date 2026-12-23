@@ -10,7 +10,7 @@ export function ActionError({ message, onClose }: { message: string | null; onCl
         position: 'fixed', zIndex: 70, left: '50%', transform: 'translateX(-50%)',
         bottom: 'calc(16px + env(safe-area-inset-bottom))', width: 'min(92vw, 420px)',
         display: 'flex', alignItems: 'center', gap: 10, padding: '6px 6px 6px 14px',
-        background: '#F4B53F', color: '#211B14', border: '2.5px solid #211B14', borderRadius: 14,
+        background: '#F4B53F', color: '#141414', border: '2.5px solid #141414', borderRadius: 14,
         boxShadow: '4px 4px 0 var(--color-shadow-ink)', fontWeight: 700, fontSize: 15, lineHeight: 1.3,
       }}
     >

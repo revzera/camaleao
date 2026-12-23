@@ -16,8 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { SecretCard } from '@/components/ui/secret-card'
 import { Sheet } from '@/components/ui/sheet'
-import { CamaleaoBackground } from '@/components/ui/background'
-import { useBackgroundVariant } from '@/lib/hooks/use-background-variant'
+import { Table } from '@/components/ui/table'
 import { useGameSounds, type GameSound } from '@/lib/hooks/use-game-sounds'
 import { SoundToggle } from '@/components/ui/sound-toggle'
 import { PlayerFaces } from '@/components/ui/player-faces'
@@ -204,7 +203,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   }, [_devAssignment, refetch, roomCode, router])
 
   const myNick = game.players.find((p) => p.id === currentPlayerId)?.nick ?? ''
-  const myColor = game.players.find((p) => p.id === currentPlayerId)?.color ?? 'var(--color-indigo)'
+  const myColor = game.players.find((p) => p.id === currentPlayerId)?.color ?? 'var(--color-paper-2)'
 
   const handleReconnect = useCallback(async () => {
     refetch()
@@ -352,28 +351,11 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   }, [hostIsGoneRaw])
   const hostIsGone = hostIsGoneRaw && hostGoneDebounced
 
-  const phaseColors: Record<string, string> = {
-    clueGiving:    'var(--color-marigold)',
-    discussion:    'var(--color-indigo)',
-    voting:        'var(--color-tomato)',
-    impostorGuess: 'var(--color-tomato)',
-    answering:     'var(--color-marigold)',
-    teamAnswering: 'var(--color-indigo)',
-    roundReveal:   'var(--color-indigo)',
-    betting:       'var(--color-tomato)',
-    cardVoting:    'var(--color-tomato)',
-    reveal:
-      game.result?.winner === 'civilian' || game.result?.winner === 'players' || game.result?.winner === 'team'
-        ? 'var(--color-teal)'
-        : 'var(--color-tomato)',
-  }
-
-  // Uma faixa só, forte, quando a pessoa precisa agir agora.
+  // O título vira etiqueta quando a pessoa precisa agir agora.
   const mustAct =
     (game.phase === 'clueGiving' && isMyTurn && !alreadyClued) ||
     (game.phase === 'answering' && game.modeId === 'top10-duvido' && isMyTurn) ||
     (game.phase === 'impostorGuess' && game.guesserId === currentPlayerId)
-  const headerColor = mustAct ? 'var(--color-marigold)' : (phaseColors[game.phase] ?? 'var(--color-marigold)')
 
   useEffect(() => {
     if (!mustAct) return
@@ -403,27 +385,16 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   }, [playsShared])
 
   useWakeLock(!_devAssignment)
-  const [bgVariant] = useBackgroundVariant()
 
   return (
     <PlayerFaces players={game.players}>
-    <div
-      style={{
-        position: 'relative',
-        zIndex: 0,
-        minHeight: '100dvh',
-        background: 'var(--color-paper)',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
-      <CamaleaoBackground variant={bgVariant} />
+    <Table modeId={game.modeId} style={{ position: 'relative', zIndex: 0, minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
       {offline && <p role="status" className="cml-offline">Sem conexão. Tentando voltar...</p>}
       <ActionError message={actionError} onClose={clearError} />
       <GameHeader
         eyebrow={`${roomCode} · ${phaseLabel(game.phase, game.modeId)}`}
-        title={mustAct ? 'SUA VEZ!' : phaseTitleShort(game.phase, game.modeId)}
-        color={headerColor}
+        title={mustAct ? 'Sua vez!' : phaseTitleShort(game.phase, game.modeId)}
+        alert={mustAct}
         action={
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {tour && <TourHelpButton onClick={() => setTourOpen(true)} />}
@@ -467,7 +438,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         {/* top10-duvido: tema é público, não é segredo — mostra direto, sem "toque para ver" */}
         {game.modeId === 'top10-duvido' && game.top10Title && (
           <Card variant="gold" padding={14} style={{ textAlign: 'center' }}>
-            <p style={{ margin: 0, fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-ink-soft)' }}>
+            <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: 'var(--color-ink-soft)' }}>
               {(game.top10ListNumber ?? 1) > 1 ? `Saíram os 10! Lista ${game.top10ListNumber}` : 'A lista é'}
             </p>
             <p style={{ margin: '4px 0 0', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20, letterSpacing: '-0.02em', color: 'var(--color-ink)' }}>
@@ -802,7 +773,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
       </Sheet>
 
       {tour && <TourSheet open={tourOpen} onClose={() => setTourOpen(false)} tour={tour} />}
-    </div>
+    </Table>
     </PlayerFaces>
   )
 }

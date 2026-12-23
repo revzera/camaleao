@@ -1,0 +1,100 @@
+import type { ReactNode } from 'react'
+import { OncaHead } from '@/components/game/modes/amigo-da-onca/card-art'
+
+// O bicho de cada jogo, no mesmo traço de duas cores das onças: a linha é
+// currentColor e o fundo é --onca-bg.
+const BG = 'var(--onca-bg)'
+const LINE = 'currentColor'
+
+const eye = (x: number, y: number, r: number, look = 0) => (
+  <g key={`${x}-${y}`}>
+    <circle cx={x} cy={y} r={r} fill={BG} strokeWidth="6" />
+    <circle cx={x + look} cy={y} r={r * 0.42} fill={LINE} stroke="none" />
+  </g>
+)
+
+const ART: Record<string, ReactNode> = {
+  // Camaleão disfarçando no galho, um olho pra cada lado.
+  'word-hint': (
+    <>
+      <path d="M-14 172H214" fill="none" strokeWidth="11" />
+      <path d="M150 128C196 122 212 82 184 62C162 48 138 66 146 86C152 101 174 96 170 82" fill="none" strokeWidth="13" />
+      <path d="M4 108C2 74 26 38 66 26C92 -10 128 20 126 44C158 58 172 92 160 130C152 148 128 152 104 150H64C34 150 8 138 4 108Z" fill={BG} />
+      <path d="M66 26C82 40 88 58 84 78M126 44C116 48 108 54 104 62M150 70C138 72 130 78 126 86" fill="none" strokeWidth="5" />
+      <path d="M6 116C22 128 42 128 58 116" fill="none" strokeWidth="6" />
+      {eye(50, 74, 25, -9)}
+      <path d="M92 148V166M80 168H104M134 142V166M122 168H146" fill="none" strokeWidth="10" />
+      <g fill={LINE} stroke="none"><circle cx="106" cy="94" r="6" /><circle cx="124" cy="110" r="5" /><circle cx="102" cy="120" r="5" /><circle cx="142" cy="116" r="4" /></g>
+    </>
+  ),
+  // Disfarce de óculos, nariz e bigode.
+  'hidden-name': (
+    <>
+      <path d="M100 14C152 14 182 50 180 104C178 160 146 200 100 200C54 200 22 160 20 104C18 50 48 14 100 14Z" fill={BG} />
+      <path d="M30 60C24 18 60 -12 104 -10C150 -10 180 20 170 62C150 44 128 50 100 40C76 52 48 44 30 60Z" fill={LINE} />
+      <path d="M36 74C46 58 72 58 84 72L82 82C68 74 52 74 40 84ZM164 74C154 58 128 58 116 72L118 82C132 74 148 74 160 84Z" fill={LINE} strokeWidth="2" />
+      {eye(62, 104, 27, 7)}{eye(138, 104, 27, 7)}
+      <path d="M89 100C96 96 104 96 111 100M35 100L20 94M165 100L180 94" fill="none" strokeWidth="6" />
+      <path d="M100 100C116 122 124 138 112 146C104 150 96 150 88 146C76 138 84 122 100 100Z" fill={BG} />
+      <path d="M100 150C116 138 150 146 160 172C140 164 118 176 100 164C82 176 60 164 40 172C50 146 84 138 100 150Z" fill={LINE} />
+      <path d="M88 184C96 188 106 188 114 184" fill="none" strokeWidth="5" />
+    </>
+  ),
+  // Troféu convencido.
+  'top10-duvido': (
+    <>
+      <path d="M44 30C6 26 0 92 52 98M156 30C194 26 200 92 148 98" fill="none" strokeWidth="11" />
+      <path d="M38 6H162C164 84 142 136 100 138C58 136 36 84 38 6Z" fill={BG} />
+      <path d="M30 6H170" strokeWidth="11" />
+      <path d="M58 58H92C90 72 62 72 58 58ZM108 58H142C138 72 110 72 108 58Z" fill={LINE} />
+      <path d="M56 44C66 36 80 38 90 46M110 46C120 38 134 36 144 44" fill="none" strokeWidth="6" />
+      <path d="M80 98C92 108 112 104 122 90" fill="none" strokeWidth="6" />
+      <path d="M100 138V164" strokeWidth="13" />
+      <path d="M62 164H138L148 206H52Z" fill={LINE} />
+      <text x="100" y="198" textAnchor="middle" fontSize="34" fontWeight="800" fill={BG} stroke="none">10</text>
+    </>
+  ),
+  // Coruja de óculos.
+  'quem-sabe-mais': (
+    <>
+      <path d="M28 58C20 30 22 6 32 -10C46 10 66 18 100 18C134 18 154 10 168 -10C178 6 180 30 172 58C190 120 164 200 100 200C36 200 10 120 28 58Z" fill={BG} />
+      {eye(62, 76, 34, 5)}{eye(138, 76, 34, -5)}
+      <path d="M88 96L100 124L112 96Z" fill={LINE} />
+      <path d="M26 44C44 30 72 34 90 48M174 44C156 30 128 34 110 48" fill="none" strokeWidth="8" />
+      <path d="M72 146C76 154 84 154 88 146M92 146C96 154 104 154 108 146M112 146C116 154 124 154 128 146M82 166C86 174 94 174 98 166M102 166C106 174 114 174 118 166" fill="none" strokeWidth="5" />
+      <path d="M22 104C6 130 12 158 34 170M178 104C194 130 188 158 166 170" fill="none" strokeWidth="7" />
+      <path d="M78 200V212M122 200V212" strokeWidth="9" />
+    </>
+  ),
+  // Duas cabeças dividindo o mesmo olho.
+  'who-knows-you': (
+    <>
+      <circle cx="58" cy="100" r="76" fill={BG} /><circle cx="142" cy="100" r="76" fill={BG} />
+      <path d="M100 37A76 76 0 0 1 100 163" fill="none" strokeWidth="5" strokeDasharray="1 12" />
+      {eye(28, 88, 18, 6)}{eye(100, 88, 21, 0)}{eye(172, 88, 18, -6)}
+      <path d="M34 128C44 146 72 146 82 130M118 130C128 146 156 146 166 128" fill="none" strokeWidth="7" />
+      <path d="M40 24C36 2 52 -14 66 -8M56 22C58 6 70 0 80 4M160 24C166 2 150 -14 136 -8" fill="none" strokeWidth="7" />
+    </>
+  ),
+  // Carta na testa, sem saber o que está escrito.
+  'who-am-i': (
+    <>
+      <path d="M100 30C150 30 180 66 178 116C176 168 146 202 100 202C54 202 24 168 22 116C20 66 50 30 100 30Z" fill={BG} />
+      <path d="M22 112C2 108 2 146 26 146M178 112C198 108 198 146 174 146" fill={BG} />
+      {eye(64, 126, 19, 0)}{eye(136, 126, 19, 0)}
+      <circle cx="68" cy="118" r="6" fill={BG} stroke="none" />
+      <path d="M78 176C86 164 114 164 122 176" fill="none" strokeWidth="7" />
+      <path d="M44 -34H146L154 84H52Z" fill={LINE} stroke={BG} strokeWidth="6" />
+      <text x="99" y="56" textAnchor="middle" fontSize="88" fontWeight="800" fill={BG} stroke="none">?</text>
+    </>
+  ),
+  'amigo-da-onca': <OncaHead />,
+}
+
+export function ModeArt({ modeId }: { modeId: string }) {
+  return (
+    <svg className="onca-face" viewBox="-20 -42 240 276" aria-hidden stroke={LINE} strokeWidth="6" strokeLinejoin="round" strokeLinecap="round">
+      {ART[modeId] ?? ART['word-hint']}
+    </svg>
+  )
+}

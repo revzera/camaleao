@@ -31,7 +31,7 @@ function LivesRow({ game, currentPlayerId }: { game: GameState; currentPlayerId:
             <div
               style={{
                 borderRadius: '50%',
-                border: isCurrent ? '3px solid var(--color-ink)' : '2px solid transparent',
+                border: isCurrent ? 'var(--edge)' : '2px solid transparent',
                 boxShadow: isCurrent ? '0 0 0 2px var(--color-marigold)' : 'none',
                 transform: isCurrent ? 'scale(1.12)' : 'none',
                 transition: 'transform 0.2s, box-shadow 0.2s',

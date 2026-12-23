@@ -93,7 +93,7 @@ export function InstallPrompt() {
       <div
         style={{
           display: 'flex', alignItems: 'center', gap: 12,
-          background: 'var(--color-ink)', border: '2.5px solid var(--color-ink)', borderRadius: 16,
+          background: 'var(--color-ink)', border: 'var(--edge)', borderRadius: 16,
           boxShadow: 'var(--shadow-hard-lg)', padding: '14px 16px',
           animation: 'reveal-pop 0.35s cubic-bezier(0.2,0,0.1,1)',
         }}
@@ -105,7 +105,7 @@ export function InstallPrompt() {
             background: 'var(--color-marigold)', border: '2px solid var(--color-paper)',
           }}
         >
-          {platform === 'ios' ? <Share size={18} color="#211B14" /> : <Download size={18} color="#211B14" />}
+          {platform === 'ios' ? <Share size={18} color="#141414" /> : <Download size={18} color="#141414" />}
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <p style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 14.5, color: 'var(--color-paper)' }}>

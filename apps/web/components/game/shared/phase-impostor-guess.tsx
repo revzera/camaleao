@@ -30,7 +30,7 @@ export function PhaseGuess({
           width: 68,
           height: 68,
           borderRadius: 20,
-          border: '2.5px solid var(--color-ink)',
+          border: 'var(--edge)',
           background: 'var(--color-tomato)',
           alignItems: 'center',
           justifyContent: 'center',

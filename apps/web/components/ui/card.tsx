@@ -42,7 +42,7 @@ export function Card({
       onClick={onClick}
       style={{
         background: variantBg[variant],
-        border: '2.5px solid var(--color-ink)',
+        border: 'var(--edge)',
         borderRadius: 'var(--radius-card)',
         boxShadow: shadowMap[shadow],
         padding,

@@ -186,7 +186,7 @@ export function TurnReel({ game, isHost, onTimeout }: { game: GameState; isHost:
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
       {totalRounds > 1 && (
-        <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: 'var(--color-ink-soft)', fontFamily: 'var(--font-display)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+        <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: 'var(--color-ink-soft)', fontFamily: 'var(--font-display)', }}>
           Rodada {currentRound} de {totalRounds}
         </p>
       )}
@@ -220,7 +220,7 @@ export function TurnReel({ game, isHost, onTimeout }: { game: GameState; isHost:
                 style={{
                   position: 'relative',
                   borderRadius: '50%',
-                  border: isCurrent ? '3px solid var(--color-ink)' : '2px solid transparent',
+                  border: isCurrent ? 'var(--edge)' : '2px solid transparent',
                   boxShadow: isCurrent ? '0 0 0 2px var(--color-marigold)' : 'none',
                   transform: isCurrent ? 'scale(1.15)' : 'none',
                   transition: 'transform 0.2s, box-shadow 0.2s',

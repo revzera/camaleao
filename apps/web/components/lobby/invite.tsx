@@ -22,9 +22,9 @@ function QrImage({ value }: { value: string }) {
       viewBox={`-3 -3 ${size + 6} ${size + 6}`}
       role="img"
       aria-label="QR code do convite"
-      style={{ width: 'min(68vw, 260px)', background: '#fff', border: '2.5px solid var(--color-ink)', borderRadius: 18 }}
+      style={{ width: 'min(68vw, 260px)', background: '#fff', border: 'var(--edge)', borderRadius: 18 }}
     >
-      <path d={path} fill="#211B14" shapeRendering="crispEdges" />
+      <path d={path} fill="#141414" shapeRendering="crispEdges" />
     </svg>
   )
 }

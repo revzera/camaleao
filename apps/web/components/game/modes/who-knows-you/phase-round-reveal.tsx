@@ -84,8 +84,8 @@ function RevealTeamCard({
   const color = teamColor(teamResult.teamId, teams)
 
   return (
-    <div style={{ border: '2.5px solid var(--color-ink)', borderRadius: 18, overflow: 'hidden', boxShadow: 'var(--shadow-hard)', background: 'var(--color-paper)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 14px', background: color, borderBottom: revealed ? '2.5px solid var(--color-ink)' : 'none' }}>
+    <div style={{ border: 'var(--edge)', borderRadius: 18, overflow: 'hidden', boxShadow: 'var(--shadow-hard)', background: 'var(--color-paper)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 14px', background: color, borderBottom: revealed ? 'var(--edge)' : 'none' }}>
         <div style={{ display: 'flex' }}>
           {members.map((m, i) => (
             <span key={m.playerId} style={{ marginLeft: i ? -10 : 0 }}>
@@ -93,7 +93,7 @@ function RevealTeamCard({
             </span>
           ))}
         </div>
-        <span style={{ flex: 1, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 16, color: '#211B14' }}>
+        <span style={{ flex: 1, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 16, color: '#141414' }}>
           {teamLabel(teamResult.teamId, teamNames)}
         </span>
         <Badge tone="paper">{order}º</Badge>
@@ -124,7 +124,7 @@ function RevealTeamCard({
           <div
             style={{
               display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 12,
-              padding: '10px 12px', borderRadius: 12, border: '2.5px solid var(--color-ink)',
+              padding: '10px 12px', borderRadius: 12, border: 'var(--edge)',
               background: (teamResult.pointsAwarded ?? 0) > 0 ? 'var(--color-marigold)' : 'var(--color-paper-2)',
             }}
           >

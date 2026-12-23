@@ -38,7 +38,7 @@ const SMIRK = (
 )
 
 /** Cabeça da onça. `eyes` e `mouth` trocam a expressão; `children` vai por cima. */
-function Head({ eyes = EYES, brows = BROWS, mouth = SMIRK, children }: {
+export function OncaHead({ eyes = EYES, brows = BROWS, mouth = SMIRK, children }: {
   eyes?: ReactNode
   brows?: ReactNode
   mouth?: ReactNode
@@ -75,38 +75,38 @@ function Head({ eyes = EYES, brows = BROWS, mouth = SMIRK, children }: {
 const ART: Record<string, ReactNode> = {
   // Metade do rosto atrás de uma máscara sorridente.
   falsidade: (
-    <Head>
+    <OncaHead>
       <path d="M100 30C146 26 188 52 186 104C184 150 154 188 100 194Z" fill={LINE} />
       <path d="M116 104C122 86 146 84 156 100C144 94 128 95 116 104Z" fill={BG} stroke="none" />
       <path d="M100 138C122 146 144 138 156 122C154 154 130 170 100 168Z" fill={BG} stroke="none" />
       <path d="M150 178L168 214" fill="none" strokeWidth="8" />
-    </Head>
+    </OncaHead>
   ),
   // Coroa e olhar de cima.
   ego: (
-    <Head
+    <OncaHead
       eyes={<><path d="M52 102H88C84 114 58 114 52 102ZM112 102H148C142 114 116 114 112 102Z" fill={LINE} /><path d="M50 100H90M110 100H150" fill="none" strokeWidth="7" /></>}
       brows={<path d="M52 84C62 76 76 76 86 82M114 82C124 72 140 72 150 78" fill="none" strokeWidth="6" />}
     >
       <path d="M56 40L48 -8L76 14L100 -22L124 14L152 -8L144 40C118 30 82 30 56 40Z" fill={LINE} />
       <g fill={BG} stroke="none"><circle cx="100" cy="16" r="6" /><circle cx="74" cy="24" r="4" /><circle cx="126" cy="24" r="4" /></g>
       <g fill={LINE} stroke="none"><path d={STAR} transform="translate(12 14)" /><path d={STAR} transform="translate(192 30) scale(.7)" /></g>
-    </Head>
+    </OncaHead>
   ),
   // Olhos de coração, um deles partido.
   amor: (
-    <Head
+    <OncaHead
       brows={null}
       eyes={<><path d={HEART} transform="translate(70 102) scale(1.35)" fill={LINE} /><path d={HEART} transform="translate(130 102) scale(1.35)" fill={LINE} /><path d="M131 84L125 95L135 103L129 118" fill="none" stroke={BG} strokeWidth="5" /></>}
     >
       <path d="M52 124C46 136 48 142 53 142C58 142 60 136 52 124Z" fill={LINE} strokeWidth="2" />
       <path d={HEART} transform="translate(8 26) rotate(-18)" fill={LINE} stroke="none" />
       <path d={HEART} transform="translate(192 12) rotate(16) scale(.7)" fill={LINE} stroke="none" />
-    </Head>
+    </OncaHead>
   ),
   // Cartola e monóculo.
   dinheiro: (
-    <Head
+    <OncaHead
       eyes={<><path d="M52 98C60 88 78 90 87 106C76 113 60 112 52 98Z" fill={LINE} /><ellipse cx="72" cy="101" rx="4.5" ry="7" fill={BG} stroke="none" /><circle cx="133" cy="101" r="25" fill={BG} strokeWidth="6" /><path d="M116 101C124 91 142 91 150 101C142 111 124 111 116 101Z" fill={LINE} strokeWidth="2" /><circle cx="133" cy="101" r="5" fill={BG} stroke="none" /></>}
       brows={<path d="M48 90C58 80 76 82 89 98" fill="none" strokeWidth="8" />}
     >
@@ -114,7 +114,7 @@ const ART: Record<string, ReactNode> = {
       <path d="M57 14H143" stroke={BG} strokeWidth="8" strokeLinecap="butt" />
       <path d="M14 32C40 22 160 22 186 32C190 42 180 48 168 47C124 40 76 40 32 47C20 48 10 42 14 32Z" fill={LINE} stroke={BG} strokeWidth="4" />
       <path d="M157 110C172 132 168 164 178 190" fill="none" strokeWidth="4" strokeDasharray="1 8" />
-    </Head>
+    </OncaHead>
   ),
   // Saco de papel na cabeça.
   vergonha: (
@@ -131,18 +131,18 @@ const ART: Record<string, ReactNode> = {
   ),
   // Óculos, olheira e gravata.
   trabalho: (
-    <Head
+    <OncaHead
       eyes={<><path d="M56 104H86M114 104H144" fill="none" strokeWidth="7" /><path d="M60 116C66 121 76 121 82 116M118 116C124 121 134 121 140 116" fill="none" strokeWidth="3.5" /></>}
       brows={<path d="M52 80L86 76M148 80L114 76" fill="none" strokeWidth="6" />}
       mouth={<path d="M100 134V146M80 156C90 146 110 146 120 156" fill="none" strokeWidth="4.5" />}
     >
       <g fill="none" strokeWidth="5.5"><rect x="46" y="86" width="46" height="38" rx="8" /><rect x="108" y="86" width="46" height="38" rx="8" /><path d="M92 100C97 96 103 96 108 100" /></g>
       <path d="M88 186H112L108 200H92Z" fill={LINE} /><path d="M92 202H108L116 230H84Z" fill={LINE} />
-    </Head>
+    </OncaHead>
   ),
   // Chapéu de festa, olhos em X e língua pra fora.
   festa: (
-    <Head
+    <OncaHead
       brows={null}
       eyes={<path d="M58 90L84 114M84 90L58 114M116 90L142 114M142 90L116 114" fill="none" strokeWidth="8" />}
       mouth={<><path d="M100 134V145M72 146C86 156 114 156 128 146" fill="none" strokeWidth="4.5" /><path d="M96 153H122V172C122 184 96 184 96 172Z" fill={LINE} /><path d="M109 156V168" stroke={BG} strokeWidth="3" /></>}
@@ -151,14 +151,14 @@ const ART: Record<string, ReactNode> = {
       <path d="M86 20L126 24M98 0L120 4" fill="none" /><circle cx="112" cy="-28" r="9" fill={LINE} />
       <g fill="none" strokeWidth="6"><path d="M12 30L20 42M190 20L182 34M8 84L-2 90M196 84L206 78" /></g>
       <g fill={LINE} stroke="none"><circle cx="40" cy="0" r="5" /><circle cx="164" cy="-6" r="5" /><circle cx="2" cy="58" r="4" /><circle cx="200" cy="56" r="4" /></g>
-    </Head>
+    </OncaHead>
   ),
   // Presa dentro do celular, com curtida.
   redes: (
     <>
       <rect x="24" y="-26" width="152" height="250" rx="22" fill={BG} strokeWidth="7" />
       <path d="M84 -12H116" fill="none" strokeWidth="6" /><path d="M24 4H176M24 196H176" fill="none" strokeWidth="4" />
-      <g transform="translate(30 32) scale(.7)"><Head /></g>
+      <g transform="translate(30 32) scale(.7)"><OncaHead /></g>
       <circle cx="100" cy="210" r="5" fill={LINE} stroke="none" />
       <path d="M146 -20H204C212 -20 216 -14 216 -8V16C216 24 210 28 204 28H190L178 42V28H146C138 28 134 22 134 16V-8C134 -14 138 -20 146 -20Z" fill={LINE} stroke={BG} />
       <path d={HEART} transform="translate(175 5)" fill={BG} stroke="none" />
@@ -166,17 +166,17 @@ const ART: Record<string, ReactNode> = {
   ),
   // Máscara de ladrão e pavio aceso.
   caos: (
-    <Head
+    <OncaHead
       brows={null}
       eyes={<><path d="M20 94C50 72 82 80 100 92C118 80 150 72 180 94C176 118 148 128 118 118C108 114 92 114 82 118C52 128 24 118 20 94Z" fill={LINE} /><path d="M52 98C62 90 78 92 86 106C74 112 58 110 52 98ZM148 98C138 90 122 92 114 106C126 112 142 110 148 98Z" fill={BG} stroke="none" /><circle cx="72" cy="102" r="5" fill={LINE} stroke="none" /><circle cx="130" cy="102" r="5" fill={LINE} stroke="none" /></>}
     >
       <path d="M100 38C70 30 74 2 92 -8C90 4 98 6 100 -2C102 -16 96 -24 104 -34C108 -16 134 -4 126 18C124 30 112 36 100 38Z" fill={LINE} />
       <path d="M100 34C88 28 90 14 100 8C110 16 112 28 100 34Z" fill={BG} stroke="none" />
-    </Head>
+    </OncaHead>
   ),
   // Vidente: turbante e olhar vazio.
   futuro: (
-    <Head
+    <OncaHead
       brows={null}
       eyes={<><path d="M52 104C60 88 80 88 88 104C80 116 60 116 52 104ZM112 104C120 88 140 88 148 104C140 116 120 116 112 104Z" fill={BG} strokeWidth="5" /><path d={STAR} transform="translate(70 103) scale(.8)" fill={LINE} stroke="none" /><path d={STAR} transform="translate(130 103) scale(.8)" fill={LINE} stroke="none" /></>}
     >
@@ -185,24 +185,24 @@ const ART: Record<string, ReactNode> = {
       <path d="M100 10L114 28L100 48L86 28Z" fill={LINE} />
       <path d="M190 -14A17 17 0 1 0 208 14A21 21 0 0 1 190 -14Z" fill={LINE} stroke="none" />
       <g fill={LINE} stroke="none"><path d={STAR} transform="translate(4 -2)" /><path d={STAR} transform="translate(-4 46) scale(.6)" /></g>
-    </Head>
+    </OncaHead>
   ),
   // Chifres e piscadinha.
   adulto: (
-    <Head
+    <OncaHead
       eyes={<><path d="M52 98C60 88 78 90 87 106C76 113 60 112 52 98Z" fill={LINE} /><ellipse cx="72" cy="101" rx="4.5" ry="7" fill={BG} stroke="none" /><path d="M112 102C122 114 140 114 150 100M146 108L153 114" fill="none" strokeWidth="7" /></>}
       brows={<path d="M48 86C58 76 76 78 89 92" fill="none" strokeWidth="8" />}
     >
       <path d="M64 46C46 34 44 4 60 -18C62 6 76 20 96 36ZM136 46C154 34 156 4 140 -18C138 6 124 20 104 36Z" fill={LINE} />
       <path d={HEART} transform="translate(192 60) rotate(14)" fill={LINE} stroke="none" />
-    </Head>
+    </OncaHead>
   ),
 }
 
 export function OncaArt({ theme }: { theme: string }) {
   return (
     <svg className="onca-face" viewBox="-20 -42 240 276" aria-hidden stroke={LINE} strokeWidth="5" strokeLinejoin="round" strokeLinecap="round">
-      {ART[theme] ?? <Head />}
+      {ART[theme] ?? <OncaHead />}
     </svg>
   )
 }

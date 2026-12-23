@@ -49,7 +49,7 @@ export function QuemSabeMaisRevealView({
       particleCount: 90,
       spread: 65,
       origin: { y: 0.55 },
-      colors: ['#F4B53F', '#1E8F76', '#F6EDDC', '#E14B33'],
+      colors: ['#F4B53F', '#1E8F76', '#FFFFFF', '#E14B33'],
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -65,9 +65,9 @@ export function QuemSabeMaisRevealView({
           style={{
             display: 'inline-block', margin: '10px 0 0', padding: '5px 14px', borderRadius: 99,
             fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13,
-            border: '2px solid var(--color-ink)',
+            border: 'var(--edge)',
             background: isDraw ? 'var(--color-paper-2)' : iWon ? 'var(--color-teal)' : 'var(--color-tomato)',
-            color: isDraw ? 'var(--color-ink)' : '#211B14',
+            color: isDraw ? 'var(--color-ink)' : '#141414',
           }}
         >
           {isDraw ? 'Ninguém levou' : iWon ? 'Você venceu! 🎉' : 'Você não levou dessa vez'}
@@ -84,7 +84,7 @@ export function QuemSabeMaisRevealView({
               key={playerId}
               className={lead ? 'on-accent' : undefined}
               style={{
-                display: 'flex', alignItems: 'center', gap: 13, border: '2.5px solid var(--color-ink)', borderRadius: 16,
+                display: 'flex', alignItems: 'center', gap: 13, border: 'var(--edge)', borderRadius: 16,
                 boxShadow: lead ? 'var(--shadow-hard-lg)' : 'var(--shadow-hard-sm)',
                 background: lead ? 'var(--color-marigold)' : 'var(--color-paper)', padding: '13px 15px',
               }}

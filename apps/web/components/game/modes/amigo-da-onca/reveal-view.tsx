@@ -52,7 +52,7 @@ export function OncaRevealView({
     if (!crowned || !hasWinner) return
     confetti({
       disableForReducedMotion: true, particleCount: 110, spread: 75, origin: { y: 0.4 },
-      colors: ['#F4B53F', '#EA5A41', '#F6EDDC', '#211B14'],
+      colors: ['#F4B53F', '#EA5A41', '#FFFFFF', '#141414'],
     })
   }, [crowned, hasWinner])
 
@@ -96,7 +96,7 @@ export function OncaRevealView({
             <div className="onca-winner-faces">
               {winners.map((p) => (
                 <span key={p.id} className="onca-crowned">
-                  <Crown className="onca-crown" size={winners.length > 1 ? 44 : 62} fill="#F4B53F" color="#211B14" strokeWidth={1.8} aria-hidden />
+                  <Crown className="onca-crown" size={winners.length > 1 ? 44 : 62} fill="#F4B53F" color="#141414" strokeWidth={1.8} aria-hidden />
                   <Avatar nick={p.nick} color={p.color} size={winners.length > 1 ? 88 : 128} />
                 </span>
               ))}

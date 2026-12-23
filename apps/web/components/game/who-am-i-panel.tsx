@@ -26,7 +26,7 @@ type WhoAmIState =
     }
 
 // ── plum accent (o design do modo usa uma cor que ainda não tinha tone própria no Badge) ──
-const PLUM_BADGE: React.CSSProperties = { background: 'var(--color-plum)', color: 'var(--color-paper)' }
+const PLUM_BADGE: React.CSSProperties = { background: 'var(--color-paper-2)', color: 'var(--color-paper)' }
 
 // Retrato retangular — usado na grade de votação e na tela principal. Sem
 // foto (ex.: personagem escrito por outro jogador na fonte "hostCustom"),
@@ -38,7 +38,7 @@ function PhotoRect({ src, label, aspectRatio = '3 / 4' }: { src?: string | null;
   if (!src || failed) {
     return (
       <span style={{
-        width: '100%', aspectRatio, borderRadius: 12, border: '2.5px solid var(--color-ink)',
+        width: '100%', aspectRatio, borderRadius: 12, border: 'var(--edge)',
         background: 'var(--color-paper-3)', display: 'flex', alignItems: 'center', justifyContent: 'center',
         fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 34, color: 'var(--color-ink)',
       }}>
@@ -47,7 +47,7 @@ function PhotoRect({ src, label, aspectRatio = '3 / 4' }: { src?: string | null;
     )
   }
   return (
-    <span style={{ width: '100%', aspectRatio, borderRadius: 12, border: '2.5px solid var(--color-ink)', overflow: 'hidden', display: 'block' }}>
+    <span style={{ width: '100%', aspectRatio, borderRadius: 12, border: 'var(--edge)', overflow: 'hidden', display: 'block' }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt={label} onError={() => setFailed(true)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center', display: 'block' }} />
     </span>
@@ -60,7 +60,7 @@ function PhotoCircle({ src, label, size = 56 }: { src?: string | null; label: st
   if (!src || failed) {
     return (
       <span style={{
-        width: size, height: size, borderRadius: '50%', border: '2.5px solid var(--color-ink)',
+        width: size, height: size, borderRadius: '50%', border: 'var(--edge)',
         background: 'var(--color-paper-3)', display: 'flex', alignItems: 'center', justifyContent: 'center',
         flexShrink: 0, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: Math.round(size * 0.4), color: 'var(--color-ink)',
       }}>
@@ -69,7 +69,7 @@ function PhotoCircle({ src, label, size = 56 }: { src?: string | null; label: st
     )
   }
   return (
-    <span style={{ width: size, height: size, borderRadius: '50%', border: '2.5px solid var(--color-ink)', overflow: 'hidden', flexShrink: 0, display: 'inline-block' }}>
+    <span style={{ width: size, height: size, borderRadius: '50%', border: 'var(--edge)', overflow: 'hidden', flexShrink: 0, display: 'inline-block' }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt={label} onError={() => setFailed(true)} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
     </span>
@@ -80,8 +80,8 @@ function WaitCard({ icon: Icon, title, body }: { icon: typeof PencilLine; title:
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '28px 16px' }}>
       <div style={{
-        display: 'inline-flex', width: 72, height: 72, borderRadius: 20, border: '2.5px solid var(--color-ink)',
-        background: 'var(--color-plum)', alignItems: 'center', justifyContent: 'center',
+        display: 'inline-flex', width: 72, height: 72, borderRadius: 20, border: 'var(--edge)',
+        background: 'var(--color-paper-2)', alignItems: 'center', justifyContent: 'center',
         boxShadow: 'var(--shadow-hard)', transform: 'rotate(-4deg)',
       }}>
         <Icon size={32} color="var(--color-paper)" />
@@ -94,7 +94,7 @@ function WaitCard({ icon: Icon, title, body }: { icon: typeof PencilLine; title:
       </p>
       <div style={{ display: 'flex', gap: 6, marginTop: 20 }}>
         {[0, 1, 2].map((i) => (
-          <span key={i} style={{ width: 9, height: 9, borderRadius: 99, background: 'var(--color-plum)', opacity: 0.3 + i * 0.25 }} />
+          <span key={i} style={{ width: 9, height: 9, borderRadius: 99, background: 'var(--color-paper-2)', opacity: 0.3 + i * 0.25 }} />
         ))}
       </div>
     </div>
@@ -276,8 +276,8 @@ export function PhaseCharacterAssign({
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 9, textAlign: 'center',
                 flex: '0 1 calc(50% - 6px)', minWidth: 130,
                 cursor: loading ? 'default' : 'pointer',
-                background: on ? 'var(--color-plum)' : 'var(--color-paper)', color: on ? 'var(--color-paper)' : 'var(--color-ink)',
-                border: '2.5px solid var(--color-ink)', borderRadius: 16,
+                background: on ? 'var(--color-paper-2)' : 'var(--color-paper)', color: on ? 'var(--color-paper)' : 'var(--color-ink)',
+                border: 'var(--edge)', borderRadius: 16,
                 boxShadow: on ? '4px 4px 0 var(--color-shadow-ink)' : '2px 2px 0 var(--color-shadow-ink)',
                 transform: on ? 'translate(-1px,-1px)' : 'translate(2px,2px)',
                 padding: '14px 10px', transition: 'all .12s',
@@ -322,7 +322,7 @@ function GuessToastItem({ nick, color, correct, onDone }: { nick: string; color:
       style={{
         display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px',
         background: correct ? color : 'var(--color-paper)',
-        border: '2.5px solid var(--color-ink)', borderRadius: 14, boxShadow: 'var(--shadow-hard)',
+        border: 'var(--edge)', borderRadius: 14, boxShadow: 'var(--shadow-hard)',
         animation: leaving
           ? 'impostor-flash-out 0.5s ease forwards'
           : 'impostor-flash-in 0.4s cubic-bezier(0.2,0,0.1,1) forwards',
@@ -497,14 +497,14 @@ export function WhoAmIMainScreen({
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         {others.map((o) => (
           <div key={o.playerId} style={{
-            position: 'relative', background: o.solved && revealed ? o.color : 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
+            position: 'relative', background: o.solved && revealed ? o.color : 'var(--color-paper)', border: 'var(--edge)',
             borderRadius: 16, boxShadow: 'var(--shadow-hard-sm)', padding: 10,
             display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center',
           }}>
             {o.solved && revealed && (
               <span style={{
                 position: 'absolute', top: -8, left: -8, width: 26, height: 26, borderRadius: '50%',
-                background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)',
+                background: 'var(--color-paper)', border: 'var(--edge)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1,
               }}>
                 <Check size={14} color={o.color} strokeWidth={3} />
@@ -530,7 +530,7 @@ export function WhoAmIMainScreen({
             )}
             <span style={{
               position: 'absolute', top: 7, right: 7, display: 'flex', alignItems: 'center', gap: 5,
-              background: 'var(--color-paper)', border: '2px solid var(--color-ink)', borderRadius: 99,
+              background: 'var(--color-paper)', border: 'var(--edge)', borderRadius: 99,
               padding: '2px 8px 2px 2px', maxWidth: 'calc(100% - 14px)',
             }}>
               <Avatar nick={o.nick} color={o.color} size={22} shadow={false} />
@@ -548,7 +548,7 @@ export function WhoAmIMainScreen({
       <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 7 }}>
           <NotebookPen size={15} color="var(--color-ink-soft)" />
-          <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5, color: 'var(--color-ink-soft)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5, color: 'var(--color-ink-soft)', }}>
             Minhas anotações (só pra você)
           </span>
         </div>
@@ -567,7 +567,7 @@ export function WhoAmIMainScreen({
       {guessStatus?.solved ? (
         <div style={{
           display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px',
-          background: myColor, border: '2.5px solid var(--color-ink)', borderRadius: 14, boxShadow: 'var(--shadow-hard-sm)',
+          background: myColor, border: 'var(--edge)', borderRadius: 14, boxShadow: 'var(--shadow-hard-sm)',
         }}>
           <Trophy size={20} color="var(--color-paper)" />
           <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 14.5, color: 'var(--color-paper)' }}>
@@ -674,11 +674,11 @@ export function WhoAmIRevealView({
         {[...characters].sort((a, b) => (a.solvedOrder ?? 99) - (b.solvedOrder ?? 99)).map((c) => {
           const isMe = c.playerId === currentPlayerId
           return (
-            <div key={c.playerId} style={{ background: 'var(--color-paper)', border: '2.5px solid var(--color-ink)', borderRadius: 18, boxShadow: 'var(--shadow-hard)', overflow: 'hidden' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 14, background: isMe ? 'var(--color-plum)' : 'var(--color-paper-2)' }}>
+            <div key={c.playerId} style={{ background: 'var(--color-paper)', border: 'var(--edge)', borderRadius: 18, boxShadow: 'var(--shadow-hard)', overflow: 'hidden' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 14, background: isMe ? 'var(--color-paper-2)' : 'var(--color-paper-2)' }}>
                 <PhotoCircle src={c.image} label={c.character ?? c.nick} size={52} />
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 11.5, letterSpacing: '0.04em', textTransform: 'uppercase', color: isMe ? 'var(--color-paper)' : 'var(--color-ink-soft)', opacity: isMe ? 0.85 : 1 }}>
+                  <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 11.5, color: isMe ? 'var(--color-paper)' : 'var(--color-ink-soft)', opacity: isMe ? 0.85 : 1 }}>
                     {c.nick}{isMe ? ' · você' : ''}
                   </div>
                   <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 19, color: isMe ? 'var(--color-paper)' : 'var(--color-ink)' }}>

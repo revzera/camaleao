@@ -1,8 +1,9 @@
 'use client'
 
 import { useCallback, useState } from 'react'
-import { defaultFace, faceUrl } from '@/lib/game/content/player-faces'
+import { defaultFace, faceUrl, isLooseHead } from '@/lib/game/content/player-faces'
 import { useChosenFace } from './player-faces'
+import { textOn } from './text-on'
 
 /** Abaixo disso o rosto vira borrão: fica a inicial. */
 const FACE_MIN_SIZE = 28
@@ -19,18 +20,6 @@ interface AvatarProps {
   face?: string
 }
 
-/** Letra escura sobre cor clara e clara sobre cor escura. Cor que não é hex
- *  (variável CSS) fica com a letra clara. */
-function textOn(color: string): string {
-  const hex = /^#([0-9a-f]{6})$/i.exec(color)?.[1]
-  if (!hex) return '#F6EDDC'
-  const [r, g, b] = [0, 2, 4].map((i) => {
-    const v = parseInt(hex.slice(i, i + 2), 16) / 255
-    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? '#211B14' : '#F6EDDC'
-}
-
 export function Avatar({
   nick,
   color,
@@ -42,7 +31,8 @@ export function Avatar({
   face,
 }: AvatarProps) {
   const chosen = useChosenFace(nick, color)
-  const src = size >= FACE_MIN_SIZE ? faceUrl(face ?? chosen ?? defaultFace(nick)) : null
+  const faceId = face ?? chosen ?? defaultFace(nick)
+  const src = size >= FACE_MIN_SIZE ? faceUrl(faceId) : null
   // Até o arquivo chegar (ou se não chegar), aparece a inicial.
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null)
   const checkLoaded = useCallback((img: HTMLImageElement | null) => {
@@ -51,9 +41,8 @@ export function Avatar({
   }, [])
   const showFace = src !== null && loadedSrc === src
   const initial = nick[0]?.toUpperCase() ?? '?'
-  const radius = Math.round(size * 0.32)
-  const baseBorder = size >= 64 ? 3.5 : 2.5
-  const borderWidth = ring ? baseBorder + 1 : baseBorder
+  // Cabeça inteira aparece solta na mesa; busto precisa do círculo na cor da pessoa.
+  const loose = showFace && isLooseHead(faceId)
   const fontSize = Math.round(size * 0.42)
 
   return (
@@ -62,16 +51,16 @@ export function Avatar({
         style={{
           width: size,
           height: size,
-          borderRadius: radius,
-          background: color,
-          border: `${borderWidth}px solid var(--color-ink)`,
-          boxShadow: shadow ? 'var(--shadow-hard-sm)' : undefined,
+          borderRadius: '50%',
+          background: loose ? 'transparent' : color,
+          boxShadow: ring ? '0 0 0 3px #fff' : undefined,
+          filter: loose && shadow ? 'drop-shadow(0 3px 4px rgb(0 0 0 / 0.25))' : undefined,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           transform: tilt ? `rotate(${tilt}deg)` : undefined,
           flexShrink: 0,
-          overflow: 'hidden',
+          overflow: loose ? 'visible' : 'hidden',
         }}
       >
         {src && (
@@ -111,7 +100,7 @@ export function Avatar({
             height: Math.round(size * 0.28),
             borderRadius: '50%',
             background: connected ? 'var(--color-teal)' : 'var(--color-ink-faint)',
-            border: '2px solid var(--color-paper)',
+            border: '2px solid var(--table)',
           }}
         />
       )}

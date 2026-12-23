@@ -1,291 +1,143 @@
 @import "tailwindcss";
 
 /* ──────────────────────────────────────────────────────────────
-   Camaleão — "Festa" design system, mapped into Tailwind v4.
-   Tokens declared in @theme become utilities automatically:
-   bg-paper, text-ink, border-ink, shadow-hard, rounded-card, etc.
-   Fonts are wired via next/font in layout.tsx.
+   Camaleão, "Mesa": a tela é uma mesa de cor forte, as pessoas ficam em volta
+   e a única coisa grande e viva é a carta. Cada jogo escolhe só duas cores
+   (--table e --card, em lib/game/modes/look.ts); o resto sai delas.
+   Os nomes paper/ink são do tema antigo: paper = painel, ink = texto.
    ────────────────────────────────────────────────────────────── */
 
 @theme {
-  /* ── Paper surfaces ── */
-  --color-paper:    #F6EDDC;
-  --color-paper-2:  #EFE3C9;
-  --color-paper-3:  #E2D2AE;
+  --color-paper:   #115A44;
+  --color-paper-2: #0E4A38;
+  --color-paper-3: #459478;
+  --color-ink:       #FFFFFF;
+  --color-ink-soft:  #DCEBE5;
+  --color-ink-faint: #C5DDD4;
+  --color-shadow-ink: transparent;
+  --color-selected-fill: #BDF04B;
 
-  /* ── Ink ── */
-  --color-ink:       #211B14;
-  --color-ink-soft:  #65583F;
-  --color-ink-faint: #75684F;
+  --color-tomato:   #FF9C85;
+  --color-marigold: #BDF04B;
+  --color-teal:     #5CEAA4;
+  --color-indigo:   #A9BEFF;
+  --color-plum:     #D9B3FF;
+  --color-success:  #5CEAA4;
+  --color-danger:   #FF9C85;
+  --color-warning:  #FFD02B;
+  --color-info:     #A9BEFF;
 
-  /* Cor dedicada pra offset shadow "hard shadow" (usada solta em vários
-     componentes como `Npx Npx 0 var(--color-shadow-ink)`, fora dos tokens
-     --shadow-hard*). No claro é igual a --color-ink (sombra escura sobre
-     papel claro = mesmo tom da borda). No escuro DIVERGE de --color-ink
-     (que vira claro, pra continuar legível como borda) — a sombra precisa
-     continuar mais escura que a superfície pra dar profundidade, senão
-     todo card vira um contorno claro flutuando (ver globals.css §dark). */
-  --color-shadow-ink: #211B14;
+  --font-display: var(--font-onest), system-ui, sans-serif;
+  --font-body:    var(--font-onest), system-ui, sans-serif;
 
-  /* % de cor do modo misturada em --color-paper pro card não-selecionado
-     do carrossel de modos (mode-carousel.tsx) — ver override no tema escuro. */
-  --mode-mix-pct: 16%;
+  --radius-tag:   9px;
+  --radius-input: 18px;
+  --radius-btn:   28px;
+  --radius-card:  20px;
+  --radius-panel: 26px;
 
-  /* Fill de "chip selecionado" (toggles, pills, dots de paginação): no
-     claro é --color-ink (pill escuro sólido, o efeito "invertido" original).
-     No escuro NÃO pode continuar sendo --color-ink (que virou claro) —
-     um chip de mesma cor clara ao lado de outro em --color-paper (escuro)
-     cria o efeito "pedaço de tema claro colado no meio do escuro" que
-     ficou ruim (ver globals.css §dark). Usa --color-marigold no escuro,
-     o mesmo acento que já funciona no toggle Presencial/Online. Texto
-     sobre este fill deve usar sempre --color-ink (nunca alternar pra
-     --color-paper), pra continuar legível nos dois temas. */
-  --color-selected-fill: var(--color-marigold);
+  --shadow-hard:    none;
+  --shadow-hard-sm: none;
+  --shadow-hard-lg: 0 10px 24px rgb(0 0 0 / 0.22);
+  --shadow-pressed: none;
 
-  /* ── Riso-ink accents ── */
-  --color-tomato:   #EA5A41;
-  --color-marigold: #F4B53F;
-  --color-teal:     #23A083;
-  --color-indigo:   #3A47A6;
-  --color-plum:     #7A4FB5;
-
-  /* ── Player identity colors ── */
-  --color-player-tomato:   #E14B33;
-  --color-player-marigold: #F4B53F;
-  --color-player-teal:     #1E8F76;
-  --color-player-indigo:   #3A47A6;
-  --color-player-magenta:  #C0418A;
-  --color-player-sky:      #3E8FD0;
-  --color-player-plum:     #7A4FB5;
-  --color-player-olive:    #8A9A3B;
-
-  /* ── Semantic ── */
-  --color-success: #1E8F76;
-  --color-danger:  #E14B33;
-  --color-warning: #F4B53F;
-  --color-info:    #3A47A6;
-
-  /* ── Fonts (families fed by next/font in layout.tsx) ── */
-  --font-display: var(--font-bricolage), system-ui, sans-serif;
-  --font-body:    var(--font-hanken), system-ui, sans-serif;
-
-  /* ── Radius (chunky, sturdy) ── */
-  --radius-tag:   8px;
-  --radius-input: 13px;
-  --radius-btn:   14px;
-  --radius-card:  18px;
-  --radius-panel: 22px;
-
-  /* ── Hard offset shadows (no blur) — the defining gesture ── */
-  --shadow-hard:    4px 4px 0 #211B14;
-  --shadow-hard-sm: 2px 2px 0 #211B14;
-  --shadow-hard-lg: 5px 5px 0 #211B14;
-  --shadow-pressed: 1px 1px 0 #211B14;
-
-  /* ── Spacing ── */
-  --spacing-gutter: 20px;
+  --spacing-gutter: 18px;
 }
 
 @layer base {
-  :root {
-    --border-ink-w: 2.5px;
+  :root { --table: #17795B; --card: #BDF04B; --edge: 0 solid transparent; color-scheme: dark; }
+
+  /* Repetido em cada mesa: var() resolve no elemento onde a cor é declarada. */
+  :root, [data-table] {
+    --color-paper:   color-mix(in oklab, var(--table), #000 27%);
+    --color-paper-2: color-mix(in oklab, var(--table), #000 40%);
+    --color-paper-3: color-mix(in oklab, var(--table), #fff 26%);
+    --color-ink:       #FFFFFF;
+    --color-ink-soft:  color-mix(in oklab, var(--table), #fff 86%);
+    --color-ink-faint: color-mix(in oklab, var(--table), #fff 76%);
+    --color-marigold:  var(--card);
+    --color-selected-fill: var(--card);
   }
 
-  html,
-  body {
-    background-color: var(--color-paper);
+  html, body {
+    background-color: var(--table);
     color: var(--color-ink);
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
-
-  /* ── Tema escuro — ativado via [data-theme="dark"] no <html> ──
-     A troca é feita por script em layout.tsx (persistida em localStorage,
-     claro é o padrão na primeira visita) — ver
-     components/ui/theme-toggle.tsx. NÃO é um invert 1:1 de paper/ink
-     (isso foi tentado antes e ficou com cara de "foto com filtro
-     invertido" — a sombra dura clara em cima de borda clara faz todo
-     card virar um contorno brilhante flutuando). A correção: a sombra
-     continua mais ESCURA que a superfície (dá a sensação de profundidade/
-     recesso, igual no claro, com folga maior de contraste que a primeira
-     tentativa); só a borda (--color-ink) fica clara, pra desenhar a
-     silhueta do card. Riso-accents ganham leve boost de luminância pra
-     manter contraste AA no escuro. */
-  :root:is([data-theme='dark'], [data-theme='night']) {
-    --color-paper:    #1B1712;
-    --color-paper-2:  #262019;
-    --color-paper-3:  #332B1E;
-
-    --color-ink:       #EFE6D3;
-    --color-ink-soft:  #B7AA8E;
-    --color-ink-faint: #A0927A;
-    --color-shadow-ink: #000000;
-
-    /* mode-carousel.tsx mistura a cor do modo com --color-paper via
-       color-mix() pra tingir o card não-selecionado. Contra um paper
-       quase preto, uma mistura de 16% (o valor pensado pro papel claro)
-       some visualmente — o card fica idêntico ao fundo. Precisa de uma
-       fração bem maior de cor pra "furar" um fundo escuro. */
-    --mode-mix-pct: 38%;
-
-    --color-selected-fill: var(--color-marigold);
-
-    --color-tomato:   #F0674C;
-    --color-marigold: #F7C35C;
-    --color-teal:     #34AC8E;
-    --color-indigo:   #4D59B8;
-    --color-plum:     #8055BD;
-
-    --color-player-tomato:   #F0674C;
-    --color-player-marigold: #F7C35C;
-    --color-player-teal:     #34AC8E;
-    --color-player-indigo:   #6672D6;
-    --color-player-magenta:  #DB6BAA;
-    --color-player-sky:      #63ABE8;
-    --color-player-plum:     #9B6FD6;
-    --color-player-olive:    #A9BB57;
-
-    --color-success: #34AC8E;
-    --color-danger:  #F0674C;
-    --color-warning: #F7C35C;
-    --color-info:    #6672D6;
-
-    --shadow-hard:    4px 4px 0 #000000;
-    --shadow-hard-sm: 2px 2px 0 #000000;
-    --shadow-hard-lg: 5px 5px 0 #000000;
-    --shadow-pressed: 1px 1px 0 #000000;
-  }
-
-  /* Azul-noite: o mesmo tema escuro, só troca o papel. */
-  :root[data-theme='night'] {
-    --color-paper:   #171A2E;
-    --color-paper-2: #20243D;
-    --color-paper-3: #323859;
-    --color-ink-soft:  #B9B6C4;
-    --color-ink-faint: #9C9AB0;
-  }
 }
 
 /* ── Reusable component classes ── */
 @layer components {
+  .cml-table {
+    color: var(--color-ink);
+    background: radial-gradient(circle at 50% 46%, color-mix(in oklab, var(--table), #fff 12%), var(--table) 78%) fixed;
+  }
+
   .cml-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-family: var(--font-display);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    line-height: 1.2;
-    color: #211B14;
-    background: var(--color-marigold);
-    border: 2px solid var(--color-ink);
-    border-radius: var(--radius-tag);
-    padding: 3px 9px;
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 14px; font-weight: 700; line-height: 1.2; color: #141414;
+    background: var(--card); border-radius: var(--radius-tag); padding: 4px 10px;
   }
 
   .cml-input {
-    width: 100%;
-    padding: 13px 16px;
-    font-family: var(--font-body);
-    font-weight: 600;
-    font-size: 16px;
-    color: var(--color-ink);
-    background: var(--color-paper);
-    border: 2.5px solid var(--color-ink);
-    border-radius: var(--radius-input);
-    box-shadow: inset 2px 2px 0 rgb(33 27 20 / 0.06);
-    outline: none;
-    transition: box-shadow 0.12s cubic-bezier(0.2, 0, 0.1, 1);
+    width: 100%; min-height: 54px; padding: 13px 18px;
+    font-family: var(--font-body); font-weight: 700; font-size: 17px;
+    color: #141414; background: #fff; border: 3px solid transparent; border-radius: var(--radius-input); outline: none;
   }
-  .cml-input::placeholder { color: var(--color-ink-faint); }
-  .cml-input:focus { box-shadow: var(--shadow-hard); }
+  .cml-input::placeholder { color: #6B6B6B; font-weight: 500; }
+  .cml-input:focus { border-color: var(--card); }
 
-  .cml-card {
-    background: var(--color-paper);
-    border: 2.5px solid var(--color-ink);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-hard);
-  }
+  .cml-card { background: var(--color-paper); border-radius: var(--radius-card); }
 
   .cml-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    font-family: var(--font-display);
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    padding: 13px 22px;
-    border: 2.5px solid var(--color-ink);
-    border-radius: var(--radius-btn);
-    box-shadow: var(--shadow-hard);
-    background: var(--color-ink);
-    color: var(--color-paper);
-    cursor: pointer;
-    transition: transform 0.12s cubic-bezier(0.2, 0, 0.1, 1),
-                box-shadow 0.12s cubic-bezier(0.2, 0, 0.1, 1);
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    font-family: var(--font-display); font-weight: 700; letter-spacing: -0.01em;
+    padding: 13px 22px; border: 0; border-radius: var(--radius-btn);
+    background: #fff; color: #141414; cursor: pointer;
+    transition: transform 0.12s cubic-bezier(0.2, 0, 0.1, 1);
   }
-  .cml-btn:active { transform: translate(2px, 2px); box-shadow: var(--shadow-pressed); }
-  .cml-btn--accent   { background: var(--color-tomato); color: #211B14; }
-  .cml-btn--gold     { background: var(--color-marigold); color: #211B14; }
-  .cml-btn--teal     { background: var(--color-teal); color: #211B14; }
+  .cml-btn:active { transform: scale(0.96); }
+  .cml-btn--gold     { background: var(--card); }
+  .cml-btn--teal     { background: var(--color-teal); }
   .cml-btn--big      { width: 100%; min-height: 58px; font-size: 18px; }
   .cml-btn:disabled  { opacity: .45; cursor: not-allowed; }
-  .cml-btn--outline  { background: var(--color-paper); color: var(--color-ink); }
-  .cml-btn--ghost    { background: transparent; box-shadow: none; border-color: var(--color-ink-soft); color: var(--color-ink-soft); }
-  .cml-btn--ghost:active { box-shadow: none; }
+  .cml-btn--outline, .cml-btn--ghost { background: rgb(0 0 0 / 0.3); color: #fff; }
+  .cml-btn:focus-visible, .cml-icon-btn:focus-visible, .segment button:focus-visible, .dots button:focus-visible, .deck-pick:focus-visible, .lobby-card:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
-  /* Dentro de um fundo colorido claro (amarelo, tomate, verde) valem sempre os
-     tons do tema claro. Sem isso, no tema escuro o --color-ink vira claro e o
-     texto some no amarelo. */
+  /* Em cima da cor da carta o texto é sempre escuro. */
   .on-accent {
-    --color-ink: #211B14;
-    --color-ink-soft: #3F3421;
-    --color-ink-faint: #4B4028;
-    --color-paper: #F6EDDC;
-    --color-paper-2: #EFE3C9;
-    --color-paper-3: #E2D2AE;
-    color: var(--color-ink);
+    --color-ink: #141414;
+    --color-ink-soft: #242424;
+    --color-ink-faint: #333;
+    --color-paper: #fff;
+    --color-paper-2: rgb(0 0 0 / 0.1);
+    --color-paper-3: rgb(0 0 0 / 0.2);
+    color: #141414;
   }
 
   .cml-action-bar {
-    position: sticky;
-    bottom: 0;
-    z-index: 20;
+    position: sticky; bottom: 0; z-index: 20;
     margin: auto calc(var(--spacing-gutter) * -1) 0;
-    padding: 12px var(--spacing-gutter) calc(12px + env(safe-area-inset-bottom));
-    background: var(--color-paper);
-    border-top: 2.5px solid var(--color-ink);
+    padding: 22px var(--spacing-gutter) calc(12px + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, var(--table) 22px);
   }
-  .cml-offline { margin: 0; padding: 9px 16px; text-align: center; font-size: 14px; font-weight: 700; background: #211B14; color: #F6EDDC; border-bottom: 2.5px solid var(--color-ink); }
-  .cml-bar-note { margin: 0; padding: 12px 0; text-align: center; font-size: 15px; font-weight: 700; color: var(--color-ink-soft); }
+  .cml-offline { margin: 0; padding: 9px 16px; text-align: center; font-size: 15px; font-weight: 700; background: #141414; color: #fff; }
+  .cml-bar-note { margin: 0; padding: 12px 0; text-align: center; font-size: 17px; font-weight: 700; color: var(--color-ink); }
 
-  .cml-hero-btn { flex: 1; min-height: 46px; padding: 0 10px; font-size: 15px; white-space: nowrap; background: #F6EDDC; color: #211B14; }
-  .cml-label { margin: 0 0 11px; font-family: var(--font-display); font-weight: 800; font-size: 14px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--color-ink-soft); }
+  .cml-hero-btn { flex: 1; min-height: 48px; padding: 0 10px; font-size: 15px; white-space: nowrap; background: #141414; color: #fff; }
+  .cml-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0; padding: calc(12px + env(safe-area-inset-top)) 18px 6px; }
+  .cml-header-eyebrow { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.25; color: var(--color-ink-soft); }
+  .cml-header-title { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.08; }
+  .cml-header-title--alert { display: inline-block; margin-top: 3px; padding: 2px 11px 4px; border-radius: 10px; background: var(--card); color: #141414; transform: rotate(-1.5deg); }
+  .cml-label { margin: 0 0 11px; font-weight: 800; font-size: 18px; letter-spacing: -0.02em; color: var(--color-ink); }
 
   .cml-icon-btn {
     width: 44px; height: 44px; flex-shrink: 0; padding: 0;
     display: inline-flex; align-items: center; justify-content: center;
-    color: var(--color-ink); background: var(--color-paper);
-    border: 2.5px solid var(--color-ink); border-radius: 13px;
-    box-shadow: 2px 2px 0 var(--color-shadow-ink); cursor: pointer;
+    color: #fff; background: rgb(0 0 0 / 0.26); border: 0; border-radius: 50%; cursor: pointer;
   }
-
-  .cml-fill-tomato   { background: var(--color-tomato);   color: #211B14; }
-  .cml-fill-marigold { background: var(--color-marigold); color: #211B14; }
-  .cml-fill-teal     { background: var(--color-teal);     color: #211B14; }
-  .cml-fill-indigo   { background: var(--color-indigo);   color: #F6EDDC; }
-  .cml-fill-plum     { background: var(--color-plum);     color: #F6EDDC; }
-
-  .cml-mode { display: flex; align-items: stretch; background: var(--color-paper); border: 2.5px solid var(--color-ink); border-radius: 17px; box-shadow: 2px 2px 0 var(--color-shadow-ink); }
-  .cml-mode--on { background: var(--color-marigold); box-shadow: 4px 4px 0 var(--color-shadow-ink); }
-  .cml-mode-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 13px; padding: 12px 4px 12px 12px; text-align: left; background: none; border: none; color: inherit; cursor: pointer; font-family: var(--font-body); }
-  .cml-mode-icon { width: 52px; height: 52px; flex-shrink: 0; display: grid; place-items: center; border: 2.5px solid var(--color-ink); border-radius: 15px; }
-  .cml-mode-name { display: flex; align-items: center; gap: 7px; font-family: var(--font-display); font-weight: 800; font-size: 18px; letter-spacing: -0.01em; line-height: 1.1; }
-  .cml-mode-help { width: 48px; flex-shrink: 0; display: grid; place-items: center; background: none; border: none; color: inherit; cursor: pointer; }
 
   @media (prefers-reduced-motion: reduce) {
     .cml-btn { transition: none; }
@@ -301,8 +153,8 @@
 }
 
 @keyframes turn-glow {
-  0%, 100% { box-shadow: 0 0 0 0   rgba(244, 181, 63, 0.85); }
-  50%       { box-shadow: 0 0 0 9px rgba(244, 181, 63, 0);    }
+  0%, 100% { box-shadow: 0 0 0 0   color-mix(in srgb, var(--card), transparent 15%); }
+  50%       { box-shadow: 0 0 0 9px transparent;    }
 }
 
 /* impostor-flash: aparece, segura visível, depois some sozinho (modo online) */
@@ -342,10 +194,11 @@
 .onca-note { margin: 0; text-align: center; font-size: 15px; font-weight: 600; color: var(--color-ink-soft); }
 
 /* Carta de baralho. As cores vêm do tema da pergunta; o padrão é o do verso. */
-.onca-card { --onca-bg: #211B14; --onca-line: #E9B44C; --onca-text: #FFF3DC; position: relative; container-type: inline-size; aspect-ratio: 5 / 7; margin: 0 auto; background: var(--onca-bg); border: 2px solid #120D09; border-radius: 7% / 5%; box-shadow: 0 8px 18px rgb(0 0 0 / 0.38); color: var(--onca-line); }
+.onca-card { --onca-bg: #211B14; --onca-line: #E9B44C; --onca-text: #FFF3DC; position: relative; container-type: inline-size; aspect-ratio: 5 / 7; margin: 0 auto; background: var(--onca-bg); border-radius: 7% / 5%; box-shadow: 0 8px 18px rgb(0 0 0 / 0.38); color: var(--onca-line); }
 .onca-card--lg { width: min(100%, 300px); }
 .onca-card--md { width: min(66%, 232px); }
 .onca-card--sm { width: 92px; margin: 0; flex-shrink: 0; }
+.onca-card { display: block; }
 .onca-card-in { position: absolute; inset: 3cqw; display: flex; flex-direction: column; align-items: center; padding: 6cqw 5cqw 8cqw; border: 1.5px solid currentColor; border-radius: 4.5cqw; overflow: hidden; }
 .onca-face { width: 52cqw; height: 54cqw; flex-shrink: 0; }
 .onca-card-text { flex: 1; display: flex; align-items: center; margin: 0; text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 8.4cqw; line-height: 1.14; letter-spacing: -0.02em; color: var(--onca-text); text-wrap: balance; }
@@ -369,9 +222,9 @@
 .onca-half--r { clip-path: polygon(100% -5%, 47% -5%, 53% 14%, 46% 31%, 54% 50%, 47% 68%, 53% 85%, 48% 105%, 100% 105%); }
 .onca-half.onca-half--l { transform: translateX(-9px) rotate(-3deg); animation: onca-tear 0.4s ease-out 0.35s backwards; }
 .onca-half.onca-half--r { transform: translateX(9px) rotate(3deg); animation: onca-tear 0.4s ease-out 0.35s backwards; }
-.onca-back { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 16px 18px; font-family: var(--font-display); font-weight: 800; font-size: 19px; line-height: 1.2; overflow-wrap: anywhere; background: var(--color-paper); border: 3px solid var(--color-ink); border-radius: 22px; box-shadow: var(--shadow-hard-lg); }
+.onca-back { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 16px 18px; font-family: var(--font-display); font-weight: 800; font-size: 19px; line-height: 1.2; overflow-wrap: anywhere; background: var(--color-paper); border: var(--edge); border-radius: 22px; box-shadow: var(--shadow-hard-lg); }
 
-.onca-revote { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 2.5px solid var(--color-ink); border-radius: 14px; font-family: var(--font-display); font-size: 18px; }
+.onca-revote { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: var(--edge); border-radius: 14px; font-family: var(--font-display); font-size: 18px; }
 .onca-revote-clock { font-weight: 800; font-size: 26px; font-variant-numeric: tabular-nums; }
 .onca-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-bottom: 6px; }
 
@@ -385,21 +238,21 @@
 
 .onca-score, .onca-votes, .onca-awards { list-style: none; margin: 0; padding: 0; }
 .onca-score { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.onca-score li { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 7px 11px 7px 8px; background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 13px; }
+.onca-score li { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 7px 11px 7px 8px; background: var(--color-paper); border: var(--edge); border-radius: 13px; }
 .onca-score-nick { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: 15px; color: var(--color-ink); }
 .onca-score strong { font-family: var(--font-display); font-weight: 800; font-size: 20px; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 .onca-votes li { display: flex; align-items: center; gap: 9px; padding: 8px 0; border-bottom: 2px dashed var(--color-paper-3); font-size: 16px; font-weight: 600; color: var(--color-ink); overflow-wrap: anywhere; animation: reveal-pop 0.3s ease-out both; }
 .onca-votes svg { flex-shrink: 0; }
 
 .onca-awards { display: flex; flex-direction: column; gap: 10px; }
-.onca-award { display: flex; align-items: center; gap: 13px; padding: 12px 14px; background: var(--color-paper); border: 2.5px solid var(--color-ink); border-radius: 17px; box-shadow: var(--shadow-hard-sm); color: var(--color-ink); font-size: 15px; animation: reveal-pop 0.45s ease-out both; }
+.onca-award { display: flex; align-items: center; gap: 13px; padding: 12px 14px; background: var(--color-paper); border: var(--edge); border-radius: 17px; box-shadow: var(--shadow-hard-sm); color: var(--color-ink); font-size: 15px; animation: reveal-pop 0.45s ease-out both; }
 .onca-award-faces { display: flex; flex-shrink: 0; }
 .onca-award-faces > * + * { margin-left: -16px; }
 .onca-award strong, .onca-award-name { display: block; overflow-wrap: anywhere; }
 .onca-award-name { font-family: var(--font-display); font-weight: 800; font-size: 19px; line-height: 1.15; }
 
 /* A tela escurece pra coroa: cores fixas, iguais nos temas claro e escuro. */
-.onca-coronation { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: -16px calc(var(--spacing-gutter) * -1) 0; padding: 74px var(--spacing-gutter) 30px; background: #211B14; border-bottom: 2.5px solid var(--color-ink); animation: onca-dim 0.6s ease-out both; }
+.onca-coronation { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: -16px calc(var(--spacing-gutter) * -1) 0; padding: 74px var(--spacing-gutter) 30px; background: #211B14; border-bottom: var(--edge); animation: onca-dim 0.6s ease-out both; }
 .onca-coronation .onca-title { color: #F6EDDC; font-size: 36px; }
 .onca-coronation .onca-winner-faces { column-gap: 26px; row-gap: 58px; }
 .onca-official { margin: 0; padding: 6px 14px; background: #F4B53F; color: #211B14; border-radius: 10px; font-family: var(--font-display); font-weight: 800; font-size: 18px; }
@@ -419,8 +272,83 @@
 @media (prefers-reduced-motion: reduce) {
   .onca-deal, .onca-sway, .onca-flip, .onca-half, .onca-suspense .onca-card, .onca-winner-faces, .onca-votes li, .onca-award, .onca-coronation { animation: none; }
   .onca-fly { display: none; }
+  .home-fan .game-card { animation: none; }
+  .seat, .mesa-middle { transition: none; }
+  .seat .seat-face { animation: none !important; }
   .onca-crown { animation: none; transform: translateX(-50%) rotate(-6deg); }
 }
+
+/* ── Cartas dos jogos: mesmo corpo das cartas de onça ── */
+.game-card { width: 200px; margin: 0; text-align: left; }
+.game-card .onca-card-in { padding: 8cqw 6cqw 7cqw; }
+.game-card .onca-face { width: 78cqw; height: 80cqw; margin-top: 7cqw; }
+.game-card .onca-index { min-width: 0; }
+.game-card .onca-index svg { width: 12cqw; height: 12cqw; }
+.game-card-body { display: flex; flex-direction: column; justify-content: flex-end; flex: 1; width: 100%; min-height: 0; font-weight: 800; font-size: 11.5cqw; line-height: 1.02; letter-spacing: -0.04em; color: var(--onca-text); overflow-wrap: break-word; }
+.game-card-body small { display: block; margin-bottom: 2.5cqw; font-size: 7cqw; line-height: 1.15; letter-spacing: -0.01em; font-weight: 700; }
+.game-card:not(.game-card--text) .onca-index--end { display: none; }
+.game-card--text .game-card-body { justify-content: center; }
+.game-card--back .onca-card-in { display: grid; grid-template-columns: repeat(5, 1fr); place-items: center; padding: 4cqw; }
+.game-card--back svg { width: 10cqw; height: 10cqw; }
+
+/* ── Entrada ── */
+.home { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; padding: 20px; overflow-x: hidden; }
+.home-in { width: 100%; max-width: 380px; margin: 0 auto; }
+.home-fan { position: relative; height: min(30dvh, 236px); }
+.home-fan .game-card { position: absolute; left: 50%; top: 0; width: calc(min(30dvh, 236px) * 0.66); transform-origin: 50% 120%; animation: fan-in 0.5s cubic-bezier(0.2, 1.1, 0.4, 1) backwards; }
+.home-fan .game-card:nth-child(1) { transform: translateX(-50%) rotate(-19deg); }
+.home-fan .game-card:nth-child(2) { transform: translateX(-50%) rotate(19deg); animation-delay: 0.08s; }
+.home-fan .game-card:nth-child(3) { transform: translateX(-50%); animation-delay: 0.16s; }
+.home-title { margin: 10px 0 18px; text-align: center; font-weight: 800; font-size: clamp(50px, 16.5vw, 72px); line-height: 1; letter-spacing: -0.065em; }
+@keyframes fan-in { from { opacity: 0; transform: translateX(-50%) translateY(90px); } }
+
+.segment { display: flex; gap: 4px; padding: 4px; border-radius: 27px; background: rgb(0 0 0 / 0.26); }
+.segment button { flex: 1; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 8px; border: 0; border-radius: 23px; background: none; color: #fff; font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; }
+.segment button[aria-pressed='true'] { background: var(--card); color: #141414; }
+.home-in > .segment { margin-bottom: 18px; }
+
+.dots { display: grid; grid-template-columns: repeat(8, 1fr); }
+.dots button { height: 46px; display: grid; place-items: center; padding: 0; background: none; border: 0; cursor: pointer; }
+.dots span { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.55); }
+.dots [aria-pressed='true'] span { width: 42px; height: 42px; border: 3px solid #fff; }
+.dots :disabled { opacity: 0.4; cursor: not-allowed; }
+
+.lobby-card { display: block; padding: 0; background: none; border: 0; font: inherit; color: inherit; }
+button.lobby-card { cursor: pointer; }
+.lobby-card .game-card { width: min(42vw, 26dvh, 176px); box-shadow: 0 14px 30px rgb(0 0 0 / 0.35); }
+.lobby-swap { position: absolute; right: -14px; top: -14px; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #141414; font-size: 15px; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 12px rgb(0 0 0 / 0.3); }
+.lobby-pitch { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 18px; text-align: center; }
+.lobby-pitch p { margin: 0; font-size: 21px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
+
+/* Escolha do jogo: as cartas passam de lado, uma por vez. */
+.deck { display: flex; gap: 14px; margin: 0 -18px; padding: 4px calc(50% - var(--w) / 2) 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; --w: min(66vw, 40dvh, 280px); }
+.deck::-webkit-scrollbar { display: none; }
+.deck-item { flex: 0 0 var(--w); scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.deck-pick { display: block; width: 100%; padding: 0; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
+.deck-pick .game-card { width: 100%; }
+.deck-item p { margin: 12px 0 8px; font-size: 18px; font-weight: 700; line-height: 1.22; letter-spacing: -0.01em; text-wrap: balance; }
+.deck-missing { display: block; margin-top: 6px; font-size: 15px; font-weight: 700; color: var(--card); }
+
+/* ── A mesa ── */
+.mesa { position: relative; width: 100%; user-select: none; -webkit-user-select: none; }
+.mesa--fill { flex: 1; min-height: 360px; }
+.seat { position: absolute; z-index: 2; width: var(--head); padding: 0; background: none; border: 0; color: inherit; font: inherit; --dx: 0px; --dy: 0px; transform: translate(-50%, -50%) translate(var(--dx), var(--dy)); transition: transform 0.14s ease-out, opacity 0.25s; touch-action: manipulation; }
+button.seat:not(:disabled) { cursor: pointer; }
+.seat:focus-visible { outline: 3px solid #fff; outline-offset: 6px; border-radius: 20px; }
+.seat > .seat-face { display: block; line-height: 0; }
+.seat--flip .seat-face img { transform: scaleX(-1); }
+.seat-name { position: absolute; left: 50%; bottom: -13px; transform: translateX(-50%); max-width: calc(var(--head) * 1.3 + 8px); padding: 2px 9px 3px; border-radius: 9px; font-size: clamp(13px, calc(var(--head) * 0.19), 16px); font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seat.is-lit .seat-name { background: #fff !important; color: #141414 !important; }
+.seat.is-faded { opacity: 0.4; }
+.seat.is-aim { z-index: 3; transform: translate(-50%, -50%) scale(1.16); }
+.seat.is-aim .seat-face { animation: seat-shake 0.16s linear infinite; }
+.seat.is-hit .seat-face { animation: seat-hit 0.38s ease-out; }
+.seat-badge { position: absolute; z-index: 1; left: 50%; top: -15px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 3px; font-size: 14px; font-weight: 800; white-space: nowrap; }
+.mesa-middle { position: absolute; left: 0; top: 0; z-index: 4; transition: transform 0.32s cubic-bezier(0.3, 1.25, 0.5, 1); }
+.mesa-middle--toss { cursor: grab; touch-action: none; }
+.mesa-middle.is-given { z-index: 5; }
+@keyframes seat-shake { 0%, 100% { transform: translate(-2px, 1px); } 50% { transform: translate(2px, -1px); } }
+@keyframes seat-hit { 20% { transform: scale(1.28, 0.7); } 55% { transform: scale(0.9, 1.12); } }
 
 /* Pull-to-refresh (pulltorefreshjs) — recolorido pro tema Festa */
 .ptr--box {

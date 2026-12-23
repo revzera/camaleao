@@ -44,12 +44,12 @@ export function PhaseBetting({
           <div
             style={{
               display: 'inline-flex', width: 60, height: 60, borderRadius: 16,
-              border: '2.5px solid var(--color-ink)', background: 'var(--color-marigold)',
+              border: 'var(--edge)', background: 'var(--color-marigold)',
               alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-hard)',
               transform: 'rotate(-5deg)', marginBottom: 6,
             }}
           >
-            <Lock size={28} color="#211B14" />
+            <Lock size={28} color="#141414" />
           </div>
           <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 22, color: 'var(--color-ink)' }}>
             Aposta travada!
@@ -113,7 +113,7 @@ export function PhaseBetting({
                 display: 'flex', alignItems: 'center', gap: 9, padding: '10px 11px',
                 cursor: loading ? 'not-allowed' : 'pointer', textAlign: 'left',
                 background: on ? 'var(--color-marigold)' : 'var(--color-paper)',
-                border: '2.5px solid var(--color-ink)', borderRadius: 14,
+                border: 'var(--edge)', borderRadius: 14,
                 boxShadow: on ? 'var(--shadow-hard-lg)' : 'var(--shadow-hard-sm)',
                 transform: on ? 'translate(-1px,-1px)' : 'none',
                 transition: 'all .12s',
@@ -139,7 +139,7 @@ export function PhaseBetting({
         <Badge tone="neutral">Quanto arriscar</Badge>
         <div
           style={{
-            marginTop: 9, background: 'var(--color-paper-2)', border: '2.5px solid var(--color-ink)',
+            marginTop: 9, background: 'var(--color-paper-2)', border: 'var(--edge)',
             borderRadius: 16, boxShadow: 'var(--shadow-hard)', padding: '16px 15px',
           }}
         >
@@ -171,7 +171,7 @@ export function PhaseBetting({
                 className={amount === q ? 'on-accent' : undefined}
                 style={{
                   flex: 1, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5,
-                  padding: '12px 0', borderRadius: 10, border: '2px solid var(--color-ink)',
+                  padding: '12px 0', borderRadius: 10, border: 'var(--edge)',
                   background: amount === q ? 'var(--color-selected-fill)' : 'var(--color-paper)',
                   color: 'var(--color-ink)', cursor: 'pointer',
                 }}

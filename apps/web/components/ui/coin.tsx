@@ -13,7 +13,7 @@ export function Coin({ size = 18 }: CoinProps) {
         height: size,
         borderRadius: 9999,
         background: 'var(--color-marigold)',
-        border: '2px solid var(--color-ink)',
+        border: 'var(--edge)',
         boxShadow: 'inset 0 0 0 2px var(--color-paper)',
         boxSizing: 'border-box',
         flexShrink: 0,

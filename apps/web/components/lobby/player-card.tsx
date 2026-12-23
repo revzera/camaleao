@@ -29,7 +29,7 @@ export function PlayerCard({
         alignItems: 'center',
         gap: 12,
         background: 'var(--color-paper)',
-        border: '2.5px solid var(--color-ink)',
+        border: 'var(--edge)',
         borderRadius: 'var(--radius-card)',
         boxShadow: 'var(--shadow-hard-sm)',
         padding: '10px 14px',
@@ -67,8 +67,6 @@ export function PlayerCard({
               fontFamily: 'var(--font-display)',
               fontSize: 11,
               fontWeight: 700,
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
               color: 'var(--color-ink-soft)',
               margin: '1px 0 0',
               display: 'flex',
@@ -89,7 +87,7 @@ export function PlayerCard({
           aria-label={`Kickar ${player.nick}`}
           style={{
             background: 'none',
-            border: '2px solid var(--color-ink)',
+            border: 'var(--edge)',
             borderRadius: 8,
             width: 30,
             height: 30,

@@ -28,7 +28,7 @@ export function ImpostorFlash({ show, onDone }: { show: boolean; onDone: () => v
         gap: 12,
         padding: '16px 18px',
         borderRadius: 'var(--radius-card)',
-        border: '2.5px solid var(--color-ink)',
+        border: 'var(--edge)',
         background: 'var(--color-tomato)',
         boxShadow: 'var(--shadow-hard-lg)',
         animation: leaving
@@ -41,13 +41,13 @@ export function ImpostorFlash({ show, onDone }: { show: boolean; onDone: () => v
         style={{
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           width: 44, height: 44, borderRadius: 14, flexShrink: 0,
-          background: 'var(--color-ink)', border: '2px solid var(--color-ink)',
+          background: 'var(--color-ink)', border: 'var(--edge)',
         }}
       >
         <VenetianMask size={22} color="var(--color-paper)" />
       </span>
       <div>
-        <p style={{ margin: 0, fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(246,237,220,0.85)' }}>
+        <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: 'rgba(246,237,220,0.85)' }}>
           Atenção
         </p>
         <p style={{ margin: '2px 0 0', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20, letterSpacing: '-0.02em', color: 'var(--color-paper)' }}>
