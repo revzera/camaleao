@@ -4,13 +4,15 @@ import { useCallback, useEffect } from 'react'
 import { ActionBar } from '@/components/ui/action-bar'
 import type { Player } from '@/components/game/game-types'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
+import { pistasBoardMs } from '@/components/game/tv-timing'
+import { TvHold } from '@/components/game/tv-watch'
 import type { PistasState } from '@/lib/game/modes/pistas'
 import { PistasBoardScene } from './board-scene'
 import type { SendMove } from './phase-table'
 
 const houses = (n: number) => `${n} ${n === 1 ? 'casa' : 'casas'}`
 
-export function PhasePistasBoard({ pistas, players, meId, isHost, loading, onMove, onSound }: {
+export function PhasePistasBoard({ pistas, players, meId, isHost, loading, onMove, onSound, onTv = false }: {
   pistas: PistasState
   players: Player[]
   meId: string
@@ -18,6 +20,7 @@ export function PhasePistasBoard({ pistas, players, meId, isHost, loading, onMov
   loading: boolean
   onMove: SendMove
   onSound: (sound: GameSound) => void
+  onTv?: boolean
 }) {
   const outcome = pistas.outcome!
   const nick = (id: string | null) => (id === meId ? 'Você' : players.find((p) => p.id === id)?.nick ?? 'Alguém')
@@ -26,6 +29,7 @@ export function PhasePistasBoard({ pistas, players, meId, isHost, loading, onMov
   const hop = useCallback(() => onSound('tique'), [onSound])
 
   return (
+    <TvHold on={onTv} ms={pistasBoardMs(pistas)}>
     <div className="phase pis-phase pis-phase--board">
       <div className="pis-outcome">
         <small>A resposta era</small>
@@ -38,7 +42,7 @@ export function PhasePistasBoard({ pistas, players, meId, isHost, loading, onMov
         </p>
       </div>
       <PistasBoardScene
-        goal={pistas.goal} scores={pistas.scores} before={outcome.before} meId={meId} explore onHop={hop}
+        goal={pistas.goal} scores={pistas.scores} before={onTv ? undefined : outcome.before} meId={meId} explore onHop={hop}
         people={players.filter((p) => pistas.activePlayerIds.includes(p.id))}
       />
       <ActionBar>
@@ -47,5 +51,6 @@ export function PhasePistasBoard({ pistas, players, meId, isHost, loading, onMov
           : <p className="cml-bar-note">{pistas.hasWinner ? 'Temos chegada!' : 'Esperando o host abrir a próxima'}</p>}
       </ActionBar>
     </div>
+    </TvHold>
   )
 }

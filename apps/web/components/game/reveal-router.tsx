@@ -30,6 +30,8 @@ export function PhaseReveal(props: {
   onca?: OncaState | null
   pistas?: GameState['pistas']
   onSound?: (sound: GameSound) => void
+  /** A TV já fez a revelação. */
+  settled?: boolean
 }) {
   const hostNick = props.players.find((p) => p.isHost)?.nick
   if (props.modeId === 'who-am-i') {
@@ -92,6 +94,7 @@ export function PhaseReveal(props: {
         result={props.result}
         players={props.players}
         onca={props.onca ?? null}
+        settled={props.settled}
         onSound={props.onSound}
         currentPlayerId={props.currentPlayerId}
         isHost={props.isHost}

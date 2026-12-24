@@ -12,7 +12,7 @@ import { PhasePistasTable, type SendMove } from './phase-table'
 import { useMyPistas } from './use-my-pistas'
 
 /** Todas as fases do Pistas antes do resultado final. */
-export function PhasePistas({ gameId, game, pistas, currentPlayerId, isHost, loading, onMove, onSound, onExpire, preview }: {
+export function PhasePistas({ gameId, game, pistas, currentPlayerId, isHost, loading, onMove, onSound, onExpire, preview, onTv = false }: {
   gameId: string
   game: GameState
   pistas: PistasState
@@ -24,6 +24,8 @@ export function PhasePistas({ gameId, game, pistas, currentPlayerId, isHost, loa
   /** O prazo venceu: quem fecha é o servidor, no próximo pedido que chegar. */
   onExpire: () => void
   preview?: PistasPrivate
+  /** Carta e tabuleiro estão na TV: aqui fica só o que a pessoa faz. */
+  onTv?: boolean
 }) {
   // Baixa o tabuleiro enquanto a carta rola, pra ele já aparecer pronto.
   preload(boardArt(pistas.goal).image, { as: 'image' })
@@ -38,7 +40,7 @@ export function PhasePistas({ gameId, game, pistas, currentPlayerId, isHost, loa
 
   // O momento vai junto: um toque atrasado não vale na pista seguinte.
   const send: SendMove = (move) => onMove({ ...move, moment: pistas.moment })
-  const shared = { pistas, players: game.players, meId: currentPlayerId, isHost, loading, onMove: send, onSound }
+  const shared = { pistas, players: game.players, meId: currentPlayerId, isHost, loading, onMove: send, onSound, onTv }
 
   if (game.phase === 'clueContest' && pistas.contest) return <PhasePistasContest {...shared} expiresAt={expiresAt} />
   if (game.phase === 'clueBoard' && pistas.outcome) return <PhasePistasBoard key={pistas.outcome.cardNumber} {...shared} />

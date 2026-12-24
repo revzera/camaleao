@@ -35,9 +35,15 @@ Sem cena, a TV mostra nome, fase, rodada, placar e "Olhem pro celular", e os
 celulares funcionam como sempre. Pra dar uma cena:
 
 1. Crie o componente com as props `TvSceneProps` e registre em
-   `components/tv/scenes.ts`.
+   `components/tv/scenes.ts`. Use os do Amigo da Onça e do Pistas de exemplo.
 2. Com `resumed`, mostre como ficou, sem repetir animação nem som.
-3. Teste com 3, 8 e 20 pessoas.
+3. Ponha o modo em `TV_SCENE_MODES` (`components/game/tv-timing.ts`). Daí em
+   diante os sons de todos tocam só na TV, e a tela do modo recebe `onTv`: deixe
+   nela só o que a pessoa faz, e `LookAtTv` quando não houver nada.
+4. Em cada revelação, embrulhe a tela do celular em `TvHold` com a duração da
+   animação da TV, calculada em `tv-timing.ts`. É o que impede o celular de
+   estragar a surpresa. Se a TV cair, ele mostra na hora.
+5. Teste com 3, 8 e 20 pessoas.
 
 ## TVs antigas
 

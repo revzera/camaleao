@@ -4,12 +4,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { Avatar } from '@/components/ui/avatar'
 import type { Person } from '@/components/table/table-ring'
 import { reducedMotion } from '@/components/game/modes/amigo-da-onca/parts'
+import { HOP_MS, REST_MS, WAIT_MS, moversOf } from './board-walk'
 import { BOARD_H, BOARD_W, LIGHTS, UNIT, boardArt, clampCamera, closeCamera, tokenSpot, wideCamera, type Camera, type Spot } from './board-layout'
 
-const WAIT_MS = 700
-const HOP_MS = 290
-/** Quanto a câmera ainda fica em quem chegou antes de mostrar a casa toda. */
-const REST_MS = 1300
 /** Com mais gente que isto, os bonecos perdem o contorno pra não pesar no celular. */
 const CROWD = 10
 const FOOT = 62
@@ -46,10 +43,7 @@ export function PistasBoardScene({ goal, scores, before, people, meId, explore =
 
   const { image, houses, rooms } = useMemo(() => boardArt(goal), [goal])
   const house = (points: number | undefined) => Math.min(goal, Math.max(0, points ?? 0))
-  const movers = before
-    ? people.map((p) => ({ id: p.id, from: house(before[p.id]), to: house(scores[p.id]) }))
-        .filter((m) => m.to > m.from).sort((a, b) => (b.to - b.from) - (a.to - a.from))
-    : []
+  const movers = before ? moversOf(goal, scores, before, people.map((p) => p.id)) : []
   const total = movers.reduce((sum, m) => sum + m.to - m.from, 0)
 
   const [hops, setHops] = useState(0)

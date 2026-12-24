@@ -9,7 +9,9 @@ import { prisma } from '@/lib/db/prisma'
 import { jsonRequest, setSessionPlayer } from '@/lib/game/testing/route-helpers'
 import { cleanupTestRoom, createTestRoom } from '@/lib/game/testing/db-helpers'
 import { getPlayerId, SESSION_COOKIE_NAME, signValue } from '@/lib/session'
-import { deleteAbandonedTvRooms, TV_COOKIE, type TvState } from './tv'
+import { startGame } from './engine'
+import { pistasCards } from './content/library/pistas'
+import { deleteAbandonedTvRooms, loadTvState, TV_COOKIE, type TvState } from './tv'
 import { TV_ALIVE_MS, tvStatus } from './tv-status'
 import { GET, POST, DELETE } from '@/app/api/tv/route'
 import { POST as bye } from '@/app/api/tv/bye/route'
@@ -146,6 +148,46 @@ describe('sala de TV', () => {
     await deleteAbandonedTvRooms(now)
     const left = (await prisma.room.findMany({ where: { id: { in: [...gone, ...kept] } }, select: { id: true } })).map((r) => r.id)
     expect(left.sort()).toEqual(kept.sort())
+  })
+})
+
+describe('segredos nunca chegam na TV', () => {
+  const roomIds: string[] = []
+  afterEach(async () => { for (const id of roomIds.splice(0)) await cleanupTestRoom(id) })
+  async function match(config: Record<string, unknown>) {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio', 'Duda'], { sessionMode: 'local' })
+    roomIds.push(room.id)
+    const game = await startGame(room.code, players[0].id, { contentSource: 'library', ...config } as never)
+    const seen = async (phase: string, patch: Record<string, unknown>) => {
+      const { configSnap } = await prisma.game.findUniqueOrThrow({ where: { id: game.id } })
+      await prisma.game.update({ where: { id: game.id }, data: { phase: phase as never, configSnap: { ...(configSnap as object), ...patch } as never } })
+      return JSON.stringify(await loadTvState(room.id))
+    }
+    return { players: players.map((p) => p.id), seen }
+  }
+
+  it('Amigo da Onça: nem o voto, nem a carta que só o leitor vê', async () => {
+    const { players: [a, b], seen } = await match({ modeId: 'amigo-da-onca' })
+    const card = { id: 'x', text: 'Carta secreta?', theme: 'caos', deck: 'normal' }
+    const open = await seen('cardVoting', { oncaCard: card, oncaVotes: { [a]: b } })
+    expect(open).toContain('Carta secreta?')
+    expect(open).toContain(`"votedPlayerIds":["${a}"]`)
+    expect(open).not.toMatch(/oncaVotes|oncaCard/)
+    expect(open).not.toContain(`"${a}":"${b}"`)
+    expect(await seen('cardVoting', { oncaReader: a })).not.toContain('Carta secreta?')
+  })
+
+  it('Pistas: nem resposta, nem pista fechada, nem mão', async () => {
+    const { players: [a, b], seen } = await match({ modeId: 'pistas', pistasPowers: true, pistasJudge: 'mediador' })
+    const card = pistasCards[0]
+    const base = { pisCardId: card.id, pisClues: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], pisOpened: [2], pisHands: { [a]: ['congela', 'dobro'], [b]: [] } }
+    for (const phase of ['cluePicking', 'clueGuessing', 'clueMarked']) {
+      const text = await seen(phase, { ...base, pisMarkedId: phase === 'clueMarked' ? b : null })
+      expect(text).toContain(JSON.stringify(card.clues[2].text))
+      for (const [i, clue] of card.clues.entries()) if (i !== 2) expect(text).not.toContain(JSON.stringify(clue.text))
+      expect(text).not.toContain(JSON.stringify(card.answer))
+      expect(text).not.toMatch(/pisHands|pisCardId|pisClues|congela|dobro"/)
+    }
   })
 })
 

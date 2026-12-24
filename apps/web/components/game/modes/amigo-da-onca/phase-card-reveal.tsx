@@ -18,7 +18,7 @@ const LAST_LOOK_MS = 900
 
 /** Suspense, os votos voando um de cada vez, e a carta na testa de quem levou. */
 export function PhaseCardReveal({
-  onca, round, players, isHost, loading, onNext, onSound,
+  onca, round, players, isHost, loading, onNext, onSound, settled = false,
 }: {
   onca: OncaState
   round: OncaRound
@@ -27,13 +27,15 @@ export function PhaseCardReveal({
   loading: boolean
   onNext: () => void
   onSound: (sound: GameSound) => void
+  /** A TV já revelou: mostra o resultado direto. */
+  settled?: boolean
 }) {
   const votes = Object.entries(round.votes)
   const perVote = Math.min(PER_VOTE_MS, ALL_VOTES_MS / Math.max(1, votes.length))
   const [step, skip] = useSteps(votes.length
     ? [SUSPENSE_MS, ...votes.slice(1).map(() => perVote), LAST_LOOK_MS]
     : [SUSPENSE_MS])
-  const done = step > votes.length
+  const done = settled || step > votes.length
   const byId = new Map(players.map((p) => [p.id, p]))
   const winners = Object.keys(round.shares)
   const split = winners.length > 1

@@ -795,9 +795,112 @@ button.seat:not(:disabled) { cursor: pointer; }
 .tv-tools button { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px; border-radius: 23px; background: rgb(0 0 0 / 0.3); color: #fff; font-size: 18px; font-weight: 800; white-space: nowrap; cursor: pointer; }
 .tv-tools .is-main { background: var(--card); color: #141414; }
 .tv-tools.is-quiet button:not(.is-main) { opacity: 0; transition: opacity 0.3s; }
+.tv-tools.is-quiet .is-main { order: 3; }
 .tv-tools.is-quiet:hover button, .tv-tools.is-quiet:focus-within button { opacity: 1 !important; }
 @keyframes tv-pop { 0% { transform: translateY(420px) scale(0.3); } 60% { transform: translateY(-46px) scale(1.15); } }
 @keyframes tv-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .tv-person, .tv-person.is-new .tv-face, .tv-howto, .tv-toast span { animation: none; transition: none; }
+}
+
+/* ── Celular com a cena na TV ── */
+.tv-watch { flex: 1; min-height: 38dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+.tv-watch h2 { font-size: 40px; font-weight: 800; letter-spacing: -0.05em; }
+
+/* ── Cenas na TV ── */
+.tv-ring { position: absolute; left: 48px; top: 140px; }
+.tv-person.is-out { opacity: 0.3 !important; }
+.tv-top--onca h1 { font-size: 62px; }
+.tv-top--onca p { margin-top: 2px; font-size: 27px; text-wrap: balance; }
+.tv-stage .onca-deal-stage { inset: 0; padding: 0; background: rgb(0 0 0 / 0.72); }
+.tv-stage .onca-deal { width: 460px; }
+.tv-stage .onca-card--lg { width: 100%; }
+.tv-card-spot { position: absolute; left: 48px; top: 120px; width: 330px; }
+.tv-card-spot .onca-card { width: 100%; }
+.tv-beside { position: absolute; left: 432px; top: 40px; width: 800px; height: 612px; display: flex; flex-direction: column; }
+.tv-question { flex: 1; display: flex; align-items: center; font-size: 46px; font-weight: 800; line-height: 1.08; letter-spacing: -0.045em; text-wrap: balance; }
+.tv-status { margin-top: 10px; font-size: 32px; font-weight: 800; text-align: center; }
+.tv-count { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 6px 0; font-size: 34px; font-weight: 800; }
+.tv-count b { min-width: 76px; padding: 2px 12px 6px; border-radius: 24px; background: #fff; color: #141414; font-size: 54px; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; }
+.tv-arrows { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 1; }
+.tv-arrows path { stroke-width: 6; stroke-linecap: round; }
+.tv-arrows path:not([fill]) { fill: none; }
+.tv-arrows .tv-arrow-edge { stroke: #fff; stroke-width: 12; }
+.tv-arrows .is-new { animation: tv-fade 0.25s both; }
+.tv-person.is-winner { z-index: 2; }
+.tv-flying { position: absolute; z-index: 3; left: 50%; top: 50%; width: 184px; translate: -50% -50%; transition: left 0.6s cubic-bezier(0.4, 0, 0.3, 1.2), top 0.6s cubic-bezier(0.4, 0, 0.3, 1.2), width 0.6s; }
+.tv-flying .onca-card { width: 100%; }
+.tv-flying.is-won { width: 104px; rotate: 7deg; }
+.tv-flying > b { position: absolute; left: 50%; bottom: -20px; translate: -50%; rotate: -7deg; padding: 2px 14px 5px; border-radius: 18px; background: #fff; color: #141414; font-size: 25px; font-weight: 800; white-space: nowrap; }
+.tv-flying.is-torn { top: 88px; width: 118px; }
+.tv-center { position: absolute; inset: 40px 48px 90px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 32px; }
+.tv-center h1 { font-size: 92px; font-weight: 800; line-height: 1.02; letter-spacing: -0.055em; text-wrap: balance; overflow-wrap: anywhere; }
+.tv-center .tv-crowd { margin: 0 auto; }
+.tv-award, .tv-answer h1 { animation: reveal-pop 0.45s ease-out both; }
+.tv-answer h1 { margin: 4px 0 26px; }
+.tv-answer p { max-width: 1000px; text-wrap: balance; }
+.tv-answer p:last-child { margin-top: 24px; }
+.tv-hero { position: absolute; left: 48px; top: 40px; width: 760px; height: 600px; display: flex; flex-direction: column; align-items: center; text-align: center; font-size: 30px; }
+.tv-hero h1 { margin-bottom: 14px; font-size: 76px; font-weight: 800; line-height: 1.02; letter-spacing: -0.055em; text-wrap: balance; animation: reveal-pop 0.45s ease-out both; }
+.tv-fan { position: relative; width: 100%; height: 150px; margin-top: 26px; }
+.tv-fan span { position: absolute; left: 50%; top: 0; margin-left: -50px; width: 100px; transform-origin: 50% 260%; }
+.tv-fan .onca-card { width: 100%; }
+
+.tv-side { position: absolute; right: 48px; top: 40px; width: 360px; bottom: 84px; display: flex; flex-direction: column; gap: 14px; }
+.tv-ranking { list-style: none; margin: 0; padding: 0; min-height: 0; overflow: hidden; display: grid; gap: 5px; }
+.tv-ranking li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 3px 16px 3px 6px; border-radius: 26px; background: rgb(0 0 0 / 0.26); font-size: 24px; }
+.tv-ranking li > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-ranking li > :first-child { flex: 0 0 auto; }
+.tv-ranking b { font-size: 28px; font-weight: 800; }
+.tv-ranking .is-lit { background: #fff; color: #141414; }
+.tv-ranking.is-many { grid-template-columns: 1fr 1fr; gap: 4px 6px; }
+.tv-ranking.is-many li { gap: 6px; padding: 1px 10px 1px 3px; font-size: 18px; }
+.tv-ranking.is-many b { font-size: 22px; }
+.tv-clues { position: absolute; left: 48px; top: 40px; width: 790px; }
+.tv-clues .pis-card { min-height: 520px; padding: 24px 32px 26px; border-radius: 36px; }
+.tv-clues .pis-card-top { font-size: 27px; }
+.tv-clues .pis-latest { gap: 18px; margin-top: 16px; font-size: 42px; }
+.tv-clues .pis-latest > b { width: 56px; height: 56px; font-size: 30px; }
+.tv-clues .pis-clues { grid-template-columns: 1fr 1fr; gap: 0 28px; margin-top: 18px; }
+.tv-clues .pis-clues li { padding: 7px 0 8px; font-size: 21px; line-height: 1.18; }
+.tv-clues .pis-clues b { flex-basis: 28px; }
+.tv-clues.is-few .pis-card-top { font-size: 32px; }
+.tv-clues.is-few .pis-latest { font-size: 58px; margin-top: 26px; }
+.tv-clues.is-few .pis-latest > b { width: 68px; height: 68px; font-size: 38px; }
+.tv-clues.is-few .pis-clues { margin-top: 26px; }
+.tv-clues.is-few .pis-clues li { padding: 10px 0 12px; font-size: 28px; }
+.tv-clues.is-few .pis-answer { font-size: 62px; }
+.tv-numbers { list-style: none; display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; margin: 14px 0 0; padding: 0; }
+.tv-numbers li { height: 58px; display: grid; place-items: center; border-radius: 18px; background: var(--card); color: #141414; font-size: 30px; font-weight: 800; }
+.tv-numbers .is-used { background: rgb(0 0 0 / 0.28); color: rgb(255 255 255 / 0.55); }
+.tv-turn { display: flex; align-items: center; gap: 16px; min-height: 96px; font-size: 32px; line-height: 1.08; letter-spacing: -0.035em; }
+.tv-turn strong { font-weight: 800; text-wrap: balance; }
+.tv-mediator { font-size: 22px; line-height: 1.2; }
+.tv-guesses { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tv-guesses li { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 7px 16px 9px; border-radius: 20px; background: #fff; color: #141414; font-size: 23px; }
+.tv-guesses b { font-weight: 800; white-space: nowrap; }
+.tv-guesses span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-guesses svg { flex: 0 0 auto; }
+.tv-power { position: absolute; z-index: 8; left: 0; right: 0; top: 270px; text-align: center; pointer-events: none; }
+.tv-power span { display: inline-block; max-width: 1080px; padding: 22px 48px 28px; border-radius: 44px; background: #fff; color: #141414; box-shadow: 0 16px 60px rgb(0 0 0 / 0.5); font-size: 50px; font-weight: 700; line-height: 1.1; letter-spacing: -0.04em; animation: reveal-pop 0.35s ease-out both; }
+.tv-power b { font-weight: 800; }
+.tv-contest { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 27px; }
+.tv-contest h2 { margin: 4px 0 18px; font-size: 52px; font-weight: 800; line-height: 1.04; letter-spacing: -0.05em; overflow-wrap: anywhere; }
+.tv-contest div { display: flex; gap: 14px; margin-top: 20px; }
+.tv-contest div span { display: flex; align-items: center; gap: 12px; padding: 10px 24px 12px; border-radius: 28px; background: #fff; color: #141414; font-size: 46px; font-weight: 800; line-height: 1; }
+.tv-board { position: absolute; inset: 0; display: flex; }
+.tv-board .pis-board { flex: 1; height: 100%; border-radius: 0; }
+.tv-board .pis-room { top: auto; bottom: 48px; padding: 8px 28px 12px; border-radius: 30px; font-size: 32px; }
+.tv-board-note { position: absolute; z-index: 2; left: 48px; top: 40px; width: 330px; padding: 18px 24px 22px; border-radius: 30px; background: rgb(20 20 20 / 0.86); font-size: 23px; line-height: 1.22; }
+.tv-board-note h2 { font-size: 42px; font-weight: 800; line-height: 1.02; letter-spacing: -0.05em; overflow-wrap: anywhere; }
+.tv-board-note p { margin-top: 10px; }
+.tv-board-note.is-final { text-align: center; }
+.tv-board-note.is-final h2 { font-size: 54px; }
+.tv-winners { display: flex; justify-content: center; margin-bottom: 10px; }
+.tv-board-rank { position: absolute; z-index: 2; right: 48px; top: 40px; width: 330px; }
+.tv-board-rank li { background: rgb(20 20 20 / 0.86); }
+.tv-board-rank .is-lit { background: #fff; }
+@media (prefers-reduced-motion: reduce) {
+  .tv-flying { transition: none; }
+  .tv-arrows .is-new, .tv-award, .tv-answer h1, .tv-hero h1, .tv-power span { animation: none; }
 }

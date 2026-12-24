@@ -10,18 +10,21 @@ const POLL_MS = 4000
 export function useTvState(initial: TvState | null) {
   const [state, setState] = useState<TvState | null>(initial)
   const [offline, setOffline] = useState(false)
-  const latest = useRef(0)
+  const asked = useRef(0)
+  const shown = useRef(0)
 
   const refetch = useCallback(async () => {
-    const mine = ++latest.current
+    const mine = ++asked.current
     const res = await fetch('/api/tv', { cache: 'no-store' }).catch(() => null)
-    // Uma resposta atrasada não pode voltar a tela no tempo.
-    if (mine !== latest.current) return
+    // Uma resposta atrasada não pode voltar a tela no tempo. Mas vale a mais
+    // nova que JÁ chegou: com 20 votos seguidos sempre há outra a caminho.
+    if (mine < shown.current) return
     setOffline(!res || res.status >= 500)
     if (res?.status === 404) { setState(null); return }
     if (!res?.ok) return
     const next = await res.json() as TvState
-    if (mine !== latest.current) return
+    if (mine < shown.current) return
+    shown.current = mine
     if (next.game) adjustExpiryTimestampsForClockOffset(Object.assign(next.game, { serverNow: next.serverNow }))
     setState(next)
   }, [])

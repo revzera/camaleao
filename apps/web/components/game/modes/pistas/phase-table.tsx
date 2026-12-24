@@ -9,6 +9,7 @@ import { Sheet } from '@/components/ui/sheet'
 import type { Player } from '@/components/game/game-types'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
 import { useSecondsLeft } from '@/lib/hooks/use-seconds-left'
+import { LookAtTv } from '@/components/game/tv-watch'
 import type { PistasPrivate, PistasState } from '@/lib/game/modes/pistas'
 import { CLUES_PER_CARD, guesserPoints } from '@/lib/game/modes/pistas-rules'
 import { PistasCardScene } from './card-scene'
@@ -53,7 +54,7 @@ function GuessBox({ pistas, meId, loading, onMove }: { pistas: PistasState; meId
   )
 }
 
-export function PhasePistasTable({ pistas, phase, players, mine, meId, isHost, loading, expiresAt, onMove, onSound }: {
+export function PhasePistasTable({ pistas, phase, players, mine, meId, isHost, loading, expiresAt, onMove, onSound, onTv = false }: {
   pistas: PistasState
   phase: string
   players: Player[]
@@ -64,6 +65,7 @@ export function PhasePistasTable({ pistas, phase, players, mine, meId, isHost, l
   expiresAt: number | null
   onMove: SendMove
   onSound: (sound: GameSound) => void
+  onTv?: boolean
 }) {
   const [handOpen, setHandOpen] = useState(false)
   const [contestOpen, setContestOpen] = useState(false)
@@ -106,11 +108,13 @@ export function PhasePistasTable({ pistas, phase, players, mine, meId, isHost, l
   else if (myLeft > 0) status = pistas.typing ? 'Seu chute' : 'Chute em voz alta'
   else status = pistas.judge === 'mediador' ? 'O mediador decide' : waitingFor.length === 1 ? `Esperando ${nick(waitingFor[0])}` : `Esperando ${waitingFor.length} pessoas`
 
+  /** Tem algo pra esta pessoa fazer agora? */
+  const acting = isMediator || (picking && isPicker) || (guessing && myLeft > 0)
   const candidates = players.filter((p) => p.id in pistas.guessesLeft)
   const showSkip = isHost && !loading && ((picking && !isPicker && !allOpen) || (guessing && !isMediator && !(waitingFor.length === 1 && waitingFor[0] === meId)))
 
   // Pro mediador, a resposta, os avisos e a pista vêm antes das posições.
-  const standings = <Standings pistas={pistas} players={players} meId={meId} />
+  const standings = !onTv && <Standings pistas={pistas} players={players} meId={meId} />
   const noticeList = notices.map(({ icon: Icon, text }) => <p key={text} className={`pis-notice ${isMediator ? 'is-strong' : ''}`}><Icon size={18} strokeWidth={2.6} /> {text}</p>)
 
   return (
@@ -128,7 +132,7 @@ export function PhasePistasTable({ pistas, phase, players, mine, meId, isHost, l
       )}
 
       {isMediator && noticeList}
-      <PistasCardScene pistas={pistas} />
+      {onTv ? !acting && <LookAtTv /> : <PistasCardScene pistas={pistas} />}
 
       {mine && mine.peeked.length > 0 && (
         <ul className="pis-peeked" aria-label="Só você vê">
@@ -137,9 +141,9 @@ export function PhasePistasTable({ pistas, phase, players, mine, meId, isHost, l
       )}
 
       {!isMediator && noticeList}
-      {lastPower && <p className="pis-log">{nick(lastPower.playerId)} usou {POWER_INFO[lastPower.power].name}{lastPower.targetId ? ` em ${nick(lastPower.targetId)}` : ''}.</p>}
+      {lastPower && !onTv && <p className="pis-log">{nick(lastPower.playerId)} usou {POWER_INFO[lastPower.power].name}{lastPower.targetId ? ` em ${nick(lastPower.targetId)}` : ''}.</p>}
 
-      {pistas.guesses.length > 0 && (
+      {pistas.guesses.length > 0 && !onTv && (
         <ol className="pis-guesses" aria-label="Chutes desta pista">
           {pistas.guesses.map((g, i) => (
             <li key={i}><b>{nick(g.playerId)}</b> {g.text === null ? <em>passou</em> : g.text}{g.text !== null && pistas.judge === 'app' && <X size={16} strokeWidth={3.4} aria-label="não valeu" />}</li>

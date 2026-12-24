@@ -18,6 +18,8 @@ import { SecretCard } from '@/components/ui/secret-card'
 import { Sheet } from '@/components/ui/sheet'
 import { Table } from '@/components/ui/table'
 import { useGameSounds, type GameSound } from '@/lib/hooks/use-game-sounds'
+import { TV_SCENE_MODES, PISTAS_END_MS, oncaEndMs, oncaRoundMs } from '@/components/game/tv-timing'
+import { TvHold } from '@/components/game/tv-watch'
 import { TvNotice, useTvOn } from '@/components/ui/tv-notice'
 import { SoundToggle } from '@/components/ui/sound-toggle'
 import { PlayerFaces } from '@/components/ui/player-faces'
@@ -78,6 +80,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const [tourOpen, setTourOpen] = useState(false)
   const tour = MODE_TOURS[game.modeId]
   const tvOn = useTvOn(game.tv)
+  // Só com cena própria na TV o celular vira controle.
+  const onTv = tvOn && TV_SCENE_MODES.includes(game.modeId)
 
   // Abre o tour automaticamente na primeira vez que este jogador encontra este
   // modo. PRECISA ser useEffect (não o padrão de ajuste-durante-o-render usado
@@ -381,7 +385,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const playRef = useRef(play)
   useEffect(() => { playRef.current = play }, [play])
   useEffect(() => { if (mustAct) playRef.current('vez') }, [mustAct])
-  const playsShared = isHost || sessionMode === 'online'
+  // Com a cena na TV, quem toca é ela.
+  const playsShared = !onTv && (isHost || sessionMode === 'online')
   const lastPhase = useRef(game.phase)
   useEffect(() => {
     if (lastPhase.current === game.phase) return
@@ -638,11 +643,13 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             onVote={sendCardVote}
             onSound={playShared}
             onClose={skipPendingGuesses}
+            onTv={onTv}
           />
         )}
         {game.phase === 'roundReveal' && game.onca?.lastRound && (
+          <TvHold key={game.onca.ballot} on={onTv} ms={oncaRoundMs(game.onca.lastRound)}>
           <PhaseCardReveal
-            key={game.onca.ballot}
+            settled={onTv}
             onca={game.onca}
             round={game.onca.lastRound}
             onSound={playShared}
@@ -651,6 +658,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             loading={loading}
             onNext={sendAdvanceReveal}
           />
+          </TvHold>
         )}
 
         {/* ── pistas ── */}
@@ -666,6 +674,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             onSound={playShared}
             onExpire={refetch}
             preview={_devPistas}
+            onTv={onTv}
           />
         )}
 
@@ -703,7 +712,9 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
 
         {/* ── Fase: reveal ── */}
         {game.phase === 'reveal' && game.result && (
+          <TvHold on={onTv} ms={game.modeId === 'pistas' ? PISTAS_END_MS : oncaEndMs(game.result.oncaAwards?.length ?? 0)}>
           <PhaseReveal
+            settled={onTv}
             result={game.result}
             players={game.players}
             clues={game.clues}
@@ -724,6 +735,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             pistas={game.pistas}
             onSound={playShared}
           />
+          </TvHold>
         )}
 
       </div>

@@ -13,7 +13,7 @@ import { OncaFan, OncaScoreboard, formatCards, useSteps } from './parts'
 const FIRST_AWARD_MS = 700
 const PER_AWARD_MS = 2200
 
-const AWARDS: Record<OncaAward['id'], { name: string; why: (a: OncaAward, target?: string) => string }> = {
+export const AWARDS: Record<OncaAward['id'], { name: string; why: (a: OncaAward, target?: string) => string }> = {
   narcisista:  { name: 'Narcisista', why: (a) => `Votou no próprio nome ${times(a.count)}` },
   perseguidor: { name: 'Perseguidor', why: (a, target) => `Votou ${times(a.count)} em ${target ?? 'uma pessoa só'}` },
   maria:       { name: 'Maria vai com as outras', why: (a) => `Foi com a maioria ${times(a.count)}` },
@@ -28,7 +28,7 @@ function times(n: number) {
 
 /** Prêmios um por um; depois a coroa cai em quem venceu. */
 export function OncaRevealView({
-  result, players, onca, currentPlayerId, isHost, onReset, loading, hostNick, onSound,
+  result, players, onca, currentPlayerId, isHost, onReset, loading, hostNick, onSound, settled = false,
 }: {
   result: NonNullable<GameState['result']>
   players: Player[]
@@ -39,11 +39,13 @@ export function OncaRevealView({
   loading: boolean
   hostNick?: string
   onSound?: (sound: GameSound) => void
+  /** A TV já revelou: mostra o final direto. */
+  settled?: boolean
 }) {
   const byId = new Map(players.map((p) => [p.id, p]))
   const awards = (result.oncaAwards ?? []).filter((a) => a.playerIds.some((id) => byId.has(id)))
   const [step, skip] = useSteps(awards.map((_, i) => (i === 0 ? FIRST_AWARD_MS : PER_AWARD_MS)).concat(awards.length ? PER_AWARD_MS : []))
-  const crowned = step >= (awards.length ? awards.length + 1 : 0)
+  const crowned = settled || step >= (awards.length ? awards.length + 1 : 0)
   const winners = (result.winnerPlayerIds ?? []).map((id) => byId.get(id)).filter((p): p is Player => !!p)
 
   const hasWinner = winners.length > 0
