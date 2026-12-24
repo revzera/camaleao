@@ -11,7 +11,7 @@ import { useSecondsLeft } from '@/lib/hooks/use-seconds-left'
 import { OncaCardBack, OncaCardDeal, OncaCardFace } from './parts'
 
 export function PhaseCardVoting({
-  gameId, onca, players, expiresAt, currentPlayerId, isHost, loading, onVote, onClose, onSound,
+  gameId, onca, players, expiresAt, currentPlayerId, isHost, loading, onVote, onClose, onSound, onTv = false,
 }: {
   gameId: string
   onca: OncaState
@@ -23,6 +23,8 @@ export function PhaseCardVoting({
   onVote: (targetId: string, ballot: string) => Promise<boolean>
   onClose: () => void
   onSound: (sound: GameSound) => void
+  /** A carta está grande na TV: aqui fica só o voto. */
+  onTv?: boolean
 }) {
   const [vote, setVote] = useState<string | null>(null)
   const seconds = useSecondsLeft(expiresAt)
@@ -77,7 +79,9 @@ export function PhaseCardVoting({
       ) : (
         <p className="phase-round">Carta {onca.roundNumber}</p>
       )}
-      {card ? (
+      {onTv && !iRead ? (
+        <h2 className="phase-title">{isRevote ? 'Vote de novo' : 'Leia na TV e jogue a carta em alguém'}</h2>
+      ) : card ? (
         <h2 className="phase-question">{card.text}</h2>
       ) : (
         <h2 className="phase-question" role={iRead ? 'status' : undefined}>
@@ -106,7 +110,7 @@ export function PhaseCardVoting({
           ? <OncaCardFace theme={card.theme} number={onca.roundNumber} className="toss-card" />
           : <OncaCardBack className="toss-card" />}
       </TableRing>
-      {card && !isRevote && <OncaCardDeal {...card} number={onca.roundNumber} />}
+      {card && !isRevote && !onTv && <OncaCardDeal {...card} number={onca.roundNumber} />}
 
       <p className="phase-status" role="status">
         <span>{count} de {total} votaram</span>

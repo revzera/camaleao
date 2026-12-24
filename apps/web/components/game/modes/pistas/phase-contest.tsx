@@ -8,13 +8,14 @@ import { TimeBar } from '@/components/game/shared/answer-countdown-bar'
 import type { Player } from '@/components/game/game-types'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
 import { useSecondsLeft } from '@/lib/hooks/use-seconds-left'
+import { LookAtTv } from '@/components/game/tv-watch'
 import type { PistasState } from '@/lib/game/modes/pistas'
 import { PistasCardScene } from './card-scene'
 import type { SendMove } from './phase-table'
 
 const VOTE_SECONDS = 5
 
-export function PhasePistasContest({ pistas, players, meId, isHost, loading, expiresAt, onMove, onSound }: {
+export function PhasePistasContest({ pistas, players, meId, isHost, loading, expiresAt, onMove, onSound, onTv = false }: {
   pistas: PistasState
   players: Player[]
   meId: string
@@ -23,6 +24,7 @@ export function PhasePistasContest({ pistas, players, meId, isHost, loading, exp
   expiresAt: number | null
   onMove: SendMove
   onSound: (sound: GameSound) => void
+  onTv?: boolean
 }) {
   const contest = pistas.contest!
   const seconds = useSecondsLeft(expiresAt)
@@ -43,7 +45,7 @@ export function PhasePistasContest({ pistas, players, meId, isHost, loading, exp
         {who && <Avatar nick={who.nick} color={who.color} size={72} />}
         <p><small>{mine ? 'Você chutou' : `${who?.nick ?? 'Alguém'} chutou`}</small><strong>{contest.text}</strong></p>
       </div>
-      <PistasCardScene pistas={pistas} />
+      {onTv ? !canVote && <LookAtTv /> : <PistasCardScene pistas={pistas} />}
       <ActionBar>
         <p className="phase-status" role="status">
           <span>{canVote ? 'Esse chute valeu?' : mine ? 'A galera está decidindo' : voted ? 'Voto dado' : 'Só esperar'}</span>

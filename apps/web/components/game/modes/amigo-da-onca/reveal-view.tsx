@@ -8,12 +8,12 @@ import { Avatar } from '@/components/ui/avatar'
 import { WinnerHero } from '@/components/table/winner-hero'
 import type { GameState, OncaAward, OncaState, Player } from '@/components/game/game-types'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
-import { OncaFan, OncaScoreboard, formatCards, useSteps } from './parts'
+import { OncaDeck, OncaFan, OncaScoreboard, formatCards, useSteps } from './parts'
 
 const FIRST_AWARD_MS = 700
 const PER_AWARD_MS = 2200
 
-const AWARDS: Record<OncaAward['id'], { name: string; why: (a: OncaAward, target?: string) => string }> = {
+export const AWARDS: Record<OncaAward['id'], { name: string; why: (a: OncaAward, target?: string) => string }> = {
   narcisista:  { name: 'Narcisista', why: (a) => `Votou no próprio nome ${times(a.count)}` },
   perseguidor: { name: 'Perseguidor', why: (a, target) => `Votou ${times(a.count)} em ${target ?? 'uma pessoa só'}` },
   maria:       { name: 'Maria vai com as outras', why: (a) => `Foi com a maioria ${times(a.count)}` },
@@ -28,7 +28,7 @@ function times(n: number) {
 
 /** Prêmios um por um; depois a coroa cai em quem venceu. */
 export function OncaRevealView({
-  result, players, onca, currentPlayerId, isHost, onReset, loading, hostNick, onSound,
+  result, players, onca, currentPlayerId, isHost, onReset, loading, hostNick, onSound, settled = false,
 }: {
   result: NonNullable<GameState['result']>
   players: Player[]
@@ -39,14 +39,19 @@ export function OncaRevealView({
   loading: boolean
   hostNick?: string
   onSound?: (sound: GameSound) => void
+  /** A TV já revelou: mostra o final direto. */
+  settled?: boolean
 }) {
   const byId = new Map(players.map((p) => [p.id, p]))
   const awards = (result.oncaAwards ?? []).filter((a) => a.playerIds.some((id) => byId.has(id)))
   const [step, skip] = useSteps(awards.map((_, i) => (i === 0 ? FIRST_AWARD_MS : PER_AWARD_MS)).concat(awards.length ? PER_AWARD_MS : []))
-  const crowned = step >= (awards.length ? awards.length + 1 : 0)
+  const crowned = settled || step >= (awards.length ? awards.length + 1 : 0)
   const winners = (result.winnerPlayerIds ?? []).map((id) => byId.get(id)).filter((p): p is Player => !!p)
 
   const hasWinner = winners.length > 0
+  const cardsOf = (id: string) => (result.oncaCards ?? []).filter((c) => c.shares[id])
+  const mine = cardsOf(currentPlayerId)
+  const played = !!onca && currentPlayerId in onca.scores
   useEffect(() => { if (step > 0 && !crowned) onSound?.('premio') }, [step, crowned, onSound])
   useEffect(() => { if (crowned && hasWinner) onSound?.('coroa') }, [crowned, hasWinner, onSound])
   useEffect(() => {
@@ -99,11 +104,20 @@ export function OncaRevealView({
         )}
       </WinnerHero>
 
-      {winners.map((w) => {
-        const cards = (result.oncaCards ?? []).filter((c) => c.shares[w.id])
+      {played && result.oncaCards && (
+        <section>
+          <h3 className="cml-label">As cartas que você levou</h3>
+          {mine.length > 0
+            ? <OncaDeck cards={mine} ownerId={currentPlayerId} label="As cartas que você levou" />
+            : <p className="phase-lead">Nenhuma. Ninguém achou que era a sua cara.</p>}
+        </section>
+      )}
+
+      {winners.filter((w) => w.id !== currentPlayerId).map((w) => {
+        const cards = cardsOf(w.id)
         return cards.length > 0 && (
           <section key={w.id}>
-            {winners.length > 1 && <h3 className="cml-label">As cartas de {w.nick}</h3>}
+            <h3 className="cml-label">As cartas de {w.nick}</h3>
             <OncaFan cards={cards} />
           </section>
         )

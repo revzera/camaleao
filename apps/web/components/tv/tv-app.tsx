@@ -54,7 +54,7 @@ function TvStart({ onReady, siteUrl }: { onReady: (state: TvState) => void; site
         <p role="alert" className="tv-error">{error}</p>
         {/* Página inteira de novo: a TV larga o que estava fazendo. */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a href="/">Voltar pro site</a>
+        <a href="/?site=1">Voltar pro site</a>
       </div>
     </TvStage>
   )
@@ -133,7 +133,7 @@ function TvRoom({ state, siteUrl, offline, refetch, onExit }: {
           ? Scene ? <Scene game={game} resumed={moment(game) === openedAt} onSound={onSound} /> : <TvPlainGame game={game} />
           : <TvLobby room={room} inviteUrl={`${siteUrl}/room/${room.code}`} arrived={arrived.map((p) => p.id)} />}
 
-        <p className="tv-toast" role="status">{offline ? <span>Sem conexão. Tentando voltar...</span> : !game && arrived.length > 0 && <span key={arrived.length}>{names(arrived.map((p) => p.nick))}</span>}</p>
+        <p className="tv-toast" role="status">{offline ? <span className="is-offline">Sem conexão, voltando...</span> : !game && arrived.length > 0 && <span key={arrived.length}>{names(arrived.map((p) => p.nick))}</span>}</p>
 
         <nav className={`tv-tools ${game ? 'is-quiet' : ''}`} aria-label="TV">
           {!unlocked

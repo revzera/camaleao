@@ -84,7 +84,7 @@ export function OncaCardDeal(props: { text: string; theme: string; number: numbe
 }
 
 /** Empate final: a mesma carta em duas metades que se afastam. */
-export function OncaCardTorn(props: { text: string; theme: string; number: number }) {
+export function OncaCardTorn(props: { text?: string; theme: string; number: number }) {
   return (
     <div className="onca-torn">
       <div className="onca-half onca-half--l"><OncaCardFace {...props} /></div>
@@ -98,6 +98,24 @@ export function OncaCardBack({ size = 'sm', className = '' }: { size?: 'sm' | 'm
     <div className={`onca-card onca-card--${size} ${className}`} aria-hidden>
       <div className="onca-card-in"><OncaRosettes /></div>
     </div>
+  )
+}
+
+/** As cartas que uma pessoa levou, inteiras e com a pergunta, lado a lado. */
+export function OncaDeck({ cards, ownerId, label }: {
+  cards: { text: string; theme: string; shares: Record<string, number> }[]
+  ownerId: string
+  label: string
+}) {
+  return (
+    <ul className="onca-deck" aria-label={label} tabIndex={cards.length > 1 ? 0 : undefined}>
+      {cards.map((c, i) => (
+        <li key={i}>
+          <OncaCardFace text={c.text} theme={c.theme} number={i + 1} />
+          {c.shares[ownerId] === 1 && <small>Meia carta</small>}
+        </li>
+      ))}
+    </ul>
   )
 }
 
