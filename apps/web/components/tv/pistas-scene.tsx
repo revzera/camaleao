@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ThumbsDown, ThumbsUp, X } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import type { Player } from '@/components/game/game-types'
+import { useBoardImage } from '@/components/game/modes/pistas/board-image'
 import { boardArt } from '@/components/game/modes/pistas/board-layout'
 import { PistasBoardScene } from '@/components/game/modes/pistas/board-scene'
 import { PistasCardScene, themeName } from '@/components/game/modes/pistas/card-scene'
@@ -28,7 +29,7 @@ export function TvPistas({ game, resumed, onSound }: TvSceneProps) {
   const { pistas, players, phase } = game
   const goal = pistas?.goal
   // Baixa o tabuleiro enquanto a carta rola, pra ele já aparecer pronto.
-  useEffect(() => { if (goal) new Image().src = boardArt(goal).image }, [goal])
+  useBoardImage(goal ? boardArt(goal).image : null)
   if (!pistas) return null
   const shared = { pistas, players, resumed, onSound }
   if (phase === 'reveal') return <Finish {...shared} result={game.result} />

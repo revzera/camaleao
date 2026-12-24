@@ -5,6 +5,7 @@ import { Avatar } from '@/components/ui/avatar'
 import type { Person } from '@/components/table/table-ring'
 import { reducedMotion } from '@/components/game/modes/amigo-da-onca/parts'
 import { HOP_MS, REST_MS, WAIT_MS, moversOf } from './board-walk'
+import { useBoardImage } from './board-image'
 import { BOARD_H, BOARD_W, LIGHTS, UNIT, boardArt, clampCamera, closeCamera, tokenSpot, wideCamera, type Camera, type Spot } from './board-layout'
 
 /** Com mais gente que isto, os bonecos perdem o contorno pra não pesar no celular. */
@@ -42,6 +43,7 @@ export function PistasBoardScene({ goal, scores, before, people, meId, explore =
   }, [])
 
   const { image, houses, rooms } = useMemo(() => boardArt(goal), [goal])
+  const drawing = useBoardImage(image)
   const house = (points: number | undefined) => Math.min(goal, Math.max(0, points ?? 0))
   const movers = before ? moversOf(goal, scores, before, people.map((p) => p.id)) : []
   const total = movers.reduce((sum, m) => sum + m.to - m.from, 0)
@@ -141,7 +143,7 @@ export function PistasBoardScene({ goal, scores, before, people, meId, explore =
       >
         {[0, 1, 2].map((i) => <i key={i} className="pis-smoke" style={{ ...put(LIGHTS.chimney, UNIT * 0.5), animationDelay: `${i * -1.8}s` }} />)}
         {/* eslint-disable-next-line @next/next/no-img-element -- desenho pronto, no tamanho certo */}
-        <img src={image} alt="" draggable={false} />
+        {drawing && <img src={drawing} alt="" draggable={false} />}
         {LIGHTS.lamps.map((l, i) => <i key={i} className="pis-lamp" style={{ ...put(l, UNIT * 2.2), animationDelay: `${i * -0.6}s` }} />)}
         <i className="pis-lamp pis-fire" style={put(LIGHTS.fire, UNIT * 1.8)} />
         {target && <i className="pis-target" style={{ left: target.x, top: target.y, width: UNIT * 0.95, height: UNIT * 0.36 }} />}

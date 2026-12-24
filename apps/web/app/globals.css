@@ -796,6 +796,8 @@ button.seat:not(:disabled) { cursor: pointer; }
 
 .tv-toast { position: absolute; z-index: 9; left: 48px; bottom: 22px; pointer-events: none; }
 .tv-toast span { display: inline-block; padding: 12px 30px 15px; border-radius: 34px; background: #fff; color: #141414; font-size: 32px; font-weight: 800; animation: reveal-pop 0.35s ease-out both; }
+/* Menor, pra não cobrir o nome do cômodo no tabuleiro. */
+.tv-toast .is-offline { padding: 8px 20px 10px; font-size: 24px; }
 .tv-tools { position: absolute; z-index: 10; right: 48px; bottom: 24px; display: flex; gap: 10px; }
 .tv-tools button { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px; border-radius: 23px; background: rgb(0 0 0 / 0.3); color: #fff; font-size: 18px; font-weight: 800; white-space: nowrap; cursor: pointer; }
 .tv-tools .is-main { background: var(--card); color: #141414; }
