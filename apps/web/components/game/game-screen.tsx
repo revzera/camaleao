@@ -18,6 +18,7 @@ import { SecretCard } from '@/components/ui/secret-card'
 import { Sheet } from '@/components/ui/sheet'
 import { Table } from '@/components/ui/table'
 import { useGameSounds, type GameSound } from '@/lib/hooks/use-game-sounds'
+import { TvNotice, useTvOn } from '@/components/ui/tv-notice'
 import { SoundToggle } from '@/components/ui/sound-toggle'
 import { PlayerFaces } from '@/components/ui/player-faces'
 import { useWakeLock } from '@/lib/hooks/use-wake-lock'
@@ -76,6 +77,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const [flagStatus, setFlagStatus] = useState<'idle' | 'sending' | 'done'>('idle')
   const [tourOpen, setTourOpen] = useState(false)
   const tour = MODE_TOURS[game.modeId]
+  const tvOn = useTvOn(game.tv)
 
   // Abre o tour automaticamente na primeira vez que este jogador encontra este
   // modo. PRECISA ser useEffect (não o padrão de ajuste-durante-o-render usado
@@ -172,6 +174,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   useAblyEvent(`room:${roomCode}`, 'character:assigned', refetch)
   useAblyEvent(`room:${roomCode}`, 'character:vote-cast', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:left', refetch)
+  useAblyEvent(`room:${roomCode}`, 'tv:changed', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:joined', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:kicked', (msg) => {
     if (msg.data?.playerId === currentPlayerId) {
@@ -412,6 +415,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     <Table modeId={game.modeId} style={{ position: 'relative', zIndex: 0, minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
       {offline && <p role="status" className="cml-offline">Sem conexão. Tentando voltar...</p>}
       <ActionError message={actionError} onClose={clearError} />
+      <TvNotice on={tvOn} />
       <GameHeader
         eyebrow={`${roomCode} · ${phaseLabel(game.phase, game.modeId)}`}
         title={mustAct ? 'Sua vez!' : phaseTitleShort(game.phase, game.modeId)}

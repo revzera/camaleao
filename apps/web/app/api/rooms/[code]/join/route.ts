@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { z } from 'zod'
 import { prisma } from '@/lib/db/prisma'
 import { getRoomPublicState } from '@/lib/game/rooms'
+import { ensureHost } from '@/lib/game/host'
 import { setPlayerIdCookie, getPlayerId, issuePlayerToken } from '@/lib/session'
 import { touchDeviceId } from '@/lib/device'
 import { linkPlayerDevice } from '@/lib/game/content/seen'
@@ -73,6 +74,10 @@ export async function POST(
     data: { roomId: room.id, nick, color, face, isHost: false, connected: true },
   })
 
+  // Sala criada pela TV nasce sem host: é de quem entrar primeiro. A trava do
+  // ensureHost deixa só um, mesmo com dois celulares entrando juntos.
+  const newHostId = room.players.some((p) => p.isHost) ? null : await ensureHost(room.id)
+
   const cookieStore = await cookies()
   setPlayerIdCookie(cookieStore, player.id)
   await linkPlayerDevice(player.id, touchDeviceId(cookieStore))
@@ -82,6 +87,7 @@ export async function POST(
       playerId: player.id,
       nick,
     })
+    if (newHostId) await getRoomChannel(code).publish('host:transferred', { newHostId })
   } catch {
     // Ably não configurado — ignora em dev
   }

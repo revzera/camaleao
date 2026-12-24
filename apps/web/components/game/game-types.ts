@@ -1,4 +1,5 @@
 import type { PistasState } from '@/lib/game/modes/pistas'
+import type { TvStatus } from '@/lib/game/tv-status'
 
 export interface Player {
   id: string
@@ -96,6 +97,8 @@ export interface GameState {
     characters?: { playerId: string; nick: string; color: string; character: string | null; image: string | null; note: string; solved?: boolean; solvedOrder?: number | null; points?: number }[]
   } | null
   players: Player[]
+  /** Situação da TV da sala; null quando a sala não tem TV. */
+  tv?: TvStatus
   // who-knows-you
   teams: Record<string, { playerId: string; nick: string; color: string }[]> | null
   teamNames: Record<string, string> | null

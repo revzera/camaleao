@@ -6,7 +6,7 @@ import qrcode from 'qrcode-generator'
 import { Sheet } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 
-function QrImage({ value }: { value: string }) {
+export function QrImage({ value }: { value: string }) {
   const { size, path } = useMemo(() => {
     const qr = qrcode(0, 'M')
     qr.addData(value)
