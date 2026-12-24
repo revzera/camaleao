@@ -7,13 +7,14 @@ import { Sheet } from '@/components/ui/sheet'
 import type { Player } from '@/components/game/game-types'
 import type { PistasState } from '@/lib/game/modes/pistas'
 import type { Power } from '@/lib/game/modes/pistas-rules'
+import { POWER_NAMES } from './power-names'
 
 export const POWER_INFO: Record<Power, { name: string; desc: string; icon: LucideIcon }> = {
-  trocar:  { name: 'Trocar carta', desc: 'Joga fora a carta da mesa e vem outra.', icon: RefreshCw },
-  extra:   { name: 'Chute extra', desc: 'Mais um chute seu nesta pista.', icon: Copy },
-  secreta: { name: 'Pista secreta', desc: 'Abre uma pista só pra você.', icon: Eye },
-  congela: { name: 'Congela', desc: 'Alguém fica sem chutar na próxima pista.', icon: Snowflake },
-  dobro:   { name: 'Dobro', desc: 'Se você acertar esta carta, vale em dobro.', icon: Zap },
+  trocar:  { name: POWER_NAMES.trocar, desc: 'Joga fora a carta da mesa e vem outra.', icon: RefreshCw },
+  extra:   { name: POWER_NAMES.extra, desc: 'Mais um chute seu nesta pista.', icon: Copy },
+  secreta: { name: POWER_NAMES.secreta, desc: 'Abre uma pista só pra você.', icon: Eye },
+  congela: { name: POWER_NAMES.congela, desc: 'Alguém fica sem chutar na próxima pista.', icon: Snowflake },
+  dobro:   { name: POWER_NAMES.dobro, desc: 'Se você acertar esta carta, vale em dobro.', icon: Zap },
 }
 
 /** Quem ainda dá pra congelar. */

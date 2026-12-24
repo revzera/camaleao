@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest'
+import { oncaRoundMs, pistasBoardMs } from '@/components/game/tv-timing'
+import { SIMPLE_PAGE, SIMPLE_SCRIPT } from '@/app/tv/simples/page-html'
+import { simpleScreen } from './tv-simple'
+import type { TvState } from './tv'
+
+const players = ['Ana', 'Bia', '<img src=x onerror=alert(1)>'].map((nick, i) => ({ id: `p${i}`, nick, color: '#3A47A6', face: null, isHost: i === 0, connected: true }))
+const ids = players.map((p) => p.id)
+const round = { cardId: 'x', text: 'Quem some?', theme: 'caos', votes: { p0: 'p1', p1: 'p1', p2: 'p0' }, shares: { p1: 2 } }
+const onca = {
+  goal: 5, scores: { p0: 0, p1: 2, p2: 0 }, activePlayerIds: ids, roundNumber: 1, ballot: '0', readerId: null,
+  card: { text: 'Quem some?', theme: 'caos' }, votedPlayerIds: ['p0'], revoteCandidates: null, lastRound: null, hasWinner: false,
+}
+const pistas = {
+  goal: 30, cardNumber: 1, theme: 'comida', clues: [{ spot: 6, text: 'Visto casaco amarelo.' }], answer: null, activePlayerIds: ids,
+  mediatorId: 'p0', pickerId: 'p1', guessesLeft: { p1: 1 }, guesses: [], powerLog: [], markedId: null, contest: null, outcome: null,
+  scores: { p0: 0, p1: 4, p2: 0 },
+}
+const outcome = {
+  cardNumber: 1, theme: 'comida', answer: 'Banana', opened: 1, winnerId: 'p1', points: 4, doubled: false,
+  mediatorId: null, mediatorPoints: 0, contestLostBy: null, before: { p0: 0, p1: 0, p2: 0 },
+}
+
+function screen(game: Record<string, unknown> | null, room: Record<string, unknown> = {}) {
+  return simpleScreen({
+    room: { id: 'r', code: 'ABC234', modeId: 'pistas', config: {}, players, ...room },
+    game: game && { id: 'g', players, turnExpiresAt: null, result: null, ...game }, serverNow: 1000,
+  } as unknown as TvState, 'https://camaleaotv.vercel.app')
+}
+const waits = (html: string) => [...html.matchAll(/data-(?:ate|depois)="(\d+)"/g)].map((m) => Number(m[1]))
+
+describe('TV simples', () => {
+  it('a página só usa o que um navegador de 2015 entende', () => {
+    expect(() => new Function(SIMPLE_SCRIPT)).not.toThrow()
+    expect(SIMPLE_SCRIPT).not.toMatch(/=>|`|\b(let|const|class|async|await)\b|\.\.\./)
+    expect(SIMPLE_SCRIPT).not.toMatch(/fetch\(|Promise|\.closest|\.remove\(|NodeList|classList/)
+    expect(SIMPLE_PAGE).not.toMatch(/var\(--|grid|[;{]gap:|inset:|clamp\(|color-mix|\.webp/)
+  })
+  it('sem sala, mostra o botão de abrir', () => {
+    expect(simpleScreen(null, 'https://camaleaotv.vercel.app').html).toContain('id="abrir"')
+  })
+  it('no lobby, QR em GIF, código e quem entrou, sem deixar um apelido virar HTML', () => {
+    const { html } = screen(null)
+    expect(html).toContain('src="data:image/gif;base64,')
+    expect(html).toContain('ABC234')
+    expect(html).toContain('3 na mesa')
+    expect(html).not.toContain('<img src=x')
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;')
+  })
+  it('na votação, diz quem já votou e nunca em quem', () => {
+    const { html } = screen({ modeId: 'amigo-da-onca', phase: 'cardVoting', onca })
+    expect(html).toContain('1 de 3 votaram')
+    expect(html.match(/votou<\/i>/g)).toHaveLength(1)
+  })
+  it('a revota tem contagem', () => {
+    const s = screen({ modeId: 'amigo-da-onca', phase: 'cardVoting', turnExpiresAt: 11_000, onca: { ...onca, revoteCandidates: ['p0', 'p1'] } })
+    expect(s.endsIn).toBe(10_000)
+    expect(s.html).toContain('Entre Ana e Bia')
+  })
+  it('revela a carta e os votos antes de o celular mostrar', () => {
+    const { html } = screen({ modeId: 'amigo-da-onca', phase: 'roundReveal', onca: { ...onca, lastRound: round } })
+    expect(html).toContain('Bia levou a carta')
+    expect(html).toContain('2 votos em Bia')
+    expect(Math.max(...waits(html)) + 2500).toBeLessThan(oncaRoundMs(round as never))
+  })
+  it('no fim, as cartas de quem ganhou com as frases', () => {
+    const { html } = screen({
+      modeId: 'amigo-da-onca', phase: 'reveal', onca,
+      result: { winnerPlayerIds: ['p1'], oncaAwards: [], oncaCards: [{ text: 'Quem some?', theme: 'caos', shares: { p1: 2 } }, { text: 'Quem chora?', theme: 'amor', shares: { p0: 2 } }] },
+    })
+    expect(html).toContain('As cartas de Bia')
+    expect(html).toContain('Quem some?')
+    expect(html).not.toContain('Quem chora?')
+  })
+  it('Pistas: a carta, o tabuleiro em JPG com todo mundo e a chegada', () => {
+    expect(screen({ modeId: 'pistas', phase: 'cluePicking', pistas }).html).toContain('Visto casaco amarelo.')
+    const board = screen({ modeId: 'pistas', phase: 'clueBoard', pistas: { ...pistas, answer: 'Banana', outcome } }).html
+    expect(board).toContain('/boards/casarao-30.jpg')
+    expect(board.match(/peao/g)).toHaveLength(3)
+    expect(board).toContain('Bia anda 4 casas')
+    expect(Math.max(...waits(board)) + 2500).toBeLessThanOrEqual(pistasBoardMs({ ...pistas, outcome } as never) + 2500)
+    expect(screen({ modeId: 'pistas', phase: 'reveal', pistas, result: { winnerPlayerIds: ['p1'], reason: 'Chegou' } }).html).toContain('Chegou ao baú')
+  })
+  it('nos outros jogos, manda olhar pro celular', () => {
+    expect(screen({ modeId: 'word-hint', phase: 'voting' }).html).toContain('Olhem pro celular')
+  })
+})

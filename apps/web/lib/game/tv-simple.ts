@@ -1,0 +1,246 @@
+import qrcode from 'qrcode-generator'
+import { AWARDS, formatCards } from '@/components/game/modes/amigo-da-onca/awards'
+import type { GameState, OncaState, Player } from '@/components/game/game-types'
+import { boardArt, tokenSpot, BOARD_H, BOARD_W, UNIT } from '@/components/game/modes/pistas/board-layout'
+import { POWER_NAMES } from '@/components/game/modes/pistas/power-names'
+import { phaseLabel } from '@/components/game/phase-copy'
+import { ANSWER_MS, oncaEndSteps, oncaRoundSteps } from '@/components/game/tv-timing'
+import { roundOf } from '@/components/tv/round-of'
+import { voteGroups } from '@/components/tv/vote-groups'
+import { textOn } from '@/components/ui/text-on'
+import { defaultFace, faceUrl } from './content/player-faces'
+import { PISTAS_THEMES } from './content/library/pistas/card'
+import { lookOf } from './modes/look'
+import { modesMeta } from './modes/meta'
+import type { PistasState } from './modes/pistas'
+import { CLUES_PER_CARD } from './modes/pistas-rules'
+import type { TvState } from './tv'
+
+// A TV simples: o servidor monta o HTML pronto e a TV só troca o conteúdo.
+// Feita pra navegador de 2015: sem grid, sem gap, sem variável de CSS, sem webp.
+// As medidas são em rem; a página faz 128 x 72 rem caber na tela.
+
+/** Pedaço de HTML já seguro. Tudo que entra no meio é escapado. */
+class Html { constructor(readonly raw: string) {} }
+type Part = Html | string | number | false | null | undefined | Part[]
+
+const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+function toRaw(part: Part): string {
+  if (Array.isArray(part)) return part.map(toRaw).join('')
+  if (part instanceof Html) return part.raw
+  if (part === false || part === null || part === undefined) return ''
+  return String(part).replace(/[&<>"']/g, (c) => ESC[c])
+}
+function html(strings: TemplateStringsArray, ...parts: Part[]): Html {
+  return new Html(strings.reduce((out, s, i) => out + s + (i < parts.length ? toRaw(parts[i]) : ''), ''))
+}
+
+export interface SimpleScreen {
+  /** Muda quando a tela é outra: aí as esperas (`data-depois`) recomeçam. */
+  key: string
+  html: string
+  color: string
+  /** Contagem na tela, em ms a partir de agora. */
+  endsIn: number | null
+}
+
+type Person = Pick<Player, 'id' | 'nick' | 'color'> & { face?: string | null }
+const safeColor = (color: string) => (/^#[0-9a-f]{3,8}$/i.test(color) ? color : '#141414')
+
+function face(p: Person, size: number): Html {
+  const color = safeColor(p.color)
+  return html`<img class="rosto" src="${faceUrl(p.face ?? defaultFace(p.nick))}" alt="" style="width:${size}rem;height:${size}rem;background:${color}">`
+}
+const chip = (p: Person, size: number, extra?: Part) => {
+  const color = safeColor(p.color)
+  return html`<span class="gente" style="font-size:${size * 0.5}rem;background:${color};color:${textOn(color)}">${face(p, size)}<b>${p.nick}</b>${extra}</span>`
+}
+/** Rosto e nome num tamanho que cabe até 20 pessoas. */
+const crowdSize = (n: number) => (n <= 6 ? 8 : n <= 12 ? 6 : 4.6)
+const crowd = (people: Person[], extra?: (p: Person) => Part, size = crowdSize(people.length)) =>
+  html`<div class="roda">${people.map((p) => chip(p, size, extra?.(p)))}</div>`
+
+function names(list: string[]) {
+  return list.length > 1 ? `${list.slice(0, -1).join(', ')} e ${list[list.length - 1]}` : list[0] ?? ''
+}
+
+function ranking(people: Person[], value: (id: string) => Part, lit: string[] = []): Html {
+  const many = people.length > 10
+  return html`<ol class="placar${many ? ' muitos' : ''}">${people.map((p) => html`<li${lit.includes(p.id) ? new Html(' class="aceso"') : ''}>${face(p, many ? 2.8 : 4)}<span>${p.nick}</span><b>${value(p.id)}</b></li>`)}</ol>`
+}
+
+export function qrDataUrl(value: string): string {
+  const qr = qrcode(0, 'M')
+  qr.addData(value)
+  qr.make()
+  // GIF: qualquer navegador abre.
+  return qr.createDataURL(8, 24)
+}
+
+function start(address: string): Html {
+  return html`<div class="meio"><p>${address}/tv</p><h1 class="g">Camaleão</h1><p>A mesa fica aqui. Cada um joga no seu celular.</p>
+<p><button type="button" id="abrir">Usar como TV</button></p><p id="erro"></p></div>`
+}
+
+function lobby(room: TvState['room'], siteUrl: string): Html {
+  const { players } = room
+  const host = players.find((p) => p.isHost)
+  const mode = host ? modesMeta.find((m) => m.id === room.modeId) : undefined
+  const missing = mode ? mode.minPlayers - players.length : 0
+  const summary = typeof room.config?.summary === 'string' ? room.config.summary : ''
+  return html`<div class="lado convite"><img class="qr" alt="QR code" src="${qrDataUrl(`${siteUrl}/room/${room.code}`)}">
+<p>Aponte a câmera ou entre em<br><b>${siteUrl.replace(/^https?:\/\//, '')}</b></p><strong class="codigo">${room.code}</strong></div>
+<div class="corpo"><h1>${players.length === 0 ? 'Quem entrar primeiro é o host'
+    : !mode ? `${host?.nick ?? 'O host'} escolhe o jogo no celular`
+      : missing > 0 ? (missing === 1 ? 'Falta 1 pessoa' : `Faltam ${missing} pessoas`)
+        : `${players.length} na mesa`}</h1>
+${crowd(players, (p) => p.id === host?.id && html`<i>host</i>`, players.length > 12 ? 4 : 5.6)}
+${mode && html`<div class="carta"><h2>${mode.name}</h2><p>${mode.hook}</p>${summary && html`<p class="p">${summary}</p>`}</div>`}</div>`
+}
+
+function onca(game: GameState, state: OncaState): Html {
+  const { players } = game
+  const byId = new Map(players.map((p) => [p.id, p]))
+  const nick = (id: string) => byId.get(id)?.nick ?? 'Quem saiu'
+  const round = game.phase === 'roundReveal' ? state.lastRound : null
+  if (round) {
+    const winners = Object.keys(round.shares)
+    const [suspense] = oncaRoundSteps(round)
+    const groups = voteGroups(round.votes, winners)
+    const voters = Object.keys(round.votes).length
+    const size = voters + groups.length * 2 <= 12 ? 4.6 : voters + groups.length * 2 <= 20 ? 3.8 : 3
+    return html`<div data-ate="${suspense}" class="meio"><h1>${round.text}</h1><p class="g">E a carta vai pra...</p></div>
+<div data-depois="${suspense}"><div class="lado"><div class="carta alta"><h2>${round.text}</h2></div></div>
+<div class="corpo"><h1>${winners.length > 1 ? `${names(winners.map(nick))}: meia pra cada` : `${nick(winners[0])} levou a carta`}</h1>
+<div class="dono">${winners.map((id) => byId.get(id)).map((p) => p && face(p, 13))}</div>
+${winners.length === 1 && html`<p>${formatCards(state.scores[winners[0]] ?? 0)} de ${state.goal} cartas</p>`}
+${groups.map((g) => html`<div class="votos"><h3 style="font-size:${size * 0.55}rem">${g.voterIds.length === 1 ? '1 voto' : `${g.voterIds.length} votos`} em ${nick(g.targetId)}</h3>${g.voterIds.map((id) => {
+    const p = byId.get(id)
+    return p ? chip(p, size, id === g.targetId && html`<i>em si</i>`) : html`<span class="gente">Quem saiu</span>`
+  })}</div>`)}</div></div>`
+  }
+  const people = players.filter((p) => state.activePlayerIds.includes(p.id))
+  const { card, revoteCandidates: tied, readerId, votedPlayerIds: voted } = state
+  return html`<div class="lado"><div class="carta alta"><small>Carta ${state.roundNumber}</small><h2>${card ? card.text : `${readerId ? nick(readerId) : 'O host'} lê a carta em voz alta`}</h2></div></div>
+<div class="corpo"><h1>${tied ? html`Empatou! Votem de novo <b id="seg"></b>` : 'Votem no celular'}</h1>
+${tied && html`<p>Entre ${names(tied.map(nick))}</p>`}
+${crowd(people, (p) => voted.includes(p.id) && html`<i>votou</i>`)}
+<p>${voted.length} de ${people.length} votaram</p></div>`
+}
+
+function oncaEnd(game: GameState): Html {
+  const { players, result, onca: state } = game
+  const byId = new Map(players.map((p) => [p.id, p]))
+  const awards = (result?.oncaAwards ?? []).filter((a) => a.playerIds.some((id) => byId.has(id)))
+  const crown = oncaEndSteps(awards.length).reduce((a, b) => a + b, 0)
+  const winners = (result?.winnerPlayerIds ?? []).map((id) => byId.get(id)).filter((p): p is Player => !!p)
+  const decks = winners.map((p) => ({ p, cards: (result?.oncaCards ?? []).filter((c) => c.shares[p.id]) }))
+  const total = decks.reduce((n, d) => n + d.cards.length + 1, 0)
+  const font = total <= 6 ? 2.7 : total <= 10 ? 2.2 : 1.7
+  const rows = players.filter((p) => state && p.id in state.scores).sort((a, b) => (state!.scores[b.id] ?? 0) - (state!.scores[a.id] ?? 0))
+  return html`${awards.length > 0 && html`<div class="meio" data-ate="${crown}"><h2>Antes da coroa, os prêmios</h2>${awards.map((a, i) => html`<p class="premio" data-depois="${700 + i * 2400}"><b>${AWARDS[a.id].name}: ${names(a.playerIds.map((id) => byId.get(id)?.nick).filter((n): n is string => !!n))}</b><br>${AWARDS[a.id].why(a, a.targetId ? byId.get(a.targetId)?.nick : undefined)}</p>`)}</div>`}
+<div data-depois="${crown}"><div class="lado"><p>${winners.length > 1 ? 'Amigos da Onça oficiais' : 'Amigo da Onça oficial'}</p>
+<h1>${winners.length ? names(winners.map((p) => p.nick)) : 'Ninguém levou carta'}</h1>
+<div class="dono">${winners.map((p) => face(p, winners.length > 1 || rows.length > 8 ? 9 : 16))}</div>${ranking(rows, (id) => formatCards(state?.scores[id] ?? 0), winners.map((w) => w.id))}</div>
+<div class="corpo" style="font-size:${font}rem">${decks.map(({ p, cards }) => html`<h3>As cartas de ${p.nick}</h3>${cards.map((c) => html`<div class="frase">${c.text}${c.shares[p.id] === 1 && html` <i>meia</i>`}</div>`)}`)}</div></div>`
+}
+
+function board(pistas: PistasState, people: Person[]): Html {
+  const { goal, scores } = pistas
+  const { houses, image } = boardArt(goal)
+  const at = (id: string) => Math.max(0, Math.min(goal, scores[id] ?? 0))
+  const H = 70
+  const W = (H * BOARD_W) / BOARD_H
+  const k = W / BOARD_W
+  const pawns = people.map((p) => {
+    const same = people.filter((o) => at(o.id) === at(p.id))
+    const s = tokenSpot(houses, at(p.id), same.indexOf(p), same.length)
+    return { p, y: s.y, x: s.x, size: UNIT * k * 1.35 * s.scale }
+  }).sort((a, b) => a.y - b.y)
+  return html`<div class="casa" style="width:${W.toFixed(2)}rem;height:${H}rem"><img alt="" src="${image.replace('.webp', '.jpg')}">${pawns.map(({ p, x, y, size }) =>
+    html`<img class="rosto peao" alt="${p.nick}" src="${faceUrl(p.face ?? defaultFace(p.nick))}" style="width:${size.toFixed(2)}rem;height:${size.toFixed(2)}rem;left:${(x * k - size / 2).toFixed(2)}rem;top:${(y * k - size).toFixed(2)}rem;background:${safeColor(p.color)}">`)}</div>`
+}
+
+const houses = (n: number) => `${n} ${n === 1 ? 'casa' : 'casas'}`
+
+function pistasScreen(game: GameState, pistas: PistasState): Html {
+  const { players, phase, result } = game
+  const byId = new Map(players.map((p) => [p.id, p]))
+  const nick = (id: string | null) => (id && byId.get(id)?.nick) || 'Alguém'
+  const people = players.filter((p) => pistas.activePlayerIds.includes(p.id)).sort((a, b) => (pistas.scores[b.id] ?? 0) - (pistas.scores[a.id] ?? 0))
+  const score = (id: string) => pistas.scores[id] ?? 0
+
+  if (phase === 'reveal') {
+    const ids = result?.winnerPlayerIds ?? []
+    const winners = people.filter((p) => ids.includes(p.id))
+    return html`${board(pistas, people)}<div class="corpo tab"><p>${winners.length ? 'Chegou ao baú' : 'Fim de jogo'}</p><h1>${winners.length ? names(winners.map((p) => p.nick)) : 'Ninguém ganhou'}</h1>
+<div class="dono">${winners.slice(0, 3).map((p) => face(p, 13))}</div>${result?.reason && html`<p>${result.reason}</p>`}${ranking(people, score, ids)}</div>`
+  }
+
+  const { outcome } = pistas
+  if (phase === 'clueBoard' && outcome) {
+    const winner = outcome.winnerId ? byId.get(outcome.winnerId) : undefined
+    const text = outcome.winnerId ? `${nick(outcome.winnerId)} anda ${houses(outcome.points)}${outcome.doubled ? ', em dobro' : ''}`
+      : outcome.contestLostBy ? `O chute de ${nick(outcome.contestLostBy)} não valeu. Ninguém anda` : 'Ninguém acertou'
+    return html`<div class="meio" data-ate="${ANSWER_MS}"><p>${PISTAS_THEMES[outcome.theme]}. A resposta era</p><h1 class="g">${outcome.answer}</h1>${winner && face(winner, 18)}<p><b>${text}</b></p></div>
+<div data-depois="${ANSWER_MS}">${board(pistas, people)}<div class="corpo tab"><h1>${outcome.answer}</h1><p>${text}.</p>
+${outcome.mediatorId && html`<p>${nick(outcome.mediatorId)}, na mediação, anda ${houses(outcome.mediatorPoints)}.</p>`}${ranking(people, score, outcome.winnerId ? [outcome.winnerId] : [])}</div></div>`
+  }
+
+  const { clues, contest } = pistas
+  const opened = clues.length
+  const card = html`<div class="corpo cheio"><p><b>${PISTAS_THEMES[pistas.theme]}</b> ${opened ? `${opened} de ${CLUES_PER_CARD} pistas` : `Carta ${pistas.cardNumber}`}</p>
+${pistas.answer && html`<h1>${pistas.answer}</h1>`}
+${opened === 0 ? html`<h1>Nenhuma pista aberta ainda</h1>` : clues.slice().reverse().map((c, i) =>
+    html`<div class="pista${i === 0 ? ' nova' : opened > 5 ? ' meia' : ''}" style="font-size:${i === 0 ? 3.8 : opened > 5 ? 2.3 : 2.7}rem"><b>${c.spot + 1}</b> ${c.text}</div>`)}
+${!contest && html`<div class="numeros">${Array.from({ length: CLUES_PER_CARD }, (_, i) => html`<span${clues.some((c) => c.spot === i) ? new Html(' class="usado"') : ''}>${i + 1}</span>`)}</div>`}</div>`
+
+  if (phase === 'clueContest' && contest) {
+    const votes = Object.values(contest.votes)
+    const who = byId.get(contest.playerId)
+    return html`${card}<div class="lado dir">${who && face(who, 12)}<p>${nick(contest.playerId)} chutou</p><h1>${contest.text}</h1>
+<p>${contest.hostDecides ? 'Empatou: o host decide' : html`Valeu? Votem no celular <b id="seg"></b>`}</p><p><b>${votes.filter(Boolean).length}</b> valeu, <b>${votes.filter((v) => !v).length}</b> não valeu</p></div>`
+  }
+  const waiting = Object.keys(pistas.guessesLeft).filter((id) => pistas.guessesLeft[id] > 0)
+  const turn = phase === 'clueMarked' ? pistas.markedId : phase === 'cluePicking' ? pistas.pickerId : waiting.length === 1 ? waiting[0] : null
+  const who = turn ? byId.get(turn) : undefined
+  const status = phase === 'clueMarked' ? `${nick(pistas.markedId)} acertou!`
+    : phase === 'cluePicking' ? (opened >= CLUES_PER_CARD ? 'Acabaram as pistas' : `${nick(pistas.pickerId)} escolhe a pista`)
+      : waiting.length === 1 ? `${nick(waiting[0])} chuta` : waiting.length ? 'Todo mundo pode chutar' : 'Conferindo o chute'
+  const power = pistas.powerLog[pistas.powerLog.length - 1]
+  const tight = people.length > 6
+  return html`${card}<div class="lado dir">${who && !tight && face(who, 9)}<h2>${status}</h2>
+${pistas.mediatorId && html`<p class="p">${nick(pistas.mediatorId)} está na mediação</p>`}
+${power && html`<p class="p">${nick(power.playerId)} usou <b>${POWER_NAMES[power.power]}</b>${power.targetId && ` em ${nick(power.targetId)}`}</p>`}
+${pistas.guesses.slice(-3).map((g) => html`<p class="p"><b>${nick(g.playerId)}:</b> ${g.text ?? 'passou'}</p>`)}
+${ranking(people, score, turn ? [turn] : [])}</div>`
+}
+
+/** Os outros jogos acontecem nos celulares: a TV só acompanha. */
+function plain(game: GameState): Html {
+  const round = roundOf(game)
+  const teams = game.phase !== 'roundReveal' && game.teamScores ? Object.entries(game.teamScores) : []
+  return html`<div class="meio"><p>${phaseLabel(game.phase, game.modeId)}${round && `, ${round.toLowerCase()}`}</p><h1>${modesMeta.find((m) => m.id === game.modeId)?.name}</h1>
+<h1 class="g">Olhem pro celular</h1>${teams.map(([id, points]) => html`<p>${game.teamNames?.[id] ?? 'Time'}: <b>${points}</b></p>`)}${crowd(game.players)}</div>`
+}
+
+/** A tela de agora. Só lê o estado que a sala inteira já recebe. */
+export function simpleScreen(state: TvState | null, siteUrl: string): SimpleScreen {
+  if (!state) return { key: 'inicio', html: start(siteUrl.replace(/^https?:\/\//, '')).raw, color: lookOf(null).table, endsIn: null }
+  const { room, serverNow } = state
+  const game = state.game as unknown as GameState | null
+  if (!game) return { key: `sala:${room.id}`, html: lobby(room, siteUrl).raw, color: lookOf(room.players.length ? room.modeId : null).table, endsIn: null }
+
+  // O rosto escolhido vem da sala; a partida pode não trazer.
+  const faces = new Map(room.players.map((p) => [p.id, p.face]))
+  const withFaces = { ...game, players: game.players.map((p) => ({ ...p, face: p.face ?? faces.get(p.id) })) }
+  const body = game.modeId === 'amigo-da-onca' && (game.phase === 'reveal' || game.onca)
+    ? (game.phase === 'reveal' ? oncaEnd(withFaces) : onca(withFaces, game.onca!))
+    : game.modeId === 'pistas' && game.pistas ? pistasScreen(withFaces, game.pistas) : plain(withFaces)
+  return {
+    key: [game.id, game.phase, game.onca?.ballot ?? game.pistas?.outcome?.cardNumber ?? ''].join(':'),
+    html: body.raw,
+    color: lookOf(game.modeId).table,
+    endsIn: game.turnExpiresAt ? Math.max(0, game.turnExpiresAt - serverNow) : null,
+  }
+}
