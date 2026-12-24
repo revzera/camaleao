@@ -193,7 +193,7 @@ ${outcome.mediatorId && html`<p>${nick(outcome.mediatorId)}, na mediação, anda
 ${pistas.answer && html`<h1>${pistas.answer}</h1>`}
 ${opened === 0 ? html`<h1>Nenhuma pista aberta ainda</h1>` : clues.slice().reverse().map((c, i) =>
     html`<div class="pista${i === 0 ? ' nova' : opened > 5 ? ' meia' : ''}" style="font-size:${i === 0 ? 3.8 : opened > 5 ? 2.3 : 2.7}rem"><b>${c.spot + 1}</b> ${c.text}</div>`)}
-${!contest && html`<div class="numeros">${Array.from({ length: CLUES_PER_CARD }, (_, i) => html`<span${clues.some((c) => c.spot === i) ? new Html(' class="usado"') : ''}>${i + 1}</span>`)}</div>`}</div>`
+${!contest && opened < CLUES_PER_CARD && html`<div class="numeros">${Array.from({ length: CLUES_PER_CARD }, (_, i) => html`<span${clues.some((c) => c.spot === i) ? new Html(' class="usado"') : ''}>${i + 1}</span>`)}</div>`}</div>`
 
   if (phase === 'clueContest' && contest) {
     const votes = Object.values(contest.votes)

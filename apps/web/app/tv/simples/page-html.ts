@@ -23,11 +23,19 @@ export const SIMPLE_SCRIPT = `(function () {
     }
     x.send(null)
   }
+  // Mesa cheia: o bloco que passaria do fim da tela encolhe até caber.
+  function caber() {
+    var blocos = tela.querySelectorAll('.lado,.corpo,.meio'), limite = tela.clientHeight * 0.86, i, k
+    for (i = 0; i < blocos.length; i++) {
+      k = blocos[i].offsetHeight ? Math.min(1, limite / blocos[i].offsetHeight) : 1
+      blocos[i].style.webkitTransform = blocos[i].style.transform = k < 1 ? 'scale(' + k + ')' : ''
+    }
+  }
   function agendar(el, nome, mostrar) {
     var falta = Number(el.getAttribute(nome)) - (new Date().getTime() - desde)
     if (falta <= 0) { el.style.display = mostrar ? '' : 'none'; return }
     el.style.display = mostrar ? 'none' : ''
-    esperas.push(setTimeout(function () { el.style.display = mostrar ? '' : 'none' }, falta))
+    esperas.push(setTimeout(function () { el.style.display = mostrar ? '' : 'none'; caber() }, falta))
   }
   function desenhar(d) {
     fim = d.endsIn === null ? 0 : new Date().getTime() + d.endsIn
@@ -42,6 +50,7 @@ export const SIMPLE_SCRIPT = `(function () {
       var i, antes = tela.querySelectorAll('[data-ate]'), depois = tela.querySelectorAll('[data-depois]')
       for (i = 0; i < antes.length; i++) agendar(antes[i], 'data-ate', false)
       for (i = 0; i < depois.length; i++) agendar(depois[i], 'data-depois', true)
+      caber()
       var abrir = document.getElementById('abrir')
       sair.style.display = abrir ? 'none' : ''
       if (abrir) { abrir.onclick = function () { criar(abrir) }; abrir.focus() }
@@ -82,7 +91,7 @@ export const SIMPLE_SCRIPT = `(function () {
     confirma = 0
     pedir('DELETE', '/api/tv', function () { sair.innerHTML = 'Sair'; buscar() })
   }
-  window.onresize = medir
+  window.onresize = function () { medir(); caber() }
   medir()
   buscar()
   setInterval(buscar, 2500)
@@ -98,6 +107,7 @@ h1{font-size:5rem;line-height:1.1;margin-bottom:1.6rem}h2{font-size:3.8rem;line-
 p{margin-bottom:1.2rem}.p{font-size:2.3rem;margin-bottom:.8rem}.g{font-size:8rem;font-weight:bold;line-height:1.1}
 .meio{padding:9rem 8rem 0;text-align:center}
 .lado{position:absolute;left:4rem;top:4rem;width:38rem;text-align:center}
+.lado,.meio{-webkit-transform-origin:50% 0;transform-origin:50% 0}.corpo{-webkit-transform-origin:0 0;transform-origin:0 0}
 .lado.dir{left:auto;right:4rem}
 .corpo{position:absolute;left:46rem;top:4rem;width:78rem}
 .corpo.cheio{left:4rem}.corpo.tab{left:58rem;width:66rem}

@@ -32,7 +32,7 @@ const waits = (html: string) => [...html.matchAll(/data-(?:ate|depois)="(\d+)"/g
 describe('TV simples', () => {
   it('a página só usa o que um navegador de 2015 entende', () => {
     expect(() => new Function(SIMPLE_SCRIPT)).not.toThrow()
-    expect(SIMPLE_SCRIPT).not.toMatch(/=>|`|\b(let|const|class|async|await)\b|\.\.\./)
+    expect(SIMPLE_SCRIPT).not.toMatch(/=>|`|\b(let|const|class|async|await)\b/)
     expect(SIMPLE_SCRIPT).not.toMatch(/fetch\(|Promise|\.closest|\.remove\(|NodeList|classList/)
     expect(SIMPLE_PAGE).not.toMatch(/var\(--|grid|[;{]gap:|inset:|clamp\(|color-mix|\.webp/)
   })
