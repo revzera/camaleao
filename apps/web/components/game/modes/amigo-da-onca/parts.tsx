@@ -1,5 +1,6 @@
 'use client'
 
+import { formatCards } from './awards'
 import { useEffect, useState, type CSSProperties } from 'react'
 import {
   BriefcaseBusiness, Coins, Crown, Drama, Flame, Frown, Heart, HeartCrack, Hourglass, PartyPopper, Smartphone, type LucideIcon,
@@ -117,13 +118,6 @@ export function OncaDeck({ cards, ownerId, label }: {
       ))}
     </ul>
   )
-}
-
-/** 3 meias cartas -> "1½". */
-export function formatCards(halves: number): string {
-  const whole = Math.floor(halves / 2)
-  if (halves % 2 === 0) return String(whole)
-  return whole === 0 ? '½' : `${whole}½`
 }
 
 /** Placar em cartas. Com `votes`, mostra também quem votou em cada um. */

@@ -6,25 +6,13 @@ import confetti from 'canvas-confetti'
 import { ActionBar, ReplayBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import { WinnerHero } from '@/components/table/winner-hero'
-import type { GameState, OncaAward, OncaState, Player } from '@/components/game/game-types'
+import type { GameState, OncaState, Player } from '@/components/game/game-types'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
-import { OncaDeck, OncaFan, OncaScoreboard, formatCards, useSteps } from './parts'
+import { AWARDS, formatCards } from './awards'
+import { OncaDeck, OncaFan, OncaScoreboard, useSteps } from './parts'
 
 const FIRST_AWARD_MS = 700
 const PER_AWARD_MS = 2200
-
-export const AWARDS: Record<OncaAward['id'], { name: string; why: (a: OncaAward, target?: string) => string }> = {
-  narcisista:  { name: 'Narcisista', why: (a) => `Votou no próprio nome ${times(a.count)}` },
-  perseguidor: { name: 'Perseguidor', why: (a, target) => `Votou ${times(a.count)} em ${target ?? 'uma pessoa só'}` },
-  maria:       { name: 'Maria vai com as outras', why: (a) => `Foi com a maioria ${times(a.count)}` },
-  'do-contra': { name: 'Do contra', why: (a) => `Deu um voto que ninguém mais deu ${times(a.count)}` },
-  santinho:    { name: 'Santinho', why: (a) => (a.count === 0 ? 'Não recebeu nenhum voto' : `Só recebeu ${a.count} ${a.count === 1 ? 'voto' : 'votos'}`) },
-  indeciso:    { name: 'Indeciso', why: (a) => `Trocou de voto ${times(a.count)}` },
-}
-
-function times(n: number) {
-  return n === 1 ? '1 vez' : `${n} vezes`
-}
 
 /** Prêmios um por um; depois a coroa cai em quem venceu. */
 export function OncaRevealView({
