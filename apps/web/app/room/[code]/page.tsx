@@ -68,6 +68,7 @@ export default async function RoomPage({ params }: PageProps) {
       initialSessionMode={room.sessionMode as 'local' | 'online'}
       initialModeId={room.modeId}
       initialConfig={room.config as Record<string, unknown> | null}
+      initialTv={room.tv}
     />
   )
 }

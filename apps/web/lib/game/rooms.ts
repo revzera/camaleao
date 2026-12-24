@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db/prisma'
 import { getRoomStats } from './engine'
+import { tvStatus } from './tv-status'
 
 // Exclui caracteres ambíguos (0/O, 1/I/L)
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -29,7 +30,7 @@ const PUBLIC_CONFIG_KEYS = [
   'excludedCategories', 'rounds', 'impostorCount', 'livesPerPlayer', 'top10EndRule', 'teamsCount', 'playersPerTeam',
   'scoringMode', 'contentRating', 'answerTimeSec', 'qsmScoringMode',
   'oncaReaderId', 'oncaAdult', 'oncaGoal',
-  'pistasGuess', 'pistasJudge', 'pistasPowers', 'pistasGoal', 'wishes', 'hostAsks',
+  'pistasGuess', 'pistasJudge', 'pistasPowers', 'pistasGoal', 'wishes', 'hostAsks', 'summary',
 ] as const
 
 function publicRoomConfig(raw: unknown, isHost: boolean): Record<string, unknown> | null {
@@ -79,5 +80,5 @@ export async function getRoomPublicState(code: string, viewerPlayerId?: string |
 
   const config = publicRoomConfig(room.config, viewerPlayerId === room.hostPlayerId)
 
-  return { ...room, config, stats }
+  return { ...room, config, stats, tv: tvStatus(room.config) }
 }

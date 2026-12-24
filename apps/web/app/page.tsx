@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, MapPin, Wifi } from 'lucide-react'
+import { ArrowRight, MapPin, MonitorPlay, Wifi } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table } from '@/components/ui/table'
@@ -155,6 +155,8 @@ export default function LandingPage() {
             </Button>
           </form>
         )}
+        {/* Recarrega a página de propósito: em TV fraca, começa limpo. */}
+        <a className="home-tv" href="/tv"><MonitorPlay size={20} aria-hidden /> Usar como TV</a>
       </div>
       <FacePicker open={facesOpen} onClose={() => setFacesOpen(false)} color={color} value={face} onChange={setFace} />
     </Table>

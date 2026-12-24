@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { getPlayerId } from '@/lib/session'
 import { prisma } from '@/lib/db/prisma'
 import { getRoomChannel } from '@/lib/realtime/server'
+import { tvStatus } from '@/lib/game/tv-status'
 
 const bodySchema = z.object({ sessionMode: z.enum(['local', 'online']) })
 
@@ -22,6 +23,10 @@ export async function POST(
   if (!room) return NextResponse.json({ error: 'Sala não encontrada' }, { status: 404 })
   if (room.hostPlayerId !== playerId) {
     return NextResponse.json({ error: 'Apenas o host pode mudar o modo de sessão' }, { status: 403 })
+  }
+
+  if (parsed.data.sessionMode === 'online' && tvStatus(room.config) === 'on') {
+    return NextResponse.json({ error: 'Com a TV ligada, a sala é presencial' }, { status: 409 })
   }
 
   await prisma.room.update({ where: { id: room.id }, data: { sessionMode: parsed.data.sessionMode } })

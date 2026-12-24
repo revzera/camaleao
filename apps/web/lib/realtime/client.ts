@@ -22,12 +22,14 @@ export function resetRealtime() {
   _channelName = null
 }
 
-function getClient(channelName: string): RealtimeClient {
+const PLAYER_AUTH = '/api/ably/token'
+
+function getClient(channelName: string, authUrl = PLAYER_AUTH): RealtimeClient {
   if (_client && _channelName !== channelName) resetRealtime()
   _channelName = channelName
   if (!_client) {
     _client = new BaseRealtime({
-      authUrl: '/api/ably/token',
+      authUrl,
       plugins: { WebSocketTransport, FetchRequest, RealtimePresence },
     })
   }
@@ -53,6 +55,24 @@ export function useAblyEvent(
       channel.unsubscribe(eventName, stable)
     }
   }, [channelName, eventName])
+}
+
+/** A TV só quer saber que algo mudou: ouve tudo, com o token dela. */
+export function useTvChannel(channelName: string, onChange: () => void) {
+  const changeRef = useRef(onChange)
+  useLayoutEffect(() => {
+    changeRef.current = onChange
+  })
+
+  useEffect(() => {
+    const channel = getClient(channelName, '/api/tv/token').channels.get(channelName)
+    const stable = () => changeRef.current()
+    channel.subscribe(stable)
+    return () => {
+      channel.unsubscribe(stable)
+      resetRealtime()
+    }
+  }, [channelName])
 }
 
 /**

@@ -76,7 +76,7 @@ de evento Ably esperando achar segredo nele, porque não tem**.
   `player:joined`, `player:left`, `lobby:config-updated`, `game:started`,
   `phase:changed`, `turn:changed`, `vote:opened`, `vote:cast`,
   `game:revealed`, `game:reset-to-lobby`, `host:transferred`, `host:asked`,
-  `host:refused`.
+  `host:refused`, `tv:changed`.
 - Ao receber qualquer evento, o padrão é **refetch do estado público**
   (`GET /api/rooms/{code}/status` ou `GET /api/games/{id}`), nunca confiar no
   payload do evento como fonte de verdade — ele é só o "sinal".
@@ -138,6 +138,22 @@ bearer), 🔑👑 precisa ser o host da sala.
 | GET | `/api/games/{id}/who-am-i-state` | 🔑 | Estado específico do modo who-am-i. |
 | GET | `/api/games/{id}/note` | 🔑 | Nota/anotação pessoal do jogador (se o modo suportar). |
 | POST | `/api/games/{id}/flag-content` | 🔑 | Reporta conteúdo problemático da biblioteca. |
+
+### TV
+
+A TV é uma tela só de leitura, com o cookie próprio `camaleao-tv`. Ela não vale
+como jogador em nenhuma outra rota. Ver `docs/modo-tv.md`.
+
+| Rota | O que faz |
+|---|---|
+| `POST /api/tv` | Cria a sala da TV (presencial, sem host) e grava o cookie. Se a sala da TV ainda está vazia, reaproveita. |
+| `GET /api/tv` | `{ room, game, serverNow }`, só com estado público. Também avisa que a TV continua ligada. |
+| `POST /api/tv/bye` | A página fechou: os celulares seguem sozinhos. |
+| `DELETE /api/tv` | Sai da sala e apaga o cookie. |
+| `GET /api/tv/token` | Token do Ably que só ouve o canal da sala. |
+
+Pros jogadores, a sala e a partida trazem `tv`: `"on"`, `"off"` (a TV caiu) ou
+`null` (sala sem TV). O primeiro a entrar numa sala sem host vira o host.
 
 ### Outros
 

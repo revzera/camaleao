@@ -26,6 +26,8 @@ import { CircleCheckBig, TriangleAlert, Wifi, MapPin, Volume2, Clock, HelpCircle
 import { Table } from '@/components/ui/table'
 import { TableRing } from '@/components/table/table-ring'
 import { ModeCard } from '@/components/table/mode-card'
+import { TvNotice, useTvOn } from '@/components/ui/tv-notice'
+import type { TvStatus } from '@/lib/game/tv-status'
 import { SoundToggle } from '@/components/ui/sound-toggle'
 import { useGameSounds } from '@/lib/hooks/use-game-sounds'
 import { TourSheet, MODE_TOURS } from '@/components/game/tour-sheet'
@@ -152,6 +154,7 @@ interface LobbyRealtimeProps {
   initialSessionMode?: 'local' | 'online'
   initialModeId?: string | null
   initialConfig?: Record<string, unknown> | null
+  initialTv?: TvStatus
 }
 
 const SESSION_MODES = [
@@ -328,6 +331,7 @@ export function LobbyRealtime({
   initialSessionMode = 'local',
   initialModeId,
   initialConfig,
+  initialTv = null,
 }: LobbyRealtimeProps) {
   const router = useRouter()
   const cfg = initialConfig ?? {}
@@ -345,6 +349,8 @@ export function LobbyRealtime({
   const [sessionMode, setSessionMode] = useState<'local' | 'online'>(initialSessionMode)
   // Convidado espiando outro jogo; null = acompanhando a escolha do host.
   const [viewId, setViewId] = useState<string | null>(null)
+  const [tv, setTv] = useState<TvStatus>(initialTv)
+  const tvOn = useTvOn(tv)
   // Host: carta em que o baralho de jogos abre (a que ele tocou nos ícones).
   const [pickerStartId, setPickerStartId] = useState<string | null>(null)
   // "Quero esse": id de quem pediu -> jogo.
@@ -460,6 +466,7 @@ export function LobbyRealtime({
       setPlayers(data.players)
       setStats(data.stats ?? {})
       if (data.sessionMode) setSessionMode(data.sessionMode)
+      setTv(data.tv ?? null)
       setWishes(data.config?.wishes ?? {})
       setHostAsks(data.config?.hostAsks ?? {})
       // Se o aviso do host saiu antes de a conexão abrir, é aqui que chega.
@@ -499,9 +506,11 @@ export function LobbyRealtime({
   const play = useGameSounds()
   useAblyEvent(`room:${roomCode}`, 'player:joined', () => {
     refetch()
-    if (isHost) play('entrou')
+    // Com a TV ligada, quem apita é ela.
+    if (isHost && !tvOn) play('entrou')
   })
   useAblyEvent(`room:${roomCode}`, 'player:left', refetch)
+  useAblyEvent(`room:${roomCode}`, 'tv:changed', refetch)
   useAblyEvent(`room:${roomCode}`, 'player:updated', refetch)
   useAblyEvent(`room:${roomCode}`, 'host:transferred', (msg) => {
     if (typeof msg.data?.newHostId === 'string') crownPlayer(msg.data.newHostId)
@@ -525,32 +534,6 @@ export function LobbyRealtime({
     applyConfig(msg.data as Record<string, unknown> | null)
   })
 
-  // Host publica o rascunho de configuração (debounced) sempre que muda algo,
-  // pra quem não é host ver em tempo real o que está sendo ajustado.
-  useEffect(() => {
-    if (!isHost) return
-    const payload = {
-      modeId: selectedMode.id, winRule, contentSource, category, contentGranularity,
-      selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer, top10EndRule,
-      teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
-      oncaReaderId, oncaAdult, oncaGoal,
-      pistasGuess, pistasJudge, pistasPowers, pistasGoal,
-    }
-    const t = setTimeout(() => {
-      fetch(`/api/rooms/${roomCode}/lobby-config`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      }).catch(() => {})
-    }, 250)
-    return () => clearTimeout(t)
-  }, [
-    isHost, roomCode, selectedMode, winRule, contentSource, category, contentGranularity,
-    selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer, top10EndRule,
-    teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
-    oncaReaderId, oncaAdult, oncaGoal,
-    pistasGuess, pistasJudge, pistasPowers, pistasGoal,
-  ])
   useAblyEvent(`room:${roomCode}`, 'player:kicked', (msg) => {
     if (msg.data?.playerId === currentPlayerId) {
       resetRealtime()
@@ -797,6 +780,35 @@ export function LobbyRealtime({
   if (selectedMode.id === 'word-hint' || selectedMode.id === 'quem-sabe-mais' || isTop10) settings.push({ picker: 'answerTime', icon: Clock, label: 'Tempo por resposta', value: answerTimeLabel, short: answerTimeSec ? `${answerTimeLabel} por resposta` : 'sem limite de tempo' })
   if (selectedMode.id === 'quem-sabe-mais') settings.push({ picker: 'qsmScoring', icon: VenetianMask, label: 'Pontuação', value: qsmScoringLabel, short: qsmScoringMode === 'coins' ? 'com moedas' : 'ganha quem chega mais perto' })
 
+  // Quem não é host e a TV leem isto.
+  const summary = settings.map((s) => s.short).filter(Boolean).join(', ')
+
+  // Host publica o rascunho de configuração (debounced) sempre que muda algo,
+  // pra quem não é host ver em tempo real o que está sendo ajustado.
+  useEffect(() => {
+    if (!isHost) return
+    const payload = {
+      modeId: selectedMode.id, winRule, contentSource, category, contentGranularity,
+      selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer, top10EndRule,
+      teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
+      oncaReaderId, oncaAdult, oncaGoal,
+      pistasGuess, pistasJudge, pistasPowers, pistasGoal, summary,
+    }
+    const t = setTimeout(() => {
+      fetch(`/api/rooms/${roomCode}/lobby-config`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }).catch(() => {})
+    }, 250)
+    return () => clearTimeout(t)
+  }, [
+    isHost, roomCode, selectedMode, winRule, contentSource, category, contentGranularity,
+    selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer, top10EndRule,
+    teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
+    oncaReaderId, oncaAdult, oncaGoal,
+    pistasGuess, pistasJudge, pistasPowers, pistasGoal, summary,
+  ])
   // Campeão da sala: quem mais venceu (empate mostra a coroa nos dois).
   const maxWins = Math.max(0, ...players.map((p) => stats[p.id]?.wins ?? 0))
   const canRemove = (p: Player) => isHost && !p.isHost && p.id !== currentPlayerId
@@ -853,7 +865,7 @@ export function LobbyRealtime({
     <Table modeId={viewMode.id} style={{ position: 'relative', zIndex: 0, height: '100dvh', display: 'flex', flexDirection: 'column' }}>
       <header className="cml-header">
         <div>
-          <p className="cml-header-eyebrow">Sala</p>
+          <p className="cml-header-eyebrow">{tvOn ? 'Sala na TV' : 'Sala'}</p>
           <p className="cml-header-title">{roomCode}</p>
         </div>
         {inviteUrl && (
@@ -863,6 +875,7 @@ export function LobbyRealtime({
         )}
       </header>
 
+      <TvNotice on={tvOn} />
       <div className="lobby-notice" role="status">{notice && <span key={notice}><Crown size={17} fill="currentColor" aria-hidden /> {notice}</span>}</div>
 
       {/* ── Scrollable content ── */}
@@ -950,7 +963,7 @@ export function LobbyRealtime({
 
         <div style={{ marginTop: 22, display: 'flex', flexDirection: 'column', gap: 9 }}>
           <h2 className="cml-label" style={{ margin: '0 0 2px' }}>Sala</h2>
-          <SettingRow icon={sessionMode === 'online' ? Wifi : MapPin} label="Sessão" value={sessionMode === 'online' ? 'Online' : 'Presencial'} onClick={() => setPicker('session')} />
+          {!tvOn && <SettingRow icon={sessionMode === 'online' ? Wifi : MapPin} label="Sessão" value={sessionMode === 'online' ? 'Online' : 'Presencial'} onClick={() => setPicker('session')} />}
           <SettingRow icon={Volume2} label="Som" value="" onClick={() => setPicker('sound')} />
           <Button variant="ghost" size="md" fullWidth onClick={handleLeave} style={{ marginTop: 6 }}>
             <LogOut size={17} /> Sair da sala
@@ -995,7 +1008,7 @@ export function LobbyRealtime({
         ) : (
           <div className="guest-bar">
             <p>Esperando {host?.nick ?? 'o host'} começar</p>
-            <small>{viewMode.id !== selectedMode.id && <b>{selectedMode.name}: </b>}{settings.map((s) => s.short).filter(Boolean).join(', ')}</small>
+            <small>{viewMode.id !== selectedMode.id && <b>{selectedMode.name}: </b>}{summary}</small>
             <button type="button" aria-pressed={iAsked} onClick={() => answerHostAsk(iAsked ? 'cancel' : 'ask')}>
               <Crown size={16} aria-hidden /> {iAsked ? 'Pedido enviado. Desistir?' : 'Quero ser o host'}
             </button>

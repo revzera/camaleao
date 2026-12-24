@@ -24,6 +24,12 @@ de baixar nada.
 - **Amigo da Onça** (3 a 20): quem da roda faria isso? O mais votado leva a
   carta.
 
+## Na TV
+
+Abra https://camaleao-alpha.vercel.app/tv no navegador da TV e toque em "Usar
+como TV". Ela mostra um QR code: cada um aponta a câmera, entra pelo celular, e
+o primeiro vira o host. Se a TV cair, a partida continua nos celulares.
+
 O app web é a versão que funciona hoje. Os apps de iOS e Android estão no
 começo.
 

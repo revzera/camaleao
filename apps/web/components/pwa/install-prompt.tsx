@@ -34,7 +34,7 @@ export function InstallPrompt() {
   const [platform, setPlatform] = useState<'android' | 'ios' | null>(null)
   const [visible, setVisible] = useState(false)
   // Na sala cobriria o botão principal.
-  const inRoom = usePathname()?.startsWith('/room') ?? false
+  const inRoom = /^\/(room|tv)/.test(usePathname() ?? '')
 
   useEffect(() => {
     let dismissed = false

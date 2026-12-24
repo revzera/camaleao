@@ -1,0 +1,91 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { adjustExpiryTimestampsForClockOffset } from '@/components/game/clock-offset'
+import type { TvState } from '@/lib/game/tv'
+
+const POLL_MS = 4000
+
+/** O que está na TV: consulta sempre e, a cada aviso da sala, na hora. */
+export function useTvState(initial: TvState | null) {
+  const [state, setState] = useState<TvState | null>(initial)
+  const [offline, setOffline] = useState(false)
+  const latest = useRef(0)
+
+  const refetch = useCallback(async () => {
+    const mine = ++latest.current
+    const res = await fetch('/api/tv', { cache: 'no-store' }).catch(() => null)
+    // Uma resposta atrasada não pode voltar a tela no tempo.
+    if (mine !== latest.current) return
+    setOffline(!res || res.status >= 500)
+    if (res?.status === 404) { setState(null); return }
+    if (!res?.ok) return
+    const next = await res.json() as TvState
+    if (mine !== latest.current) return
+    if (next.game) adjustExpiryTimestampsForClockOffset(Object.assign(next.game, { serverNow: next.serverNow }))
+    setState(next)
+  }, [])
+
+  const active = !!state
+  useEffect(() => {
+    if (!active) return
+    const first = setTimeout(refetch, 0)
+    const id = setInterval(refetch, POLL_MS)
+    return () => { clearTimeout(first); clearInterval(id) }
+  }, [active, refetch])
+
+  return { state, setState, offline, refetch }
+}
+
+/** Com a TV aberta em duas abas, só uma toca som e avisa quando fecha. */
+export function useOnlyTab(): boolean {
+  const [leader, setLeader] = useState(false)
+  useEffect(() => {
+    if (!navigator.locks) {
+      const t = setTimeout(() => setLeader(true), 0)
+      return () => clearTimeout(t)
+    }
+    const abort = new AbortController()
+    let release = () => {}
+    navigator.locks.request('camaleao-tv', { signal: abort.signal }, () => {
+      setLeader(true)
+      return new Promise<void>((resolve) => { release = resolve })
+    }).catch(() => { /* desmontou antes da vez */ })
+    return () => { abort.abort(); release() }
+  }, [])
+  return leader
+}
+
+/** O navegador só deixa tocar som depois de um toque ou tecla nesta página. */
+export function useSoundUnlocked(): [boolean, () => void] {
+  const [unlocked, setUnlocked] = useState(false)
+  const unlock = useCallback(() => setUnlocked(true), [])
+  useEffect(() => {
+    const t = setTimeout(() => { if (navigator.userActivation?.hasBeenActive) unlock() }, 0)
+    window.addEventListener('pointerdown', unlock, { once: true })
+    window.addEventListener('keydown', unlock, { once: true })
+    return () => {
+      clearTimeout(t)
+      window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('keydown', unlock)
+    }
+  }, [unlock])
+  return [unlocked, unlock]
+}
+
+/** Setas do controle remoto andam entre os botões; OK já é o clique. */
+export function useRemoteArrows() {
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
+      if (!step) return
+      const buttons = [...document.querySelectorAll<HTMLElement>('.tv button:not(:disabled), .tv a')]
+      if (!buttons.length) return
+      e.preventDefault()
+      const at = buttons.indexOf(document.activeElement as HTMLElement)
+      buttons[at < 0 ? 0 : (at + step + buttons.length) % buttons.length].focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+}

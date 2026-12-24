@@ -4,6 +4,7 @@ import { getMode } from '../modes'
 import { resolveWinRule, topVoted } from '../win-rules'
 import { loadDrawMemory, recordShown } from '../content/seen'
 import { roundOfTurn } from '../turns'
+import { tvStatus } from '../tv-status'
 import type { PistasPrivate, PistasResult } from '../modes/pistas'
 import type { SetupContext, ShownContent, WinRuleId, ContentSourceType, RoleAssignment, ModeRuntimeHelpers, GameResult } from '../types'
 
@@ -683,6 +684,7 @@ export async function getPublicGameState(gameId: string) {
         qsmScoringMode: (snap.qsmScoringMode as string | undefined) ?? 'coins',
       }
     })(),
+    tv: tvStatus(game.room.config),
     ...getMode(game.modeId).publicState?.({ snap, phase: game.phase, hostPlayerId: game.room.hostPlayerId }),
   }
 }

@@ -736,3 +736,68 @@ button.seat:not(:disabled) { cursor: pointer; }
   .pis-pawn, .pis-lamp, .pis-smoke, .pis-target, .pis-room, .pis-latest { animation: none; }
   .pis-smoke { display: none; }
 }
+
+/* ── TV: palco fixo de 1280x720, esticado pelo TvStage. 48px de margem segura. ── */
+.home-tv { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 14px; color: inherit; font-size: 15px; font-weight: 700; text-decoration: none; }
+.home-tv:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 22px; }
+@media (min-width: 900px) and (min-height: 560px) {
+  .home-tv { min-height: 60px; border-radius: 30px; background: rgb(0 0 0 / 0.24); font-size: 19px; font-weight: 800; }
+}
+.tv { position: fixed; inset: 0; overflow: hidden; }
+.tv-stage { position: absolute; left: 50%; top: 50%; color: #fff; font-weight: 700; }
+.tv button:focus-visible, .tv a:focus-visible { outline: 6px solid #fff; outline-offset: 5px; }
+.tv-start { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 28px; }
+.tv-start h1 { font-size: 132px; font-weight: 800; line-height: 1; letter-spacing: -0.065em; }
+.tv-start .tv-address { position: absolute; left: 48px; top: 40px; padding: 8px 22px 10px; border-radius: 20px; background: rgb(0 0 0 / 0.24); font-size: 24px; }
+.tv-start .cml-btn { height: 104px; margin-top: 40px; padding: 0 64px; border-radius: 52px; font-size: 40px; }
+.tv-start a { color: inherit; font-size: 22px; padding: 8px 16px; border-radius: 14px; }
+.tv-error { min-height: 48px; margin: 8px 0; padding-top: 8px; font-size: 24px; }
+
+.tv-invite { position: absolute; left: 48px; top: 40px; width: 300px; font-size: 24px; line-height: 1.25; }
+.tv-invite svg { display: block; width: 300px !important; border: 0 !important; }
+.tv-invite p { margin-top: 16px; text-wrap: balance; }
+.tv-invite b { display: block; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+.tv-invite strong { display: block; margin-top: 12px; font-size: 70px; font-weight: 800; line-height: 1; letter-spacing: 0.01em; }
+.tv-mid { position: absolute; left: 388px; top: 40px; width: 500px; }
+.tv-title { height: 84px; display: grid; place-items: center; text-align: center; font-size: 36px; font-weight: 800; line-height: 1.08; letter-spacing: -0.035em; text-wrap: balance; }
+.tv-pick { position: absolute; right: 48px; top: 40px; width: 304px; }
+.tv-pick .mode-card { width: 244px; margin: 0 auto; }
+/* Do sofá só dá pra ler letra grande. */
+.tv-pick .mode-card small { display: none; }
+.tv-pick .mode-card-hook { font-size: 7.6cqw; }
+.tv-rules { margin-top: 16px; font-size: 20px; font-weight: 800; line-height: 1.2; text-align: center; text-wrap: balance; }
+.tv-howto { margin-top: 12px; font-size: 20px; line-height: 1.25; text-align: center; animation: tv-fade 0.5s both; }
+.tv-howto strong { display: block; font-weight: 800; }
+
+.tv-crowd { position: relative; }
+.tv-person { position: absolute; width: var(--head); transform: translate(-50%, -50%); transition: left 0.5s, top 0.5s, opacity 0.3s; }
+.tv-person.is-new { z-index: 2; }
+.tv-person.is-new .tv-face { animation: tv-pop 0.8s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+.tv-face { display: block; line-height: 0; }
+.tv-nick { position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%); max-width: calc(var(--head) * 1.34); padding: 1px 10px 3px; border-radius: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(17px, calc(var(--head) * 0.19), 27px); font-weight: 800; line-height: 1.25; }
+.tv-crown, .tv-score { position: absolute; z-index: 2; border-radius: 999px; background: #fff; color: #141414; }
+.tv-crown { left: -4%; top: -4%; width: max(26px, 27%); aspect-ratio: 1; display: grid; place-items: center; }
+.tv-crown svg { width: 62%; height: 62%; }
+.tv-score { right: -8%; top: -6%; display: flex; align-items: center; gap: 4px; padding: 2px 12px 3px; font-size: 24px; font-weight: 800; line-height: 1.2; }
+
+.tv-top { position: absolute; inset: 40px 48px auto; text-align: center; }
+.tv-top p { font-size: 28px; }
+.tv-top h1 { font-size: 84px; font-weight: 800; line-height: 1.04; letter-spacing: -0.055em; }
+.tv-look { position: absolute; left: 50%; top: 200px; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; padding: 16px 44px 18px 32px; border-radius: 40px; background: var(--card); color: #141414; font-size: 46px; font-weight: 800; letter-spacing: -0.035em; white-space: nowrap; }
+.tv-teams { position: absolute; inset: 326px 48px auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.tv-teams li { padding: 6px 18px 8px; border-radius: 18px; background: rgb(0 0 0 / 0.24); font-size: 24px; }
+.tv-teams b { margin-left: 8px; font-weight: 800; }
+.tv-bottom { position: absolute; left: 48px; bottom: 72px; }
+
+.tv-toast { position: absolute; z-index: 9; left: 48px; bottom: 22px; pointer-events: none; }
+.tv-toast span { display: inline-block; padding: 12px 30px 15px; border-radius: 34px; background: #fff; color: #141414; font-size: 32px; font-weight: 800; animation: reveal-pop 0.35s ease-out both; }
+.tv-tools { position: absolute; z-index: 10; right: 48px; bottom: 24px; display: flex; gap: 10px; }
+.tv-tools button { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px; border-radius: 23px; background: rgb(0 0 0 / 0.3); color: #fff; font-size: 18px; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.tv-tools .is-main { background: var(--card); color: #141414; }
+.tv-tools.is-quiet button:not(.is-main) { opacity: 0; transition: opacity 0.3s; }
+.tv-tools.is-quiet:hover button, .tv-tools.is-quiet:focus-within button { opacity: 1 !important; }
+@keyframes tv-pop { 0% { transform: translateY(420px) scale(0.3); } 60% { transform: translateY(-46px) scale(1.15); } }
+@keyframes tv-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .tv-person, .tv-person.is-new .tv-face, .tv-howto, .tv-toast span { animation: none; transition: none; }
+}
