@@ -836,7 +836,7 @@ button.seat:not(:disabled) { cursor: pointer; }
 .tv-person.is-winner .tv-face { animation: tv-leap 0.9s ease-in-out both; }
 .tv-person.is-winner .tv-nick { animation: tv-leap-nick 0.9s ease-in-out both; }
 @keyframes tv-leap { 45% { translate: 0 calc(var(--head) * -0.46); rotate: -14deg; } }
-@keyframes tv-leap-nick { 45% { margin-top: calc(var(--head) * -0.46); } }
+@keyframes tv-leap-nick { 45% { translate: 0 calc(var(--head) * -0.46); } }
 .tv-pile { position: absolute; left: -384px; width: 330px; top: 556px; font-size: 32px; font-weight: 800; text-align: center; animation: tv-fade 0.4s 1s both; }
 .tv-votes { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 14px 24px; align-content: start; }
 .tv-votes li { min-width: 0; animation: reveal-pop 0.4s ease-out both; }
