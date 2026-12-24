@@ -75,7 +75,8 @@ de evento Ably esperando achar segredo nele, porque não tem**.
 - Canal: `room:{roomCode}`. Eventos (nomes estáveis):
   `player:joined`, `player:left`, `lobby:config-updated`, `game:started`,
   `phase:changed`, `turn:changed`, `vote:opened`, `vote:cast`,
-  `game:revealed`, `game:reset-to-lobby`.
+  `game:revealed`, `game:reset-to-lobby`, `host:transferred`, `host:asked`,
+  `host:refused`.
 - Ao receber qualquer evento, o padrão é **refetch do estado público**
   (`GET /api/rooms/{code}/status` ou `GET /api/games/{id}`), nunca confiar no
   payload do evento como fonte de verdade — ele é só o "sinal".
@@ -96,7 +97,8 @@ bearer), 🔑👑 precisa ser o host da sala.
 | GET | `/api/rooms/{code}/status` | 🔑 | Polling leve de status (fase atual, contadores — ver perf notes no código). |
 | POST | `/api/rooms/{code}/leave` | 🔑 | Sai da sala. |
 | POST | `/api/rooms/{code}/kick` | 🔑👑 | Remove outro jogador. |
-| POST | `/api/rooms/{code}/transfer-host` | 🔑👑 | Passa o papel de host pra outro jogador. |
+| POST | `/api/rooms/{code}/transfer-host` | 🔑 | Com `{ toPlayerId }`, o host passa a coroa (só no lobby). Sem corpo, quem chama assume o lugar de um host que caiu. |
+| POST | `/api/rooms/{code}/host-request` | 🔑 | "Quero ser o host": `{ action: 'ask' \| 'cancel' }`, ou `{ action: 'refuse', playerId }` pelo host. Aceitar é `transfer-host`. Recusado, espera 30 s. |
 | POST | `/api/rooms/{code}/presence` | 🔑 | Heartbeat de presença (liveness — roster canônico continua sendo o Postgres). |
 | POST | `/api/rooms/{code}/session-mode` | 🔑👑 | Alterna modo presencial/online da sala. |
 | POST | `/api/rooms/{code}/lobby-config` | 🔑👑 | Atualiza rascunho de config do modo escolhido (merge raso — ver commit que corrigiu o bug de apagar anti-repetição). |
