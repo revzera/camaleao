@@ -8,7 +8,7 @@ import { Avatar } from '@/components/ui/avatar'
 import { WinnerHero } from '@/components/table/winner-hero'
 import type { GameState, OncaAward, OncaState, Player } from '@/components/game/game-types'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
-import { OncaFan, OncaScoreboard, formatCards, useSteps } from './parts'
+import { OncaDeck, OncaFan, OncaScoreboard, formatCards, useSteps } from './parts'
 
 const FIRST_AWARD_MS = 700
 const PER_AWARD_MS = 2200
@@ -49,6 +49,9 @@ export function OncaRevealView({
   const winners = (result.winnerPlayerIds ?? []).map((id) => byId.get(id)).filter((p): p is Player => !!p)
 
   const hasWinner = winners.length > 0
+  const cardsOf = (id: string) => (result.oncaCards ?? []).filter((c) => c.shares[id])
+  const mine = cardsOf(currentPlayerId)
+  const played = !!onca && currentPlayerId in onca.scores
   useEffect(() => { if (step > 0 && !crowned) onSound?.('premio') }, [step, crowned, onSound])
   useEffect(() => { if (crowned && hasWinner) onSound?.('coroa') }, [crowned, hasWinner, onSound])
   useEffect(() => {
@@ -101,11 +104,20 @@ export function OncaRevealView({
         )}
       </WinnerHero>
 
-      {winners.map((w) => {
-        const cards = (result.oncaCards ?? []).filter((c) => c.shares[w.id])
+      {played && result.oncaCards && (
+        <section>
+          <h3 className="cml-label">As cartas que você levou</h3>
+          {mine.length > 0
+            ? <OncaDeck cards={mine} ownerId={currentPlayerId} label="As cartas que você levou" />
+            : <p className="phase-lead">Nenhuma. Ninguém achou que era a sua cara.</p>}
+        </section>
+      )}
+
+      {winners.filter((w) => w.id !== currentPlayerId).map((w) => {
+        const cards = cardsOf(w.id)
         return cards.length > 0 && (
           <section key={w.id}>
-            {winners.length > 1 && <h3 className="cml-label">As cartas de {w.nick}</h3>}
+            <h3 className="cml-label">As cartas de {w.nick}</h3>
             <OncaFan cards={cards} />
           </section>
         )

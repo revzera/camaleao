@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Check, Volume2 } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import type { OncaRound, OncaState, Player } from '@/components/game/game-types'
@@ -80,7 +80,9 @@ function Reveal({ onca, round, players, resumed, onSound }: Common & { onca: Onc
   }, [step, split, resumed, onSound])
 
   const seats = ringSpots(players.length, RING.w, RING.h)
-  const big = Math.min(210, 620 / Math.max(1, winners.length) / 1.35)
+  // Mesa cheia: o meio encolhe pra não cobrir quem está em volta.
+  const crowded = players.length > 12
+  const big = Math.min(crowded ? 160 : 210, 620 / Math.max(1, winners.length) / 1.35)
   const at = new Map<string, Spot>(players.map((p, i) => [p.id, seats[i]]))
   if (shown) winners.forEach((id, i) => at.set(id, { x: RING.w / 2 + (i - (winners.length - 1) / 2) * big * 1.35 - (split ? 0 : 50), y: RING.h / 2 + (split ? 40 : -8), size: big }))
   const count = (id: string) => votes.slice(0, arrows).filter(([, target]) => target === id).length
@@ -117,7 +119,7 @@ function Reveal({ onca, round, players, resumed, onSound }: Common & { onca: Onc
           </TvFace>
         ))}
         {split && shown
-          ? <div className="tv-flying is-torn"><OncaCardTorn {...card} text={round.text} /></div>
+          ? <div className={`tv-flying is-torn ${crowded && step > 2 ? 'is-gone' : ''}`}><OncaCardTorn {...card} text={round.text} /></div>
           : (
             <div className={`tv-flying ${shown ? 'is-won' : 'onca-shaking'}`} style={shown && solo ? { left: solo.x + big * 0.82, top: solo.y + 6 } : undefined}>
               <OncaCardFace {...card} />
@@ -128,6 +130,9 @@ function Reveal({ onca, round, players, resumed, onSound }: Common & { onca: Onc
     </>
   )
 }
+
+const CROWN_MS = 5500
+const DECK_TURN_MS = 9000
 
 function End({ result, onca, players, resumed, onSound }: Common & { result: NonNullable<TvSceneProps['game']['result']>; onca: OncaState | null }) {
   const byId = new Map(players.map((p) => [p.id, p]))
@@ -144,6 +149,17 @@ function End({ result, onca, players, resumed, onSound }: Common & { result: Non
     onSound('coroa')
     confetti({ disableForReducedMotion: true, particleCount: 160, spread: 100, origin: { y: 0.45 }, colors: ['#F4B53F', '#EA5A41', '#FFFFFF', '#141414'] })
   }, [crowned, hasWinner, resumed, onSound])
+
+  // Depois da coroa, o baralho de quem ganhou, com as frases. Com mais de um
+  // ganhador, um de cada vez.
+  const [deck, setDeck] = useState(resumed ? 0 : -1)
+  const winnerCount = winners.length
+  useEffect(() => {
+    if (!crowned || winnerCount === 0 || (deck >= 0 && winnerCount === 1)) return
+    const t = setTimeout(() => setDeck((d) => (d + 1) % winnerCount), deck < 0 ? CROWN_MS : DECK_TURN_MS)
+    return () => clearTimeout(t)
+  }, [crowned, deck, winnerCount])
+  useEffect(() => { if (!resumed && deck === 0) onSound('carta') }, [deck, resumed, onSound])
 
   if (!crowned) {
     const award = awards[step - 1]
@@ -162,20 +178,39 @@ function End({ result, onca, players, resumed, onSound }: Common & { result: Non
     )
   }
 
-  const cards = (result.oncaCards ?? []).filter((c) => winners[0] && c.shares[winners[0].id])
-  const turn = Math.min(10, 56 / Math.max(1, cards.length))
+  const owner = winners[deck]
+  const cards = owner ? (result.oncaCards ?? []).filter((c) => c.shares[owner.id]) : []
+  if (owner && cards.length > 0) {
+    const rowsOf = cards.length > 5 ? 2 : 1
+    const cols = Math.ceil(cards.length / rowsOf)
+    const width = Math.min(rowsOf === 1 ? 292 : 172, (1184 - (cols - 1) * 18) / cols)
+    return (
+      <div className="tv-deck" key={owner.id}>
+        <header>
+          <TvCrowd people={[owner]} width={130} height={130} max={96} className={() => 'is-crowned'} />
+          <div>
+            <h1>As cartas de {owner.nick}</h1>
+            <p>{winners.length > 1 ? 'Um dos Amigos da Onça oficiais' : 'Amigo da Onça oficial'}, com {formatCards(onca?.scores[owner.id] ?? 0)} cartas</p>
+          </div>
+        </header>
+        <ul style={{ gridTemplateColumns: `repeat(${cols}, ${width}px)` }}>
+          {cards.map((c, i) => (
+            <li key={i} style={{ animationDelay: resumed ? '0s' : `${i * 0.25}s` }}>
+              <OncaCardFace text={c.text} theme={c.theme} number={i + 1} />
+              {c.shares[owner.id] === 1 && <small>Meia</small>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
   const rows = players.filter((p) => onca && p.id in onca.scores).sort((a, b) => (onca!.scores[b.id] ?? 0) - (onca!.scores[a.id] ?? 0))
   return (
     <>
       <div className="tv-hero">
         <p>{winners.length > 1 ? 'Amigos da Onça oficiais' : 'Amigo da Onça oficial'}</p>
         <h1>{hasWinner ? listNames(winners.map((p) => p.nick)) : 'Ninguém levou carta'}</h1>
-        <TvCrowd people={winners} width={660} height={250} max={190} className={() => 'is-crowned'} />
-        {winners.length === 1 && (
-          <div className="tv-fan">
-            {cards.map((c, i) => <span key={i} style={{ transform: `rotate(${(i - (cards.length - 1) / 2) * turn}deg)` }}><OncaCardFace theme={c.theme} size="sm" /></span>)}
-          </div>
-        )}
+        <TvCrowd people={winners} width={660} height={360} max={260} className={() => 'is-crowned'} />
       </div>
       <div className="tv-side"><TvRanking label="Cartas de cada um" people={rows} value={(id) => formatCards(onca?.scores[id] ?? 0)} lit={winners.map((w) => w.id)} /></div>
     </>

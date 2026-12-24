@@ -4,6 +4,7 @@ import { act, render, screen } from '@testing-library/react'
 import type { GameState } from '@/components/game/game-types'
 import { TV_SCENE_MODES, oncaRoundMs, pistasBoardMs } from '@/components/game/tv-timing'
 import { TvHold } from '@/components/game/tv-watch'
+import { OncaRevealView } from '@/components/game/modes/amigo-da-onca/reveal-view'
 import { TV_SCENES } from './scenes'
 
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }))
@@ -76,6 +77,33 @@ describe('Amigo da Onça na TV', () => {
     expect(screen.getByRole('heading')).toHaveTextContent('Bia levou a carta')
     expect(container.querySelectorAll('.tv-arrows g')).toHaveLength(3)
     expect(sounds()).toEqual([])
+  })
+})
+
+describe('fim do Amigo da Onça: as cartas com as frases', () => {
+  const cards = [
+    { text: 'Quem some?', theme: 'caos', shares: { p1: 2 } },
+    { text: 'Quem mente?', theme: 'ego', shares: { p0: 1, p1: 1 } },
+    { text: 'Quem chora?', theme: 'amor', shares: { p2: 2 } },
+  ]
+  const result = { winnerPlayerIds: ['p1'], oncaCards: cards, oncaAwards: [] }
+
+  it('na TV, o baralho de quem ganhou entra depois da coroa', async () => {
+    show('amigo-da-onca', { phase: 'reveal', onca, result })
+    await wait(3000)
+    await wait(3000)
+    await wait(6000)
+    expect(screen.getByRole('heading')).toHaveTextContent('As cartas de Bia')
+    expect(screen.getByText('Quem some?')).toBeInTheDocument()
+    expect(screen.getByText('Quem mente?')).toBeInTheDocument()
+    expect(screen.queryByText('Quem chora?')).toBeNull()
+    expect(screen.getAllByText('Meia')).toHaveLength(1)
+  })
+  it('no celular, cada um vê as suas, mesmo sem ganhar', () => {
+    render(<OncaRevealView result={result as never} players={players as never} onca={onca as never} currentPlayerId="p2" isHost={false} onReset={vi.fn()} loading={false} settled />)
+    const mine = screen.getByRole('list', { name: 'As cartas que você levou' })
+    expect(mine).toHaveTextContent('Quem chora?')
+    expect(mine).not.toHaveTextContent('Quem some?')
   })
 })
 

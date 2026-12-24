@@ -101,6 +101,24 @@ export function OncaCardBack({ size = 'sm', className = '' }: { size?: 'sm' | 'm
   )
 }
 
+/** As cartas que uma pessoa levou, inteiras e com a pergunta, lado a lado. */
+export function OncaDeck({ cards, ownerId, label }: {
+  cards: { text: string; theme: string; shares: Record<string, number> }[]
+  ownerId: string
+  label: string
+}) {
+  return (
+    <ul className="onca-deck" aria-label={label} tabIndex={cards.length > 1 ? 0 : undefined}>
+      {cards.map((c, i) => (
+        <li key={i}>
+          <OncaCardFace text={c.text} theme={c.theme} number={i + 1} />
+          {c.shares[ownerId] === 1 && <small>Meia carta</small>}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /** 3 meias cartas -> "1½". */
 export function formatCards(halves: number): string {
   const whole = Math.floor(halves / 2)
