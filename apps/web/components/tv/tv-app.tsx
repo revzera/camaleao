@@ -54,7 +54,7 @@ function TvStart({ onReady, siteUrl }: { onReady: (state: TvState) => void; site
         <p role="alert" className="tv-error">{error}</p>
         {/* Página inteira de novo: a TV larga o que estava fazendo. */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a href="/">Voltar pro site</a>
+        <a href="/?site=1">Voltar pro site</a>
       </div>
     </TvStage>
   )

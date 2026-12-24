@@ -34,6 +34,15 @@ const baseConfig: NextConfig = {
   // (getLanIPs) pra não depender de atualizar isso na mão toda vez que o
   // DHCP muda o IP.
   allowedDevOrigins: getLanIPs(),
+  // Endereço curto pra digitar na TV: abre direto no modo TV. O `?site` é a
+  // saída de quem toca em "Voltar pro site".
+  redirects: async () => [{
+    source: '/',
+    has: [{ type: 'host', value: 'camaleaotv.vercel.app' }],
+    missing: [{ type: 'query', key: 'site' }],
+    destination: '/tv',
+    permanent: false,
+  }],
 }
 
 // Em dev, bypassa o wrapper do Serwist para não conflitar com Turbopack
