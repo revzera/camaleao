@@ -472,7 +472,8 @@ it('a resposta, as pistas fechadas e as mãos nunca saem no estado público', as
   const open = new Set(t.pub.clues.map((c) => c.text))
   const out = JSON.stringify(t.pub)
   expect(t.pub.answer).toBeNull()
-  expect(out).not.toContain(t.card.id)
+  // Com aspas: o id "frozen" é também o começo de "frozenIds".
+  expect(out).not.toContain(JSON.stringify(t.card.id))
   for (const { text } of t.card.clues) if (!open.has(text)) expect(out).not.toContain(JSON.stringify(text).slice(1, -1))
   expect(out).not.toContain('congela')
 })

@@ -1,9 +1,11 @@
 'use client'
 
 import { useEffect } from 'react'
+import { preload } from 'react-dom'
 import type { GameState } from '@/components/game/game-types'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
 import type { PistasPrivate, PistasState } from '@/lib/game/modes/pistas'
+import { boardArt } from './board-layout'
 import { PhasePistasBoard } from './phase-board'
 import { PhasePistasContest } from './phase-contest'
 import { PhasePistasTable, type SendMove } from './phase-table'
@@ -23,6 +25,8 @@ export function PhasePistas({ gameId, game, pistas, currentPlayerId, isHost, loa
   onExpire: () => void
   preview?: PistasPrivate
 }) {
+  // Baixa o tabuleiro enquanto a carta rola, pra ele já aparecer pronto.
+  preload(boardArt(pistas.goal).image, { as: 'image' })
   const mine = useMyPistas(gameId, pistas, currentPlayerId, preview)
   const expiresAt = game.turnExpiresAt
   useEffect(() => {

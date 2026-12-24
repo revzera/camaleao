@@ -26,19 +26,19 @@ export function PhasePistasBoard({ pistas, players, meId, isHost, loading, onMov
   const hop = useCallback(() => onSound('tique'), [onSound])
 
   return (
-    <div className="phase pis-phase">
+    <div className="phase pis-phase pis-phase--board">
       <div className="pis-outcome">
         <small>A resposta era</small>
         <h2>{outcome.answer}</h2>
         <p>
           {outcome.winnerId
             ? <><b>{nick(outcome.winnerId)}</b> acertou com {outcome.opened} {outcome.opened === 1 ? 'pista' : 'pistas'} e anda <b>{houses(outcome.points)}</b>{outcome.doubled ? ', em dobro' : ''}.</>
-            : outcome.contestLostBy ? <>O chute de <b>{nick(outcome.contestLostBy)}</b> não valeu. Ninguém anda.</> : 'Ninguém acertou.'}
+            : outcome.contestLostBy ? <>{outcome.contestLostBy === meId ? 'O seu chute' : <>O chute de <b>{nick(outcome.contestLostBy)}</b></>} não valeu. Ninguém anda.</> : 'Ninguém acertou.'}
           {outcome.mediatorId && <> <b>{nick(outcome.mediatorId)}</b>, na mediação, anda <b>{houses(outcome.mediatorPoints)}</b>.</>}
         </p>
       </div>
       <PistasBoardScene
-        goal={pistas.goal} scores={pistas.scores} before={outcome.before} meId={meId} onHop={hop}
+        goal={pistas.goal} scores={pistas.scores} before={outcome.before} meId={meId} explore onHop={hop}
         people={players.filter((p) => pistas.activePlayerIds.includes(p.id))}
       />
       <ActionBar>
