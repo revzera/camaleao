@@ -5,10 +5,17 @@ import { crowdSpots, type Spot } from './crowd'
 
 export interface TvPerson { id: string; nick: string; color: string; isHost?: boolean; connected?: boolean }
 
-export function TvFace({ person, spot, className = '', children }: { person: TvPerson; spot: Spot; className?: string; children?: ReactNode }) {
+export function TvFace({ person, spot, grow = 1, className = '', children }: {
+  person: TvPerson
+  spot: Spot
+  /** Cresce sem trocar o tamanho do rosto, pra dar pra animar. */
+  grow?: number
+  className?: string
+  children?: ReactNode
+}) {
   const { x, y, size } = spot
   return (
-    <div className={`tv-person ${className}`} style={{ left: x, top: y, '--head': `${size}px`, opacity: person.connected === false ? 0.45 : undefined } as CSSProperties}>
+    <div className={`tv-person ${className}`} style={{ left: x, top: y, '--head': `${size}px`, '--grow': grow, opacity: person.connected === false ? 0.45 : undefined } as CSSProperties}>
       <span className="tv-face"><Avatar nick={person.nick} color={person.color} size={Math.round(size)} /></span>
       <span className="tv-nick" style={{ background: person.color, color: textOn(person.color) }}>{person.nick}</span>
       {children}

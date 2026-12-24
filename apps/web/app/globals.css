@@ -813,10 +813,7 @@ button.seat:not(:disabled) { cursor: pointer; }
 .tv-watch h2 { font-size: 40px; font-weight: 800; letter-spacing: -0.05em; }
 
 /* ── Cenas na TV ── */
-.tv-ring { position: absolute; left: 48px; top: 140px; }
 .tv-person.is-out { opacity: 0.3 !important; }
-.tv-top--onca h1 { font-size: 62px; }
-.tv-top--onca p { margin-top: 2px; font-size: 27px; text-wrap: balance; }
 .tv-stage .onca-deal-stage { inset: 0; padding: 0; background: rgb(0 0 0 / 0.72); }
 .tv-stage .onca-deal { width: 460px; }
 .tv-stage .onca-card--lg { width: 100%; }
@@ -827,19 +824,31 @@ button.seat:not(:disabled) { cursor: pointer; }
 .tv-status { margin-top: 10px; font-size: 32px; font-weight: 800; text-align: center; }
 .tv-count { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 6px 0; font-size: 34px; font-weight: 800; }
 .tv-count b { min-width: 76px; padding: 2px 12px 6px; border-radius: 24px; background: #fff; color: #141414; font-size: 54px; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; }
-.tv-arrows { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 0; }
-.tv-arrows path { stroke-width: 6; stroke-linecap: round; }
-.tv-arrows path:not([fill]) { fill: none; }
-.tv-arrows .tv-arrow-edge { stroke: #fff; stroke-width: 12; }
-.tv-arrows .is-new { animation: tv-fade 0.25s both; }
-.tv-ring .tv-person.is-winner { z-index: 1; }
-.tv-flying { position: absolute; z-index: 3; left: 50%; top: 50%; width: 184px; translate: -50% -50%; transition: left 0.6s cubic-bezier(0.4, 0, 0.3, 1.2), top 0.6s cubic-bezier(0.4, 0, 0.3, 1.2), width 0.6s; }
-.tv-flying .onca-card { width: 100%; }
-.tv-flying.is-won { width: 104px; rotate: 7deg; }
-.tv-flying > b { position: absolute; left: 50%; bottom: -20px; translate: -50%; rotate: -7deg; padding: 2px 14px 5px; border-radius: 18px; background: #fff; color: #141414; font-size: 25px; font-weight: 800; white-space: nowrap; }
-.tv-flying.is-torn { top: 88px; width: 118px; }
-.tv-flying.is-torn.is-gone { opacity: 0; transition: opacity 0.4s; }
-.tv-ring .tv-person { z-index: 2; }
+.tv-verdict { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+.tv-verdict h1 { font-size: 46px; font-weight: 800; line-height: 1.08; letter-spacing: -0.045em; text-wrap: balance; }
+.tv-verdict.is-landed { flex: 0 0 auto; }
+.tv-verdict.is-landed h1 { font-size: 56px; line-height: 1.02; letter-spacing: -0.055em; animation: reveal-pop 0.45s ease-out both; }
+.tv-verdict.is-landed p { margin-top: 4px; font-size: 26px; text-wrap: balance; }
+.tv-verdict.is-landed ~ .tv-crowd { position: absolute; left: 0; top: 158px; pointer-events: none; }
+.tv-person.is-nervous .tv-face { animation: onca-shake 0.4s ease-in-out infinite; }
+.tv-person.is-gone { opacity: 0 !important; }
+.tv-person.is-winner { z-index: 3; transition: left 0.9s cubic-bezier(0.5, 0, 0.3, 1), top 0.9s cubic-bezier(0.5, 0, 0.3, 1), transform 0.9s cubic-bezier(0.4, 0, 0.3, 1.3); transform: translate(-50%, -50%) scale(var(--grow)); }
+.tv-person.is-winner .tv-face { animation: tv-leap 0.9s ease-in-out both; }
+.tv-person.is-winner .tv-nick { animation: tv-leap-nick 0.9s ease-in-out both; }
+@keyframes tv-leap { 45% { translate: 0 calc(var(--head) * -0.46); rotate: -14deg; } }
+@keyframes tv-leap-nick { 45% { margin-top: calc(var(--head) * -0.46); } }
+.tv-pile { position: absolute; left: -384px; width: 330px; top: 556px; font-size: 32px; font-weight: 800; text-align: center; animation: tv-fade 0.4s 1s both; }
+.tv-votes { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 14px 24px; align-content: start; }
+.tv-votes li { min-width: 0; animation: reveal-pop 0.4s ease-out both; }
+.tv-votes h2 { margin-bottom: 8px; font-size: 1.12em; font-weight: 800; line-height: 1.3; letter-spacing: -0.03em; }
+.tv-votes li > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.tv-votes li span:not(.cml-av) { display: flex; align-items: center; }
+.tv-votes li > div > span { gap: 8px; padding: 4px 14px 4px 4px; border-radius: 40px; background: rgb(0 0 0 / 0.26); white-space: nowrap; }
+.tv-votes b { max-width: 9.5em; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+.tv-votes.is-inline { gap: 5px 24px; }
+.tv-votes.is-inline li { display: flex; align-items: center; gap: 8px; }
+.tv-votes.is-inline h2 { flex: none; margin: 0; }
+.tv-votes.is-inline li > div { flex-wrap: nowrap; overflow: hidden; }
 .tv-center { position: absolute; inset: 40px 48px 90px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 32px; }
 .tv-center h1 { font-size: 92px; font-weight: 800; line-height: 1.02; letter-spacing: -0.055em; text-wrap: balance; overflow-wrap: anywhere; }
 .tv-center .tv-crowd { margin: 0 auto; }
@@ -915,6 +924,7 @@ button.seat:not(:disabled) { cursor: pointer; }
 .tv-board-rank li { background: rgb(20 20 20 / 0.86); }
 .tv-board-rank .is-lit { background: #fff; }
 @media (prefers-reduced-motion: reduce) {
-  .tv-flying { transition: none; }
-  .tv-arrows .is-new, .tv-award, .tv-answer h1, .tv-hero h1, .tv-power span { animation: none; }
+  .tv-person.is-winner { transition: none; }
+  .tv-person.is-nervous .tv-face, .tv-person.is-winner :is(.tv-face, .tv-nick), .tv-pile, .tv-votes li { animation: none; }
+  .tv-award, .tv-answer h1, .tv-hero h1, .tv-power span { animation: none; }
 }

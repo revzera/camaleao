@@ -9,15 +9,16 @@ export const TV_SCENE_MODES = ['amigo-da-onca', 'pistas']
 /** Os tempos da TV ficam aqui porque o celular espera por eles: ele só mostra
  *  o resultado depois que a TV terminou de revelar. */
 const SUSPENSE_MS = 2000
-const WINNER_MS = 1900
-const PER_VOTE_MS = 550
-const ALL_VOTES_MS = 6000
+/** O rosto pula da votação pra cima da carta. */
+const JUMP_MS = 1900
+const PER_GROUP_MS = 1100
+const ALL_GROUPS_MS = 5500
 const LAST_LOOK_MS = 900
 
-/** Suspense, quem levou, e as setas uma a uma. */
+/** Suspense, o pulo até a carta e, por pessoa votada, a lista de quem votou nela. */
 export function oncaRoundSteps(round: OncaRound): number[] {
-  const votes = Object.keys(round.votes).length
-  return [SUSPENSE_MS, WINNER_MS, ...Array(votes).fill(Math.min(PER_VOTE_MS, ALL_VOTES_MS / Math.max(1, votes)))]
+  const groups = new Set(Object.values(round.votes)).size
+  return [SUSPENSE_MS, JUMP_MS, ...Array(groups).fill(Math.min(PER_GROUP_MS, ALL_GROUPS_MS / Math.max(1, groups)))]
 }
 export const oncaEndSteps = (awards: number) => (awards ? [700, ...Array(awards).fill(2400)] : [])
 

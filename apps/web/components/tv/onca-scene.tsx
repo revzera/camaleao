@@ -3,14 +3,15 @@
 import { useEffect, useState } from 'react'
 import { Check, Volume2 } from 'lucide-react'
 import confetti from 'canvas-confetti'
+import { Avatar } from '@/components/ui/avatar'
 import type { OncaRound, OncaState, Player } from '@/components/game/game-types'
 import { OncaCardBack, OncaCardDeal, OncaCardFace, OncaCardTorn, formatCards, reducedMotion, useSteps } from '@/components/game/modes/amigo-da-onca/parts'
 import { AWARDS } from '@/components/game/modes/amigo-da-onca/reveal-view'
 import { oncaEndSteps, oncaRoundSteps } from '@/components/game/tv-timing'
 import { useSecondsLeft } from '@/lib/hooks/use-seconds-left'
 import type { TvSceneProps } from './scenes'
-import type { Spot } from './crowd'
-import { arrowPath, ringSpots } from './ring'
+import { crowdSpots } from './crowd'
+import { fitGroups, voteGroups } from './vote-groups'
 import { TvCrowd, TvFace } from './tv-person'
 import { TvRanking } from './tv-ranking'
 
@@ -61,72 +62,77 @@ function listNames(names: string[]) {
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : names[0]
 }
 
-const RING = { w: 1184, h: 540 }
+/** Medidas da votação: o rosto sai da grade e pousa na carta, à esquerda. */
+const CROWD = { w: 800, h: 400 }
+const CARD = { x: -219, y: 153, w: 330 }
+const LIST = { w: 800, h: 440 }
 
 function Reveal({ onca, round, players, resumed, onSound }: Common & { onca: OncaState; round: OncaRound }) {
-  const votes = Object.entries(round.votes)
+  const winners = Object.keys(round.shares)
+  const split = winners.length > 1
+  const groups = voteGroups(round.votes, winners)
   const steps = oncaRoundSteps(round)
   const [now] = useSteps(steps)
   const step = resumed ? steps.length : now
-  const shown = step > 0
-  const winners = Object.keys(round.shares)
-  const split = winners.length > 1
-  const arrows = Math.max(0, step - 2)
+  const landed = step > 0
+  const open = Math.max(0, step - 1)
+  const groupCount = groups.length
   useEffect(() => {
     if (resumed) return
     if (step === 0) { if (!reducedMotion()) onSound('suspense') }
     else if (step === 1) onSound(split ? 'rasgou' : 'leva')
-    else if (step > 2) onSound('aberto')
-  }, [step, split, resumed, onSound])
+    else if (open <= groupCount) onSound('aberto')
+  }, [step, open, groupCount, split, resumed, onSound])
 
-  const seats = ringSpots(players.length, RING.w, RING.h)
-  // Mesa cheia: o meio encolhe pra não cobrir quem está em volta.
-  const crowded = players.length > 12
-  const big = Math.min(crowded ? 160 : 210, 620 / Math.max(1, winners.length) / 1.35)
-  const at = new Map<string, Spot>(players.map((p, i) => [p.id, seats[i]]))
-  if (shown) winners.forEach((id, i) => at.set(id, { x: RING.w / 2 + (i - (winners.length - 1) / 2) * big * 1.35 - (split ? 0 : 50), y: RING.h / 2 + (split ? 40 : -8), size: big }))
-  const count = (id: string) => votes.slice(0, arrows).filter(([, target]) => target === id).length
-  const names = players.filter((p) => winners.includes(p.id)).map((p) => p.nick)
+  const byId = new Map(players.map((p) => [p.id, p]))
+  const nick = (id: string) => byId.get(id)?.nick ?? 'Quem saiu'
+  const people = players.filter((p) => onca.activePlayerIds.includes(p.id) || winners.includes(p.id))
+  const grid = crowdSpots(people.length, CROWD.w, CROWD.h, 150)
+  const onCard = crowdSpots(winners.length, split ? 380 : CARD.w, 400, split ? 170 : 220)
+  const names = people.filter((p) => winners.includes(p.id)).map((p) => p.nick)
   const title = names.length ? listNames(names) : 'Quem saiu'
   const card = { theme: round.theme, number: onca.roundNumber }
-  const solo = at.get(winners[0])
+  const { font, cols, inline } = fitGroups(groups.map((g) => g.voterIds.map((id) => nick(id) + (id === g.targetId ? ' (em si)' : ''))), LIST.w, LIST.h)
 
   return (
     <>
-      <header className="tv-top tv-top--onca" aria-live="polite">
-        <h1>{!shown ? 'E a carta vai pra...' : split ? `${title}: meia pra cada` : `${title} levou a carta`}</h1>
-        {shown && <p>{round.text}</p>}
-      </header>
-      <div className="tv-ring" style={{ width: RING.w, height: RING.h }}>
-        <svg className="tv-arrows" viewBox={`0 0 ${RING.w} ${RING.h}`} aria-hidden="true">
-          {votes.slice(0, arrows).map(([voter, target], i) => {
-            const [a, b] = [at.get(voter), at.get(target)]
-            if (!a || !b) return null
-            const others = [...at.values()].filter((s) => s !== a && s !== b)
-            const { line, tip } = arrowPath(a, b, others)
-            const color = players.find((p) => p.id === voter)!.color
-            return (
-              <g key={voter} className={i === arrows - 1 ? 'is-new' : undefined}>
-                <path d={line} className="tv-arrow-edge" /><path d={tip} fill="#fff" stroke="#fff" strokeWidth="8" strokeLinejoin="round" />
-                <path d={line} stroke={color} pathLength={1} /><path d={tip} fill={color} />
-              </g>
-            )
-          })}
-        </svg>
-        {players.map((p) => (
-          <TvFace key={p.id} person={p} spot={at.get(p.id)!} className={shown && winners.includes(p.id) ? 'is-winner' : ''}>
-            {count(p.id) > 0 && <span key={count(p.id)} className="tv-score">{count(p.id)}</span>}
-          </TvFace>
-        ))}
-        {split && shown
-          ? <div className={`tv-flying is-torn ${crowded && step > 2 ? 'is-gone' : ''}`}><OncaCardTorn {...card} text={round.text} /></div>
-          : (
-            <div className={`tv-flying ${shown ? 'is-won' : 'onca-shaking'}`} style={shown && solo ? { left: solo.x + big * 0.82, top: solo.y + 6 } : undefined}>
-              <OncaCardFace {...card} />
-              {shown && solo && <b>{formatCards(onca.scores[winners[0]] ?? 0)} de {onca.goal}</b>}
-            </div>
-          )}
+      <div className={`tv-card-spot ${landed ? '' : 'onca-shaking'}`}>
+        {split && landed ? <OncaCardTorn {...card} text={undefined} /> : <OncaCardFace {...card} />}
       </div>
+      <section className="tv-beside">
+        <div className={`tv-verdict ${landed ? 'is-landed' : ''}`} aria-live="polite">
+          <h1>{!landed ? round.text : split ? `${title}: meia pra cada` : `${title} levou a carta`}</h1>
+          {landed && <p>{round.text}</p>}
+        </div>
+        <div className="tv-crowd" style={{ width: CROWD.w, height: CROWD.h }}>
+          {people.map((p, i) => {
+            const k = winners.indexOf(p.id)
+            if (!landed || k < 0) return <TvFace key={p.id} person={p} spot={grid[i]} className={landed ? 'is-gone' : 'is-nervous'} />
+            const { x, y, size } = onCard[k]
+            const spot = { x: CARD.x - (split ? 380 : CARD.w) / 2 + x, y: CARD.y - 200 + y, size: grid[i].size }
+            return <TvFace key={p.id} person={p} spot={spot} grow={size / grid[i].size} className="is-winner" />
+          })}
+        </div>
+        {!landed && <p className="tv-status">E a carta vai pra...</p>}
+        {landed && !split && winners[0] && <p className="tv-pile">{formatCards(onca.scores[winners[0]] ?? 0)} de {onca.goal} cartas</p>}
+        {landed && (
+          <ul className={`tv-votes ${inline ? 'is-inline' : ''}`} style={{ fontSize: font, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+            {groups.slice(0, open).map(({ targetId, voterIds }) => (
+              <li key={targetId}>
+                <h2>{voterIds.length === 1 ? '1 voto' : `${voterIds.length} votos`} em {nick(targetId)}</h2>
+                <div>
+                  {voterIds.map((id) => (
+                    <span key={id}>
+                      <Avatar nick={nick(id)} color={byId.get(id)?.color ?? '#141414'} size={Math.round(font * 1.85)} shadow={false} />
+                      <b>{nick(id)}</b>{id === targetId && ' (em si)'}
+                    </span>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </>
   )
 }

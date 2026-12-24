@@ -84,7 +84,7 @@ export function OncaCardDeal(props: { text: string; theme: string; number: numbe
 }
 
 /** Empate final: a mesma carta em duas metades que se afastam. */
-export function OncaCardTorn(props: { text: string; theme: string; number: number }) {
+export function OncaCardTorn(props: { text?: string; theme: string; number: number }) {
   return (
     <div className="onca-torn">
       <div className="onca-half onca-half--l"><OncaCardFace {...props} /></div>
