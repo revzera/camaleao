@@ -143,7 +143,7 @@ describe('revelação na TV', () => {
     expect(screen.getByText('Bia chegou mais perto')).toBeInTheDocument()
     expect(container.querySelector('.is-best')).toHaveTextContent('Bia')
     expect([...container.querySelectorAll('.qsm-prize')].map(textOf)).toEqual(['2º +3 ', '1º +5 '])
-    expect(sounds()).toEqual(['aberto', 'aberto', 'tique', 'tique', 'suspense', 'aberto', 'leva'])
+    expect(sounds()).toEqual(['aberto', 'aberto', 'tique', 'tique', 'suspense', 'aberto', 'queda', 'leva'])
     expect(qsmRoundMs(state.qsmCurrentRoundResult!)).toBeGreaterThan(steps.reduce((a, b) => a + b, 0))
   })
   it.each([
