@@ -1,0 +1,52 @@
+/* Palco das cartas de poder. As cenas duram 2,8s (SCENE_MS em use-cast.ts). */
+.pow { position: absolute; inset: 0; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 22px; background: var(--pow-bg); color: #fff; text-align: center; pointer-events: none; animation: pow-out 0.3s 2.5s ease-in forwards; }
+.pow-rays { position: absolute; z-index: -2; left: 50%; top: 50%; width: 260vmax; aspect-ratio: 1; margin: -130vmax; fill: var(--pow-ray); }
+.pow-art { position: relative; flex: none; width: 0; height: calc(var(--u) * 64); display: grid; place-items: center; }
+.pow-art > * { position: absolute; }
+.pow > strong, .pow > .pow-note { position: relative; }
+.pow > strong { max-width: 20ch; margin-top: calc(var(--u) * 1.500); font-family: var(--font-display); font-size: calc(var(--u) * 7.500 + 12px); font-weight: 800; line-height: 1; letter-spacing: -0.05em; text-wrap: balance; overflow-wrap: anywhere; animation: pow-say 0.35s var(--say, 1s) cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+.pow > .pow-note { margin-top: 10px; font-size: calc(var(--u) * 2.800 + 8px); font-weight: 700; line-height: 1.15; text-wrap: balance; animation: pow-say 0.3s calc(var(--say, 1s) + 0.12s) ease-out backwards; }
+.pow-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: pow-flash 0.35s ease-out; }
+.pow-face { width: var(--face); height: var(--face); display: grid; place-items: center; border-radius: 50%; background: var(--who); box-shadow: 0 0 0 calc(var(--u) * 1.100) #fff; line-height: 0; }
+@keyframes pow-flash { from { opacity: 1; } }
+@keyframes pow-out { to { opacity: 0; } }
+@keyframes pow-say { from { transform: translateY(24px) scale(0.9); opacity: 0; } }
+
+/* Os dois traços da faísca nunca aparecem juntos. */
+.pow-sparks { position: absolute; pointer-events: none; overflow: visible; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.pow-sparks path { vector-effect: non-scaling-stroke; stroke: #160F2B; stroke-width: 6px; }
+.pow-sparks path + path { stroke: #FFF27A; stroke-width: 3px; }
+.pow-sparks.is-round path { stroke-width: calc(var(--u) * 2.200); }
+.pow-sparks.is-round path + path { stroke-width: calc(var(--u) * 1.100); }
+.pow-sparks g { animation: pow-blink 0.36s steps(1) infinite; }
+.pow-sparks g + g { animation-delay: -0.18s; }
+@keyframes pow-blink { 50% { opacity: 0; } }
+
+/* No celular a cena fica atrás da barra de ação: quem precisa jogar continua jogando. */
+.pow-screen { position: fixed; inset: 0; z-index: 19; pointer-events: none; color: #fff; }
+.pow-screen .pow, .pow-screen .frost-victim { padding-bottom: 200px; }
+.pow-screen-card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 0 22px 200px; background: rgb(20 20 20 / 0.9); text-align: center; font-size: 27px; font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; animation: pow-in 0.15s ease-out both; }
+.pow-screen-card b { display: block; }
+.pow-screen-card > .pow-face { position: relative; z-index: 1; margin-bottom: -58px; translate: -86px 0; animation: pow-drop 0.35s 0.1s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+.pow-screen-card .onca-card { flex: none; width: 210px; margin: 0; }
+@media (max-height: 720px) {
+  .pow-screen .pow > strong, .pow-screen .frost-victim strong { font-size: 30px; }
+  .pow-screen .pow > .pow-note { margin-top: 6px; }
+  .pow-screen-card .onca-card { width: 176px; }
+}
+@keyframes pow-coin { from { transform: scale(2.600) rotate(-40deg); opacity: 0; } }
+@keyframes pow-lick { to { transform: scale(0.93, 1.12) rotate(2deg); } }
+@keyframes pow-in { from { opacity: 0; } }
+@keyframes pow-drop { from { transform: translateY(-60px) scale(0.6); opacity: 0; } }
+
+/* A carta treme e estoura antes de o poder sair dela. */
+.tv-power .onca-card { animation: tv-slam 0.45s cubic-bezier(0.3, 0, 0.3, 1.25) both, pow-burst 0.5s 0.72s ease-in forwards; }
+.pow-screen-card .onca-card { animation: tv-slam 0.35s cubic-bezier(0.3, 0, 0.3, 1.25) both, pow-burst 0.35s 0.47s ease-in forwards; }
+@keyframes pow-burst { 0% { transform: rotate(-4deg); } 20%, 60% { transform: rotate(-8deg) translateX(-9px); } 40%, 78% { transform: rotate(1deg) translateX(9px) scale(1.04); } 100% { transform: scale(1.7) rotate(-4deg); opacity: 0; } }
+
+/* Com "reduzir movimento", cada cena vai direto pro quadro final. */
+@media (prefers-reduced-motion: reduce) {
+  .pow, .pow *, .pow-screen-card, .pow-screen-card *, .tv-power .onca-card, .pow-sparks g { animation: none !important; }
+  .pow-sparks g + g { display: none; }
+}
+.pow-face.is-user { --face: 84px; --u: 4px; }

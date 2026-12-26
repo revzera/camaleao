@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Check, Copy, Hourglass, Layers, SkipForward, Snowflake, Undo2, X, Zap } from 'lucide-react'
+import { Check, Copy, Hourglass, Layers, SkipForward, Snowflake, Undo2, X } from 'lucide-react'
 import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import { Input } from '@/components/ui/input'
@@ -13,15 +13,22 @@ import { LookAtTv } from '@/components/game/tv-watch'
 import type { PistasPrivate, PistasState } from '@/lib/game/modes/pistas'
 import { CLUES_PER_CARD, guesserPoints } from '@/lib/game/modes/pistas-rules'
 import { PistasCardScene } from './card-scene'
-import { FrostEdges, PhoneStorm, useIce } from './frost'
+import { FrostEdges, useIce } from './frost'
 import { frozenNow } from './ice'
+import { doubledNow, extraNow } from './marks'
 import { PawnButton } from './pawn-picker'
+import { PeekCover } from './peek'
+import { PhonePower, affectedId } from './power-scene'
+import { PowerTags } from './power-tags'
 import { POWER_INFO, PowerHand } from './powers'
+import { PHONE_CARD_MS, CARD_MS, tableCard, useCast } from './use-cast'
 
 export type SendMove = (move: Record<string, unknown>) => Promise<boolean>
 
 /** Posições em miniatura, pra não precisar do tabuleiro durante a carta. */
-export function Standings({ pistas, phase, players, meId }: { pistas: PistasState; phase: string; players: Player[]; meId: string }) {
+export function Standings({ pistas, phase, players, meId, holdId }: { pistas: PistasState; phase: string; players: Player[]; meId: string; holdId?: string | null }) {
+  const extra = extraNow(pistas, phase)
+  const doubled = doubledNow(pistas, phase)
   const ice = useIce(frozenNow(pistas, phase))
   const rows = players.filter((p) => pistas.activePlayerIds.includes(p.id))
     .sort((a, b) => (pistas.scores[b.id] ?? 0) - (pistas.scores[a.id] ?? 0))
@@ -31,12 +38,12 @@ export function Standings({ pistas, phase, players, meId }: { pistas: PistasStat
         <li key={p.id} className={[p.id === meId && 'is-me', ice(p.id)].filter(Boolean).join(' ') || undefined} style={{ '--who': p.color } as CSSProperties}>
           <span className="pis-standing-face">
             <Avatar nick={p.nick} color={p.color} size={34} shadow={false} disc />
-            {pistas.doubledIds.includes(p.id) && <i title="Dobro valendo"><Zap size={12} fill="currentColor" /></i>}
           </span>
           <span title={p.nick}>
             <strong aria-label={`${p.nick}: casa ${pistas.scores[p.id] ?? 0}`}>{pistas.scores[p.id] ?? 0}</strong>
             {pistas.powersOn && <small aria-label={`${pistas.handCounts[p.id] ?? 0} cartas na mão`}><Layers size={12} /> {pistas.handCounts[p.id] ?? 0}</small>}
           </span>
+          {p.id !== holdId && <PowerTags extra={extra.includes(p.id)} doubled={doubled.includes(p.id)} />}
         </li>
       ))}
     </ul>
@@ -95,16 +102,17 @@ export function PhasePistasTable({ pistas, phase, players, mine, meId, isHost, l
     && pistas.guesses.some((g) => g.playerId === meId && g.text !== null)
   const lastPower = pistas.powerLog.at(-1)
 
-  // Congelaram alguém agora. Com TV, a nevasca é lá: aqui só treme quem levou.
-  const used = pistas.powerLog.length
-  const [seen, setSeen] = useState(used)
-  const [stormFor, setStormFor] = useState<string | null>(null)
-  if (used !== seen) {
-    setSeen(used)
-    const targetId = used > seen && lastPower?.power === 'congela' ? lastPower.targetId : null
-    setStormFor(targetId && (!onTv || targetId === meId) ? targetId : null)
-  }
-  const stormy = players.find((p) => p.id === stormFor)
+  // Usaram uma carta de poder agora.
+  const cast = useCast(pistas, onTv ? CARD_MS : PHONE_CARD_MS)
+  /** A marca só gruda no nome quando a cena termina. */
+  const holdId = cast && affectedId(cast.used)
+  // A pista espiada chega depois do estado. As que já estavam aqui não abrem de novo.
+  const peeked = mine ? mine.peeked.map((c) => c.spot) : null
+  const [knownSpots, setKnownSpots] = useState<number[] | null>(peeked)
+  if (peeked && !knownSpots) setKnownSpots(peeked)
+  if (peeked?.length === 0 && knownSpots?.length) setKnownSpots([])
+  const freshSpots = peeked && knownSpots ? peeked.filter((spot) => !knownSpots.includes(spot)) : []
+  const peekHeld = !onTv && cast?.used.power === 'secreta'
 
   // O que muda quem chuta. Pro mediador é a parte que ele precisa vigiar.
   const notices: { icon: typeof Snowflake; text: string }[] = []
@@ -129,13 +137,13 @@ export function PhasePistasTable({ pistas, phase, players, mine, meId, isHost, l
   const showSkip = isHost && !loading && ((picking && !isPicker && !allOpen) || (guessing && !isMediator && !(waitingFor.length === 1 && waitingFor[0] === meId)))
 
   // Pro mediador, a resposta, os avisos e a pista vêm antes das posições.
-  const standings = !onTv && <Standings pistas={pistas} phase={phase} players={players} meId={meId} />
+  const standings = !onTv && <Standings pistas={pistas} phase={phase} players={players} meId={meId} holdId={holdId} />
   const noticeList = notices.map(({ icon: Icon, text }) => <p key={text} className={`pis-notice ${isMediator ? 'is-strong' : ''}`}><Icon size={18} strokeWidth={2.6} /> {text}</p>)
 
   return (
     <div className="phase pis-phase">
       {frozenNow(pistas, phase).includes(meId) && <FrostEdges still />}
-      {stormy && <PhoneStorm key={seen} person={stormy} mine={stormy.id === meId} delay={onTv ? 1700 : 0} onSound={onSound} />}
+      {cast && <PhonePower key={cast.key} cast={cast} pistas={pistas} players={players} meId={meId} onTv={onTv} onSound={onSound} />}
       {!isMediator && standings}
 
       {pistas.voided && picking && (
@@ -149,11 +157,11 @@ export function PhasePistasTable({ pistas, phase, players, mine, meId, isHost, l
       )}
 
       {isMediator && noticeList}
-      {onTv ? !acting && <LookAtTv /> : <PistasCardScene pistas={pistas} />}
+      {onTv ? !acting && <LookAtTv /> : <PistasCardScene pistas={tableCard(pistas, cast)} />}
 
       {mine && mine.peeked.length > 0 && (
         <ul className="pis-peeked" aria-label="Só você vê">
-          {mine.peeked.map((c) => <li key={c.spot}><small>Só você vê</small><b>{c.spot + 1}</b><span>{c.text}</span></li>)}
+          {mine.peeked.map((c) => <li key={c.spot} className={freshSpots.includes(c.spot) ? `is-new ${peekHeld ? 'is-held' : ''}` : undefined}><PeekCover /><small>Só você vê</small><b>{c.spot + 1}</b><span>{c.text}</span></li>)}
         </ul>
       )}
 
@@ -173,8 +181,9 @@ export function PhasePistasTable({ pistas, phase, players, mine, meId, isHost, l
       <ActionBar>
         <div className="pis-status-row">
           <p className="phase-status" role="status">
-            <span>{status}</span>
+            <span>{status}{onTv && holdId !== meId && <PowerTags extra={extraNow(pistas, phase).includes(meId)} doubled={doubledNow(pistas, phase).includes(meId)} />}</span>
             {!allOpen && picking && isPicker && <small>Acertando agora, anda {guesserPoints(opened + 1, pistas.doubledIds.includes(meId))}.</small>}
+            {guessing && myLeft > 1 && <small>Você tem {myLeft} chutes.</small>}
             {guessing && !isMediator && myLeft > 0 && !pistas.typing && <small>O mediador marca se valeu.</small>}
             {guessing && isMediator && candidates.length <= 4 && <small>Leia a pista em voz alta.</small>}
           </p>

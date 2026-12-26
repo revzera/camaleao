@@ -175,10 +175,11 @@ describe('Pistas na TV', () => {
     update({ phase: 'clueGuessing', pistas: used })
     expect(screen.getByRole('status')).toHaveTextContent('Bia usou Congela em Caio')
     expect(container.querySelector('.is-iced')).toHaveTextContent('Caio')
-    await wait(1700)
+    await wait(1200)
     expect(screen.getByRole('status')).toHaveTextContent('Caio congelou!')
+    await wait(1)
     expect(sounds()).toContain('congela')
-    await wait(4100)
+    await wait(2800)
     expect(screen.queryByRole('status')).toBeNull()
     // Vale a pista em que a pessoa fica sem chutar; na escolha seguinte quebra.
     update({ phase: 'clueGuessing', pistas: { ...used, freezeNextIds: [], frozenIds: ['p2'] } })
@@ -188,6 +189,39 @@ describe('Pistas na TV', () => {
     expect(container.querySelector('.is-thawing')).toHaveTextContent('Caio')
     await wait(900)
     expect(container.querySelector('.is-thawing')).toBeNull()
+  })
+  it.each([
+    ['trocar', 'Carta nova!Bia trocou a carta da mesa'], ['extra', 'Mais um chute pra Bia!'],
+    ['secreta', 'Bia espiou uma pista!Só Bia viu qual'], ['dobro', 'Bia está valendo em dobro!'],
+  ])('%s: a carta, a cena com quem usou e some em 4s', async (power, text) => {
+    const { update } = show('pistas', { phase: 'clueGuessing', pistas })
+    update({ phase: 'clueGuessing', pistas: { ...pistas, powerLog: [{ playerId: 'p1', power, targetId: null }] } })
+    await wait(1200)
+    expect(screen.getByRole('status')).toHaveTextContent(text)
+    await wait(2800)
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+  it('Trocar: a TV só mostra a carta nova quando o redemoinho cobre a mesa', async () => {
+    const { update, container } = show('pistas', { phase: 'clueGuessing', pistas })
+    update({ phase: 'cluePicking', pistas: { ...pistas, theme: 'lugar', clues: [], swapped: true, powerLog: [{ playerId: 'p1', power: 'trocar', targetId: null }] } })
+    expect(container.querySelector('.pis-card')).toHaveTextContent('Visto casaco amarelo.')
+    await wait(1200)
+    expect(container.querySelector('.pis-card')).not.toHaveTextContent('Visto casaco amarelo.')
+  })
+  it('Dobro fica no nome até a carta acabar; no tabuleiro, só com quem acertou', async () => {
+    const { update } = show('pistas', { phase: 'clueGuessing', pistas: { ...pistas, doubledIds: ['p1', 'p2'] } })
+    expect(screen.getAllByLabelText('Dobro valendo')).toHaveLength(2)
+    const scores = { p0: 0, p1: 8, p2: 0 }
+    const won = { ...pistas, answer: 'Banana', scores, doubledIds: ['p1', 'p2'], outcome: { ...outcome, mediatorId: null, points: 8, doubled: true } }
+    update({ phase: 'clueBoard', pistas: won })
+    await wait(2800)
+    expect(screen.getByLabelText('Dobro valendo').closest('li')).toHaveTextContent('Bia')
+    expect(pistasBoardMs(won as never)).toBe(2800 + (700 + 7 * 290 + 650) + 1300 + 900)
+  })
+  it('TV que voltou no meio não repete a cena, mas mostra as marcas', () => {
+    show('pistas', { phase: 'clueGuessing', pistas: { ...pistas, doubledIds: ['p2'], powerLog: [{ playerId: 'p2', power: 'dobro', targetId: null }] } }, true)
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.getByLabelText('Dobro valendo')).toBeInTheDocument()
   })
   it('a resposta sozinha, depois o tabuleiro andando', async () => {
     const scores = { p0: 1, p1: 4, p2: 0 }
