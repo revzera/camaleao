@@ -114,6 +114,10 @@ describe('pilha de fichas na aposta', () => {
 })
 
 describe('revelação na TV', () => {
+  it('ninguém passou, ou no modo de mais perto: a régua fica inteira', () => {
+    expect(show(reveal(3, { guesses: { p0: 1, p1: 2, p2: 3 } }), true).container.querySelector('.qsm-rubble')).toBeNull()
+    expect(show(reveal(3, { closest: true }), true).container.querySelector('.qsm-rubble')).toBeNull()
+  })
   it('cada toque do host pousa um palpite, sem entregar quem passou', () => {
     const { onRuler, update, container } = show(reveal(0))
     expect(onRuler()).toEqual([])
@@ -131,6 +135,9 @@ describe('revelação na TV', () => {
     for (const ms of steps.slice(0, -2)) { expect(container.querySelector('.is-out')).toBeNull(); expect(container).not.toHaveTextContent('100'); await wait(ms) }
     expect(container.querySelector('.qsm-answer')).toHaveTextContent('100')
     expect(container.querySelector('.is-out')).toHaveTextContent('Caio')
+    // A régua quebra na resposta, e quem passou cai.
+    expect(container.querySelector('.qsm-p.is-fallen')).toHaveTextContent('Caio')
+    expect(container.querySelectorAll('.qsm-rubble').length).toBeGreaterThan(0)
     expect(container.querySelector('.qsm-prize')).toBeNull()
     await wait(steps.at(-2)!)
     expect(screen.getByText('Bia chegou mais perto')).toBeInTheDocument()

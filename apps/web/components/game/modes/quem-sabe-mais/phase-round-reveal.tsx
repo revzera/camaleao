@@ -1,6 +1,8 @@
 'use client'
 
+import './bust.css'
 import { TossCard } from '@/components/game/modes/quem-sabe-mais/toss-card'
+import type { CSSProperties } from 'react'
 import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import { Coin } from '@/components/ui/coin'
@@ -22,7 +24,7 @@ interface Props {
 export function PhaseRoundReveal({ onTv = false, ...props }: Props & { onTv?: boolean }) {
   const { game, isHost, onAdvance, loading } = props
   const result = game.qsmCurrentRoundResult
-  if (result && result.answer !== null) return <TvHold on={onTv} ms={qsmRoundMs(result)}><RoundCards {...props} /></TvHold>
+  if (result && result.answer !== null) return <TvHold on={onTv} ms={qsmRoundMs(result)}><RoundCards {...props} still={onTv} /></TvHold>
   if (!onTv) return <RoundCards {...props} />
 
   const order = game.qsmRevealOrder ?? []
@@ -43,7 +45,7 @@ export function PhaseRoundReveal({ onTv = false, ...props }: Props & { onTv?: bo
   )
 }
 
-function RoundCards({ game, isHost, onAdvance, loading }: Props) {
+function RoundCards({ game, isHost, onAdvance, loading, still = false }: Props & { /** A TV já contou: sem queda. */ still?: boolean }) {
   const round = (game.qsmCurrentRoundIndex ?? 0) + 1
   const total = game.qsmRoundCount ?? 0
   const roundResult = game.qsmCurrentRoundResult
@@ -85,7 +87,7 @@ function RoundCards({ game, isHost, onAdvance, loading }: Props) {
               }
               const bust = fullyRevealed && !pr.qualified
               return (
-                <li key={playerId} className={`clue ${pr.place === 1 ? 'clue--best' : bust ? 'clue--empty' : ''}`}>
+                <li key={playerId} className={`clue ${pr.place === 1 ? 'clue--best' : bust ? `clue--empty ${still ? '' : 'qsm-bust'}` : ''}`} style={bust ? { '--slip': `${i * 90}ms` } as CSSProperties : undefined}>
                   <span className="clue-who">
                     <Avatar nick={p.nick} color={p.color} size={46} shadow={false} disc />
                     <span>{p.nick}</span>

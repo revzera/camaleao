@@ -56,13 +56,19 @@ export function MedidaRoundReveal({ medida, round, players, meId, isHost, loadin
   const title = isMedidor ? (round.medidorPoints ? 'Boa, Medidor!' : 'Ninguém te entendeu')
     : mine === undefined ? verdictOf(round, nick) : TITLES[mine]
   const gain = isMedidor ? round.medidorPoints : mine
+  const nailed = scored && !settled && mine === BULLSEYE
+  useEffect(() => {
+    if (!nailed) return
+    const t = setTimeout(() => { try { navigator.vibrate?.([20, 40, 90]) } catch { /* sem suporte */ } }, 430)
+    return () => clearTimeout(t)
+  }, [nailed])
   const isLast = medida.round >= medida.totalRounds
 
   return (
     <div className="phase phase--fill med-phase">
       <div className="med-clue"><div><span>{nick(round.medidorId)} disse</span></div><h2 className={round.clue.length > 26 ? 'is-long' : undefined}>{round.clue}</h2></div>
       <RevealDial
-        className="med-dial--numbers" round={round} people={people} shown={shown} scored={scored}
+        className="med-dial--numbers" round={round} people={people} shown={shown} scored={scored} still={settled}
         lid={opened ? 'open' : suspense ? 'shaking' : 'closed'}
         sizes={[40, 34]}
         face={(p, size) => <Avatar nick={p.nick} color={p.color} size={size > 34 ? 34 : 29} shadow={false} disc />}

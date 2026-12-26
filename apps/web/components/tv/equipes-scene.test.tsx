@@ -71,6 +71,7 @@ describe('Bronexão na TV', () => {
     expect(container.querySelector('.is-hit')).toBeNull()
     await wait(1100)
     expect(container.querySelectorAll('.is-hit')).toHaveLength(2)
+    expect(container.querySelector('.burst')).toHaveTextContent('Bro!')
     expect(screen.getByRole('status')).toHaveTextContent('Todo mundo bateu! +10')
     expect(container.querySelector('.brx-board .is-lit')).toHaveTextContent('Time 220')
     await wait(1200)
@@ -78,8 +79,16 @@ describe('Bronexão na TV', () => {
     expect(sounds()).toEqual(['aberto', 'aberto', 'leva', 'premio'])
     expect(teamRevealMs(revealing as never)).toBe(900 + 1000 + 1100 + 2600)
   })
+  it('ninguém igual: as cartas se repelem, sem Bro', async () => {
+    const none = { ...opened, matchCount: 0, matchedIds: [], pointsAwarded: 0 }
+    const { container } = show({ ...revealing, currentRoundResult: { ...revealing.currentRoundResult, teamResults: [{ teamId: 'team-1', ...closed }, none] } })
+    for (const ms of [900, 1000, 1100]) await wait(ms)
+    expect(container.querySelectorAll('.is-apart')).toHaveLength(2)
+    expect(container.querySelector('.burst, .is-hit, .is-miss')).toBeNull()
+  })
   it('TV que voltou no meio mostra o time já revelado, em silêncio', () => {
     const { sounds, container } = show(revealing, true)
+    expect(container.querySelector('.burst')).toBeNull()
     expect(container.querySelector('.brx-board .is-lit')).toHaveTextContent('Time 230')
     expect(sounds()).toEqual([])
   })

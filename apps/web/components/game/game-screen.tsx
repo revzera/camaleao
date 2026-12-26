@@ -566,6 +566,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             onChallenge={sendChallenge}
             loading={loading}
             onTv={onTv}
+            onSound={playShared}
           />
         )}
 

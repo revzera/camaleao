@@ -5,7 +5,9 @@ import type { GameState } from '@/components/game/game-types'
 import { ONE_LEFT } from '@/lib/game/modes/top10-reason'
 import { nextAct } from './top10-acts'
 import { fitSaid, TvTop10 } from './top10-scene'
-import { actMs, endingOf, listSteps, top10EndMs } from './top10-timing'
+import { ACT_STEPS, actMs, endingOf, listSteps, top10EndMs } from './top10-timing'
+
+const [SHOUT, TENSE, VERDICT] = ACT_STEPS.doubt
 
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }))
 
@@ -75,14 +77,21 @@ describe('Top 10 na TV', () => {
     update(doubted(true, { p0: 2, p1: 2, p2: 0 }))
     expect(screen.getByRole('alert')).toHaveTextContent('DUVIDO!')
     expect(screen.getByRole('alert')).toHaveTextContent('Caio duvida de Ana')
-    await wait(1300)
+    // O soco sai de quem duvidou e acerta a carta de quem respondeu.
+    expect(container.querySelector('.dv-punch')).toBeInTheDocument()
+    expect(container.querySelector('.t10-hit')).toHaveTextContent('Avatar')
+    await wait(SHOUT)
+    expect(container.querySelectorAll('.dv-lamps i')).toHaveLength(10)
+    expect(container.querySelector('.dv-lamps .is-on')).toBeNull()
     expect(screen.getByText('Caio duvida. Será que tá na lista?')).toBeInTheDocument()
     expect(container).not.toHaveTextContent('Tá na lista!')
-    await wait(1700)
+    await wait(TENSE)
     expect(screen.getByRole('heading')).toHaveTextContent('Tá na lista!')
+    expect(container.querySelectorAll('.dv-lamps .is-hit')).toHaveLength(1)
+    expect(container.querySelector('.t10-loser .dv-heart')).toBeInTheDocument()
     expect(screen.getByText('Duvidou, errou e tá fora')).toBeInTheDocument()
     expect(container.querySelector('.t10-right')).toHaveTextContent('AnaFalou certo')
-    await wait(2300)
+    await wait(VERDICT)
     expect(screen.getByText('Top 10 · 1 de 10 provadas')).toBeInTheDocument()
     expect(container.querySelector('.is-leaving')).toHaveTextContent('Caio')
     expect(sounds()).toEqual(['votacao', 'suspense', 'leva'])
@@ -94,7 +103,7 @@ describe('Top 10 na TV', () => {
     await wait(1000)
     update({ ...next, answers: [...next.answers, answer(1, 'p1', 'Titanic')], pendingAnswer: { playerId: 'p1', text: 'Titanic' } } as GameState)
     expect(container).not.toHaveTextContent('Titanic')
-    await wait(4300)
+    await wait(actMs('doubt') - 1000)
     expect(container.querySelector('.t10-card')).toHaveTextContent('Bia disseTitanic')
   })
   it('partida acabou no duvido: a TV larga a fila e vai direto pro lance final', async () => {
@@ -103,14 +112,14 @@ describe('Top 10 na TV', () => {
     await wait(2000)
     update(finished([said(0, 'p0', 'Avatar', 'a', false, 'p2'), said(1, 'p2', 'Shrek', null, false, 'p0')]))
     expect(screen.getByRole('alert')).toHaveTextContent('DUVIDO!')
-    await wait(1300)
+    await wait(SHOUT)
     expect(screen.getByRole('heading')).toHaveTextContent('Shrek')
-    await wait(1700)
+    await wait(TENSE)
     expect(screen.getByText(/fora da lista$/)).toBeInTheDocument()
   })
   it('a lista abre um por um e coroa quem ganhou', async () => {
     const { container, sounds } = show(finished([said(0, 'p0', 'Avatar', 'a', true, 'p1')]))
-    for (const ms of [1300, 1700, 2300]) await wait(ms)
+    for (const ms of ACT_STEPS.doubt) await wait(ms)
     const rows = () => [...container.querySelectorAll('.t10-list li')].map((li) => li.textContent)
     expect(rows()).toEqual(['1', '2'])
     const steps = listSteps(2)
