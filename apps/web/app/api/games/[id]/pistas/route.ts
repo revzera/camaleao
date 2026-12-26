@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getPlayerId } from '@/lib/session'
+import { PAWN_IDS } from '@/lib/game/content/pistas-pawns'
 import { getMyPistas, playPistas } from '@/lib/game/engine'
 import { getRoomChannel } from '@/lib/realtime/server'
 import { prisma } from '@/lib/db/prisma'
@@ -24,6 +25,7 @@ const bodySchema = z.discriminatedUnion('move', [
   base.extend({ move: z.literal('skip'), targetId: z.string().max(60) }),
   base.extend({ move: z.literal('giveUp') }),
   base.extend({ move: z.literal('next') }),
+  base.extend({ move: z.literal('pawn'), pawn: z.enum(PAWN_IDS) }),
 ])
 
 /** O que só esta pessoa vê: a mão, as pistas espiadas e, no mediador, a resposta. */

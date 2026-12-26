@@ -8,6 +8,7 @@ import { useBoardImage } from '@/components/game/modes/pistas/board-image'
 import { boardArt } from '@/components/game/modes/pistas/board-layout'
 import { PistasBoardScene } from '@/components/game/modes/pistas/board-scene'
 import { PistasCardScene, themeName } from '@/components/game/modes/pistas/card-scene'
+import { PowerCard } from '@/components/game/modes/pistas/card-art'
 import { POWER_INFO } from '@/components/game/modes/pistas/powers'
 import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
 import { ANSWER_MS } from '@/components/game/tv-timing'
@@ -84,6 +85,7 @@ function Card({ pistas, players, phase, expiresAt, resumed, onSound }: Common & 
     : phase === 'cluePicking' ? pistas.pickerId
       : waiting.length === 1 ? waiting[0] : null
   const who = players.find((p) => p.id === turn)
+  const user = players.find((p) => p.id === power?.playerId)
   const people = inOrder(pistas, players)
   const fit = sideFit(people.length, pistas.guesses.length, !!pistas.mediatorId)
   const status = phase === 'clueMarked' ? `${nick(pistas.markedId)} acertou!`
@@ -93,7 +95,7 @@ function Card({ pistas, players, phase, expiresAt, resumed, onSound }: Common & 
 
   return (
     <>
-      <section className={`tv-clues ${opened <= 5 ? 'is-few' : ''}`}>
+      <section className={`tv-clues ${opened <= 5 ? 'is-few' : opened <= 8 ? 'is-mid' : ''}`}>
         <PistasCardScene pistas={pistas} />
         {!contesting && (
           <ol className="tv-numbers" aria-label="Números das pistas">
@@ -125,6 +127,8 @@ function Card({ pistas, players, phase, expiresAt, resumed, onSound }: Common & 
       </aside>
       {power && (
         <p className="tv-power" role="status">
+          {user && <span className="tv-power-who"><TvMedal person={user} size={300} /></span>}
+          <PowerCard power={power.power} />
           <span>{nick(power.playerId)} usou <b>{POWER_INFO[power.power].name}</b>{power.targetId ? ` em ${nick(power.targetId)}` : ''}</span>
         </p>
       )}
@@ -180,7 +184,7 @@ function Board({ pistas, players, resumed, onSound }: Common) {
   }
   return (
     <div className="tv-board">
-      <PistasBoardScene goal={pistas.goal} scores={pistas.scores} before={resumed ? undefined : outcome.before} people={people} onHop={hop} />
+      <PistasBoardScene pawns={pistas.pawns} goal={pistas.goal} scores={pistas.scores} before={resumed ? undefined : outcome.before} people={people} onHop={hop} />
       <div className="tv-board-note"><h2>{outcome.answer}</h2><p>{text}.</p>{mediator && <p>{mediator}.</p>}</div>
       <div className="tv-board-rank"><TvRanking label="Posições" people={people} value={(id) => pistas.scores[id] ?? 0} /></div>
     </div>
@@ -199,7 +203,7 @@ function Finish({ pistas, players, result, resumed, onSound }: Common & { result
   }, [hasWinner, resumed, onSound])
   return (
     <div className="tv-board">
-      <PistasBoardScene goal={pistas.goal} scores={pistas.scores} people={people} />
+      <PistasBoardScene pawns={pistas.pawns} goal={pistas.goal} scores={pistas.scores} people={people} />
       <div className="tv-board-note is-final" aria-live="polite">
         <div className="tv-winners">{winners.slice(0, 3).map((p) => <TvMedal key={p.id} person={p} size={winners.length > 1 ? 110 : 190} />)}</div>
         <h2>{hasWinner ? winners.map((p) => p.nick).join(' e ') : 'Ninguém ganhou'}</h2>

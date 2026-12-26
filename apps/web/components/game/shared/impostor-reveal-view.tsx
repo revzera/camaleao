@@ -21,6 +21,7 @@ export function ImpostorRevealView({
   onReset,
   loading,
   hostNick,
+  settled = false,
 }: {
   result: NonNullable<GameState['result']>
   players: Player[]
@@ -32,6 +33,8 @@ export function ImpostorRevealView({
   onReset: () => void
   loading: boolean
   hostNick?: string
+  /** A TV já fez a festa. */
+  settled?: boolean
 }) {
   const civ = result.winner === 'civilian'
   // Partida anulada: o impostor saiu ou sobrou pouca gente.
@@ -67,7 +70,7 @@ export function ImpostorRevealView({
     const burst = (opts: Parameters<typeof confetti>[0]) =>
       confetti({ disableForReducedMotion: true, ...opts })
 
-    if (voided) return
+    if (voided || settled) return
     if (civ) {
       burst({ particleCount: 90, spread: 65, origin: { y: 0.55 }, colors: ['#1E8F76', '#F4B53F', '#FFFFFF', '#3A47A6'] })
       setTimeout(() => {

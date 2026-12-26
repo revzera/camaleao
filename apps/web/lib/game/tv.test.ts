@@ -189,6 +189,20 @@ describe('segredos nunca chegam na TV', () => {
       expect(text).not.toMatch(/pisHands|pisCardId|pisClues|congela|dobro"/)
     }
   })
+
+  it('Top 10: nem os itens da lista, nem se a resposta que ninguém duvidou está nela', async () => {
+    const { players: [a], seen } = await match({ modeId: 'top10-duvido' })
+    const { id: gameId } = await prisma.game.findFirstOrThrow({ where: { roomId: roomIds[0] } })
+    const answer = await prisma.answer.create({ data: { gameId, playerId: a, text: 'chute da Ana', matchedItem: 'Item secreto', valid: true, order: 0 } })
+    const text = await seen('answering', {
+      top10Title: 'tema aberto', top10Targets: [{ id: 'Item secreto', names: ['Item secreto'] }],
+      pendingAnswer: { answerId: answer.id, playerId: a, text: 'chute da Ana' },
+    })
+    expect(text).toContain('tema aberto')
+    expect(text).toContain('chute da Ana')
+    expect(text).toContain('"challenged":false,"valid":null')
+    expect(text).not.toMatch(/Item secreto|top10Targets|matchedItem/)
+  })
 })
 
 describe('tvStatus', () => {

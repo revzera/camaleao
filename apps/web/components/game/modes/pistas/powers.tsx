@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Copy, Eye, RefreshCw, Snowflake, Zap, type LucideIcon } from 'lucide-react'
+import { PowerCard } from './card-art'
 import { Avatar } from '@/components/ui/avatar'
 import { Sheet } from '@/components/ui/sheet'
 import type { Player } from '@/components/game/game-types'
@@ -67,12 +68,12 @@ export function PowerHand({ open, onClose, hand, pistas, phase, meId, players, l
       ) : (
         <div className="pis-hand">
           {hand.map((power, i) => {
-            const { name, desc, icon: Icon } = POWER_INFO[power]
+            const { name, desc } = POWER_INFO[power]
             const blocked = blockedReason(power, pistas, phase, meId)
             return (
-              <button key={i} type="button" className="pis-power" disabled={loading || !!blocked} onClick={() => (power === 'congela' ? setAiming(true) : use(power))}>
-                <Icon size={26} strokeWidth={2.6} aria-hidden />
-                <span><strong>{name}</strong><small>{blocked ?? desc}</small></span>
+              <button key={i} type="button" className="pis-power" aria-label={`${name}. ${blocked ?? desc}`} disabled={loading || !!blocked} onClick={() => (power === 'congela' ? setAiming(true) : use(power))}>
+                <PowerCard power={power} />
+                <small>{blocked ?? desc}</small>
               </button>
             )
           })}

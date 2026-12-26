@@ -4,6 +4,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { Avatar } from '@/components/ui/avatar'
 import type { Person } from '@/components/table/table-ring'
 import { reducedMotion } from '@/components/game/modes/amigo-da-onca/parts'
+import type { PawnId } from '@/lib/game/content/pistas-pawns'
+import { textOn } from '@/components/ui/text-on'
+import { Pawn } from './pawn-picker'
 import { HOP_MS, REST_MS, WAIT_MS, moversOf } from './board-walk'
 import { useBoardImage } from './board-image'
 import { BOARD_H, BOARD_W, LIGHTS, UNIT, boardArt, clampCamera, closeCamera, tokenSpot, wideCamera, type Camera, type Spot } from './board-layout'
@@ -19,11 +22,13 @@ const put = ({ x, y }: Spot, size: number): CSSProperties => ({ left: x, top: y,
  * Com `before`, cada boneco sai de lá e vai casa por casa até `scores`, um de cada vez.
  * `explore` liga os botões de quem está com o celular na mão: achar alguém e arrastar.
  */
-export function PistasBoardScene({ goal, scores, before, people, meId, explore = false, onHop, onArrive }: {
+export function PistasBoardScene({ goal, scores, before, people, pawns = {}, meId, explore = false, onHop, onArrive }: {
   goal: number
   scores: Record<string, number>
   before?: Record<string, number>
   people: Person[]
+  /** Boneco de cada um. Sem ele, o rosto da pessoa faz de peão. */
+  pawns?: Record<string, PawnId>
   meId?: string
   explore?: boolean
   onHop?: () => void
@@ -98,7 +103,7 @@ export function PistasBoardScene({ goal, scores, before, people, meId, explore =
   for (const p of people) groups.set(at.get(p.id)!, [...(groups.get(at.get(p.id)!) ?? []), p.id])
   const place = (id: string) => {
     const group = groups.get(at.get(id)!)!
-    return tokenSpot(houses, at.get(id)!, group.indexOf(id), group.length)
+    return tokenSpot(houses, at.get(id)!, group.indexOf(id), group.length, pawns[id] && group.length <= 6 ? 1 : undefined)
   }
 
   const [picked, setPicked] = useState<string | null>(null)
@@ -151,12 +156,13 @@ export function PistasBoardScene({ goal, scores, before, people, meId, explore =
           const { x, y, scale } = place(p.id)
           const moves = walking && !arrived && now?.mover.id === p.id
           const spot = at.get(p.id)!
+          const pawn = pawns[p.id]
           return (
             <span key={p.id} className={`pis-token ${moves ? 'is-moving' : ''}`} style={{ transform: `translate(${x}px, ${y}px) scale(${scale})`, zIndex: moves ? 9999 : Math.round(y) }}>
               <span className="pis-token-shadow" />
               {/* Dois nomes pra mesma animação: trocar de um pro outro recomeça o pulo. */}
               <span className={`pis-pawn ${moves && now.done > 0 ? (now.done % 2 ? 'pis-hop-a' : 'pis-hop-b') : ''}`}>
-                <svg viewBox="0 0 100 84" aria-hidden="true">
+                {pawn ? <Pawn id={pawn} color={p.color} /> : <><svg viewBox="0 0 100 84" aria-hidden="true">
                   <path d="M9 64v9a41 10 0 0 0 82 0v-9z" fill={p.color} stroke="#fff" strokeWidth="5" />
                   <path d="M9 64v9a41 10 0 0 0 82 0v-9z" fill="#0004" />
                   <ellipse cx="50" cy="64" rx="41" ry="10" fill={p.color} />
@@ -164,11 +170,12 @@ export function PistasBoardScene({ goal, scores, before, people, meId, explore =
                   <path d="M32 8h36l3 10q17 6 18 38v9H11v-9q1-32 18-38z" fill={p.color} stroke="#fff" strokeWidth="5" strokeLinejoin="round" />
                   <path d="M71 18q17 6 18 38v9H74q6-26-3-47z" fill="#0002" />
                 </svg>
-                <span className="pis-pawn-face"><Avatar nick={p.nick} color={p.color} size={80} shadow={false} /></span>
+                <span className="pis-pawn-face"><Avatar nick={p.nick} color={p.color} size={80} shadow={false} /></span></>}
                 {spot === goal && best === goal && !moves && (
                   <svg className="pis-pawn-crown" viewBox="0 0 46 34" aria-hidden="true"><path d="M4 6l10 9L23 2l9 13L42 6l-4 25H8z" fill="#FFD02B" stroke="#141414" strokeWidth="4" strokeLinejoin="round" /></svg>
                 )}
               </span>
+              {pawn && people.length <= CROWD && <b className="pis-name" style={{ background: p.color, color: textOn(p.color) }}>{p.nick}</b>}
               {moves
                 ? <b className="pis-left">{now.mover.to - spot}</b>
                 : p.id === meId && spot !== goal && <b className="pis-you">Você</b>}

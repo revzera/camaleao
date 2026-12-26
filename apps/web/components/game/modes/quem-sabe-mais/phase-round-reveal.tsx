@@ -1,22 +1,49 @@
 'use client'
 
+import { TossCard } from '@/components/game/modes/quem-sabe-mais/toss-card'
 import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import { Coin } from '@/components/ui/coin'
 import { formatNumber } from '@/lib/format-number'
 import type { GameState } from '@/components/game/game-types'
+import { LookAtTv, TvHold } from '@/components/game/tv-watch'
+import { qsmRoundMs } from '@/components/tv/quem-sabe-timing'
 
-export function PhaseRoundReveal({
-  game,
-  isHost,
-  onAdvance,
-  loading,
-}: {
+interface Props {
   game: GameState
   isHost: boolean
-  onAdvance: () => void
+  /** Devolve `false` se o servidor recusou: a carta volta pra mão. */
+  onAdvance: () => unknown
   loading: boolean
-}) {
+}
+
+/** Com a TV, os palpites caem na régua dela a cada toque do host. No último, a
+ *  TV revela a resposta sozinha, e os celulares só mostram depois. */
+export function PhaseRoundReveal({ onTv = false, ...props }: Props & { onTv?: boolean }) {
+  const { game, isHost, onAdvance, loading } = props
+  const result = game.qsmCurrentRoundResult
+  if (result && result.answer !== null) return <TvHold on={onTv} ms={qsmRoundMs(result)}><RoundCards {...props} /></TvHold>
+  if (!onTv) return <RoundCards {...props} />
+
+  const order = game.qsmRevealOrder ?? []
+  const step = game.qsmRevealStep ?? 0
+  if (!isHost) return <div className="phase phase--fill"><LookAtTv>O host está abrindo os palpites.</LookAtTv></div>
+  const last = step === order.length - 1
+  const person = (id?: string) => game.players.find((p) => p.id === id) ?? { nick: 'Quem saiu', color: '#141414' }
+  return (
+    <div className="phase phase--fill">
+      <p className="phase-round">Palpite {step + 1} de {order.length}</p>
+      <TossCard key={step} person={person(order[step])} next={last ? undefined : person(order[step + 1])} hint={last ? 'Arraste a última pra TV' : 'Arraste pra jogar na TV'} disabled={loading} onToss={onAdvance} />
+      <ActionBar>
+        <button type="button" className="cml-btn cml-btn--accent cml-btn--big" onClick={onAdvance} disabled={loading}>
+          Revelar {person(order[step]).nick}{last && ' e a resposta'}
+        </button>
+      </ActionBar>
+    </div>
+  )
+}
+
+function RoundCards({ game, isHost, onAdvance, loading }: Props) {
   const round = (game.qsmCurrentRoundIndex ?? 0) + 1
   const total = game.qsmRoundCount ?? 0
   const roundResult = game.qsmCurrentRoundResult
@@ -56,13 +83,13 @@ export function PhaseRoundReveal({
               if (i >= revealStep || !pr || pr.guess === null) {
                 return <li key={playerId} className="clue clue--closed"><span>Aguardando revelação...</span></li>
               }
-              const bust = !pr.qualified
+              const bust = fullyRevealed && !pr.qualified
               return (
                 <li key={playerId} className={`clue ${pr.place === 1 ? 'clue--best' : bust ? 'clue--empty' : ''}`}>
                   <span className="clue-who">
-                    <Avatar nick={p.nick} color={p.color} size={46} shadow={false} />
+                    <Avatar nick={p.nick} color={p.color} size={46} shadow={false} disc />
                     <span>{p.nick}</span>
-                    <b className="clue-coins"><span>{(pr.coins ?? 0) > 0 ? `+${pr.coins}` : (pr.coins ?? 0)}</span> <Coin size={16} /></b>
+                    {fullyRevealed && <b className="clue-coins"><span>{(pr.coins ?? 0) > 0 ? `+${pr.coins}` : (pr.coins ?? 0)}</span> <Coin size={16} /></b>}
                   </span>
                   <span className={`clue-number ${bust ? 'is-struck' : ''}`}>{formatNumber(pr.guess)}</span>
                   {bust ? <small>Estourou</small> : fullyRevealed && roundResult.answer !== null ? (

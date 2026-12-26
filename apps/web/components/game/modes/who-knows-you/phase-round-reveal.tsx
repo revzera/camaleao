@@ -3,18 +3,22 @@
 import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import type { GameState } from '@/components/game/game-types'
-import { teamLabel, TeamScoresRow } from '@/components/game/modes/who-knows-you/phase-team-answering'
+import { LookAtTv } from '@/components/game/tv-watch'
+import { TeamDot, teamLabel, TeamScoresRow } from '@/components/game/modes/who-knows-you/phase-team-answering'
 
 export function PhaseRoundReveal({
   game,
   isHost,
   onAdvance,
   loading,
+  onTv = false,
 }: {
   game: GameState
   isHost: boolean
   onAdvance: () => void
   loading: boolean
+  /** As respostas estão na TV: aqui fica só o botão do host. */
+  onTv?: boolean
 }) {
   const teams = game.teams ?? {}
   const roundResult = game.currentRoundResult
@@ -32,14 +36,14 @@ export function PhaseRoundReveal({
 
   return (
     <div className="phase">
-      <TeamScoresRow game={game} />
+      {onTv ? <LookAtTv /> : <TeamScoresRow game={game} />}
 
-      {roundResult?.teamResults.map((tr) => {
+      {!onTv && roundResult?.teamResults.map((tr) => {
         const members = teams[tr.teamId] ?? []
         const scored = (tr.pointsAwarded ?? 0) > 0
         return (
           <section key={tr.teamId} className="team">
-            <h3>{teamLabel(tr.teamId, game.teamNames)}</h3>
+            <h3><span><TeamDot teamId={tr.teamId} />{teamLabel(tr.teamId, game.teamNames)}</span></h3>
             {/* "freeAboutMember" tem um alvo por time: cada um mostra a sua pergunta. */}
             <p className="team-question">{tr.questionText}</p>
             {tr.playerAnswers === null ? (

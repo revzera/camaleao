@@ -321,7 +321,7 @@ describe('LobbyRealtime', () => {
   it('convidado espia outro jogo e volta pro escolhido', async () => {
     renderLobby(false)
     expect(screen.getByText('Ana escolheu')).toBeInTheDocument()
-    expect(games().getAllByRole('button')).toHaveLength(8)
+    expect(games().getAllByRole('button')).toHaveLength(10)
     expect(screen.queryByRole('button', { name: 'Voltar pro escolhido' })).not.toBeInTheDocument()
 
     await userEvent.click(games().getByRole('button', { name: 'Bronexão' }))
@@ -400,6 +400,36 @@ describe('LobbyRealtime', () => {
       lobby('online', false, { pistasPowers: false, pistasGoal: 70 })
       expect(screen.queryByRole('button', { name: /Quem confere/ })).toBeNull()
       expect(screen.getByText(/o app confere, sem cartas de poder, 70 casas/)).toBeInTheDocument()
+    })
+  })
+
+  describe('opções do Na Medida', () => {
+    const lobby = (count: number, isHost = true, config: Record<string, unknown> = {}) => render(
+      <LobbyRealtime
+        roomCode="AB12" initialPlayers={Array.from({ length: count }, (_, i) => ({ id: `p${i + 1}`, nick: `P${i + 1}`, color: '#111', isHost: i === 0, connected: true }))}
+        initialStats={{}} currentPlayerId={isHost ? 'p1' : 'p2'} currentNick="x" isHost={isHost} initialModeId="na-medida" initialConfig={config}
+      />,
+    )
+    it('o padrão segue o tanto de gente, e o host pode trocar', async () => {
+      lobby(4)
+      expect(screen.getByRole('button', { name: /^Tamanho/ })).toHaveTextContent('Duas voltas')
+      await userEvent.click(screen.getByRole('button', { name: /^Tamanho/ }))
+      expect(screen.queryByText('8 rodadas')).toBeNull()
+      await userEvent.click(screen.getByText('Uma volta'))
+      await userEvent.click(screen.getByText('Começar com 4'))
+      await waitFor(() => {
+        const call = vi.mocked(fetch).mock.calls.find((c) => c[0] === '/api/rooms/AB12/start')
+        expect(JSON.parse(String(call![1]!.body))).toMatchObject({ modeId: 'na-medida', medidaLength: 'uma' })
+      })
+    })
+    it('com muita gente tem a partida de 8 rodadas', () => {
+      lobby(12)
+      expect(screen.getByRole('button', { name: /^Tamanho/ })).toHaveTextContent('8 rodadas')
+    })
+    it('convidado só lê o resumo', () => {
+      lobby(5, false, { medidaLength: 'duas' })
+      expect(screen.queryByRole('button', { name: /^Tamanho/ })).toBeNull()
+      expect(screen.getByText(/duas voltas, 10 rodadas/)).toBeInTheDocument()
     })
   })
 

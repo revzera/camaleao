@@ -26,6 +26,8 @@ export type Phase =
   | 'clueMarked'
   | 'clueContest'
   | 'clueBoard'
+  | 'medidaClue'
+  | 'medidaGuess'
   | 'reveal'
 
 export type WinRuleId =

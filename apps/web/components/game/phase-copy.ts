@@ -1,5 +1,13 @@
+/** Fases que a Conversa Fiada divide com outros jogos: [etiqueta, título]. */
+const FIADA: Record<string, [string, string]> = {
+  answering: ['Invenção', 'Invente aí'],
+  cardVoting: ['Votação', 'Qual é a verdadeira?'],
+  roundReveal: ['Revelação', 'Quem caiu?'],
+}
+
 export function phaseLabel(phase: string, modeId?: string): string {
   if (phase === 'clueGiving') return modeId === 'word-hint' ? 'Perguntas' : 'Dicas'
+  if (modeId === 'conversa-fiada' && phase in FIADA) return FIADA[phase][0]
   const labels: Record<string, string> = {
     teamAssign:      'Times',
     characterAssign: 'Personagens',
@@ -16,6 +24,8 @@ export function phaseLabel(phase: string, modeId?: string): string {
     clueMarked:      'Acertou',
     clueContest:     'Contestação',
     clueBoard:       'Tabuleiro',
+    medidaClue:      'Exemplo',
+    medidaGuess:     'Ponteiro',
     reveal:          'Resultado',
   }
   return labels[phase] ?? phase
@@ -24,7 +34,8 @@ export function phaseLabel(phase: string, modeId?: string): string {
 export function phaseTitleShort(phase: string, modeId?: string): string {
   if (phase === 'clueGiving') return modeId === 'word-hint' ? 'Perguntas' : 'Dicas'
   if (phase === 'answering' && modeId === 'quem-sabe-mais') return 'Quem Sabe Mais?'
-  if (phase === 'roundReveal' && modeId === 'quem-sabe-mais') return 'Revelação'
+  if (phase === 'roundReveal' && modeId === 'quem-sabe-mais') return 'Os palpites'
+  if (modeId === 'conversa-fiada' && phase in FIADA) return FIADA[phase][1]
   const labels: Record<string, string> = {
     teamAssign:      'Montar times',
     characterAssign: 'Votar personagens',
@@ -41,6 +52,8 @@ export function phaseTitleShort(phase: string, modeId?: string): string {
     clueMarked:      'Pistas',
     clueContest:     'Valeu ou não?',
     clueBoard:       'Tabuleiro',
+    medidaClue:      'Na Medida',
+    medidaGuess:     'Na Medida',
     reveal:          'Resultado',
   }
   return labels[phase] ?? phase

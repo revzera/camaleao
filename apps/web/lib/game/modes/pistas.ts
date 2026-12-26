@@ -3,6 +3,7 @@ import type {
   OutcomeContext, SetupContext, SetupResult,
 } from '../types'
 import { drawContent, type DrawMemory } from '../content/draw'
+import { PAWN_IDS, type PawnId } from '../content/pistas-pawns'
 import { pistasCards } from '../content/library/pistas'
 import type { PistasTheme } from '../content/library/pistas/card'
 import {
@@ -81,6 +82,8 @@ interface PistasSnap {
   /** Aviso curto da carta anulada porque alguém saiu. */
   pisVoided: 'mediador' | 'contestacao' | null
   pisUsedCardIds: string[]
+  /** Boneco de cada um no tabuleiro. Partida antiga pode não ter. */
+  pisPawns?: Record<string, PawnId>
 }
 
 type Phase = 'cluePicking' | 'clueGuessing' | 'clueMarked' | 'clueContest' | 'clueBoard' | 'reveal'
@@ -396,7 +399,16 @@ async function next(ctx: ModeActionContext, snap: PistasSnap): Promise<PistasRes
   return hasWinner(snap) ? finish(ctx) : nextCard(ctx, snap)
 }
 
-const MOVES = { pick, guess, mark, undo, contest, vote, power: usePower, skip, giveUp, next }
+/** Troca o boneco a qualquer hora. É só enfeite, então não depende da pista atual. */
+async function pawn(ctx: ModeActionContext, snap: PistasSnap): Promise<PistasResult> {
+  const wanted = ctx.args.pawn as PawnId
+  if (!PAWN_IDS.includes(wanted)) throw new Error('Boneco desconhecido')
+  if (activeIds(snap).some((id) => id !== ctx.playerId && snap.pisPawns?.[id] === wanted)) throw new Error('Alguém já pegou esse boneco')
+  await ctx.updateSnap({ pisPawns: { ...snap.pisPawns, [ctx.playerId]: wanted } })
+  return { phaseChanged: null }
+}
+
+const MOVES = { pick, guess, mark, undo, contest, vote, power: usePower, skip, giveUp, next, pawn }
 export type PistasMove = keyof typeof MOVES
 
 async function playPistas(ctx: ModeActionContext): Promise<PistasResult> {
@@ -404,7 +416,7 @@ async function playPistas(ctx: ModeActionContext): Promise<PistasResult> {
   const move = MOVES[ctx.args.move as PistasMove]
   if (!move) throw new Error('Jogada desconhecida')
   if (!activeIds(snap).includes(ctx.playerId)) throw new Error('Você não está nesta partida')
-  if (ctx.args.moment !== momentOf(snap)) throw new Error('A mesa já andou. Tenta de novo.')
+  if (ctx.args.move !== 'pawn' && ctx.args.moment !== momentOf(snap)) throw new Error('A mesa já andou. Tenta de novo.')
   return move(ctx, snap)
 }
 
@@ -512,6 +524,7 @@ function publicState({ snap: raw, phase }: ModePublicStateContext) {
       outcome: snap.pisOutcome,
       voided: snap.pisVoided,
       scores: snap.pisScores,
+      pawns: snap.pisPawns ?? {},
       hasWinner: phase === 'clueBoard' && hasWinner(snap),
     },
   }
@@ -546,6 +559,8 @@ export const pistasMode: GameMode = {
     const powers = pistasPowers !== false
     const drawn = drawCard((ctx.roomConfig.pisUsedCardIds as string[] | undefined) ?? [], ctx.memory)
 
+    const pawns = shuffled(PAWN_IDS)
+
     const snap: PistasSnap = {
       pisGuessRule: pistasGuess === 'livre' ? 'livre' : 'vez',
       pisJudge: judge,
@@ -569,6 +584,7 @@ export const pistasMode: GameMode = {
       pisFreezeNext: [],
       pisPowerLog: [],
       pisVoided: null,
+      pisPawns: Object.fromEntries(order.map((id, i) => [id, pawns[i % pawns.length]])),
     }
     return {
       assignments: ctx.players.map((p) => ({ playerId: p.id, role: 'player', isDealer: false, secret: {} })),

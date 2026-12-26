@@ -13,6 +13,7 @@ import { LookAtTv } from '@/components/game/tv-watch'
 import type { PistasPrivate, PistasState } from '@/lib/game/modes/pistas'
 import { CLUES_PER_CARD, guesserPoints } from '@/lib/game/modes/pistas-rules'
 import { PistasCardScene } from './card-scene'
+import { PawnButton } from './pawn-picker'
 import { POWER_INFO, PowerHand } from './powers'
 
 export type SendMove = (move: Record<string, unknown>) => Promise<boolean>
@@ -26,7 +27,7 @@ export function Standings({ pistas, players, meId }: { pistas: PistasState; play
       {rows.map((p) => (
         <li key={p.id} className={p.id === meId ? 'is-me' : undefined}>
           <span className="pis-standing-face">
-            <Avatar nick={p.nick} color={p.color} size={34} shadow={false} />
+            <Avatar nick={p.nick} color={p.color} size={34} shadow={false} disc />
             {pistas.doubledIds.includes(p.id) && <i title="Dobro valendo"><Zap size={12} fill="currentColor" /></i>}
           </span>
           <span title={p.nick}>
@@ -161,6 +162,7 @@ export function PhasePistasTable({ pistas, phase, players, mine, meId, isHost, l
             {guessing && !isMediator && myLeft > 0 && !pistas.typing && <small>O mediador marca se valeu.</small>}
             {guessing && isMediator && candidates.length <= 4 && <small>Leia a pista em voz alta.</small>}
           </p>
+          <PawnButton pistas={pistas} players={players} meId={meId} loading={loading} onMove={onMove} />
           {pistas.powersOn && playing && (
             <button type="button" className="cml-btn pis-hand-btn" onClick={() => setHandOpen(true)} aria-label={`Suas cartas: ${mine?.hand.length ?? 0}`}>
               <Layers size={18} /> {mine?.hand.length ?? 0}

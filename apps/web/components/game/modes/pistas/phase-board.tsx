@@ -8,6 +8,7 @@ import { pistasBoardMs } from '@/components/game/tv-timing'
 import { TvHold } from '@/components/game/tv-watch'
 import type { PistasState } from '@/lib/game/modes/pistas'
 import { PistasBoardScene } from './board-scene'
+import { PawnButton } from './pawn-picker'
 import type { SendMove } from './phase-table'
 
 const houses = (n: number) => `${n} ${n === 1 ? 'casa' : 'casas'}`
@@ -42,13 +43,16 @@ export function PhasePistasBoard({ pistas, players, meId, isHost, loading, onMov
         </p>
       </div>
       <PistasBoardScene
-        goal={pistas.goal} scores={pistas.scores} before={onTv ? undefined : outcome.before} meId={meId} explore onHop={hop}
+        goal={pistas.goal} scores={pistas.scores} before={onTv ? undefined : outcome.before} pawns={pistas.pawns} meId={meId} explore onHop={hop}
         people={players.filter((p) => pistas.activePlayerIds.includes(p.id))}
       />
       <ActionBar>
+        <div className="pawn-row">
+        <PawnButton pistas={pistas} players={players} meId={meId} loading={loading} onMove={onMove} />
         {isHost
           ? <button type="button" className="cml-btn cml-btn--gold cml-btn--big" disabled={loading} onClick={() => onMove({ move: 'next' })}>{pistas.hasWinner ? 'Ver quem ganhou' : 'Próxima carta'}</button>
           : <p className="cml-bar-note">{pistas.hasWinner ? 'Temos chegada!' : 'Esperando o host abrir a próxima'}</p>}
+        </div>
       </ActionBar>
     </div>
     </TvHold>

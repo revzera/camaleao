@@ -18,8 +18,11 @@ import { SecretCard } from '@/components/ui/secret-card'
 import { Sheet } from '@/components/ui/sheet'
 import { Table } from '@/components/ui/table'
 import { useGameSounds, type GameSound } from '@/lib/hooks/use-game-sounds'
-import { TV_SCENE_MODES, PISTAS_END_MS, oncaEndMs, oncaRoundMs } from '@/components/game/tv-timing'
-import { TvHold } from '@/components/game/tv-watch'
+import { TV_SCENE_MODES, oncaRoundMs } from '@/components/game/tv-timing'
+import { LookAtTv, TvHold, useTvTelling } from '@/components/game/tv-watch'
+import { caughtMs } from '@/components/tv/impostor-timing'
+import { tvEndMs } from '@/components/tv/end-timing'
+import { teamRevealMs } from '@/components/tv/equipes-timing'
 import { TvNotice, useTvOn } from '@/components/ui/tv-notice'
 import { SoundToggle } from '@/components/ui/sound-toggle'
 import { PlayerFaces } from '@/components/ui/player-faces'
@@ -34,7 +37,10 @@ import { phaseLabel, phaseTitleShort } from '@/components/game/phase-copy'
 import { PhaseCardVoting } from '@/components/game/modes/amigo-da-onca/phase-card-voting'
 import { PhaseCardReveal } from '@/components/game/modes/amigo-da-onca/phase-card-reveal'
 import { PhasePistas } from '@/components/game/modes/pistas/phase-pistas'
+import { PhaseFiada } from '@/components/game/modes/conversa-fiada/phase-fiada'
 import type { PistasPrivate } from '@/lib/game/modes/pistas'
+import { PhaseMedida } from '@/components/game/modes/na-medida/phase-medida'
+import type { MedidaPrivate } from '@/lib/game/modes/na-medida'
 import { PhaseReveal } from '@/components/game/reveal-router'
 import { PhaseVoting } from '@/components/game/shared/phase-voting'
 import { PhaseGuess } from '@/components/game/shared/phase-impostor-guess'
@@ -57,9 +63,10 @@ interface Props {
   sessionMode?: 'local' | 'online'
   _devAssignment?: MyAssignment
   _devPistas?: PistasPrivate
+  _devMedida?: MedidaPrivate
 }
 
-export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, isHost, sessionMode = 'local', _devAssignment, _devPistas }: Props) {
+export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, isHost, sessionMode = 'local', _devAssignment, _devPistas, _devMedida }: Props) {
   const router = useRouter()
   const [game, setGame] = useState<GameState>(initialState)
   const [myAssignment, setMyAssignment] = useState<MyAssignment | null>(_devAssignment ?? null)
@@ -82,6 +89,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const tvOn = useTvOn(game.tv)
   // Só com cena própria na TV o celular vira controle.
   const onTv = tvOn && TV_SCENE_MODES.includes(game.modeId)
+  // A TV ainda está contando quem foi pego: nada aqui pode entregar antes.
+  const tvTelling = useTvTelling(onTv, game.phase === 'impostorGuess', caughtMs())
 
   // Abre o tour automaticamente na primeira vez que este jogador encontra este
   // modo. PRECISA ser useEffect (não o padrão de ajuste-durante-o-render usado
@@ -369,8 +378,9 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const mustAct =
     (game.phase === 'clueGiving' && isMyTurn && !alreadyClued) ||
     (game.phase === 'answering' && game.modeId === 'top10-duvido' && isMyTurn) ||
-    (game.phase === 'impostorGuess' && game.guesserId === currentPlayerId) ||
-    (game.phase === 'cluePicking' && game.pistas?.pickerId === currentPlayerId)
+    (game.phase === 'impostorGuess' && !tvTelling && game.guesserId === currentPlayerId) ||
+    (game.phase === 'cluePicking' && game.pistas?.pickerId === currentPlayerId) ||
+    (game.phase === 'medidaClue' && game.medida?.medidorId === currentPlayerId)
 
   useEffect(() => {
     if (!mustAct) return
@@ -405,6 +415,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   // Só estes dois modos têm segredo da própria pessoa; no Quem Sou Eu? é o
   // contrário (ela nunca pode ver o seu) e nos outros a carta é pública.
   const hasSecret = game.modeId === 'word-hint' || game.modeId === 'hidden-name'
+  const shownPhase = tvTelling ? 'voting' : game.phase
   const secretCard = hasSecret && myAssignment ? (
     <SecretCard
       role={myAssignment.role}
@@ -422,8 +433,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
       <ActionError message={actionError} onClose={clearError} />
       <TvNotice on={tvOn} />
       <GameHeader
-        eyebrow={`${roomCode} · ${phaseLabel(game.phase, game.modeId)}`}
-        title={mustAct ? 'Sua vez!' : phaseTitleShort(game.phase, game.modeId)}
+        eyebrow={`${roomCode} · ${phaseLabel(shownPhase, game.modeId)}`}
+        title={mustAct ? 'Sua vez!' : phaseTitleShort(shownPhase, game.modeId)}
         alert={mustAct}
         action={
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -504,6 +515,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             loading={loading}
             isHost={isHost}
             card={secretCard}
+            onTv={onTv}
           />
         )}
 
@@ -526,6 +538,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             isHost={isHost}
             onAdvance={nextPhase}
             loading={loading}
+            onTv={onTv}
           />
         )}
         {game.phase === 'discussion' && game.modeId !== 'who-am-i' && (
@@ -538,6 +551,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             loading={loading}
             onNext={nextPhase}
             card={secretCard}
+            onTv={onTv}
           />
         )}
 
@@ -551,6 +565,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             onSend={sendAnswer}
             onChallenge={sendChallenge}
             loading={loading}
+            onTv={onTv}
           />
         )}
 
@@ -562,6 +577,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             guessInput={qsmGuessInput}
             setGuessInput={setQsmGuessInput}
             onSend={sendQsmGuess}
+            onTv={onTv}
             loading={loading}
             isHost={isHost}
             onSkipPending={skipPendingGuesses}
@@ -575,6 +591,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             currentPlayerId={currentPlayerId}
             loading={loading}
             onSend={sendQsmBet}
+            onTv={onTv}
             isHost={isHost}
             onSkipPending={skipPendingGuesses}
           />
@@ -605,23 +622,28 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             isHost={isHost}
             onSkipPending={skipTeamAnswerPending}
             onRenameTeam={sendRenameTeam}
+            onTv={onTv}
           />
         )}
 
         {/* ── Fase: roundReveal (who-knows-you) ── */}
         {game.phase === 'roundReveal' && game.modeId === 'who-knows-you' && (
+          <TvHold key={game.revealKey ?? game.revealStep} on={onTv && game.revealStep > 0} ms={teamRevealMs(game)}>
           <PhaseRoundReveal
             game={game}
             isHost={isHost}
             onAdvance={sendAdvanceReveal}
             loading={loading}
+            onTv={onTv}
           />
+          </TvHold>
         )}
 
         {/* ── Fase: roundReveal (quem-sabe-mais) ── */}
         {game.phase === 'roundReveal' && game.modeId === 'quem-sabe-mais' && (
           <PhaseQsmRoundReveal
             game={game}
+            onTv={onTv}
             isHost={isHost}
             onAdvance={sendAdvanceReveal}
             loading={loading}
@@ -678,14 +700,45 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           />
         )}
 
+        {/* ── conversa-fiada ── */}
+        {game.fiada && game.phase !== 'reveal' && (
+          <PhaseFiada
+            gameId={gameId}
+            game={game}
+            fiada={game.fiada}
+            currentPlayerId={currentPlayerId}
+            isHost={isHost}
+            loading={loading}
+            onMove={(move) => act('fiada', move)}
+            onSound={playShared}
+            onTv={onTv}
+          />
+        )}
+
+        {/* ── na-medida ── */}
+        {game.medida && game.phase !== 'reveal' && (
+          <PhaseMedida
+            gameId={gameId}
+            phase={game.phase}
+            medida={game.medida}
+            players={game.players}
+            currentPlayerId={currentPlayerId}
+            isHost={isHost}
+            loading={loading}
+            onMove={(move) => act('medida', move)}
+            onSound={playShared}
+            preview={_devMedida}
+            onTv={onTv}
+          />
+        )}
+
         {/* ── Fase: voting ── */}
         {game.phase === 'voting' && (
           <PhaseVoting
-            // Revota (regra D): votingExpiresAt muda a cada rodada de votação
-            // nova, mesmo que a fase continue 'voting' — usar como key força
-            // o componente a remontar (zera timer, refs de auto-fechamento
-            // etc.) em vez de arrastar estado da rodada anterior.
-            key={game.votingExpiresAt ?? 'voting'}
+            // Revota: a fase continua 'voting', então é a key que zera tempo e
+            // contagem. Não serve votingExpiresAt: o acerto de relógio mexe nele
+            // a cada consulta, e a carta sumia da mão no meio do arremesso.
+            key={game.votingRound ?? 0}
             game={game}
             currentPlayerId={currentPlayerId}
             votedFor={votedFor}
@@ -698,7 +751,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         )}
 
         {/* ── Fase: impostorGuess ── */}
-        {game.phase === 'impostorGuess' && (
+        {tvTelling && <LookAtTv />}
+        {game.phase === 'impostorGuess' && !tvTelling && (
           <PhaseGuess
             isImpostor={game.guesserId ? game.guesserId === currentPlayerId : myAssignment?.role === 'impostor'}
             isHost={isHost}
@@ -707,12 +761,13 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             setGuessInput={setGuessInput}
             onGuess={sendGuess}
             loading={loading}
+            onTv={onTv}
           />
         )}
 
         {/* ── Fase: reveal ── */}
         {game.phase === 'reveal' && game.result && (
-          <TvHold on={onTv} ms={game.modeId === 'pistas' ? PISTAS_END_MS : oncaEndMs(game.result.oncaAwards?.length ?? 0)}>
+          <TvHold on={onTv} ms={tvEndMs(game)}>
           <PhaseReveal
             settled={onTv}
             result={game.result}
@@ -733,6 +788,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             qsmScoringMode={game.qsmScoringMode}
             onca={game.onca}
             pistas={game.pistas}
+            fiada={game.fiada}
+            medida={game.medida}
             onSound={playShared}
           />
           </TvHold>

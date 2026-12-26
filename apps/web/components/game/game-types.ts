@@ -1,4 +1,7 @@
 import type { PistasState } from '@/lib/game/modes/pistas'
+import type { FiadaState } from '@/lib/game/modes/conversa-fiada'
+import type { MedidaState } from '@/lib/game/modes/na-medida'
+import type { WhoAmIPublic } from '@/lib/game/modes/who-am-i'
 import type { TvStatus } from '@/lib/game/tv-status'
 
 export interface Player {
@@ -26,6 +29,8 @@ export interface Top10Answer {
   order: number
   challenged: boolean
   valid: boolean | null
+  /** Quem duvidou desta resposta. */
+  challengedBy?: string | null
 }
 
 export interface GameState {
@@ -50,6 +55,8 @@ export interface GameState {
   votedPlayerIds: string[]
   eligibleVoters: number
   votingExpiresAt: number | null
+  /** 0 na primeira votação; sobe quando um empate reabre. */
+  votingRound?: number
   turnExpiresAt: number | null
   /** Última chance: quem pode palpitar e até quando. */
   guesserId?: string | null
@@ -113,7 +120,7 @@ export interface GameState {
     questionId: string
     type: string
     text: string
-    teamResults: { teamId: string; questionText: string; matchCount: number | null; pointsAwarded: number | null; playerAnswers: { playerId: string; nick: string; value: string }[] | null }[]
+    teamResults: { teamId: string; questionText: string; matchCount: number | null; matchedIds?: string[]; pointsAwarded: number | null; playerAnswers: { playerId: string; nick: string; value: string }[] | null }[]
   } | null
   roundHistory: {
     questionId: string
@@ -147,8 +154,14 @@ export interface GameState {
   qsmScoringMode?: string | null
   // amigo-da-onca (ausente nos outros modos)
   onca?: OncaState | null
+  // who-am-i (ausente nos outros modos)
+  whoAmI?: WhoAmIPublic | null
   // pistas (ausente nos outros modos)
   pistas?: PistasState | null
+  // conversa-fiada (ausente nos outros modos)
+  fiada?: FiadaState | null
+  // na-medida (ausente nos outros modos)
+  medida?: MedidaState | null
 }
 
 export interface OncaRound {

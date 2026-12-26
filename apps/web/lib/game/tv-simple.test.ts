@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { oncaRoundMs, pistasBoardMs } from '@/components/game/tv-timing'
+import { impostorRevealMs } from '@/components/tv/impostor-timing'
+import { qsmRoundMs } from '@/components/tv/quem-sabe-timing'
+import { top10EndMs } from '@/components/tv/top10-timing'
 import { SIMPLE_PAGE, SIMPLE_SCRIPT } from '@/app/tv/simples/page-html'
 import { simpleScreen } from './tv-simple'
 import type { TvState } from './tv'
@@ -88,7 +91,77 @@ describe('TV simples', () => {
     expect(Math.max(...waits(board)) + 2500).toBeLessThanOrEqual(pistasBoardMs({ ...pistas, outcome } as never) + 2500)
     expect(screen({ modeId: 'pistas', phase: 'reveal', pistas, result: { winnerPlayerIds: ['p1'], reason: 'Chegou' } }).html).toContain('Chegou ao baú')
   })
-  it('nos outros jogos, manda olhar pro celular', () => {
-    expect(screen({ modeId: 'word-hint', phase: 'voting' }).html).toContain('Olhem pro celular')
+  it('modos de impostor: dicas, voto sem dizer em quem, e o segredo só no fim', () => {
+    const game = {
+      modeId: 'word-hint', turnOrder: ids, clueRound: 0, currentTurnPlayerId: 'p1', currentClueQuestion: 'Que barulho se ouve?', clueRoundQuestions: ['Que barulho se ouve?'],
+      clues: [{ playerId: 'p0', nick: 'Ana', text: 'Ondas', order: 0, round: 0 }], votedPlayerIds: ['p0'], voteCount: 1, eligibleVoters: 3, votingExpiresAt: 21_000,
+    }
+    expect(screen({ ...game, phase: 'clueGiving' }).html).toContain('Ondas')
+    expect(screen({ ...game, phase: 'discussion' }).html).toContain('Ondas')
+    const voting = screen({ ...game, phase: 'voting' })
+    expect(voting.html).toContain('1 de 3 votaram')
+    expect(voting.endsIn).toBe(20_000)
+    const result = {
+      winner: 'civilian', impostorIds: ['p1'], eliminatedId: 'p1', reason: 'Impostor foi eliminado', voteLog: [{ voterId: 'p0', targetId: 'p1' }],
+      revealSecrets: { civilian: { word: 'Praia' }, impostor: { hint: 'Lugar de sol' } },
+    }
+    for (const phase of ['clueGiving', 'discussion', 'voting', 'impostorGuess']) {
+      expect(screen({ ...game, phase, guesserId: 'p1', result }).html).not.toMatch(/Praia|Lugar de sol/)
+    }
+    const end = screen({ ...game, phase: 'reveal', result }).html
+    expect(end).toContain('Praia')
+    expect(end).toContain('1 voto em Bia')
+    expect(Math.max(...waits(end)) + 2500).toBeLessThan(impostorRevealMs({ result } as never))
+  })
+  describe('Top 10', () => {
+    const top10 = {
+      modeId: 'top10-duvido', phase: 'answering', top10Title: 'filmes', currentTurnPlayerId: 'p1', livesByPlayer: { p0: 2, p1: 1, p2: 0 },
+      pendingAnswer: { playerId: 'p0', text: 'Avatar' },
+      answers: [{ playerId: 'p0', nick: 'Ana', text: 'Avatar', order: 0, challenged: false, valid: null }],
+    }
+    it('mostra o tema, a resposta da vez e as vidas', () => {
+      const { html } = screen(top10)
+      expect(html).toContain('filmes')
+      expect(html).toContain('Avatar')
+      expect(html).toContain('<span>Ana</span><b>2</b>')
+      expect(html).toContain('fora')
+      expect(html).not.toMatch(/DUVIDO|Olhem pro celular/)
+    })
+    it('duvidaram: suspense antes do veredito, e a contagem recomeça', () => {
+      const s = screen({ ...top10, pendingAnswer: null, answers: [{ ...top10.answers[0], challenged: true, valid: true, challengedBy: 'p1' }] })
+      expect(s.html).toContain('<b>Bia</b> duvida de <b>Ana</b>')
+      expect(s.key).not.toBe(screen(top10).key)
+      expect(s.html).toMatch(/data-ate="3000".*DUVIDO!/)
+      expect(s.html).toMatch(/data-depois="3000"[\s\S]*tá na lista!/)
+    })
+    it('no fim a lista abre antes de o celular mostrar', () => {
+      const top10Reveal = {
+        title: 'filmes', valueLabel: null, targets: [{ rank: 1, id: 'a', names: ['Avatar'], value: null }, { rank: 2, id: 'b', names: ['Titanic'], value: null }],
+        log: [{ playerId: 'p0', nick: 'Ana', text: 'Avatar', matchedItem: 'a', valid: true, challengedBy: 'p1', order: 0 }],
+      }
+      const { html } = screen({ ...top10, phase: 'reveal', pendingAnswer: null, result: { winnerPlayerIds: ['p0'], reason: 'Fim', top10Reveal } })
+      expect(html).toContain('Ana venceu!')
+      expect(html.indexOf('2. Titanic')).toBeLessThan(html.indexOf('1. Avatar'))
+      expect(Math.max(...waits(html))).toBeLessThanOrEqual(top10EndMs(top10Reveal))
+    })
+  })
+  describe('Quem Sabe Mais?', () => {
+    const qsm = { modeId: 'quem-sabe-mais', currentQuestionText: 'Quantos ossos?', currentQuestionUnit: 'ossos', qsmAnsweredPlayerIds: ['p0'], qsmPlayerCoins: { p0: 5, p1: 0, p2: 3 } }
+    it('pergunta e quem já mandou, sem o palpite de ninguém', () => {
+      const { html } = screen({ ...qsm, phase: 'answering' })
+      expect(html).toContain('Quantos ossos?')
+      expect(html).not.toContain('Olhem pro celular')
+    })
+    it('a resposta só sai depois do suspense, e antes de o celular mostrar', () => {
+      const result = {
+        questionId: 'q', questionText: 'Quantos ossos?', unit: 'ossos', answer: 206, bets: null,
+        playerResults: [{ playerId: 'p0', guess: 200, qualified: true, place: 1, coins: 5 }, { playerId: 'p1', guess: 300, qualified: false, place: null, coins: 0 }],
+      }
+      const game = { ...qsm, phase: 'roundReveal', qsmRevealOrder: ['p0', 'p1'], qsmRevealStep: 2, qsmCurrentRoundResult: result }
+      const { html, key } = screen(game)
+      expect(html).toMatch(/data-depois="\d+"[\s\S]*206/)
+      expect(Math.max(...waits(html))).toBeLessThan(qsmRoundMs(result))
+      expect(screen({ ...game, qsmRevealStep: 1, qsmCurrentRoundResult: { ...result, answer: null } }).key).not.toBe(key)
+    })
   })
 })

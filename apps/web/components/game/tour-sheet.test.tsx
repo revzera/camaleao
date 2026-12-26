@@ -77,7 +77,7 @@ describe('TourSheet', () => {
 describe('MODE_TOURS', () => {
   it('tem um tour registrado por modo real do app', () => {
     expect(Object.keys(MODE_TOURS).sort()).toEqual(
-      ['word-hint', 'hidden-name', 'who-knows-you', 'top10-duvido', 'who-am-i', 'quem-sabe-mais', 'pistas', 'amigo-da-onca'].sort(),
+      ['word-hint', 'hidden-name', 'who-knows-you', 'top10-duvido', 'who-am-i', 'quem-sabe-mais', 'pistas', 'amigo-da-onca', 'conversa-fiada', 'na-medida'].sort(),
     )
   })
 })

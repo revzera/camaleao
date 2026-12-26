@@ -1,28 +1,40 @@
 import qrcode from 'qrcode-generator'
 import { AWARDS, formatCards } from '@/components/game/modes/amigo-da-onca/awards'
 import type { GameState, OncaState, Player } from '@/components/game/game-types'
+import { bandsOf, DIAL, isCrowded, middle, needlePath, needlesOf, slice, spot } from '@/components/game/modes/na-medida/dial-geometry'
+import { bullseyeLine, medidorLine, standings, verdictOf } from '@/components/game/modes/na-medida/standings'
 import { boardArt, tokenSpot, BOARD_H, BOARD_W, UNIT } from '@/components/game/modes/pistas/board-layout'
 import { POWER_NAMES } from '@/components/game/modes/pistas/power-names'
 import { phaseLabel } from '@/components/game/phase-copy'
 import { decidingVotes, tieNote } from '@/lib/game/modes/amigo-da-onca-awards'
 import { ANSWER_MS, oncaEndSteps, oncaRoundSteps } from '@/components/game/tv-timing'
+import { BEAT_MS, revealBeats } from '@/components/tv/impostor-timing'
+import { ACT_STEPS, actMs, endingOf, listSteps } from '@/components/tv/top10-timing'
+import { fiadaEndSteps, fiadaRoundSteps, revealScenes } from '@/components/tv/fiada-timing'
+import { medidaRoundMs } from '@/components/tv/na-medida-timing'
 import { roundOf } from '@/components/tv/round-of'
 import { voteGroups } from '@/components/tv/vote-groups'
 import { textOn } from '@/components/ui/text-on'
 import { defaultFace, faceUrl } from './content/player-faces'
 import { PISTAS_THEMES } from './content/library/pistas/card'
 import { lookOf } from './modes/look'
+import { top10Reason } from './modes/top10-reason'
 import { modesMeta } from './modes/meta'
+import type { FiadaState } from './modes/conversa-fiada'
+import { gainsOf } from './modes/conversa-fiada-rules'
+import type { MedidaRound, MedidaState } from './modes/na-medida'
 import type { PistasState } from './modes/pistas'
 import { CLUES_PER_CARD } from './modes/pistas-rules'
 import type { TvState } from './tv'
+import { qsmScreen } from './tv-simple-quem-sabe'
+import { charactersScreen, teamsScreen } from './tv-simple-equipes'
 
 // A TV simples: o servidor monta o HTML pronto e a TV só troca o conteúdo.
 // Feita pra navegador de 2015: sem grid, sem gap, sem variável de CSS, sem webp.
 // As medidas são em rem; a página faz 128 x 72 rem caber na tela.
 
 /** Pedaço de HTML já seguro. Tudo que entra no meio é escapado. */
-class Html { constructor(readonly raw: string) {} }
+export class Html { constructor(readonly raw: string) {} }
 type Part = Html | string | number | false | null | undefined | Part[]
 
 const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
@@ -32,7 +44,7 @@ function toRaw(part: Part): string {
   if (part === false || part === null || part === undefined) return ''
   return String(part).replace(/[&<>"']/g, (c) => ESC[c])
 }
-function html(strings: TemplateStringsArray, ...parts: Part[]): Html {
+export function html(strings: TemplateStringsArray, ...parts: Part[]): Html {
   return new Html(strings.reduce((out, s, i) => out + s + (i < parts.length ? toRaw(parts[i]) : ''), ''))
 }
 
@@ -45,29 +57,32 @@ export interface SimpleScreen {
   endsIn: number | null
 }
 
-type Person = Pick<Player, 'id' | 'nick' | 'color'> & { face?: string | null }
+export type Person = Pick<Player, 'id' | 'nick' | 'color'> & { face?: string | null }
 const safeColor = (color: string) => (/^#[0-9a-f]{3,8}$/i.test(color) ? color : '#141414')
 
-function face(p: Person, size: number): Html {
+export function face(p: Person, size: number): Html {
   const color = safeColor(p.color)
   return html`<img class="rosto" src="${faceUrl(p.face ?? defaultFace(p.nick))}" alt="" style="width:${size}rem;height:${size}rem;background:${color}">`
 }
-const chip = (p: Person, size: number, extra?: Part) => {
+export const chip = (p: Person, size: number, extra?: Part) => {
   const color = safeColor(p.color)
   return html`<span class="gente" style="font-size:${size * 0.5}rem;background:${color};color:${textOn(color)}">${face(p, size)}<b>${p.nick}</b>${extra}</span>`
 }
 /** Rosto e nome num tamanho que cabe até 20 pessoas. */
-const crowdSize = (n: number) => (n <= 6 ? 8 : n <= 12 ? 6 : 4.6)
-const crowd = (people: Person[], extra?: (p: Person) => Part, size = crowdSize(people.length)) =>
+export const crowdSize = (n: number) => (n <= 6 ? 8 : n <= 12 ? 6 : 4.6)
+export const crowd = (people: Person[], extra?: (p: Person) => Part, size = crowdSize(people.length)) =>
   html`<div class="roda">${people.map((p) => chip(p, size, extra?.(p)))}</div>`
 
 function names(list: string[]) {
   return list.length > 1 ? `${list.slice(0, -1).join(', ')} e ${list[list.length - 1]}` : list[0] ?? ''
 }
 
-function ranking(people: Person[], value: (id: string) => Part, lit: string[] = []): Html {
-  const many = people.length > 10
-  return html`<ol class="placar${many ? ' muitos' : ''}">${people.map((p) => html`<li${lit.includes(p.id) ? new Html(' class="aceso"') : ''}>${face(p, many ? 2.8 : 4)}<span>${p.nick}</span><b>${value(p.id)}</b></li>`)}</ol>`
+/** Apelido comprido: a letra encolhe antes de cortar. */
+const rankNick = (nick: string, fits: number) =>
+  html`<span${nick.length > fits && new Html(` style="font-size:${Math.max(0.72, fits / nick.length).toFixed(2)}em"`)}>${nick}</span>`
+
+function ranking(people: Person[], value: (id: string) => Part, lit: string[] = [], many = people.length > 10): Html {
+  return html`<ol class="placar${many ? ' muitos' : ''}">${people.map((p) => html`<li${lit.includes(p.id) ? new Html(' class="aceso"') : ''}>${face(p, many ? 2.8 : 4)}${rankNick(p.nick, many ? 8 : 13)}<b>${value(p.id)}</b></li>`)}</ol>`
 }
 
 export function qrDataUrl(value: string): string {
@@ -220,6 +235,236 @@ ${pistas.guesses.slice(-3).map((g) => html`<p class="p"><b>${nick(g.playerId)}:<
 ${ranking(people, score, turn ? [turn] : [])}</div>`
 }
 
+const IMPOSTOR_MODES = ['word-hint', 'hidden-name']
+
+/** Camaleão e Impostor Disfarçado: com TV, os celulares param de listar as
+ *  dicas e esperam a revelação, então a TV simples também precisa mostrar. */
+function impostor(game: GameState): Html {
+  const { players, phase, result, clues } = game
+  const byId = new Map(players.map((p) => [p.id, p]))
+  const people = Array.from(new Set(game.turnOrder)).map((id) => byId.get(id)).filter((p): p is Player => !!p)
+  const nick = (id: string | null | undefined) => (id && byId.get(id)?.nick) || 'Quem saiu'
+  const suspense = (after: Html) => html`<div class="meio" data-ate="${BEAT_MS.spot}"><h1 class="g">Quem levou mais votos foi...</h1></div><div data-depois="${BEAT_MS.spot}">${after}</div>`
+
+  if (phase === 'clueGiving' || phase === 'discussion') {
+    const talking = phase === 'discussion'
+    const turn = byId.get(game.currentTurnPlayerId ?? '')
+    // Na conversa, uma linha por pessoa com tudo que ela disse, na ordem das rodadas.
+    const said = (id: string) => clues.filter((c) => c.playerId === id && (talking || (c.round ?? 0) === game.clueRound)).map((c) => (c.text === '—' || !c.text ? 'pulou' : c.text))
+    const size = people.length <= 8 ? 4.6 : 3.8
+    return html`<div class="lado">${turn ? html`${face(turn, 14)}<p>Vez de</p><h1>${turn.nick}</h1><p class="g" id="seg"></p>` : html`<h1>Falem alto!</h1><p>Quem tá fingindo? O host abre a votação</p>`}</div>
+<div class="corpo">${!talking && html`<h1>${game.currentClueQuestion ?? 'Uma dica por vez'}</h1>`}${people.filter((p) => said(p.id).length).map((p) => html`<p style="margin-bottom:.2em;font-size:${size * 0.56}rem">${chip(p, size)} ${said(p.id).join(' / ')}</p>`)}</div>`
+  }
+  if (phase === 'voting') {
+    return html`<div class="meio"><h1 class="g">Quem é o impostor?</h1><p>Votem no celular <b id="seg"></b></p>${crowd(people, (p) => game.votedPlayerIds.includes(p.id) && html`<i>votou</i>`)}<p>${game.voteCount} de ${game.eligibleVoters} votaram</p></div>`
+  }
+  const guesser = byId.get(game.guesserId ?? '')
+  if (phase === 'impostorGuess' || !result) {
+    return suspense(html`<div class="meio">${guesser && face(guesser, 18)}<h1>${nick(game.guesserId)} era impostor!</h1><p>Última chance: se acertar a palavra, vira o jogo <b id="seg"></b></p></div>`)
+  }
+  const { civilian, impostor: other } = result.revealSecrets ?? {}
+  const cards = game.modeId === 'word-hint' ? [['Palavra', civilian?.word], ['Dica do impostor', other?.hint]] : [['Todo mundo tinha', civilian?.name], ['Impostor tinha', other?.name]]
+  const guilty = people.filter((p) => result.impostorIds.includes(p.id))
+  const log = result.voteLog ?? []
+  const groups = voteGroups(Object.fromEntries(log.map((v) => [v.voterId, v.targetId])), result.eliminatedId ? [result.eliminatedId] : [])
+  const size = log.length + groups.length * 2 <= 16 ? 4.2 : 3
+  const end = html`<div class="lado"><div class="dono">${guilty.map((p) => face(p, guilty.length > 1 ? 9 : 13))}</div><h2>${guilty.length ? names(guilty.map((p) => p.nick)) : 'Quem saiu'} ${guilty.length > 1 ? 'eram os impostores' : 'era o impostor'}</h2>
+${cards.map(([label, value]) => !!value && html`<div class="carta"><small>${String(label)}</small><h2>${String(value)}</h2></div>`)}</div>
+<div class="corpo"><h1>${result.winner === 'none' ? 'Partida anulada' : result.winner === 'civilian' ? 'Civis venceram!' : 'Impostor venceu!'}</h1>
+${groups.map((g) => html`<div class="votos"><h3 style="font-size:${size * 0.55}rem">${g.voterIds.length === 1 ? '1 voto' : `${g.voterIds.length} votos`} em ${nick(g.targetId)}</h3>${g.voterIds.map((id) => {
+    const p = byId.get(id)
+    return p ? chip(p, size) : html`<span class="gente">Quem saiu</span>`
+  })}</div>`)}</div>`
+  const [first] = revealBeats(game)
+  if (first === 'guess') return html`<div class="meio" data-ate="${BEAT_MS.guess}"><h1 class="g">E o palpite...</h1></div><div data-depois="${BEAT_MS.guess}">${end}</div>`
+  return first ? suspense(end) : end
+}
+
+const DOUBT_MS = ACT_STEPS.doubt[0] + ACT_STEPS.doubt[1]
+const lastDoubt = (game: GameState) => game.answers.filter((a) => a.challenged).pop()
+
+function top10(game: GameState): Html {
+  const { players, pendingAnswer: pending, result } = game
+  const byId = new Map(players.map((p) => [p.id, p]))
+  const nick = (id: string | null) => (id && byId.get(id)?.nick) || 'Quem saiu'
+  const lives = game.livesByPlayer ?? {}
+  const people = players.filter((p) => p.id in lives)
+  const left = (id: string) => (lives[id] > 0 ? lives[id] : 'fora')
+  const shout = (id: string, text: string, by: string | null = null) => html`<div class="meio" data-ate="${DOUBT_MS}"><h1 class="g">DUVIDO!</h1><p>${by && html`<b>${nick(by)}</b> duvida de `}<b>${nick(id)}</b>${!by && ' disse'}</p><h1>${text}</h1><p>Será que tá na lista?</p></div>`
+
+  const reveal = result?.top10Reveal
+  if (game.phase === 'reveal' && reveal) {
+    const targets = reveal.targets.slice().sort((a, b) => b.rank - a.rank)
+    const ending = endingOf(reveal)
+    const last = reveal.log[reveal.log.length - 1]
+    const opened = [actMs(ending)]
+    for (const ms of listSteps(targets.length)) opened.push(opened[opened.length - 1] + ms)
+    const crown = opened[opened.length - 1]
+    const winners = players.filter((p) => result.winnerPlayerIds?.includes(p.id))
+    return html`${ending === 'doubt' && shout(last.playerId, last.text, last.challengedBy)}
+<div data-depois="${ending === 'doubt' ? DOUBT_MS : 0}"><div class="lado"><div data-ate="${crown}">${ending === 'doubt' && html`<h2>${last.text}: ${last.valid ? 'tá na lista!' : 'não valeu!'}</h2>`}</div>
+<div data-depois="${crown}"><h1>${winners.length ? `${names(winners.map((p) => p.nick))} ${winners.length > 1 ? 'venceram' : 'venceu'}!` : 'Empate!'}</h1><div class="dono">${winners.map((p) => face(p, winners.length > 2 ? 7 : winners.length > 1 ? 11 : 18))}</div><p>${top10Reason(result.reason, winners)}</p></div></div>
+<div class="corpo"><h2>A lista era: ${reveal.title}</h2>${targets.map((t, i) => {
+    const hit = reveal.log.find((a) => a.matchedItem === t.id && a.valid)
+    const who = hit && byId.get(hit.playerId)
+    return html`<p class="p" data-depois="${opened[i + 1]}"><b>${t.rank}. ${t.names[0]}</b> ${who && chip(who, 3.6)}</p>`
+  })}</div></div>`
+  }
+
+  const doubt = lastDoubt(game)
+  const said = game.answers.filter((a) => !(a.challenged && !a.valid)).slice(0, pending ? -1 : undefined).slice(-12)
+  return html`${doubt && shout(doubt.playerId, doubt.text, doubt.challengedBy)}
+<div data-depois="${doubt ? DOUBT_MS : 0}"><div class="corpo cheio" style="width:76rem"><p>Top 10</p><h1>${game.top10Title}</h1>
+${pending ? html`<div class="pista nova" style="font-size:5rem">${pending.text}</div><p><b>${nick(pending.playerId)}</b> disse. Alguém duvida?</p>`
+    : doubt && html`<h2>${doubt.text}: ${doubt.valid ? 'tá na lista!' : 'não valeu!'}</h2>`}
+${said.length > 0 && html`<p class="p">Já disseram: ${said.map((a) => a.text).join(', ')}</p>`}</div>
+<div class="lado dir"><h2>Vez de ${nick(game.currentTurnPlayerId)} <b id="seg"></b></h2><p class="p">Vidas de cada um</p>${ranking(people, left, game.currentTurnPlayerId ? [game.currentTurnPlayerId] : [])}</div></div>`
+}
+
+function fiadaScreen(game: GameState, fiada: FiadaState): Html {
+  const { players, phase, result } = game
+  const { scores, lastRound: round, bestLie: lie } = fiada
+  const byId = new Map(players.map((p) => [p.id, p]))
+  const people = players.filter((p) => fiada.activePlayerIds.includes(p.id)).sort((a, b) => scores[b.id] - scores[a.id])
+  const chips = (ids: string[], size: number) => ids.map((id) => {
+    const p = byId.get(id)
+    return p ? chip(p, size) : html`<span class="gente">Quem saiu</span>`
+  })
+  const sum = (list: number[]) => list.reduce((a, b) => a + b, 0)
+
+  if (phase === 'reveal') {
+    const wait = lie ? fiadaEndSteps(true)[0] : 0
+    const ids = result?.winnerPlayerIds ?? []
+    const winners = people.filter((p) => ids.includes(p.id))
+    return html`${lie && html`<div class="meio" data-ate="${wait}"><p>A mentira da noite</p><h1>${lie.text}</h1><div>${chips(lie.authorIds, 9)}</div><p>Enganou ${lie.fooledIds.length} ${lie.fooledIds.length === 1 ? 'pessoa' : 'pessoas'} na palavra ${lie.word}</p>${chips(lie.fooledIds, 6)}</div>`}
+<div data-depois="${wait}"><div class="lado"><p>${result?.reason}</p><h1>${winners.length ? names(winners.map((p) => p.nick)) : 'Ninguém ganhou'}</h1><div class="dono">${winners.slice(0, 4).map((p) => face(p, winners.length > 1 ? 10 : 18))}</div></div>
+<div class="corpo">${ranking(people, (id) => scores[id], ids)}</div></div>`
+  }
+
+  if (phase === 'roundReveal' && round) {
+    const steps = fiadaRoundSteps(round)
+    const scenes = revealScenes(round)
+    const truth = round.options.find((o) => o.truth)
+    const end = sum(steps)
+    const why = (id: string) => gainsOf(round, id).map((gain) => `+${gain.points} ${gain.why}`).join(', ')
+    return html`<div class="meio" data-ate="${steps[0]}"><h1 class="g">${round.word}</h1><p>Quem caiu em quê?</p></div>
+${scenes.map((scene, i) => {
+    const look = sum(steps.slice(0, 1 + i * 2))
+    const open = look + steps[1 + i * 2]
+    const next = open + steps[2 + i * 2]
+    const [o] = scene
+    // Uma cena por vez: aparece em look, abre em open e sai em next.
+    if (scene.length > 1) {
+      return html`<div data-ate="${next}"><div class="meio" data-depois="${look}"><h1><span data-ate="${open}">E estas aqui?</span><span data-depois="${open}">Essas não enganaram ninguém</span></h1>
+${scene.map((dud) => html`<div class="frase">${dud.number}. ${dud.text} <span data-depois="${open}">${chips(dud.authorIds, 4)}</span></div>`)}</div></div>`
+    }
+    return html`<div data-ate="${next}"><div class="meio" data-depois="${look}"><p>${round.word}</p><h1>${o.number}. ${o.text}</h1>
+<div data-depois="${open}"><p class="g">${o.truth ? 'Verdadeira!' : 'Mentira!'}</p>
+${o.authorIds.length > 0 && html`<p>${o.truth ? 'Sabia e escreveu' : 'Quem inventou'}</p>${chips(o.authorIds, 9)}`}
+<p>${o.voterIds.length ? (o.truth ? 'Achou' : 'Caiu nessa') : o.truth ? 'Ninguém achou' : 'Ninguém caiu'}</p>${chips(o.voterIds, 6)}</div></div></div>`
+  })}
+<div data-depois="${end}"><div class="lado"><p>${round.word}</p><h2>${truth?.text}</h2></div>
+<div class="corpo">${ranking(people, (id) => html`<small>${why(id)}</small> ${scores[id]}`, Object.keys(round.gains), false)}</div></div>`
+  }
+
+  const done = (p: Person) => fiada.doneIds.includes(p.id) && html`<i>ok</i>`
+  if (phase === 'cardVoting') {
+    const options = fiada.options ?? []
+    // Muita definição: duas colunas, senão a letra some.
+    const two = options.length > 7
+    const font = options.length <= 5 ? 3.6 : two ? 2.5 : 2.9
+    return html`<div class="lado"><h1>${fiada.word}</h1><p>Qual é a verdadeira? <b id="seg"></b></p>
+${crowd(players.filter((p) => fiada.expectedIds.includes(p.id)), done, 4)}</div>
+<div class="corpo" style="font-size:${font}rem">${options.map((o) => html`<div class="frase"${two && html` style="display:inline-block;width:48%;margin-right:1%;vertical-align:top;box-sizing:border-box"`}>${o.number}. ${o.text}</div>`)}</div>`
+  }
+  return html`<div class="meio"><p>Palavra ${fiada.roundNumber} de ${fiada.roundCount}</p><h1 class="g">${fiada.word}</h1><p>${fiada.kind}</p>
+<h2>Inventem a definição no celular <b id="seg"></b></h2>${crowd(people, done)}</div>`
+}
+
+const DIAL_REM = 62
+const BAND_FILL: Record<number, string> = { 1: '#E8C3DA', 2: '#D27FB4', 3: '#A81C78', 4: '#141414' }
+
+/** O mostrador do Na Medida. Fechado, ou aberto com o alvo e os ponteiros de todo mundo. */
+function dial(sides: { left: string; right: string }, open?: { round: MedidaRound; people: Person[]; target: boolean }): Html {
+  const k = DIAL_REM / DIAL.w
+  const { round, people, target } = open ?? { round: null, people: [], target: false }
+  const values = people.map((p) => round!.guesses[p.id])
+  const size = isCrowded(values, 40) ? 31 : 40
+  const needles = round ? needlesOf(values, round.target, size, target) : []
+  const bands = target ? bandsOf(round!.target).map((b) => ({ ...b, lit: values.some((v) => v >= b.from && v <= b.to) })) : []
+  const at = (x: number, y: number, s: number) => `width:${(s * k).toFixed(2)}rem;height:${(s * k).toFixed(2)}rem;left:${((x - s / 2) * k).toFixed(2)}rem;top:${((y - s / 2) * k).toFixed(2)}rem`
+  return html`<div style="position:absolute;left:12rem;top:23rem;width:${DIAL_REM}rem;height:${DIAL.h * k}rem">
+<svg viewBox="0 0 ${DIAL.w} ${DIAL.h}" style="position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible"><path d="${slice(0, 100, DIAL.r + 9)}" fill="#141414"/><path d="${slice(0, 100)}" fill="${target ? '#F6F2EA' : '#45E3D3'}"/>
+${bands.map((b) => {
+    const p = spot(middle(b), DIAL.r + 25)
+    return html`<path d="${slice(b.from, b.to)}" fill="${BAND_FILL[b.points]}" opacity="${b.lit ? 1 : 0.35}"/>${(b.to - b.from > 4 || b.points === 4) && html`<text x="${p.x}" y="${p.y + 10}" font-size="${b.lit ? 32 : 26}" font-weight="bold" text-anchor="middle" fill="${b.lit ? '#45E3D3' : '#D79CC1'}">${b.points}</text>`}`
+  })}
+${!open && html`<text x="200" y="150" font-size="96" font-weight="bold" text-anchor="middle" fill="#141414">?</text>`}
+${needles.map((n) => {
+    const path = needlePath(n.value)
+    return html`<path d="${path}" stroke="#fff" stroke-width="9"/><path d="${path}" stroke="${n.faces.length === 1 ? safeColor(people[n.faces[0].index].color) : '#141414'}" stroke-width="5"/>`
+  })}<circle cx="${DIAL.cx}" cy="${DIAL.cy}" r="22" fill="#141414"/></svg>
+${needles.map((n) => html`${n.faces.map((f) => {
+    const p = people[f.index]
+    const s = spot(n.value, f.radius)
+    return html`<img class="rosto peao" alt="${p.nick}" src="${faceUrl(p.face ?? defaultFace(p.nick))}" style="${at(s.x, s.y, size)};background:${safeColor(p.color)}">`
+  })}${n.more && (() => {
+    const s = spot(n.value, n.more.radius)
+    return html`<b style="position:absolute;${at(s.x, s.y, size)};border-radius:50%;background:#fff;color:#141414;text-align:center;font-size:2rem;line-height:${(size * k).toFixed(2)}rem">+${n.more.indexes.length}</b>`
+  })()}`)}
+${target && needles.filter((n) => n.points > 0).map((n) => {
+    const s = spot(n.value, n.faces[0].radius)
+    return html`<b style="position:absolute;left:${(s.x * k - 1.7).toFixed(2)}rem;top:${(s.y * k + 0.8).toFixed(2)}rem;width:3.4rem;text-align:center;border-radius:1.4rem;background:#fff;color:#141414;font-size:2.1rem;line-height:2.5rem">+${n.points}</b>`
+  })}</div>
+<div style="position:absolute;left:4rem;top:58rem;width:80rem;font-size:3.2rem;line-height:1.1;font-weight:bold"><div style="float:left;width:38rem">${sides.left}</div><div style="float:right;width:38rem;text-align:right">${sides.right}</div></div>`
+}
+
+function medidaScreen(game: GameState, medida: MedidaState): Html {
+  const { players, phase, result } = game
+  const byId = new Map(players.map((p) => [p.id, p]))
+  const nick = (id: string) => byId.get(id)?.nick ?? 'Quem saiu'
+  const rows = standings(medida, players).map((r) => r.player)
+  const score = (id: string) => medida.scores[id] ?? 0
+
+  if (phase === 'reveal') {
+    const ids = result?.winnerPlayerIds ?? []
+    const winners = rows.filter((p) => ids.includes(p.id))
+    const best = medida.highlights?.clearest
+    return html`<div class="corpo cheio" style="text-align:center"><p>${winners.length ? 'Na medida' : 'Fim de jogo'}</p>
+<h1>${winners.length > 3 ? `${winners.length} pessoas empatadas` : winners.length ? names(winners.map((p) => p.nick)) : 'Ninguém fez ponto'}</h1>
+${winners.length > 3 ? crowd(winners) : html`<div class="dono">${winners.map((p) => face(p, 14))}</div>`}
+${best && html`<div class="carta"><p>O exemplo mais claro foi de ${nick(best.playerId)}</p><h2>${best.clue}</h2></div>`}
+${bullseyeLine(medida, nick) && html`<p style="margin-top:1.4rem">${bullseyeLine(medida, nick)}</p>`}</div><div class="lado dir">${ranking(rows, score, ids)}</div>`
+  }
+
+  const many = rows.length > 8
+  const medidor = byId.get(medida.medidorId)
+  const head = (title: string, text: string) => html`<div style="position:absolute;left:4rem;top:3rem;width:120rem;height:13rem;overflow:hidden">
+${medidor && html`<div style="float:left;margin-right:2.4rem">${face(medidor, 11)}</div>`}<p style="margin:0">${title}</p><h1 style="margin:0;font-size:${text.length <= 36 ? 5.6 : 4}rem">${text}</h1></div>`
+  const side = (body: Part) => html`<div class="lado dir" style="top:19rem;width:36rem">${body}</div>`
+
+  const round = phase === 'roundReveal' ? medida.lastRound : null
+  if (round) {
+    const people = players.filter((p) => p.id in round.guesses)
+    // A TV só pergunta a cada 2,5 s: abre com folga, antes de o celular mostrar.
+    const wait = medidaRoundMs(people.length) - 2500
+    const gain = (id: string) => (id === round.medidorId ? round.medidorPoints ?? 0 : round.points[id] ?? 0)
+    const lit = rows.filter((p) => gain(p.id) > 0).map((p) => p.id)
+    return html`${head(`${nick(round.medidorId)} disse`, round.clue)}<div data-ate="${wait}">${dial(round, { round, people, target: false })}${side(html`<h1>Cadê o ponto?</h1>`)}</div>
+<div data-depois="${wait}">${dial(round, { round, people, target: true })}${side(ranking(rows, (id) => html`${!many && gain(id) > 0 && html`<small>+${gain(id)}</small> `}${score(id)}`, lit, many))}
+<p style="position:absolute;left:4rem;top:63.6rem;width:80rem;margin:0;text-align:center;font-size:2.7rem;line-height:1.2"><b>${verdictOf(round, nick)}</b><br>${medidorLine(round, nick)}</p></div>`
+  }
+  if (phase === 'medidaGuess' && medida.ruler) {
+    const people = players.filter((p) => p.id !== medida.medidorId && medida.activePlayerIds.includes(p.id))
+    const done = medida.confirmedIds
+    return html`${head(`${nick(medida.medidorId)} disse`, medida.ruler.clue ?? '')}${dial(medida.ruler)}
+${side(html`<h2>Parem o ponteiro no celular</h2><p>${done.length} de ${people.length} confirmaram</p>${crowd(people, (p) => done.includes(p.id) && html`<i>ok</i>`, people.length > 8 ? 3.4 : 4.6)}`)}`
+  }
+  const notice = medida.skipped && `${medida.skipped === 'saiu' ? 'O Medidor saiu' : 'A vez passou'}. Aquela rodada não valeu`
+  return html`${head(`Rodada ${medida.round} de ${medida.totalRounds}`, `${nick(medida.medidorId)} pensa num exemplo`)}${dial(medida.ruler ?? { left: '', right: '' })}
+${side(html`${notice && html`<p>${notice}</p>`}${ranking(rows, score, [medida.medidorId], many)}`)}`
+}
+
 /** Os outros jogos acontecem nos celulares: a TV só acompanha. */
 function plain(game: GameState): Html {
   const round = roundOf(game)
@@ -240,11 +485,22 @@ export function simpleScreen(state: TvState | null, siteUrl: string): SimpleScre
   const withFaces = { ...game, players: game.players.map((p) => ({ ...p, face: p.face ?? faces.get(p.id) })) }
   const body = game.modeId === 'amigo-da-onca' && (game.phase === 'reveal' || game.onca)
     ? (game.phase === 'reveal' ? oncaEnd(withFaces) : onca(withFaces, game.onca!))
-    : game.modeId === 'pistas' && game.pistas ? pistasScreen(withFaces, game.pistas) : plain(withFaces)
+    : game.modeId === 'pistas' && game.pistas ? pistasScreen(withFaces, game.pistas)
+      : IMPOSTOR_MODES.includes(game.modeId) ? impostor(withFaces)
+        : game.modeId === 'top10-duvido' ? top10(withFaces)
+          : game.modeId === 'quem-sabe-mais' ? qsmScreen(withFaces)
+            : game.fiada ? fiadaScreen(withFaces, game.fiada)
+              : game.medida ? medidaScreen(withFaces, game.medida)
+                : game.modeId === 'who-knows-you' ? teamsScreen(withFaces)
+                  : game.modeId === 'who-am-i' ? charactersScreen(withFaces) : plain(withFaces)
+  const endsAt = game.phase === 'voting' ? game.votingExpiresAt : game.phase === 'impostorGuess' ? game.guessExpiresAt : game.turnExpiresAt
+  // Muda a cada momento que tem revelação própria: é o que recomeça a contagem na página.
+  const moment = game.onca?.ballot ?? game.pistas?.outcome?.cardNumber ?? game.fiada?.moment ?? game.medida?.moment
+    ?? (game.modeId === 'top10-duvido' ? lastDoubt(game)?.order : game.modeId === 'who-knows-you' ? game.revealStep : game.modeId === 'quem-sabe-mais' ? `${game.qsmCurrentRoundIndex}${game.qsmCurrentRoundResult?.answer == null ? '' : 'r'}` : null)
   return {
-    key: [game.id, game.phase, game.onca?.ballot ?? game.pistas?.outcome?.cardNumber ?? ''].join(':'),
+    key: [game.id, game.phase, moment ?? ''].join(':'),
     html: body.raw,
     color: lookOf(game.modeId).table,
-    endsIn: game.turnExpiresAt ? Math.max(0, game.turnExpiresAt - serverNow) : null,
+    endsIn: endsAt ? Math.max(0, endsAt - serverNow) : null,
   }
 }

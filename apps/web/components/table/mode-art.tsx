@@ -13,7 +13,31 @@ const eye = (x: number, y: number, r: number, look = 0) => (
   </g>
 )
 
+/** Pena do pavão: de 0 a 180 graus, da esquerda pra direita. */
+const feather = (degrees: number) => (
+  <g key={degrees} transform={`rotate(${degrees - 90} 100 140)`}>
+    <path d="M100 140V62" fill="none" strokeWidth="5" />
+    <ellipse cx="100" cy="46" rx="11" ry="15" fill={BG} strokeWidth="5" />
+    <circle cx="100" cy="49" r="5" fill={LINE} stroke="none" />
+  </g>
+)
+
 const ART: Record<string, ReactNode> = {
+  // Pavão com a cauda de medidor: uma das penas é o ponteiro.
+  'na-medida': (
+    <>
+      <path d="M-14 140A114 114 0 0 1 214 140Z" fill={BG} strokeWidth="9" />
+      {[12, 34, 56, 78, 100, 146, 168].map(feather)}
+      <path d="M100 140L150 26L162 34L112 146Z" fill={LINE} />
+      <path d="M84 204V222M74 222H94M116 204V222M106 222H126" fill="none" strokeWidth="7" />
+      <path d="M100 74C126 74 138 92 134 114C132 128 150 144 148 168C146 194 126 208 100 208C74 208 54 194 52 168C50 144 68 128 66 114C62 92 74 74 100 74Z" fill={BG} />
+      <path d="M100 74V50M88 77L78 56M112 77L122 56" fill="none" strokeWidth="5" />
+      <g fill={LINE} stroke="none"><circle cx="100" cy="47" r="6" /><circle cx="76" cy="53" r="6" /><circle cx="124" cy="53" r="6" /></g>
+      {eye(84, 102, 15, 4)}{eye(116, 102, 15, 4)}
+      <path d="M90 118L100 134L110 118Z" fill={LINE} />
+      <path d="M78 158C84 166 92 166 98 158C104 166 112 166 118 158M84 180C90 188 98 186 102 180C106 186 112 186 118 180" fill="none" strokeWidth="5" />
+    </>
+  ),
   // Coruja detetive, com um olho enorme atrás da lupa.
   'pistas': (
     <>
@@ -28,6 +52,19 @@ const ART: Record<string, ReactNode> = {
       <path d="M160 132L194 178" fill="none" strokeWidth="15" />
       {eye(138, 100, 40, -8)}
       <path d="M116 84C120 76 126 72 134 70" fill="none" strokeWidth="5" />
+    </>
+  ),
+  // Papagaio tagarela em cima do dicionário aberto.
+  'conversa-fiada': (
+    <>
+      <path d="M46 166C30 110 34 44 74 18C112 -4 158 20 166 72C172 112 164 146 152 166Z" fill={BG} />
+      <path d="M78 18C66 -4 74 -26 90 -36C90 -22 96 -14 104 -10C108 -24 122 -32 136 -30C126 -18 126 -4 132 10" fill={BG} />
+      <path d="M48 128C62 136 74 150 78 166M160 128C150 136 142 150 140 166" fill="none" strokeWidth="5" />
+      {eye(76, 66, 21, 6)}{eye(140, 66, 19, -6)}
+      <path d="M86 88C92 72 128 72 134 88C138 108 126 122 112 130C104 122 88 110 86 88Z" fill={LINE} />
+      <path d="M96 124C98 146 122 148 128 122C122 130 116 134 112 136C106 134 100 130 96 124Z" fill={LINE} />
+      <path d="M100 176C74 158 30 158 2 168V218C34 208 74 210 100 226C126 210 166 208 198 218V168C170 158 126 158 100 176Z" fill={BG} />
+      <path d="M100 176V224M20 184C42 178 62 180 82 188M20 198C42 192 62 194 82 202M180 184C158 178 138 180 118 188M180 198C158 192 138 194 118 202" fill="none" strokeWidth="5" />
     </>
   ),
   // Camaleão disfarçando no galho, um olho pra cada lado.
