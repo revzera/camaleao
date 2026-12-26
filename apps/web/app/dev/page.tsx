@@ -1,5 +1,6 @@
 'use client'
 
+import { PAWN_IDS } from '@/lib/game/content/pistas-pawns'
 import { Suspense, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { GameScreen } from '@/components/game/game-screen'
@@ -115,7 +116,7 @@ function buildPistas(phase: Phase, ids: string[], q: URLSearchParams): PistasSta
       mediatorPoints: mediatorId ? 4 : 0, contestLostBy: null,
       before: Object.fromEntries(ids.map((id) => [id, scores[id] - (id === winnerId ? Math.min(6, scores[id]) : id === mediatorId ? Math.min(4, scores[id]) : 0)])),
     } : null,
-    voided: null, scores, hasWinner: phase === 'reveal',
+    voided: null, scores, hasWinner: phase === 'reveal', pawns: Object.fromEntries(ids.map((id, i) => [id, PAWN_IDS[i % PAWN_IDS.length]])),
   }
 }
 

@@ -9,6 +9,7 @@ import { PhasePistas } from './phase-pistas'
 import { PistasBoardScene } from './board-scene'
 import { PistasRevealView } from './reveal-view'
 import { BOARD_H, BOARD_W, UNIT, boardArt, closeCamera, tokenSpot, wideCamera } from './board-layout'
+import { PAWN_IDS, pawnUrl } from '@/lib/game/content/pistas-pawns'
 import { PISTAS_GOALS } from '@/lib/game/modes/pistas-rules'
 
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }))
@@ -20,7 +21,7 @@ const base: PistasState = {
   clues: [{ spot: 6, text: 'Visto casaco amarelo.' }], answer: null, activePlayerIds: ids, mediatorId: null, pickerId: 'p1',
   guessesLeft: { p1: 1 }, guesses: [], frozenIds: [], freezeNextIds: [], doubledIds: [], usedPowerIds: [], swapped: false, powerLog: [],
   handCounts: { p1: 2, p2: 2, p3: 2, p4: 2 }, markedId: null, contest: null, outcome: null, voided: null,
-  scores: { p1: 0, p2: 0, p3: 0, p4: 0 }, hasWinner: false,
+  scores: { p1: 0, p2: 0, p3: 0, p4: 0 }, pawns: { p1: 'saci', p2: 'iara', p3: 'boto', p4: 'medusa' }, hasWinner: false,
 }
 const hand: PistasPrivate = { answer: null, hand: ['congela', 'dobro'], peeked: [] }
 
@@ -243,4 +244,17 @@ it('fim: destaca quem ganhou e quem empata divide a posição', () => {
     .map((li) => `${li.firstElementChild!.textContent} ${li.querySelector('strong')!.textContent} ${li.lastElementChild!.textContent}`)
   expect(rows).toEqual(['1º Caio 52', '2º Você 20', '2º Bia 20', '4º Duda 3'])
   expect(screen.getByText('Jogar de novo')).toBeInTheDocument()
+})
+
+describe('bonecos do tabuleiro', () => {
+  it('todo boneco da lista tem desenho', () => {
+    for (const id of PAWN_IDS) expect(existsSync(`public${pawnUrl(id)}`), id).toBe(true)
+  })
+  it('troca o seu, e o que já é de alguém fica travado', async () => {
+    const { onMove } = show('cluePicking', { guessesLeft: {} })
+    await userEvent.click(screen.getByRole('button', { name: 'Seu boneco: Saci. Trocar' }))
+    expect(screen.getByRole('button', { name: 'Iara, de Bia' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Curupira' }))
+    expect(onMove).toHaveBeenCalledWith({ move: 'pawn', pawn: 'curupira', moment: '1.0.1' })
+  })
 })

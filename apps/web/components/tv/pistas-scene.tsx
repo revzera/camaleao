@@ -184,7 +184,7 @@ function Board({ pistas, players, resumed, onSound }: Common) {
   }
   return (
     <div className="tv-board">
-      <PistasBoardScene goal={pistas.goal} scores={pistas.scores} before={resumed ? undefined : outcome.before} people={people} onHop={hop} />
+      <PistasBoardScene pawns={pistas.pawns} goal={pistas.goal} scores={pistas.scores} before={resumed ? undefined : outcome.before} people={people} onHop={hop} />
       <div className="tv-board-note"><h2>{outcome.answer}</h2><p>{text}.</p>{mediator && <p>{mediator}.</p>}</div>
       <div className="tv-board-rank"><TvRanking label="Posições" people={people} value={(id) => pistas.scores[id] ?? 0} /></div>
     </div>
@@ -203,7 +203,7 @@ function Finish({ pistas, players, result, resumed, onSound }: Common & { result
   }, [hasWinner, resumed, onSound])
   return (
     <div className="tv-board">
-      <PistasBoardScene goal={pistas.goal} scores={pistas.scores} people={people} />
+      <PistasBoardScene pawns={pistas.pawns} goal={pistas.goal} scores={pistas.scores} people={people} />
       <div className="tv-board-note is-final" aria-live="polite">
         <div className="tv-winners">{winners.slice(0, 3).map((p) => <TvMedal key={p.id} person={p} size={winners.length > 1 ? 110 : 190} />)}</div>
         <h2>{hasWinner ? winners.map((p) => p.nick).join(' e ') : 'Ninguém ganhou'}</h2>

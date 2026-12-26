@@ -23,7 +23,7 @@ export const LIGHTS = { lamps: art.lamps.map(spot), fire: spot(art.fire), chimne
 const YARD = art.yard.map(spot)
 
 /** Onde pisa o boneco `i` de `n` que dividem a casa `at`. */
-export function tokenSpot(houses: Spot[], at: number, i: number, n: number): Spot & { scale: number } {
+export function tokenSpot(houses: Spot[], at: number, i: number, n: number, gap = 0.62): Spot & { scale: number } {
   if (at === 0) return { ...YARD[i % YARD.length], scale: 0.8 }
   const center = houses[at]
   if (n === 1) return { ...center, scale: 1 }
@@ -32,7 +32,7 @@ export function tokenSpot(houses: Spot[], at: number, i: number, n: number): Spo
   const inRow = Math.min(cols, n - row * cols)
   const scale = n > 6 ? 0.58 : n > 3 ? 0.7 : 0.8
   return {
-    x: center.x + ((i % cols) - (inRow - 1) / 2) * UNIT * 0.62 * scale,
+    x: center.x + ((i % cols) - (inRow - 1) / 2) * UNIT * gap * scale,
     y: center.y + (row - (Math.ceil(n / cols) - 1) / 2) * UNIT * 0.4 * scale,
     scale,
   }

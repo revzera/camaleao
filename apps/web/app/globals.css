@@ -739,6 +739,19 @@ button.seat:not(:disabled) { cursor: pointer; }
 .pis-you, .pis-left { position: absolute; left: 50%; translate: -50%; color: #1b1e57; background: #fff; font-weight: 800; line-height: 1.2; white-space: nowrap; }
 .pis-you { top: -32px; padding: 0 13px 3px; border-radius: 14px; font-size: 24px; }
 .pis-left { top: -80px; min-width: 66px; height: 66px; border: 5px solid #fff; border-radius: 33px; background: #ff9bd2; color: #141414; font-size: 38px; line-height: 54px; text-align: center; }
+.pawn { position: relative; display: block; aspect-ratio: 200 / 224; }
+.pawn > * { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pis-pawn > .pawn { position: absolute; left: -25px; top: -2px; width: 150px; }
+.pis-name { position: absolute; left: 50%; top: 158px; translate: -50%; max-width: 150px; overflow: hidden; padding: 1px 12px 4px; border: 3px solid #fff; border-radius: 16px; font-size: 25px; font-weight: 800; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
+.pawn-btn { flex: none; width: 58px; padding: 3px 7px; }
+.pawn-btn .pawn { width: 44px; }
+.pawn-row { display: flex; align-items: center; gap: 10px; }
+.pawn-row > :last-child { flex: 1; min-width: 0; }
+.pawn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+.pawn-grid button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 10px; border: 3px solid transparent; border-radius: 18px; background: rgb(127 127 127 / 0.16); color: inherit; font: inherit; font-size: 14px; line-height: 1.15; cursor: pointer; }
+.pawn-grid button[aria-pressed="true"] { border-color: currentColor; }
+.pawn-grid button:disabled { opacity: 0.45; cursor: default; }
+.pawn-grid .pawn { width: 78px; margin-bottom: 4px; }
 .pis-hop-a { animation: pis-hop-a 0.26s ease-out; }
 .pis-hop-b { animation: pis-hop-b 0.26s ease-out; }
 .pis-room { position: absolute; left: 50%; top: 12px; translate: -50%; padding: 5px 16px 7px; border-radius: 18px; background: #141414; color: #fff; font-size: 17px; font-weight: 800; white-space: nowrap; pointer-events: none; animation: reveal-pop 0.25s ease-out both; }

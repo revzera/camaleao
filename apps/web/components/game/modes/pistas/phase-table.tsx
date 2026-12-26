@@ -13,6 +13,7 @@ import { LookAtTv } from '@/components/game/tv-watch'
 import type { PistasPrivate, PistasState } from '@/lib/game/modes/pistas'
 import { CLUES_PER_CARD, guesserPoints } from '@/lib/game/modes/pistas-rules'
 import { PistasCardScene } from './card-scene'
+import { PawnButton } from './pawn-picker'
 import { POWER_INFO, PowerHand } from './powers'
 
 export type SendMove = (move: Record<string, unknown>) => Promise<boolean>
@@ -161,6 +162,7 @@ export function PhasePistasTable({ pistas, phase, players, mine, meId, isHost, l
             {guessing && !isMediator && myLeft > 0 && !pistas.typing && <small>O mediador marca se valeu.</small>}
             {guessing && isMediator && candidates.length <= 4 && <small>Leia a pista em voz alta.</small>}
           </p>
+          <PawnButton pistas={pistas} players={players} meId={meId} loading={loading} onMove={onMove} />
           {pistas.powersOn && playing && (
             <button type="button" className="cml-btn pis-hand-btn" onClick={() => setHandOpen(true)} aria-label={`Suas cartas: ${mine?.hand.length ?? 0}`}>
               <Layers size={18} /> {mine?.hand.length ?? 0}
