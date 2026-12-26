@@ -9,7 +9,7 @@ import { ModeHeader, WaitingTable } from '@/components/game/modes/quem-sabe-mais
 
 /** A aposta é uma moeda: escolhe quanto ela vale e joga em alguém. */
 export function PhaseBetting({
-  game, currentPlayerId, loading, onSend, isHost, onSkipPending,
+  game, currentPlayerId, loading, onSend, isHost, onSkipPending, onTv = false,
 }: {
   game: GameState
   currentPlayerId: string
@@ -17,6 +17,7 @@ export function PhaseBetting({
   onSend: (targetPlayerId: string, amount: number) => void
   isHost: boolean
   onSkipPending: () => void
+  onTv?: boolean
 }) {
   const round = (game.qsmCurrentRoundIndex ?? 0) + 1
   const total = game.qsmRoundCount ?? 0
@@ -30,7 +31,7 @@ export function PhaseBetting({
     return (
       <WaitingTable
         game={game} currentPlayerId={currentPlayerId} doneIds={doneIds} isHost={isHost} loading={loading}
-        onSkipPending={onSkipPending} title="Aposta travada!" status="apostaram"
+        onSkipPending={onSkipPending} title="Aposta travada!" status="apostaram" onTv={onTv}
       >
         <span className="big-coin">?</span>
       </WaitingTable>

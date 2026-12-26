@@ -5,18 +5,42 @@ import { Avatar } from '@/components/ui/avatar'
 import { Coin } from '@/components/ui/coin'
 import { formatNumber } from '@/lib/format-number'
 import type { GameState } from '@/components/game/game-types'
+import { LookAtTv, TvHold } from '@/components/game/tv-watch'
+import { qsmRoundMs } from '@/components/tv/quem-sabe-timing'
 
-export function PhaseRoundReveal({
-  game,
-  isHost,
-  onAdvance,
-  loading,
-}: {
+interface Props {
   game: GameState
   isHost: boolean
   onAdvance: () => void
   loading: boolean
-}) {
+}
+
+/** Com a TV, os palpites caem na régua dela a cada toque do host. No último, a
+ *  TV revela a resposta sozinha, e os celulares só mostram depois. */
+export function PhaseRoundReveal({ onTv = false, ...props }: Props & { onTv?: boolean }) {
+  const { game, isHost, onAdvance, loading } = props
+  const result = game.qsmCurrentRoundResult
+  if (result && result.answer !== null) return <TvHold on={onTv} ms={qsmRoundMs(result)}><RoundCards {...props} /></TvHold>
+  if (!onTv) return <RoundCards {...props} />
+
+  const order = game.qsmRevealOrder ?? []
+  const step = game.qsmRevealStep ?? 0
+  const next = game.players.find((p) => p.id === order[step])?.nick ?? 'quem saiu'
+  return (
+    <div className="phase phase--fill">
+      <LookAtTv>{isHost ? 'Você abre os palpites, um por um.' : 'O host está abrindo os palpites.'}</LookAtTv>
+      {isHost && (
+        <ActionBar>
+          <button type="button" className="cml-btn cml-btn--accent cml-btn--big" onClick={onAdvance} disabled={loading}>
+            Revelar {next}{step === order.length - 1 && ' e a resposta'}
+          </button>
+        </ActionBar>
+      )}
+    </div>
+  )
+}
+
+function RoundCards({ game, isHost, onAdvance, loading }: Props) {
   const round = (game.qsmCurrentRoundIndex ?? 0) + 1
   const total = game.qsmRoundCount ?? 0
   const roundResult = game.qsmCurrentRoundResult

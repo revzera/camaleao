@@ -1,0 +1,382 @@
+'use client'
+
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Check, Crown, Timer } from 'lucide-react'
+import confetti from 'canvas-confetti'
+import { Coin } from '@/components/ui/coin'
+import type { GameState, Player } from '@/components/game/game-types'
+import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
+import { formatNumber } from '@/lib/format-number'
+import { listNames } from '@/lib/game/modes/amigo-da-onca-awards'
+import { useSecondsLeft } from '@/lib/hooks/use-seconds-left'
+import type { TvSceneProps } from './scenes'
+import { rulerOf, type Mark, type Ruler } from './quem-sabe-ruler'
+import { QSM_END_STEPS, passesOf, qsmRoundSteps, type QsmResult } from './quem-sabe-timing'
+import { TvCrowd, TvMedal, whoStyle } from './tv-person'
+import { TvRanking } from './tv-ranking'
+import './quem-sabe-scene.css'
+
+export function TvQuemSabe({ game, resumed, onSound }: TvSceneProps) {
+  const shared = { game, resumed, onSound }
+  if (game.phase === 'reveal' && game.result) return <Finish {...shared} result={game.result} />
+  // Cada rodada remonta: a animação de uma não sobra na outra.
+  const round = game.qsmCurrentRoundIndex ?? 0
+  if (game.phase === 'roundReveal' && game.qsmCurrentRoundResult) return <Reveal key={round} {...shared} result={game.qsmCurrentRoundResult} />
+  if (game.phase === 'betting') return <Betting {...shared} />
+  return <Guessing key={round} {...shared} />
+}
+
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
+const sizeFor = (text: string, sizes: [limit: number, px: number][]) => sizes.find(([limit]) => text.length <= limit)?.[1] ?? sizes.at(-1)![1]
+const isClosestFarthest = (game: GameState) => game.qsmScoringMode === 'closest-farthest'
+
+/** Um som a cada pessoa que termina de mandar a sua. */
+function useDoneSound(count: number, onSound: TvSceneProps['onSound']) {
+  const heard = useRef(count)
+  useEffect(() => {
+    if (count > heard.current) onSound('voto')
+    heard.current = count
+  }, [count, onSound])
+}
+
+/** Quanta gente já foi e, perto do fim, quem a mesa está esperando. */
+function doneText(players: Player[], doneIds: string[], did: string, todo: string) {
+  const missing = players.filter((p) => !doneIds.includes(p.id))
+  if (missing.length === 0) return `Todo mundo ${did === 'responderam' ? 'respondeu' : 'apostou'}`
+  if (missing.length <= 3 && missing.length < players.length) return `Falta ${listNames(missing.map((p) => p.nick))} ${todo}`
+  return `${players.length - missing.length} de ${players.length} ${did}`
+}
+
+function Guessing({ game, resumed, onSound }: TvSceneProps) {
+  const { players } = game
+  const text = game.currentQuestionText ?? ''
+  const done = game.qsmAnsweredPlayerIds ?? []
+  const round = (game.qsmCurrentRoundIndex ?? 0) + 1
+  const total = game.qsmRoundCount ?? round
+  const seconds = useSecondsLeft(game.turnExpiresAt)
+  const hurry = seconds !== null && seconds > 0 && seconds <= 5
+  useEffect(() => { if (!resumed) onSound('carta') }, [resumed, onSound])
+  useEffect(() => { if (hurry) onSound('tique') }, [hurry, seconds, onSound])
+  useDoneSound(done.length, onSound)
+  const closest = isClosestFarthest(game)
+
+  return (
+    <>
+      <header className="qsm-top">
+        <p>Rodada {round} de {total}{round === total && !closest && ', depois tem aposta'}</p>
+        {seconds !== null && <p className={`qsm-clock ${hurry ? 'is-hurry' : ''}`} role="timer"><Timer size={34} strokeWidth={2.8} aria-hidden /> {seconds}</p>}
+      </header>
+      <div className={`qsm-ask ${resumed ? 'is-still' : ''}`}>
+        <h1 style={{ fontSize: sizeFor(text, [[60, 80], [100, 64], [150, 52], [Infinity, 42]]) }}>{text}</h1>
+        <p>
+          {game.currentQuestionUnit && <b>Em {game.currentQuestionUnit}</b>}
+          <span>{closest ? 'O mais perto ganha, o mais longe perde' : 'Ganha quem chegar mais perto sem passar'}</span>
+        </p>
+      </div>
+      <div className="qsm-people">
+        <TvCrowd
+          people={players} width={1184} height={256} max={138}
+          className={(p) => (done.includes(p.id) ? 'qsm-done' : 'qsm-thinking')}
+          badge={(p) => (
+            <>
+              {done.includes(p.id) && <span className="tv-crown" title="Já respondeu"><Check strokeWidth={4} /></span>}
+              <span className="tv-score"><Coin size={18} /> {(game.qsmPlayerCoins?.[p.id] ?? 0).toString().replace('-', '−')}</span>
+            </>
+          )}
+        />
+      </div>
+      <p className="qsm-foot">{doneText(players, done, 'responderam', 'responder')}</p>
+    </>
+  )
+}
+
+/** Alturas no palco: os palpites pousam em cima da linha e quem passa cai embaixo. */
+const LINE_Y = 456
+const LINE_GAP = 42
+
+type Look = 'out' | 'best' | 'worst' | 'passed' | null
+
+/** Uma pessoa na régua: rosto, nome e o número que ela chutou. */
+function Guess({ person, guess, ruler, look, drop, coins, checked }: {
+  person: Player
+  guess: number
+  ruler: Ruler
+  look: Look
+  /** Espera antes de pousar, em ms. Nulo: já estava aqui. */
+  drop: number | null
+  coins?: number
+  checked?: boolean
+}) {
+  const { x, below } = ruler.spots[person.id]
+  const { size, room, crowd } = ruler
+  const fell = look === 'out' && !crowd
+  const height = size + 60
+  const number = formatNumber(guess)
+  const down = below || fell
+  return (
+    <div
+      className={`qsm-p ${below ? 'is-below' : ''} ${drop === null ? '' : 'is-landing'} ${look ? `is-${look}` : ''} ${fell ? 'is-fallen' : ''}`}
+      style={{ left: x, top: down ? LINE_Y + LINE_GAP + (fell ? 10 : 0) : LINE_Y - LINE_GAP - height, height, width: room - 6, animationDelay: `${drop ?? 0}ms` } as CSSProperties}
+    >
+      <span className="qsm-face"><TvMedal person={person} size={size} />
+        {checked && <span className="tv-crown" title="Já apostou"><Check strokeWidth={4} /></span>}
+        {!!coins && <span className={`qsm-coins ${coins < 0 ? 'is-loss' : ''}`}>{signed(coins)} <Coin size={22} /></span>}
+      </span>
+      <span className="tv-nick" style={whoStyle(person.color)}>{person.nick}</span>
+      <b className="qsm-number" style={{ fontSize: Math.min(28, (room - 17) / (number.length * 0.61)) }}>{number}</b>
+    </div>
+  )
+}
+
+/** Quem não mandou número fica fora da régua, mas com o nome na tela. */
+function NoGuess({ people }: { people: Player[] }) {
+  if (people.length === 0) return null
+  const names = people.slice(0, 4).map((p) => p.nick).join(', ')
+  return <p className="qsm-foot">Sem palpite: {names}{people.length > 4 && ` e mais ${people.length - 4}`}</p>
+}
+
+function Betting({ game, resumed, onSound }: TvSceneProps) {
+  const { players } = game
+  const text = game.currentQuestionText ?? ''
+  const guesses = game.qsmCurrentRoundGuesses ?? {}
+  const done = game.qsmBettedPlayerIds ?? []
+  const here = players.filter((p) => guesses[p.id] != null)
+  const ruler = rulerOf(here.map((p) => ({ id: p.id, guess: guesses[p.id] })), players.length, null)
+  // Pousam da esquerda pra direita.
+  const inLine = [...here].sort((a, b) => ruler.spots[a.id].x - ruler.spots[b.id].x).map((p) => p.id)
+  const [still] = useState(resumed)
+  useEffect(() => { if (!resumed) onSound('votacao') }, [resumed, onSound])
+  useDoneSound(done.length, onSound)
+  return (
+    <>
+      <Question text={text} unit={game.currentQuestionUnit} />
+      <div className="qsm-verdict"><h2>Quem vence a final? Apostem no celular</h2></div>
+      <div className="qsm-ruler">
+        <span className="qsm-line" style={{ top: LINE_Y }} />
+        {here.map((p) => (
+          <Guess key={p.id} person={p} guess={guesses[p.id]} ruler={ruler} look={null} checked={done.includes(p.id)} drop={still ? null : 300 + inLine.indexOf(p.id) * 110} />
+        ))}
+      </div>
+      <p className={ruler.crowd ? 'qsm-foot' : 'qsm-bet-count'}>{doneText(players, done, 'apostaram', 'apostar')}</p>
+    </>
+  )
+}
+
+function Question({ text, unit }: { text: string; unit?: string | null }) {
+  return (
+    <header className="qsm-question">
+      <h1 style={{ fontSize: sizeFor(text, [[60, 48], [110, 40], [160, 34], [Infinity, 30]]) }}>{text}{unit && <small> Em {unit}.</small>}</h1>
+    </header>
+  )
+}
+
+function Reveal({ game, result, resumed, onSound }: TvSceneProps & { result: QsmResult }) {
+  const { players } = game
+  const order = (game.qsmRevealOrder ?? []).filter((id) => players.some((p) => p.id === id))
+  const revealed = game.qsmRevealStep ?? 0
+  const open = new Set((game.qsmRevealOrder ?? []).slice(0, revealed))
+  const { answer } = result
+  // Quem já estava na régua quando a TV abriu não pousa de novo.
+  const [already] = useState(() => new Set(resumed ? open : []))
+
+  const steps = answer === null ? [] : qsmRoundSteps(result)
+  const [now] = useSteps(steps)
+  const step = resumed ? steps.length : now
+  const passes = passesOf(result)
+  const traveling = answer !== null && step >= 1
+  const passed = Math.max(0, Math.min(passes, step - 1))
+  const hesitating = traveling && step === passes + 2
+  const shown = traveling && step >= passes + 3
+  const paid = traveling && step >= passes + 4
+  const bets = answer !== null && step >= passes + 5 ? result.bets ?? [] : []
+
+  const byId = new Map(players.map((p) => [p.id, p]))
+  const resultOf = new Map(result.playerResults.map((r) => [r.playerId, r]))
+  const marks: Mark[] = order.flatMap((id) => {
+    const guess = resultOf.get(id)?.guess
+    return open.has(id) && guess != null ? [{ id, guess }] : []
+  })
+  const ruler = rulerOf(marks, order.length, shown ? answer : null)
+  const values = [...new Set(marks.map((m) => m.guess))].sort((a, b) => a - b)
+  const closest = isClosestFarthest(game)
+  const winners = result.playerResults.filter((r) => (closest ? (r.coins ?? 0) > 0 : r.place === 1))
+  const hasWinner = winners.length > 0
+  const waiting = order.filter((id) => !open.has(id))
+  const landed = marks.length
+
+  const heard = useRef(resumed ? landed : 0)
+  useEffect(() => {
+    if (landed > heard.current) onSound('aberto')
+    heard.current = landed
+  }, [landed, onSound])
+  const beat = resumed || !traveling ? null : paid ? (bets.length ? 'bets' : 'paid') : shown ? 'shown' : hesitating ? 'hesitating' : `pass${passed}`
+  useEffect(() => {
+    if (beat === null) return
+    if (beat === 'bets') onSound('premio')
+    else if (beat === 'paid') onSound(hasWinner ? 'leva' : 'rasgou')
+    else if (beat === 'shown') onSound('aberto')
+    else if (beat === 'hesitating') onSound('suspense')
+    else if (beat !== 'pass0') onSound('tique')
+  }, [beat, hasWinner, onSound])
+
+  if (bets.length > 0) return <Bets result={result} bets={bets} byId={byId} resumed={resumed} />
+
+  const lookOf = (id: string): Look => {
+    const r = resultOf.get(id)
+    if (!r || r.guess === null || answer === null) return null
+    if (!shown) return traveling && passed > 0 && r.guess <= values[passed - 1] ? 'passed' : null
+    if (!closest && r.guess > answer) return 'out'
+    if (!paid) return null
+    if (winners.includes(r)) return 'best'
+    return (r.coins ?? 0) < 0 ? 'worst' : null
+  }
+  const at = shown ? ruler.answerX! : ruler.stopAfter(passed)
+
+  return (
+    <>
+      <Question text={result.questionText} unit={result.unit} />
+      <div className={`qsm-verdict ${resumed ? 'is-still' : ''}`} aria-live="polite">
+        {paid ? <h2 key="paid" className="is-big">{verdict(result, winners, landed, byId)}</h2>
+          : answer !== null ? <h2 key="answer">{shown ? 'A resposta certa!' : 'E a resposta é...'}</h2>
+            : (
+              <>
+                <h2>{landed ? 'Falta abrir' : 'Palpites travados. Vamos abrir!'}</h2>
+                <ul>{waiting.map((id) => <li key={id}><TvMedal person={byId.get(id)!} size={waiting.length > 14 ? 36 : 48} /></li>)}</ul>
+              </>
+            )}
+      </div>
+      <div className={`qsm-ruler ${resumed ? 'is-still' : ''}`}>
+        <span className="qsm-line" style={{ top: LINE_Y }} />
+        {traveling && <span className="qsm-line is-run" style={{ top: LINE_Y, width: at }} />}
+        {shown && <span className="qsm-cut" style={{ left: at, top: LINE_Y - 170, height: ruler.crowd ? 340 : 170 }} />}
+        {order.map((id) => {
+          const guess = resultOf.get(id)?.guess
+          if (!ruler.spots[id] || guess == null) return null
+          return (
+            <Guess
+              key={id} person={byId.get(id)!} guess={guess} ruler={ruler} look={lookOf(id)}
+              drop={already.has(id) ? null : 0} coins={paid ? resultOf.get(id)?.coins ?? 0 : 0}
+            />
+          )
+        })}
+        {traveling && (
+          <span
+            className={`qsm-answer ${shown ? 'is-open' : hesitating ? 'is-hesitating' : ''}`}
+            style={{ left: at, top: LINE_Y, '--back': `${(-100 * at) / 1184}%` } as CSSProperties}
+          >
+            {shown ? <span><b>{formatNumber(answer!)}</b>{result.unit && <small>{result.unit}</small>}</span> : <span><b>?</b></span>}
+          </span>
+        )}
+      </div>
+      <NoGuess people={order.filter((id) => open.has(id) && resultOf.get(id)?.guess == null).map((id) => byId.get(id)!)} />
+    </>
+  )
+}
+
+function verdict(result: QsmResult, winners: QsmResult['playerResults'], guesses: number, byId: Map<string, Player>) {
+  if (guesses === 0) return 'Ninguém mandou palpite'
+  if (winners.length === 0) return result.playerResults.some((r) => r.qualified) ? 'Todo mundo empatou' : 'Todo mundo passou!'
+  const names = listNames(winners.map((r) => byId.get(r.playerId)?.nick ?? 'Quem saiu'))
+  if (winners[0].guess === result.answer) return `Na mosca! ${names} ${winners.length > 1 ? 'acertaram' : 'acertou'}`
+  return `${names} ${winners.length > 1 ? 'chegaram' : 'chegou'} mais perto`
+}
+
+function Bets({ result, bets, byId, resumed }: { result: QsmResult; bets: NonNullable<QsmResult['bets']>; byId: Map<string, Player>; resumed: boolean }) {
+  // Quem ganhou, quem perdeu e, no fim, quem não arriscou.
+  const net = (b: (typeof bets)[number]) => (b.amount === 0 ? Number.MIN_SAFE_INTEGER : b.correct ? b.amount : -b.amount)
+  const rows = bets.filter((b) => byId.has(b.bettorId)).sort((a, b) => net(b) - net(a) || b.amount - a.amount)
+  const cols = rows.length > 6 ? 2 : 1
+  const perCol = Math.ceil(rows.length / cols)
+  const height = Math.min(88, Math.floor(490 / perCol) - 6)
+  return (
+    <div className={`qsm-bets ${resumed ? 'is-still' : ''}`} aria-live="polite">
+      <header>
+        <h1>Hora das apostas</h1>
+        <p>A resposta era <b>{formatNumber(result.answer!)}{result.unit && ` ${result.unit}`}</b></p>
+      </header>
+      <ul style={{ gridTemplateRows: `repeat(${perCol}, ${height}px)`, gridTemplateColumns: `repeat(${cols}, minmax(0, ${cols > 1 ? 580 : 820}px))`, fontSize: cols > 1 ? 22 : 28 }}>
+        {rows.map((b, i) => {
+          const by = byId.get(b.bettorId)!
+          const on = byId.get(b.targetPlayerId)
+          return (
+            <li key={b.bettorId} className={b.amount === 0 ? 'is-zero' : b.correct ? 'is-right' : 'is-wrong'} style={{ animationDelay: `${Math.min(i * 90, 1500)}ms` }}>
+              <TvMedal person={by} size={height - 8} />
+              <span className="qsm-bettor" style={whoStyle(by.color)}>{by.nick}</span>
+              <span className="qsm-bet-on">{b.amount === 0 ? 'não arriscou nada' : `${b.amount} em ${b.targetPlayerId === b.bettorId ? 'si' : on?.nick ?? 'quem saiu'}`}</span>
+              {b.amount > 0 && <b>{signed(b.correct ? b.amount : -b.amount)}</b>}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+/** Degraus do pódio: colocação de cada grupo empatado, só pra quem pontuou. */
+function podiumOf(people: Player[], coins: Record<string, number>, winnerId: string) {
+  const totals = [...new Set(people.filter((p) => p.id !== winnerId && (coins[p.id] ?? 0) > 0).map((p) => coins[p.id]))].sort((a, b) => b - a)
+  return totals.slice(0, 2).map((total) => people.filter((p) => p.id !== winnerId && coins[p.id] === total))
+}
+
+function Finish({ game, result, resumed, onSound }: TvSceneProps & { result: NonNullable<GameState['result']> }) {
+  const coins = game.qsmPlayerCoins ?? {}
+  const people = game.players.filter((p) => p.id in coins).sort((a, b) => coins[b.id] - coins[a.id])
+  const winner = result.winner === 'draw' ? undefined : people.find((p) => p.id === result.winnerPlayerIds?.[0])
+  const [now] = useSteps(QSM_END_STEPS)
+  const step = resumed ? QSM_END_STEPS.length : now
+  const crowned = step >= QSM_END_STEPS.length
+  const unit = isClosestFarthest(game) ? ['ponto', 'pontos'] : ['moeda', 'moedas']
+  const amount = (n: number) => `${n.toString().replace('-', '−')} ${unit[Math.abs(n) === 1 ? 0 : 1]}`
+  const [second = [], third = []] = winner ? podiumOf(people, coins, winner.id) : []
+  const hasWinner = !!winner
+  const beat = resumed ? null : crowned ? 'end' : hasWinner && ((step === 1 && third.length) || (step === 2 && second.length)) ? `step${step}` : null
+  useEffect(() => {
+    if (beat === null) return
+    if (beat !== 'end') { onSound('premio'); return }
+    onSound(hasWinner ? 'coroa' : 'fim')
+    if (hasWinner) confetti({ disableForReducedMotion: true, particleCount: 160, spread: 100, origin: { y: 0.45 }, colors: ['#5CEAA4', '#FFD02B', '#FFFFFF', '#141414'] })
+  }, [beat, hasWinner, onSound])
+
+  const top = people.length ? coins[people[0].id] : 0
+  const tied = people.filter((p) => coins[p.id] === top)
+  const place = (n: number, group: Player[], on: boolean) => (
+    <div className={`qsm-step is-${n}`}>
+      {on && group.length > 0 && (
+        <>
+          <div className="qsm-step-faces">
+            {n === 1 && <Crown className="qsm-crown" size={84} fill="#FFD02B" color="#141414" strokeWidth={1.7} aria-hidden />}
+            {group.slice(0, 6).map((p) => <TvMedal key={p.id} person={p} size={n === 1 ? 190 : group.length > 4 ? 62 : group.length > 2 ? 76 : group.length > 1 ? 100 : 124} />)}
+          </div>
+          <p>{listNames(group.map((p) => p.nick))}</p>
+        </>
+      )}
+      <div className="qsm-block"><b>{n}</b>{on && group.length > 0 && <span>{amount(coins[group[0].id])}</span>}</div>
+    </div>
+  )
+
+  return (
+    <div className={resumed ? 'is-still' : ''}>
+      <div className={`qsm-podium ${crowned ? '' : 'is-alone'}`} aria-live="polite">
+        <h1 key={String(crowned)}>{!crowned ? 'E quem sabe mais é...' : winner ? `${winner.nick} sabe mais!` : 'Empate!'}</h1>
+        {winner || !crowned ? (
+          <div className="qsm-steps">
+            {place(2, second, step >= 2)}
+            {place(1, winner ? [winner] : [], crowned)}
+            {place(3, third, step >= 1)}
+          </div>
+        ) : (
+          <>
+            <TvCrowd people={tied} width={760} height={400} max={190} />
+            <p className="qsm-tied">{amount(top)} {tied.length > 1 ? 'pra cada' : ''}</p>
+          </>
+        )}
+      </div>
+      {crowned && (
+        <div className="tv-side qsm-rank">
+          <h2>{isClosestFarthest(game) ? 'Pontos' : 'Moedas'}</h2>
+          <TvRanking label="Placar final" people={people} value={(id) => (coins[id] ?? 0).toString().replace('-', '−')} lit={winner ? [winner.id] : tied.map((p) => p.id)} />
+        </div>
+      )}
+    </div>
+  )
+}
