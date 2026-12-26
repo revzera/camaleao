@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import type { GameState } from '@/components/game/game-types'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
+import { TvImpostor } from './impostor-scene'
 import { TvOnca } from './onca-scene'
 import { TvPistas } from './pistas-scene'
 import { TvQuemSabe } from './quem-sabe-scene'
@@ -18,4 +19,6 @@ export const TV_SCENES: Record<string, ComponentType<TvSceneProps>> = {
   'amigo-da-onca': TvOnca,
   pistas: TvPistas,
   'quem-sabe-mais': TvQuemSabe,
+  'word-hint': TvImpostor,
+  'hidden-name': TvImpostor,
 }
