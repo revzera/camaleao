@@ -41,6 +41,12 @@ export function decidingVotes(round: Pick<OncaRound, 'votes' | 'revote'>): Recor
   return round.revote && Object.keys(round.revote).length > 0 ? round.revote : round.votes
 }
 
+/** Todo mundo na mesma pessoa. Com menos de três votos não é façanha. */
+export function isUnanimous(round: Pick<OncaRound, 'votes' | 'revote'>): boolean {
+  const targets = Object.values(decidingVotes(round))
+  return targets.length > 2 && new Set(targets).size === 1
+}
+
 export function listNames(names: string[]): string {
   if (names.length > 3) return `${names.length} pessoas`
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : names[0] ?? ''

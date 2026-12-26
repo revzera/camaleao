@@ -97,6 +97,33 @@ describe('Amigo da Onça na TV', () => {
     expect(container.querySelectorAll('.tv-votes li')).toHaveLength(1)
     expect(container.querySelector('.tv-votes li')).toHaveTextContent('3 votos em Bia')
   })
+  it('quem leva se veste do tema da carta', async () => {
+    const { container } = show('amigo-da-onca', { phase: 'roundReveal', onca: { ...onca, lastRound: round } })
+    expect(container.querySelector('.onca-costume')).toBeNull()
+    await wait(2000)
+    expect(container.querySelectorAll('.onca-costume')).toHaveLength(1)
+    expect(container.querySelector('.is-winner .onca-costume')).toHaveAttribute('data-theme', 'caos')
+    expect(container.querySelector('.onca-swipe')).toBeNull()
+  })
+  it('votação unânime: depois da lista vem a patada, e o celular espera por ela', async () => {
+    const all = { ...round, votes: { p0: 'p1', p1: 'p1', p2: 'p1' } }
+    const { sounds, container } = show('amigo-da-onca', { phase: 'roundReveal', onca: { ...onca, lastRound: all } })
+    for (const ms of [2000, 1900]) await wait(ms)
+    expect(container.querySelectorAll('.tv-votes li')).toHaveLength(1)
+    expect(screen.queryByText('Unanimidade!')).toBeNull()
+    await wait(1100)
+    expect(screen.getByText('Unanimidade!')).toBeInTheDocument()
+    expect(container.querySelector('.onca-paw')).not.toBeNull()
+    expect(sounds()).toEqual(['suspense', 'leva', 'aberto', 'rasgou'])
+    expect(oncaRoundMs(all as never)).toBe(2000 + 1900 + 1100 + 1500 + 900)
+  })
+  it('na volta, a votação unânime mostra só a marca', () => {
+    const all = { ...round, votes: { p0: 'p1', p1: 'p1', p2: 'p1' } }
+    const { sounds, container } = show('amigo-da-onca', { phase: 'roundReveal', onca: { ...onca, lastRound: all } }, true)
+    expect(screen.getByText('Unanimidade!')).toBeInTheDocument()
+    expect(container.querySelector('.onca-paw')).toBeNull()
+    expect(sounds()).toEqual([])
+  })
   it('TV que voltou no meio mostra o final, sem animação nem som', () => {
     const { sounds, container } = show('amigo-da-onca', { phase: 'roundReveal', onca: { ...onca, lastRound: round } }, true)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bia levou a carta')
@@ -114,7 +141,8 @@ describe('fim do Amigo da Onça: as cartas com as frases', () => {
   const result = { winnerPlayerIds: ['p1'], oncaCards: cards, oncaAwards: [] }
 
   it('na TV, o baralho de quem ganhou entra depois da coroa', async () => {
-    show('amigo-da-onca', { phase: 'reveal', onca, result })
+    const { container } = show('amigo-da-onca', { phase: 'reveal', onca, result })
+    expect(container.querySelector('.is-crowned .onca-paw')).not.toBeNull()
     await wait(3000)
     await wait(3000)
     await wait(6000)
