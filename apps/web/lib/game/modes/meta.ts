@@ -284,6 +284,26 @@ export const modesMeta: ModeMeta[] = [
     supportedWinRules: [],
     usesImpostors: false,
   },
+  {
+    id: 'conversa-fiada',
+    name: 'Conversa Fiada',
+    description: 'Invente a definição de uma palavra rara e engane a galera.',
+    hook: 'Invente a definição. Uma delas é a verdadeira.',
+    minutes: '15 a 25',
+    group: 'sabe-mais',
+    fullDescription:
+      'Sai uma palavra rara e verdadeira do português, e cada um inventa no celular uma definição com cara de dicionário. A verdadeira entra embaralhada no meio das inventadas, sem nome de ninguém, e todo mundo vota na que acha certa. Achou a verdadeira, 2 pontos. Enganou alguém com a sua, 1 ponto por pessoa. Depois as definições se abrem uma por uma, mostrando quem inventou e quem caiu.',
+    minPlayers: 3,
+    maxPlayers: 12,
+    defaultImpostors: 0,
+    tags: ['blefe', 'palavras'],
+    icon: '📖',
+    color: 'plum',
+    phases: ['Invenção', 'Voto', 'Revelação'],
+    hostCustomFields: [],
+    supportedWinRules: [],
+    usesImpostors: false,
+  },
 ]
 
 export function getModeMeta(id: string): ModeMeta | undefined {

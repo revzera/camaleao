@@ -1,0 +1,85 @@
+/* Palco de 1280x720. O canto de baixo à direita é dos botões da TV. */
+.tvf-round { position: absolute; left: 48px; top: 40px; font-size: 28px; }
+.tvf-clock { position: absolute; right: 48px; top: 34px; min-width: 96px; padding: 4px 16px 8px; border-radius: 28px; background: rgb(0 0 0 / 0.28); font-size: 50px; font-weight: 800; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; }
+.tvf-clock.is-hurry { background: #fff; color: #141414; }
+.tvf-giant { position: absolute; left: 48px; right: 48px; top: 92px; height: 230px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.tvf-giant h1 { font-weight: 800; line-height: 1; letter-spacing: -0.055em; white-space: nowrap; }
+.tvf-giant p { margin-top: 12px; font-size: 32px; font-style: italic; }
+.tvf-giant.is-new h1 { animation: tvf-slam 0.5s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+.tvf-call { position: absolute; left: 48px; right: 48px; top: 338px; display: flex; align-items: center; justify-content: center; gap: 20px; font-size: 32px; font-weight: 800; }
+.tvf-call b { padding: 3px 18px 6px; border-radius: 20px; background: var(--card); color: #141414; font-size: 28px; }
+.tvf-crowd { position: absolute; left: 48px; top: 404px; }
+
+.tvf-head { position: absolute; left: 48px; right: 48px; top: 30px; height: 92px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.tvf-head h1 { flex: none; font-weight: 800; line-height: 1; letter-spacing: -0.05em; white-space: nowrap; }
+.tvf-head p { margin-top: 4px; font-size: 24px; }
+.tvf-head ul { list-style: none; margin: 0 0 0 auto; padding: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 8px; max-width: 420px; }
+.tvf-head ul li { position: relative; line-height: 0; opacity: 0.62; transition: opacity 0.3s; }
+.tvf-head ul li.is-done { opacity: 1; }
+.tvf-head ul svg { position: absolute; z-index: 1; right: -4px; bottom: -4px; width: 22px; height: 22px; padding: 4px; border-radius: 50%; background: #fff; color: #141414; }
+.tvf-head .tvf-clock { position: static; }
+
+.tvf-board { position: absolute; left: 48px; top: 136px; width: 1184px; height: 506px; list-style: none; margin: 0; padding: 0; display: grid; grid-auto-rows: minmax(0, 1fr); gap: 10px 12px; }
+.tvf-board li { display: flex; align-items: center; gap: 0.6em; min-width: 0; padding: 0 0.7em 0 0.55em; border-radius: 26px; background: var(--card); color: #141414; font-weight: 700; line-height: 1.14; letter-spacing: -0.02em; }
+.tvf-board li.is-new { animation: reveal-pop 0.4s ease-out both; }
+.tvf-board b { flex: none; display: grid; place-items: center; width: 1.75em; height: 1.75em; border-radius: 50%; background: #141414; color: var(--card); font-size: 1.15em; font-weight: 800; }
+.tvf-board span { min-width: 0; overflow-wrap: anywhere; }
+
+.tvf-intro h1 { font-size: 120px; }
+.tvf-tiles { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; }
+.tvf-tiles li { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: var(--card); color: #141414; font-size: 25px; font-weight: 800; transition: transform 0.25s; }
+.tvf-tiles .is-now { transform: scale(1.28); margin: 0 6px; background: #fff; }
+.tvf-tiles .is-out { background: rgb(0 0 0 / 0.35); color: rgb(255 255 255 / 0.6); text-decoration: line-through; }
+.tvf-card { position: absolute; left: 48px; top: 142px; width: 1184px; height: 296px; padding: 0 56px 0 176px; display: flex; flex-direction: column; justify-content: center; gap: 20px; border-radius: 44px; background: var(--card); color: #141414; animation: tvf-deal 0.45s cubic-bezier(0.3, 1.2, 0.5, 1) both; transition: background 0.2s, color 0.2s; }
+.tvf-card > p { font-weight: 800; line-height: 1.06; letter-spacing: -0.04em; text-wrap: balance; overflow-wrap: anywhere; }
+.tvf-number { position: absolute; left: 44px; top: 50%; translate: 0 -50%; width: 100px; height: 100px; display: grid; place-items: center; border-radius: 50%; background: #141414; color: var(--card); font-size: 58px; font-weight: 800; }
+.tvf-card.is-lie { background: #141414; color: #fff; animation: tvf-shake 0.45s ease-in-out; }
+.tvf-card.is-lie > p { font-weight: 700; opacity: 0.86; }
+.tvf-card.is-lie .tvf-number { background: rgb(255 255 255 / 0.18); color: #fff; }
+.tvf-card.is-truth { box-shadow: 0 0 0 8px #fff; animation: tvf-truth 0.6s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.tvf-stamp { position: absolute; right: 28px; top: -26px; padding: 6px 28px 12px; border-radius: 22px; background: #fff; color: #141414; font-size: 46px; font-weight: 800; letter-spacing: -0.045em; line-height: 1.1; rotate: 4deg; animation: tvf-stamp 0.32s ease-in both; }
+.is-truth .tvf-stamp { background: #141414; color: var(--card); }
+.tvf-by { display: flex; align-items: center; gap: 14px; font-size: 27px; white-space: nowrap; animation: tv-fade 0.35s 0.2s both; }
+.tvf-chips { display: inline-flex; flex-wrap: wrap; gap: 9px; min-width: 0; }
+.tvf-chips > span { display: inline-flex; align-items: center; gap: 9px; max-width: 270px; padding: 4px 18px 4px 4px; border-radius: 32px; background: var(--who); color: var(--on-who); font-size: 29px; animation: reveal-pop 0.35s ease-out both; }
+/* Quem joga de preto some no cartão preto sem um contorno. */
+.is-lie .tvf-chips > span { box-shadow: 0 0 0 2px rgb(255 255 255 / 0.45); }
+.tvf-chips b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
+.tvf-chips .is-gone { min-height: 58px; padding: 4px 20px; background: rgb(128 128 128 / 0.5); color: inherit; }
+.tvf-fell { position: absolute; left: 48px; top: 458px; width: 1184px; }
+.tvf-fell h2 { margin-bottom: 10px; font-size: 34px; font-weight: 800; letter-spacing: -0.035em; }
+
+.tvf-answer { position: absolute; left: 48px; top: 40px; width: 620px; height: 600px; display: flex; flex-direction: column; justify-content: center; }
+.tvf-answer h1 { font-weight: 800; line-height: 1; letter-spacing: -0.055em; white-space: nowrap; }
+.tvf-answer > p { margin: 18px 0 34px; padding: 22px 30px 26px; border-radius: 32px; background: var(--card); color: #141414; font-size: 40px; font-weight: 800; line-height: 1.1; letter-spacing: -0.035em; text-wrap: balance; }
+.tvf-answer h2 { margin-bottom: 10px; font-size: 28px; font-weight: 800; }
+.tvf-scores { position: absolute; right: 48px; top: 40px; width: 500px; height: 600px; display: grid; align-content: center; }
+.tvf-scores i { margin-right: 14px; padding: 0 10px 2px; border-radius: 12px; background: #fff; color: #141414; font-size: 0.82em; font-style: normal; }
+.tvf-scores .is-many { gap: 8px; }
+.tvf-scores .is-many li { padding: 6px 12px 6px 5px; font-size: 22px; }
+.tvf-scores .is-many i { margin-right: 7px; padding: 0 6px 1px; }
+
+.tvf-lie h1 { margin: 14px 0 18px; padding: 26px 44px 34px; border-radius: 40px; background: #141414; animation: reveal-pop 0.45s ease-out both; }
+.tvf-lie .tv-crowd { margin-top: 26px; }
+.tvf-side:has(.is-many) { width: 398px; }
+.tvf-side .is-many li { padding: 4px 9px 4px 3px; font-size: 20px; }
+.tvf-winner { position: absolute; left: 48px; top: 34px; width: 780px; text-align: center; }
+.tvf-winner h1 { font-size: 66px; font-weight: 800; line-height: 1.02; letter-spacing: -0.055em; text-wrap: balance; }
+.tvf-winner p { margin-top: 4px; font-size: 28px; }
+.tvf-podium { position: absolute; left: 48px; bottom: 44px; list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-end; justify-content: center; }
+.tvf-podium li { visibility: hidden; }
+.tvf-podium li.is-up { visibility: visible; animation: tvf-rise 0.55s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+.tvf-podium li > div:last-child { position: relative; margin: 14px 5px 0; padding-top: 10px; border-radius: 26px 26px 0 0; background: rgb(0 0 0 / 0.32); display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+.tvf-podium li > div:last-child b { font-size: 58px; font-weight: 800; letter-spacing: -0.05em; }
+.tvf-podium li > div:last-child span { font-size: 25px; }
+.tvf-podium li:has(.is-crowned) > div:last-child { background: var(--card); color: #141414; }
+
+@keyframes tvf-slam { from { transform: scale(1.7); opacity: 0; } }
+@keyframes tvf-deal { from { transform: translateX(520px) rotate(5deg); opacity: 0; } }
+@keyframes tvf-shake { 20%, 60% { transform: translateX(-14px) rotate(-0.8deg); } 40%, 80% { transform: translateX(14px) rotate(0.8deg); } }
+@keyframes tvf-truth { 45% { transform: scale(1.045); } }
+@keyframes tvf-stamp { from { transform: scale(2.6); opacity: 0; } }
+@keyframes tvf-rise { from { transform: translateY(420px); } }
+@media (prefers-reduced-motion: reduce) {
+  .tvf-giant h1, .tvf-board li, .tvf-card, .tvf-stamp, .tvf-by, .tvf-chips > span, .tvf-lie h1, .tvf-podium li.is-up { animation: none !important; }
+}

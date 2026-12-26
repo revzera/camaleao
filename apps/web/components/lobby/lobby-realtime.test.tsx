@@ -321,7 +321,7 @@ describe('LobbyRealtime', () => {
   it('convidado espia outro jogo e volta pro escolhido', async () => {
     renderLobby(false)
     expect(screen.getByText('Ana escolheu')).toBeInTheDocument()
-    expect(games().getAllByRole('button')).toHaveLength(8)
+    expect(games().getAllByRole('button')).toHaveLength(9)
     expect(screen.queryByRole('button', { name: 'Voltar pro escolhido' })).not.toBeInTheDocument()
 
     await userEvent.click(games().getByRole('button', { name: 'Bronexão' }))

@@ -1,4 +1,5 @@
 import type { PistasState } from '@/lib/game/modes/pistas'
+import type { FiadaState } from '@/lib/game/modes/conversa-fiada'
 import type { TvStatus } from '@/lib/game/tv-status'
 
 export interface Player {
@@ -149,6 +150,8 @@ export interface GameState {
   onca?: OncaState | null
   // pistas (ausente nos outros modos)
   pistas?: PistasState | null
+  // conversa-fiada (ausente nos outros modos)
+  fiada?: FiadaState | null
 }
 
 export interface OncaRound {
