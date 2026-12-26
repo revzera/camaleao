@@ -5,6 +5,7 @@ import { Check, Crown } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import type { Player } from '@/components/game/game-types'
 import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
+import { baitSounds } from '@/components/game/modes/conversa-fiada/bait'
 import { CROWDED, Fished, LiarNose, fooledAll } from '@/components/game/modes/conversa-fiada/bait'
 import type { FiadaRound, FiadaState } from '@/lib/game/modes/conversa-fiada'
 import { gainsOf } from '@/lib/game/modes/conversa-fiada-rules'
@@ -239,8 +240,11 @@ function Reveal({ fiada, round, players, resumed, onSound }: Common & { round: F
     if (resumed || done) return
     if (step === 0) onSound('suspense')
     else if (!open) onSound(truth ? 'suspense' : 'carta')
-    else onSound(truth ? 'leva' : 'rasgou')
-  }, [step, open, done, truth, resumed, onSound])
+    else {
+      onSound(truth ? 'leva' : 'rasgou')
+      if (!truth) return baitSounds(fooled, onSound)
+    }
+  }, [step, open, done, truth, fooled, resumed, onSound])
   const party = truth && open && !done && !resumed
   useEffect(() => {
     if (!party) return

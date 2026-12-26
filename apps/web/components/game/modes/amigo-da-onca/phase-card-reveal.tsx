@@ -6,9 +6,9 @@ import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import { TableRing } from '@/components/table/table-ring'
 import type { OncaRound, OncaState, Player } from '@/components/game/game-types'
-import type { GameSound } from '@/lib/hooks/use-game-sounds'
+import { soundAt, type GameSound } from '@/lib/hooks/use-game-sounds'
 import { decidingVotes, isUnanimous, tieNote } from '@/lib/game/modes/amigo-da-onca-awards'
-import { OncaBandage, OncaCostume, OncaSwipe } from './costume'
+import { CLAW_HIT_MS, OncaBandage, OncaCostume, OncaSwipe } from './costume'
 import { OncaCardFace, OncaCardTorn, OncaChip, OncaScoreboard, reducedMotion, useSteps } from './parts'
 
 const SUSPENSE_MS = 2000
@@ -52,8 +52,9 @@ export function PhaseCardReveal({
   const clawed = unanimous && (settled || hit)
   useEffect(() => {
     if (!done || !unanimous || settled) return
-    const t = setTimeout(() => { setHit(true); if (!reducedMotion()) onSound('rasgou') }, CLAW_MS)
-    return () => clearTimeout(t)
+    const t = setTimeout(() => setHit(true), CLAW_MS)
+    const quiet = reducedMotion() ? undefined : soundAt(onSound, 'patada', CLAW_MS + CLAW_HIT_MS)
+    return () => { clearTimeout(t); quiet?.() }
   }, [done, unanimous, settled, onSound])
   const nameOf = (id: string) => byId.get(id)?.nick ?? 'Quem saiu'
   const note = tieNote(round, nameOf)

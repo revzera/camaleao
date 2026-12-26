@@ -35,6 +35,7 @@ const SPRITE = {
   nariz: [34470, 1050],
   fisgou: [35770, 650],
   fantasia: [36670, 350],
+  bota: [41620, 750],
   // Camaleão, Impostor Disfarçado e Quem Sou Eu?
   lingua: [37270, 550],
   disfarce: [38070, 1100],

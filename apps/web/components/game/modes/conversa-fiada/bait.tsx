@@ -6,6 +6,7 @@ import { crowdSpots, type Spot } from '@/components/tv/crowd'
 import { TvMedal, TvNick } from '@/components/tv/tv-person'
 import type { Player } from '@/components/game/game-types'
 import type { FiadaRound } from '@/lib/game/modes/conversa-fiada'
+import { soundAt, type GameSound } from '@/lib/hooks/use-game-sounds'
 import './bait.css'
 
 /** Todo mundo que votou caiu na mesma mentira. */
@@ -22,6 +23,13 @@ const RISE_MS = 420
 const gapMs = (count: number) => Math.min(240, 1100 / Math.max(1, count))
 /** Quando cada um chega lá em cima: é a hora de o nariz dar um tranco. */
 export const biteSteps = (count: number, first = FIRST_MS + RISE_MS) => Array.from({ length: count }, (_, i) => (i ? gapMs(count) : first))
+
+/** O som de cada mentira: o anzol puxa, e o nariz cresce no primeiro tranco. */
+export function baitSounds(fooled: number, onSound: (sound: GameSound) => void) {
+  if (!fooled) return soundAt(onSound, 'bota', FIRST_MS + 250)
+  const quiet = [soundAt(onSound, 'fisgou', FIRST_MS), soundAt(onSound, 'nariz', FIRST_MS + RISE_MS)]
+  return () => quiet.forEach((stop) => stop())
+}
 
 /** O nariz de quem mentiu. Vai dentro da caixa do rosto e cresce um tranco por
  *  enganado, até `reach` (em rostos, contando da borda esquerda). */

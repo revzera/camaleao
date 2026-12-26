@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import { Check, Volume2 } from 'lucide-react'
 import type { OncaRound, OncaState, Player } from '@/components/game/game-types'
+import { soundAt } from '@/lib/hooks/use-game-sounds'
+import { CLAW_HIT_MS } from '@/components/game/modes/amigo-da-onca/costume'
 import { OncaCardBack, OncaCardDeal, OncaCardFace, OncaCardTorn, reducedMotion, useSteps } from '@/components/game/modes/amigo-da-onca/parts'
 import { OncaBandage, OncaCostume, OncaCrown, OncaPapers, OncaSwipe } from '@/components/game/modes/amigo-da-onca/costume'
 import { AWARDS, formatCards } from '@/components/game/modes/amigo-da-onca/awards'
@@ -62,6 +64,9 @@ const CROWD = { w: 800, h: 400 }
 const CARD = { x: -219, y: 153, w: 330 }
 const LIST = { w: 800, h: 440 }
 
+/** A fantasia assenta na cabeça (`onca-duck`). */
+const DRESS_MS = 1140
+
 function Reveal({ onca, round, players, resumed, onSound }: Common & { onca: OncaState; round: OncaRound }) {
   const winners = Object.keys(round.shares)
   const split = winners.length > 1
@@ -77,9 +82,12 @@ function Reveal({ onca, round, players, resumed, onSound }: Common & { onca: Onc
   useEffect(() => {
     if (resumed) return
     if (step === 0) { if (!reducedMotion()) onSound('suspense') }
-    else if (step === 1) onSound(split ? 'rasgou' : 'leva')
+    else if (step === 1) {
+      onSound(split ? 'rasgou' : 'leva')
+      if (!split && !reducedMotion()) return soundAt(onSound, 'fantasia', DRESS_MS)
+    }
     else if (open <= groupCount) onSound('aberto')
-    else if (clawed && step === 3 && !reducedMotion()) onSound('rasgou')
+    else if (clawed && step === 3 && !reducedMotion()) return soundAt(onSound, 'patada', CLAW_HIT_MS)
   }, [step, open, groupCount, split, clawed, resumed, onSound])
 
   const byId = new Map(players.map((p) => [p.id, p]))

@@ -60,7 +60,8 @@ describe('PhaseCardReveal: som e animação andam juntos', () => {
     expect(screen.queryByText('Unanimidade!')).toBeNull()
     await wait(1500)
     expect(screen.getByText('Unanimidade!')).toBeInTheDocument()
-    expect(onSound.mock.calls.map((c) => c[0])).toEqual(['suspense', 'leva', 'rasgou'])
+    await wait(300)
+    expect(onSound.mock.calls.map((c) => c[0])).toEqual(['suspense', 'leva', 'patada'])
   })
 
   it('empate final rasga a carta', async () => {

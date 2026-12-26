@@ -87,7 +87,7 @@ describe('Amigo da Onça na TV', () => {
     await wait(1100)
     expect(groups()[1]).toMatch(/1 voto em Ana.*Caio/)
     await wait(1100)
-    expect(sounds()).toEqual(['suspense', 'leva', 'aberto', 'aberto'])
+    expect(sounds()).toEqual(['suspense', 'leva', 'fantasia', 'aberto', 'aberto'])
     expect(oncaRoundMs(round as never)).toBeGreaterThanOrEqual(2000 + 1900 + 2 * 1100)
   })
   it('com revota, a lista é dos votos que decidiram a carta', () => {
@@ -114,7 +114,8 @@ describe('Amigo da Onça na TV', () => {
     await wait(1100)
     expect(screen.getByText('Unanimidade!')).toBeInTheDocument()
     expect(container.querySelector('.onca-paw')).not.toBeNull()
-    expect(sounds()).toEqual(['suspense', 'leva', 'aberto', 'rasgou'])
+    await wait(300)
+    expect(sounds()).toEqual(['suspense', 'leva', 'fantasia', 'aberto', 'patada'])
     expect(oncaRoundMs(all as never)).toBe(2000 + 1900 + 1100 + 1500 + 900)
   })
   it('na volta, a votação unânime mostra só a marca', () => {

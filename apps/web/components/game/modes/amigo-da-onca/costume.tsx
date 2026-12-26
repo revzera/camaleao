@@ -126,6 +126,9 @@ export function OncaPaw({ className = '', children }: { className?: string; chil
   )
 }
 
+/** Quando a pata encosta (`onca-swipe`), já descontado o vento do som. */
+export const CLAW_HIT_MS = 290
+
 /** Votação unânime: a patada, os riscos na carta e o carimbo. `still` só mostra a marca. */
 export function OncaSwipe({ still = false }: { still?: boolean }) {
   return (
