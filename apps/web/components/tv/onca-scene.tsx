@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { Check, Volume2 } from 'lucide-react'
 import confetti from 'canvas-confetti'
-import { Avatar } from '@/components/ui/avatar'
 import type { OncaRound, OncaState, Player } from '@/components/game/game-types'
 import { OncaCardBack, OncaCardDeal, OncaCardFace, OncaCardTorn, reducedMotion, useSteps } from '@/components/game/modes/amigo-da-onca/parts'
 import { AWARDS, formatCards } from '@/components/game/modes/amigo-da-onca/awards'
@@ -13,7 +12,7 @@ import { useSecondsLeft } from '@/lib/hooks/use-seconds-left'
 import type { TvSceneProps } from './scenes'
 import { crowdSpots } from './crowd'
 import { fitGroups, voteGroups } from './vote-groups'
-import { TvCrowd, TvFace } from './tv-person'
+import { TvCrowd, TvFace, TvMedal, whoStyle } from './tv-person'
 import { TvRanking } from './tv-ranking'
 
 export function TvOnca({ game, resumed, onSound }: TvSceneProps) {
@@ -120,8 +119,8 @@ function Reveal({ onca, round, players, resumed, onSound }: Common & { onca: Onc
                 <h2>{voterIds.length === 1 ? '1 voto' : `${voterIds.length} votos`} em {nick(targetId)}</h2>
                 <div>
                   {voterIds.map((id) => (
-                    <span key={id}>
-                      <Avatar nick={nick(id)} color={byId.get(id)?.color ?? '#141414'} size={Math.round(font * 1.85)} shadow={false} />
+                    <span key={id} style={whoStyle(byId.get(id)?.color ?? '#141414')}>
+                      <TvMedal person={{ nick: nick(id), color: byId.get(id)?.color ?? '#141414' }} size={Math.round(font * 1.85)} />
                       <b>{nick(id)}</b>{id === targetId && ' (em si)'}
                     </span>
                   ))}

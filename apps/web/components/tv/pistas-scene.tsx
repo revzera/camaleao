@@ -11,11 +11,11 @@ import { PistasCardScene, themeName } from '@/components/game/modes/pistas/card-
 import { POWER_INFO } from '@/components/game/modes/pistas/powers'
 import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
 import { ANSWER_MS } from '@/components/game/tv-timing'
-import { Avatar } from '@/components/ui/avatar'
 import type { PistasState } from '@/lib/game/modes/pistas'
 import { CLUES_PER_CARD } from '@/lib/game/modes/pistas-rules'
 import { useSecondsLeft } from '@/lib/hooks/use-seconds-left'
 import type { TvSceneProps } from './scenes'
+import { TvMedal, whoStyle } from './tv-person'
 import { TvRanking } from './tv-ranking'
 
 const POWER_MS = 4000
@@ -35,6 +35,19 @@ export function TvPistas({ game, resumed, onSound }: TvSceneProps) {
   if (phase === 'reveal') return <Finish {...shared} result={game.result} />
   if (phase === 'clueBoard' && pistas.outcome) return <Board key={pistas.outcome.cardNumber} {...shared} />
   return <Card {...shared} phase={phase} expiresAt={game.turnExpiresAt} />
+}
+
+/** Altura livre na lateral pra chutes e placar, com a vez de quem joga em cima. */
+const SIDE_ROOM = 486
+const MEDIATOR_ROOM = 66
+const GUESS_ROOM = 58
+/** Placar e chutes dividem a lateral: ninguém pode sumir do placar, então quem
+ *  encolhe primeiro são os chutes mais antigos. */
+export function sideFit(people: number, guesses: number, mediated: boolean): { many: boolean; guesses: number } {
+  const room = SIDE_ROOM - (mediated ? MEDIATOR_ROOM : 0)
+  const wanted = Math.min(4, guesses)
+  if (people <= 8 && people * 57 + wanted * GUESS_ROOM <= room) return { many: false, guesses: wanted }
+  return { many: true, guesses: Math.min(wanted, Math.max(0, Math.floor((room - Math.ceil(people / 2) * 38) / GUESS_ROOM))) }
 }
 
 type Common = Pick<TvSceneProps, 'resumed' | 'onSound'> & { pistas: PistasState; players: Player[] }
@@ -71,6 +84,8 @@ function Card({ pistas, players, phase, expiresAt, resumed, onSound }: Common & 
     : phase === 'cluePicking' ? pistas.pickerId
       : waiting.length === 1 ? waiting[0] : null
   const who = players.find((p) => p.id === turn)
+  const people = inOrder(pistas, players)
+  const fit = sideFit(people.length, pistas.guesses.length, !!pistas.mediatorId)
   const status = phase === 'clueMarked' ? `${nick(pistas.markedId)} acertou!`
     : phase === 'cluePicking' ? (opened >= CLUES_PER_CARD ? 'Acabaram as pistas' : `${nick(pistas.pickerId)} escolhe a pista`)
       : waiting.length === 1 ? `${nick(waiting[0])} chuta`
@@ -93,18 +108,18 @@ function Card({ pistas, players, phase, expiresAt, resumed, onSound }: Common & 
         {contesting ? <Contest pistas={pistas} players={players} expiresAt={expiresAt} /> : (
           <>
             <div className="tv-turn" aria-live="polite">
-              {who && <Avatar nick={who.nick} color={who.color} size={84} />}
+              {who && <TvMedal person={who} size={84} />}
               <strong>{status}</strong>
             </div>
             {pistas.mediatorId && <p className="tv-mediator">{nick(pistas.mediatorId)} está na mediação e sabe a resposta</p>}
-            {pistas.guesses.length > 0 && (
+            {fit.guesses > 0 && (
               <ul className="tv-guesses" aria-label="Chutes desta pista">
-                {pistas.guesses.slice(-4).map((g, i) => (
-                  <li key={i}><b>{nick(g.playerId)}</b> <span>{g.text ?? 'passou'}</span>{g.text !== null && pistas.judge === 'app' && <X size={24} strokeWidth={3.6} aria-label="não valeu" />}</li>
+                {pistas.guesses.slice(-fit.guesses).map((g, i) => (
+                  <li key={i}><b style={whoStyle(players.find((p) => p.id === g.playerId)?.color ?? '#141414')}>{nick(g.playerId)}</b> <span>{g.text ?? 'passou'}</span>{g.text !== null && pistas.judge === 'app' && <X size={24} strokeWidth={3.6} aria-label="não valeu" />}</li>
                 ))}
               </ul>
             )}
-            <TvRanking label="Posições" people={inOrder(pistas, players)} value={(id) => pistas.scores[id] ?? 0} lit={turn ? [turn] : []} />
+            <TvRanking label="Posições" people={people} value={(id) => pistas.scores[id] ?? 0} lit={turn ? [turn] : []} many={fit.many} />
           </>
         )}
       </aside>
@@ -124,7 +139,7 @@ function Contest({ pistas, players, expiresAt }: { pistas: PistasState; players:
   const votes = Object.values(contest.votes)
   return (
     <div className="tv-contest">
-      {who && <Avatar nick={who.nick} color={who.color} size={130} />}
+      {who && <TvMedal person={who} size={130} />}
       <p>{who?.nick ?? 'Alguém'} chutou</p>
       <h2>{contest.text}</h2>
       <p>{contest.hostDecides ? 'Empatou: o host decide' : `Valeu? Votem no celular${seconds !== null ? `: ${seconds}` : ''}`}</p>
@@ -158,7 +173,7 @@ function Board({ pistas, players, resumed, onSound }: Common) {
       <div className="tv-center tv-answer" aria-live="polite">
         <p>{themeName(outcome.theme)}. A resposta era</p>
         <h1>{outcome.answer}</h1>
-        {winner && <Avatar nick={winner.nick} color={winner.color} size={190} />}
+        {winner && <TvMedal person={winner} size={190} />}
         <p><b>{text}</b></p>
       </div>
     )
@@ -186,7 +201,7 @@ function Finish({ pistas, players, result, resumed, onSound }: Common & { result
     <div className="tv-board">
       <PistasBoardScene goal={pistas.goal} scores={pistas.scores} people={people} />
       <div className="tv-board-note is-final" aria-live="polite">
-        <div className="tv-winners">{winners.slice(0, 3).map((p) => <Avatar key={p.id} nick={p.nick} color={p.color} size={winners.length > 1 ? 110 : 190} />)}</div>
+        <div className="tv-winners">{winners.slice(0, 3).map((p) => <TvMedal key={p.id} person={p} size={winners.length > 1 ? 110 : 190} />)}</div>
         <h2>{hasWinner ? winners.map((p) => p.nick).join(' e ') : 'Ninguém ganhou'}</h2>
         {result?.reason && <p>{result.reason}.</p>}
       </div>

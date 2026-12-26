@@ -65,7 +65,7 @@ export function WhoKnowsYouRevealView({
               {teamId === myTeamId && <small>Seu time</small>}
             </span>
             <span className="tally-voters">
-              {(teams?.[teamId] ?? []).slice(0, 5).map((m) => <span key={m.playerId}><Avatar nick={m.nick} color={m.color} size={36} shadow={false} /></span>)}
+              {(teams?.[teamId] ?? []).slice(0, 5).map((m) => <span key={m.playerId}><Avatar nick={m.nick} color={m.color} size={36} shadow={false} disc /></span>)}
             </span>
             <span className="tally-score">{score}</span>
           </li>

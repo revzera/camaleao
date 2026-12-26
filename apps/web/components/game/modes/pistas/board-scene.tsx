@@ -182,7 +182,7 @@ export function PistasBoardScene({ goal, scores, before, people, meId, explore =
           {focus && <button type="button" onClick={() => look(null)}>Ver tudo</button>}
           {!focus && chips.map((p) => (
             <button key={p.id} type="button" className={p.id === meId ? 'is-me' : undefined} onClick={() => look(p.id)} aria-label={`Achar ${p.id === meId ? 'você' : p.nick}, casa ${at.get(p.id)}`}>
-              <Avatar nick={p.nick} color={p.color} size={34} shadow={false} />{at.get(p.id)}
+              <Avatar nick={p.nick} color={p.color} size={34} shadow={false} disc />{at.get(p.id)}
             </button>
           ))}
         </div>
