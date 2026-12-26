@@ -132,8 +132,8 @@ describe('TV simples', () => {
       const s = screen({ ...top10, pendingAnswer: null, answers: [{ ...top10.answers[0], challenged: true, valid: true, challengedBy: 'p1' }] })
       expect(s.html).toContain('<b>Bia</b> duvida de <b>Ana</b>')
       expect(s.key).not.toBe(screen(top10).key)
-      expect(s.html).toMatch(/data-ate="3000".*DUVIDO!/)
-      expect(s.html).toMatch(/data-depois="3000"[\s\S]*tá na lista!/)
+      expect(s.html).toMatch(/data-ate="3400".*DUVIDO!/)
+      expect(s.html).toMatch(/data-depois="3400"[\s\S]*tá na lista!/)
     })
     it('no fim a lista abre antes de o celular mostrar', () => {
       const top10Reveal = {
