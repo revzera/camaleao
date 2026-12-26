@@ -4,7 +4,7 @@ import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import type { GameState } from '@/components/game/game-types'
 import { LookAtTv } from '@/components/game/tv-watch'
-import { teamLabel, TeamScoresRow } from '@/components/game/modes/who-knows-you/phase-team-answering'
+import { TeamDot, teamLabel, TeamScoresRow } from '@/components/game/modes/who-knows-you/phase-team-answering'
 
 export function PhaseRoundReveal({
   game,
@@ -43,7 +43,7 @@ export function PhaseRoundReveal({
         const scored = (tr.pointsAwarded ?? 0) > 0
         return (
           <section key={tr.teamId} className="team">
-            <h3>{teamLabel(tr.teamId, game.teamNames)}</h3>
+            <h3><span><TeamDot teamId={tr.teamId} />{teamLabel(tr.teamId, game.teamNames)}</span></h3>
             {/* "freeAboutMember" tem um alvo por time: cada um mostra a sua pergunta. */}
             <p className="team-question">{tr.questionText}</p>
             {tr.playerAnswers === null ? (

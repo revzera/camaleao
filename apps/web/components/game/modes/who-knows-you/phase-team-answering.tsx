@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { TableRing } from '@/components/table/table-ring'
 import { GameCard } from '@/components/table/game-card'
 import type { GameState } from '@/components/game/game-types'
+import { teamColor } from '@/components/game/modes/who-knows-you/team-color'
 import { LookAtTv } from '@/components/game/tv-watch'
 
 export function teamLabel(teamId: string, teamNames?: Record<string, string> | null): string {
@@ -15,6 +16,11 @@ export function teamLabel(teamId: string, teamNames?: Record<string, string> | n
   if (custom) return custom
   const n = teamId.match(/\d+/)?.[0]
   return n ? `Time ${n}` : teamId
+}
+
+/** A bolinha na cor do time, a mesma da TV. */
+export function TeamDot({ teamId }: { teamId: string }) {
+  return <i className="team-dot" style={{ background: teamColor(teamId) }} aria-hidden />
 }
 
 const QUESTION_TAGS: Record<string, string> = {
@@ -35,7 +41,7 @@ export function TeamScoresRow({ game, currentPlayerId }: { game: GameState; curr
       <ul className="team-scores">
         {Object.keys(teams).map((teamId) => (
           <li key={teamId} className={teams[teamId].some((m) => m.playerId === currentPlayerId) ? 'is-mine' : undefined}>
-            <span>{teamLabel(teamId, game.teamNames)}</span>
+            <span><TeamDot teamId={teamId} />{teamLabel(teamId, game.teamNames)}</span>
             <strong>{game.teamScores?.[teamId] ?? 0}</strong>
           </li>
         ))}
@@ -125,7 +131,7 @@ export function PhaseTeamAnswering({
           </div>
         ) : (
           <button type="button" className="cml-btn cml-btn--ghost" style={{ alignSelf: 'center' }} onClick={startRenaming}>
-            {myTeamId ? teamLabel(myTeamId, game.teamNames) : ''} <Pencil size={16} aria-label="Trocar o nome" />
+            {myTeamId && <TeamDot teamId={myTeamId} />}{myTeamId ? teamLabel(myTeamId, game.teamNames) : ''} <Pencil size={16} aria-label="Trocar o nome" />
           </button>
         )}
         <TableRing people={table} meId={currentPlayerId}>

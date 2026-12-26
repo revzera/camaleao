@@ -450,6 +450,7 @@ button.lobby-card { cursor: pointer; }
 .team h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.04em; overflow-wrap: anywhere; }
 .team h3 small { flex-shrink: 0; font-size: 15px; font-weight: 700; letter-spacing: 0; }
 .team--mine { background: var(--card); color: #141414; }
+.team-dot { display: inline-block; width: 0.72em; height: 0.72em; margin-right: 0.36em; border-radius: 50%; box-shadow: 0 0 0 2px rgb(0 0 0 / 0.35); }
 .team-heads { display: flex; flex-wrap: wrap; gap: 10px 8px; }
 .team-heads > span { width: 70px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
 .team-heads > span > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 700; }
@@ -483,6 +484,7 @@ button.lobby-card { cursor: pointer; }
 .who-photo { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; border-radius: 12px; background: rgb(0 0 0 / 0.12); font-family: var(--font-display); font-size: 68px; font-weight: 800; }
 .who-photo img, .who-mini img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
 .who-name { padding: 7px 4px 2px; text-align: center; font-family: var(--font-display); font-weight: 800; line-height: 1.05; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.who-name.is-alone { flex: 1; min-height: 0; display: grid; place-items: center; text-wrap: balance; }
 .who-check { position: absolute; right: -6px; top: -6px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: #141414; color: #fff; }
 .who-pick { padding: 0; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; transition: transform 0.18s; }
 .who-pick[aria-pressed='true'] { transform: scale(1.04); }

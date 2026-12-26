@@ -2,14 +2,15 @@
 
 import './quem-sou-eu-scene.css'
 import { useEffect, useState, type CSSProperties } from 'react'
-import { Check, X } from 'lucide-react'
+import { Check, Crown, X } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import type { GameState, Player } from '@/components/game/game-types'
+import { useCharacterImage } from '@/components/game/use-character-image'
 import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
 import { GameCardBack } from '@/components/table/game-card'
 import type { WhoAmIPublic } from '@/lib/game/modes/who-am-i'
 import { characterEndSteps } from './equipes-timing'
-import { fitText } from './fit'
+import { fitText, flowCards, type CardSpot } from './fit'
 import type { TvSceneProps } from './scenes'
 import { TvCrowd, TvMedal, whoStyle } from './tv-person'
 
@@ -59,16 +60,65 @@ function Assign({ people, assign, resumed, onSound }: TvSceneProps & { people: P
   )
 }
 
-const AREA = { w: 1184, h: 500, gap: 12 }
+const AREA = { w: 1184, h: 504, gap: 14 }
 
-/** Em pé até 10 pessoas; daí em diante, deitada. */
-export function cellSize(people: number): { w: number; h: number; wide: boolean } {
+/** `noPhoto` é quando a foto roubaria o lugar do nome. `size` é a letra do nome, quando ela já foi escolhida junto com a largura. */
+export interface Place extends CardSpot { wide: boolean; size?: number; noPhoto?: boolean }
+
+/** Todo mundo do mesmo tamanho. Até 10 pessoas o rosto espia por cima da carta;
+ *  daí em diante, pelo lado. */
+export function gridPlaces(people: number): Place[] {
+  const wide = people > 10
   const rows = people <= 5 ? 1 : people <= 10 ? 2 : Math.ceil(people / 4)
   const cols = Math.ceil(people / rows)
-  const w = (AREA.w - AREA.gap * (cols - 1)) / cols
-  const h = (AREA.h - AREA.gap * (rows - 1)) / rows
-  return people <= 10 ? { w: Math.min(w, h * 0.92, 300), h: Math.min(h, 420), wide: false } : { w, h: Math.min(h, 150), wide: true }
+  const h = Math.min(wide ? 150 : 430, (AREA.h - AREA.gap * (rows - 1)) / rows)
+  const w = Math.min((AREA.w - AREA.gap * (cols - 1)) / cols, wide ? 400 : Math.max(210, h * 0.8))
+  const top = (AREA.h - rows * h - (rows - 1) * AREA.gap) / 2
+  return Array.from({ length: people }, (_, i) => {
+    const row = Math.floor(i / cols)
+    const inRow = row === rows - 1 ? people - cols * (rows - 1) : cols
+    const left = (AREA.w - inRow * w - (inRow - 1) * AREA.gap) / 2
+    return { x: left + (i % cols) * (w + AREA.gap), y: top + row * (h + AREA.gap), w, h, wide }
+  })
 }
+
+/** O fim: os três primeiros grandes em cima, o vencedor na frente, e o resto embaixo. */
+export function endPlaces(cells: { place: number | null; nick: string; character: string | null; image: string | null }[]): Place[] {
+  const top = cells.filter((c) => c.place && c.place <= 3).sort((a, b) => a.place! - b.place!)
+  if (top.length === 0) return gridPlaces(cells.length)
+  const rest = cells.filter((c) => !top.includes(c))
+  const h = rest.length === 0 ? 480 : rest.length <= 7 ? 276 : 212
+  const w = rest.length === 0 ? 360 : 260
+  // Segundo, primeiro, terceiro: os de fora ficam um pouco atrás do vencedor.
+  const order = top.length === 1 ? [top[0]] : [top[1], top[0], ...top.slice(2)]
+  const widths = order.map((c) => (c === top[0] ? w : w * 0.88))
+  let x = (AREA.w - widths.reduce((a, b) => a + b, 0) - (order.length - 1) * 18) / 2
+  const places = new Map<object, Place>()
+  order.forEach((c, i) => {
+    const ch = c === top[0] ? h : h * 0.86
+    places.set(c, { x, y: 20 + h - ch, w: widths[i], h: ch, wide: false })
+    x += widths[i] + 18
+  })
+  const y = 20 + h + 18
+  const room = AREA.h - y
+  if (rest.length <= 7) {
+    const rw = Math.min(200, (AREA.w - AREA.gap * (rest.length - 1)) / Math.max(1, rest.length))
+    const left = (AREA.w - rest.length * rw - (rest.length - 1) * AREA.gap) / 2
+    rest.forEach((c, i) => places.set(c, { x: left + i * (rw + AREA.gap), y, w: rw, h: room, wide: false }))
+  } else {
+    const pack = (photos: boolean) => flowCards(
+      rest.map((c) => ({ text: c.character ?? NOBODY, min: 84 + c.nick.length * 13, extra: photos && c.image ? 56 : 0 })),
+      AREA.w, room, { max: 30, head: 38, pad: 70, gap: 10 },
+    )
+    const full = pack(true)
+    const noPhoto = full.size < 23
+    const flow = noPhoto ? pack(false) : full
+    rest.forEach((c, i) => places.set(c, { ...flow.spots[i], y: y + flow.spots[i].y, wide: true, size: flow.size, noPhoto }))
+  }
+  return cells.map((c) => places.get(c)!)
+}
+
+const NOBODY = 'Sem personagem'
 
 interface Cell { id: string; nick: string; color: string; place: number | null; character: string | null; image: string | null }
 
@@ -138,7 +188,7 @@ function Cards({ game, resumed, onSound }: TvSceneProps) {
       : about ? (news!.right ? `${about.nick} descobriu quem é!` : `${about.nick} chutou e errou`)
         : 'Quem sou eu?'
   const found = cells.filter((c) => c.place).length
-  const size = cellSize(cells.length)
+  const places = ended ? endPlaces(cells) : gridPlaces(cells.length)
 
   return (
     <>
@@ -146,54 +196,75 @@ function Cards({ game, resumed, onSound }: TvSceneProps) {
         <h1 key={title} className={resumed && title === 'Quem sou eu?' ? undefined : 'is-new'} style={{ fontSize: fitText(title, ended ? 1184 : 900, 76, 68, 30) }}>{title}</h1>
         {!ended && <p><b>{found}</b> de {cells.length} descobriram</p>}
       </header>
-      <ul className={`qse-cards ${size.wide ? 'is-wide' : ''}`} style={{ gap: AREA.gap, height: AREA.h }}>
-        {cells.map((c, i) => {
-          const open = isOpen(c)
-          const wrong = !ended && news?.id === c.id && !news.right
-          return (
-            <li
-              key={c.id}
-              className={`${open ? 'is-open' : ''} ${crowned && c.place === 1 ? 'is-first' : ''} ${resumed ? 'is-still' : ''}`}
-              style={{ ...whoStyle(c.color), width: size.w, height: size.h, animationDelay: `${i * 0.06}s` } as CSSProperties}
-            >
-              <div>
-                <div className={`qse-back ${wrong ? 'is-wrong' : ''}`} key={wrong ? news!.n : 'back'}>
-                  <b aria-hidden style={{ fontSize: size.wide ? Math.min(66, size.h * 0.7) : size.h * 0.4 }}>?</b>
-                  <TvMedal person={c} size={size.wide ? Math.min(66, size.h * 0.68) : size.h * 0.36} />
-                  <span className="qse-who">{c.nick}</span>
-                  {/* Sempre no lugar, pra carta não pular no primeiro chute. */}
-                  <small>{!ended && attempts[c.id] ? <><X strokeWidth={4} aria-hidden />{tries(attempts[c.id])}</> : ''}</small>
-                </div>
-                <div className="qse-front">{open && <Face cell={c} size={size} />}</div>
-              </div>
-              {c.place && <i>{c.place}º</i>}
-              {crowned && c.place && c.place <= 3 && <em>+{4 - c.place}</em>}
-            </li>
-          )
-        })}
+      <ul className="qse-cards" style={{ height: AREA.h }}>
+        {cells.map((c, i) => (
+          <PersonCard
+            key={c.id} cell={c} at={places[i]} open={isOpen(c)} still={resumed} delay={i * 0.06}
+            wrong={!ended && news?.id === c.id && !news.right ? news.n : 0}
+            tried={ended ? 0 : attempts[c.id] ?? 0}
+            winner={ended && c.place === 1} crowned={crowned}
+          />
+        ))}
       </ul>
       {!ended && <p className="qse-tip">Façam perguntas de sim ou não. Acha que sabe? Chute no celular.</p>}
     </>
   )
 }
 
-function Face({ cell, size }: { cell: Cell; size: { w: number; h: number; wide: boolean } }) {
-  const [failed, setFailed] = useState(false)
-  const name = cell.character ?? (cell.place ? 'Descobriu!' : 'Sem personagem')
-  const photoW = Math.min(88, size.h * 0.8)
-  const textW = size.wide ? size.w - photoW - 46 : size.w - 24
+/** A pessoa espiando por trás da carta dela. O rosto nunca sai; a carta vira. */
+function PersonCard({ cell, at, open, still, delay, wrong, tried, winner, crowned }: {
+  cell: Cell
+  at: Place
+  open: boolean
+  still: boolean
+  delay: number
+  wrong: number
+  tried: number
+  winner: boolean
+  crowned: boolean
+}) {
+  const { w, h, wide } = at
+  const face = wide ? Math.min(104, h * 0.94) : Math.min(180, h * 0.46, w * 0.7)
+  const peek = face * (wide ? 0.66 : 0.84)
+  const card = wide ? { w: w - peek, h: h - 10 } : { w, h: h - peek }
   return (
-    <>
-      <span className="qse-photo" style={size.wide ? { width: photoW } : undefined}>
-        {cell.image && !failed
-          // eslint-disable-next-line @next/next/no-img-element
-          ? <img src={cell.image} alt="" onError={() => setFailed(true)} />
-          : <span aria-hidden>{name.slice(0, 1)}</span>}
+    <li
+      className={`${wide ? 'is-wide' : ''} ${open ? 'is-open' : ''} ${winner ? 'is-first' : ''} ${winner && crowned ? 'is-crowned' : ''} ${still ? 'is-still' : ''}`}
+      style={{ ...whoStyle(cell.color), left: at.x, top: at.y, width: w, height: h, animationDelay: `${delay}s` } as CSSProperties}
+    >
+      <span className="qse-face" style={wide ? { left: 0, top: (h - face) / 2 } : { left: (w - face) / 2, top: 0 }}>
+        <TvMedal person={cell} size={face} />
+        {winner && crowned && <Crown size={Math.max(54, face * 0.6)} fill="#F4B53F" color="#141414" strokeWidth={1.6} aria-label="Primeiro lugar" />}
       </span>
-      <div>
-        <strong style={{ fontSize: fitText(name, textW, size.wide ? size.h - 52 : size.h > 300 ? 96 : 56, size.wide ? 28 : size.h > 300 ? 44 : 32) }}>{name}</strong>
-        <span className="qse-owner"><TvMedal person={cell} size={size.h > 300 ? 40 : 28} /><b>{cell.nick}</b></span>
+      <div className="qse-card" style={{ width: card.w, height: card.h }}>
+        <div>
+          <div className={`qse-back ${wrong ? 'is-wrong' : ''}`} key={wrong || 'back'}>
+            <b aria-hidden style={{ fontSize: Math.min(200, card.h * (wide ? 0.72 : 0.68)) }}>?</b>
+            {tried > 0 && <small><X strokeWidth={4} aria-hidden />{tries(tried)}</small>}
+          </div>
+          <div className="qse-front">{open && <Character cell={cell} w={card.w} h={card.h} wide={wide} size={at.size} noPhoto={at.noPhoto} />}</div>
+        </div>
+        <span className="qse-who">{cell.nick}</span>
+        {cell.place && <i>{cell.place}º{crowned && cell.place <= 3 && ` +${4 - cell.place}`}</i>}
       </div>
-    </>
+    </li>
+  )
+}
+
+/** Com foto, foto e nome. Sem foto, o nome toma a carta inteira. */
+function Character({ cell, w, h, wide, size, noPhoto }: { cell: Cell; w: number; h: number; wide: boolean; size?: number; noPhoto?: boolean }) {
+  const image = useCharacterImage(noPhoto ? null : cell.image)
+  const name = cell.character ?? (cell.place ? 'Descobriu!' : NOBODY)
+  // Carta mais larga que alta: foto de um lado, nome do outro, senão ela vira uma tira.
+  const beside = wide || w > h * 1.25
+  const photoW = wide ? Math.min(h * 0.8, w * 0.36) : Math.min(h - 16, w * 0.4)
+  const fits = !image ? fitText(name, w - 26, h - (wide ? 30 : 50), 86, 16)
+    : beside ? fitText(name, (w - photoW - 28) * 0.92, h - (wide ? 28 : 46), wide ? 32 : 40, 15) : fitText(name, w - 20, Math.min(96, h * 0.27), 36)
+  return (
+    <div className={beside ? 'is-beside' : undefined}>
+      {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+      {image && <span className="qse-photo" style={beside ? { width: photoW } : undefined}><img {...image} /></span>}
+      <strong style={{ fontSize: image && size ? Math.min(size, fits) : size ?? fits }}>{name}</strong>
+    </div>
   )
 }

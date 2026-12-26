@@ -3,18 +3,19 @@
 .brx-top p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brx-question { position: absolute; left: 48px; top: 84px; width: 1184px; display: block; align-content: center; text-align: center; font-weight: 800; line-height: 1.06; letter-spacing: -0.045em; text-wrap: balance; }
 .brx-question.is-new { animation: reveal-pop 0.5s ease-out both; }
-.brx-question.is-team { top: 142px; height: 100px; }
+.brx-question.is-team { height: 96px; }
 .brx-question mark { padding: 0 0.28em 0.06em; border-radius: 0.36em; background: var(--card); color: #141414; white-space: nowrap; }
 
 .brx-sides { position: absolute; left: 48px; width: 1184px; display: flex; flex-wrap: wrap; justify-content: center; }
-.brx-sides section { padding: 0 14px 12px; border-radius: 30px; background: rgb(0 0 0 / 0.22); }
-.brx-sides header { display: flex; align-items: center; gap: 12px; }
-.brx-sides h2 { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: inherit; font-weight: 800; line-height: 1.2; letter-spacing: -0.04em; }
-.brx-sides header b { font-weight: 800; line-height: 1; letter-spacing: -0.04em; color: var(--card); font-variant-numeric: tabular-nums; }
-.brx-sides small { flex: 0 1 auto; min-width: 0; max-width: 46%; display: flex; align-items: center; gap: 6px; padding: 2px 12px 3px 8px; border-radius: 16px; background: var(--card); color: #141414; font-size: 20px; font-weight: 800; line-height: 1.3; white-space: nowrap; overflow: hidden; }
-.brx-sides small svg { flex: 0 0 auto; width: 20px; height: 20px; }
+.brx-sides section { border-radius: 30px; background: rgb(0 0 0 / 0.24); overflow: hidden; }
+.brx-sides header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 20px; background: var(--team); color: #141414; }
+.brx-sides h2 { min-width: 0; font-weight: 800; line-height: 1.02; letter-spacing: -0.04em; overflow-wrap: anywhere; text-wrap: balance; }
+.brx-sides header b { flex: 0 0 auto; font-weight: 800; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.brx-sides section > :last-child { margin: 4px auto 0; }
+.brx-target { height: 36px; padding-top: 6px; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--team); font-size: 25px; font-weight: 800; line-height: 1; white-space: nowrap; }
+.brx-target svg { width: 26px; height: 26px; }
 .brx-empty { font-size: 22px; text-align: center; }
-.brx-sides .tv-nick, .brx-hero .tv-nick { max-width: calc(var(--head) * 1.5); font-size: calc(clamp(20px, calc(var(--head) * 0.2), 28px) * var(--nick-fit, 1)); }
+:is(.brx-sides, .brx-podium) .tv-nick { max-width: calc(var(--head) * 1.5); font-size: calc(clamp(20px, calc(var(--head) * 0.2), 28px) * var(--nick-fit, 1)); }
 
 .brx-people { list-style: none; margin: 0; padding: 0; display: grid; justify-content: center; align-content: center; align-items: center; gap: 0 8px; }
 .brx-people li { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 12px 0 2px; border-radius: 40px; background: var(--who); color: var(--on-who); font-weight: 800; line-height: 1; }
@@ -26,20 +27,19 @@
 .brx-people.is-medals li > svg { display: none; }
 .brx-people.is-medals li { padding: 0; background: none; }
 .brx-people.is-medals li > b { position: absolute; right: -4px; top: -4px; margin: 0; width: 16px; height: 16px; }
-.brx-people .is-waiting { opacity: 0.62; }
+.brx-people .is-waiting { background: color-mix(in oklab, var(--who) 55%, #0b5564); color: rgb(255 255 255 / 0.72); }
 .brx-people .is-joining, .tv-person.is-joining .tv-face { animation: brx-join 0.55s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
 
-.brx-board { position: absolute; left: 48px; top: 36px; width: 1184px; height: 92px; margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-.brx-board li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 0 24px; border-radius: 28px; background: rgb(0 0 0 / 0.22); font-size: 30px; font-weight: 800; letter-spacing: -0.03em; }
-.brx-board span { min-width: 0; padding-bottom: 0.1em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brx-board { position: absolute; left: 48px; top: 36px; width: 1184px; margin: 0; padding: 0; list-style: none; display: grid; gap: 6px 10px; }
+.brx-board li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 0 22px; border-radius: 28px; background: rgb(0 0 0 / 0.26); color: var(--team); font-weight: 800; letter-spacing: -0.03em; }
+.brx-board span { min-width: 0; line-height: 1; overflow-wrap: anywhere; }
 .brx-board b { flex: 0 0 auto; font-size: 62px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-.brx-board .is-lit { background: var(--card); color: #141414; }
+.brx-board .is-lit { background: var(--team); color: #141414; }
 .brx-board .is-up { animation: brx-up 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
-.brx-board.is-many { gap: 6px 8px; }
-.brx-board.is-many li { padding: 0 14px; border-radius: 18px; font-size: 21px; }
+.brx-board.is-many li { padding: 0 14px; border-radius: 18px; }
 .brx-board.is-many b { font-size: 32px; }
 
-.brx-cards { position: absolute; left: 48px; top: 252px; }
+.brx-cards { position: absolute; left: 48px; }
 .brx-card { position: absolute; perspective: 1100px; transition: left 0.5s cubic-bezier(0.5, 0, 0.2, 1), top 0.5s cubic-bezier(0.5, 0, 0.2, 1), opacity 0.4s; animation: brx-join 0.5s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
 .brx-card > div { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(0.4, 0, 0.3, 1.25); }
 .brx-card.is-open > div { transform: rotateY(180deg); }
@@ -49,34 +49,40 @@
 .brx-front { padding: 10px 12px; background: #fff; transform: rotateY(180deg); transition: background 0.3s 0.45s; }
 .brx-front > div { display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 0 14px 0 2px; border-radius: 30px; background: var(--who); color: var(--on-who); font-size: 20px; line-height: 1.35; }
 .brx-front > div b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.brx-front strong { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; text-align: center; font-weight: 800; line-height: 1.1; letter-spacing: -0.035em; }
-.brx-front strong span { display: -webkit-box; -webkit-box-orient: vertical; max-width: 100%; line-height: 1.15; overflow: hidden; overflow-wrap: anywhere; }
-.brx-front .is-blank { opacity: 0.5; }
+.brx-front.is-small { padding: 7px 10px; border-radius: 20px; }
+.brx-front strong { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; text-align: center; font-weight: 800; line-height: 1.12; letter-spacing: -0.035em; overflow-wrap: anywhere; }
+:is(.brx-front, .brx-rest) .is-blank { opacity: 0.5; }
 .brx-card.is-hit { z-index: 2; }
-.brx-card.is-hit .brx-front { background: var(--card); }
+.brx-card.is-hit .brx-front { background: var(--team); }
 .brx-card.is-hit > div { animation: brx-clash 0.75s 0.4s ease-in-out; }
 .brx-card.is-miss { opacity: 0.55; }
 .brx-card.is-still, .brx-card.is-still > div, .brx-card.is-still .brx-front { animation: none; transition: none; }
 
+.brx-main { position: absolute; top: 0; }
+.brx-main strong { position: absolute; display: grid; place-items: center; padding: 52px 54px; border-radius: 40px; background: var(--team); color: #141414; text-align: center; font-weight: 800; line-height: 1.08; letter-spacing: -0.045em; overflow-wrap: anywhere; animation: reveal-pop 0.5s ease-out both; }
+.brx-fly { position: absolute; left: 0; top: 0; animation: brx-fly 0.65s cubic-bezier(0.4, 0, 0.3, 1.2) both; }
+.brx-rest { position: absolute; display: flex; flex-direction: column; align-items: center; padding: 8px 12px; border-radius: 22px; background: rgb(255 255 255 / 0.86); color: #141414; animation: reveal-pop 0.45s 0.15s ease-out both; }
+.brx-rest > div { height: 34px; display: flex; align-items: center; gap: 3px; }
+.brx-rest strong { flex: 1; display: grid; place-items: center; text-align: center; font-weight: 800; line-height: 1.12; letter-spacing: -0.035em; overflow-wrap: anywhere; }
+.brx-one { display: flex; align-items: center; gap: 7px; padding: 0 12px 0 2px; border-radius: 20px; background: var(--who); color: var(--on-who); font-size: 20px; line-height: 1.5; white-space: nowrap; }
+:is(.brx-main, .brx-rest).is-still, .is-still > :is(strong, .brx-fly) { animation: none; }
+
 .brx-verdict { position: absolute; left: 50%; top: 582px; transform: translateX(-50%); display: flex; align-items: center; gap: 22px; padding: 4px 34px 7px; border-radius: 36px; background: rgb(0 0 0 / 0.3); font-size: 42px; font-weight: 800; line-height: 1.2; letter-spacing: -0.04em; white-space: nowrap; animation: brx-verdict 0.45s 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
-.brx-verdict.is-scored { background: #fff; color: #141414; }
+.brx-verdict.is-scored { background: var(--team); color: #141414; }
 .brx-verdict.is-still { animation: none; }
 
-.brx-hero h1 { letter-spacing: -0.055em; overflow-wrap: anywhere; }
-.brx-final { position: absolute; right: 48px; top: 40px; width: 376px; max-height: 596px; margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-.brx-final li { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px 20px 10px 16px; border-radius: 24px; background: rgb(0 0 0 / 0.22); }
-.brx-final li > div { flex: 1; min-width: 0; }
-.brx-final h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 26px; font-weight: 800; line-height: 1.25; letter-spacing: -0.035em; }
-.brx-faces { display: flex; gap: 3px; margin-top: 4px; }
-.brx-final i { font-style: normal; font-size: 24px; font-weight: 800; }
-.brx-final b { font-size: 44px; font-weight: 800; line-height: 1; letter-spacing: -0.04em; }
-.brx-final .is-lit { background: var(--card); color: #141414; }
-.brx-final.is-many li { height: 42px; padding: 0 16px 2px 14px; border-radius: 18px; }
-.brx-final.is-many h2 { font-size: 22px; }
-.brx-final.is-many i { font-size: 20px; }
-.brx-final.is-many b { font-size: 28px; }
+.brx-end-title { position: absolute; left: 48px; top: 36px; height: 124px; display: grid; place-items: center; text-align: center; font-weight: 800; line-height: 1.02; letter-spacing: -0.055em; text-wrap: balance; overflow-wrap: anywhere; animation: reveal-pop 0.45s ease-out both; }
+.brx-podium { position: absolute; left: 48px; top: 168px; }
+.brx-final { position: absolute; right: 48px; top: 48px; width: 384px; margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; animation: tv-fade 0.5s 0.3s both; }
+.brx-final.is-still { animation: none; }
+.brx-final li { display: flex; align-items: center; gap: 12px; padding: 0 18px 0 14px; border-radius: 18px; background: rgb(0 0 0 / 0.26); color: var(--team); font-weight: 800; }
+.brx-final h2 { flex: 1; min-width: 0; font-weight: 800; line-height: 1; letter-spacing: -0.035em; overflow-wrap: anywhere; }
+.brx-final i { min-width: 32px; font-style: normal; font-size: 21px; }
+.brx-final b { font-size: 30px; line-height: 1; letter-spacing: -0.04em; }
+.brx-final .is-lit { background: var(--team); color: #141414; }
 
 @keyframes brx-join { 0% { transform: translateY(60px) scale(0.5); opacity: 0; } }
+@keyframes brx-fly { from { transform: translate(var(--dx), var(--dy)); } }
 @keyframes brx-up { 0% { transform: translateY(70px) scale(1.9); opacity: 0; } 55% { transform: translateY(-8px) scale(1.35); opacity: 1; } }
 @keyframes brx-verdict { from { transform: translateX(-50%) scale(0.4); opacity: 0; } }
 @keyframes brx-clash {
@@ -86,5 +92,5 @@
   72% { transform: translateX(calc(var(--dir) * -5px)) rotateY(180deg) rotate(calc(var(--dir) * 1.5deg)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .brx-question, .brx-people li, .brx-card, .brx-card > div, .brx-front, .brx-verdict, .brx-board b, .tv-person.is-joining .tv-face { animation: none !important; transition: none !important; }
+  .brx-end-title, .brx-main strong, .brx-fly, .brx-rest, .brx-final, .brx-question, .brx-people li, .brx-card, .brx-card > div, .brx-front, .brx-verdict, .brx-board b, .tv-person.is-joining .tv-face { animation: none !important; transition: none !important; }
 }
