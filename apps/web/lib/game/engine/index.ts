@@ -6,6 +6,8 @@ import { loadDrawMemory, recordShown } from '../content/seen'
 import { roundOfTurn } from '../turns'
 import { tvStatus } from '../tv-status'
 import type { PistasPrivate, PistasResult } from '../modes/pistas'
+import type { FiadaPrivate } from '../modes/conversa-fiada'
+import type { MedidaPrivate, MedidaResult } from '../modes/na-medida'
 import type { SetupContext, ShownContent, WinRuleId, ContentSourceType, RoleAssignment, ModeRuntimeHelpers, GameResult } from '../types'
 
 const j = (v: unknown) => v as unknown as Prisma.InputJsonValue
@@ -270,6 +272,8 @@ export interface GameConfig {
   oncaReaderId?: string | null
   oncaAdult?: boolean
   oncaGoal?: number
+  // na-medida
+  medidaLength?: string
 }
 
 // ─── Start ────────────────────────────────────────────────────────────────────
@@ -981,7 +985,7 @@ export function submitTeamAnswer(gameId: string, playerId: string, value: string
 /** Em que passo da revelação a partida está (rodada e carta), seja qual for o modo. */
 function revealKeyOf(game: { phase: string; configSnap: unknown }): string {
   const s = game.configSnap as Record<string, unknown>
-  const round = s.qsmCurrentRoundIndex ?? s.currentRoundIndex ?? s.oncaRoundIndex ?? 0
+  const round = s.qsmCurrentRoundIndex ?? s.currentRoundIndex ?? s.oncaRoundIndex ?? s.fiadaRoundIndex ?? s.medidaRound ?? 0
   return `${game.phase}:${round}:${s.qsmRevealStep ?? s.revealStep ?? 0}`
 }
 
@@ -1020,6 +1024,24 @@ export function playPistas(gameId: string, playerId: string, args: { move: strin
 
 export function getMyPistas(gameId: string, playerId: string) {
   return readModeState<PistasPrivate>(gameId, playerId, 'getMyPistas')
+}
+
+/** Todas as jogadas da Conversa Fiada passam por aqui (ver modes/conversa-fiada.ts). */
+export function playFiada(gameId: string, playerId: string, args: { move: string; moment: string } & Record<string, unknown>) {
+  return dispatchAction<{ phaseChanged: string | null }>(gameId, playerId, 'playFiada', args)
+}
+
+export function getMyFiada(gameId: string, playerId: string) {
+  return readModeState<FiadaPrivate>(gameId, playerId, 'getMyFiada')
+}
+
+/** Todas as jogadas do Na Medida: `move` diz qual (ver modes/na-medida.ts). */
+export function playMedida(gameId: string, playerId: string, args: { move: string; moment: string } & Record<string, unknown>) {
+  return dispatchAction<MedidaResult>(gameId, playerId, 'playMedida', args)
+}
+
+export function getMyMedida(gameId: string, playerId: string) {
+  return readModeState<MedidaPrivate>(gameId, playerId, 'getMyMedida')
 }
 
 export function getMyCard(gameId: string, playerId: string) {

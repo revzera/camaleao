@@ -117,6 +117,31 @@ const DRAW: Record<string, () => string> = {
     +say('Banana!',94,142,96,49,64,21,{ tail: 66 })
     +mv(im('adv-08',38,196,66),[[0,{}],[49,{r:0}],[52,{r:-9}],[56,{r:0}],...[0,1,2,3].flatMap((i):Frame[]=>[[66+i*5,{x:i*45,y:0}],[68.5+i*5,{x:i*45+22,y:-26}],[71+i*5,{x:(i+1)*45,y:0}]]),[92,{x:180}],[95,{o:0}],[97,{x:0,o:0}]],'ease-in-out')},
 
+  'conversa-fiada':()=>{const X=[54,150,246],F=['adv-03','adv-07','adv-12'],T=['Dor no pé','Livro velho','Tempero'];
+ return mesa+mv(`<rect x="50" y="10" width="200" height="42" rx="14" fill="#111"/>${tx('Alfarrábio?',150,31,25,'#fff')}`,[[0,{s:0}],[2,{}],[6,{s:1}],[92,{}],[96,{s:0}]])
+    +X.map((x,i)=>mv(im(F[i],x,206,i==1?82:78),i==2?[[0,{}],[58,{r:0}],[61,{r:-10,y:4}],[80,{}],[86,{r:0,y:0}]]:hop(14+i*5,62),'ease-in-out')).join('')
+    +X.map((x,i)=>i==1?mv(cd(x,110,88,82,['2','Livro','velho'],20),[[0,{s:0}],[20,{}],[25,{s:1}],[58,{}],[62,{s:1.22}],[92,{}],[96,{s:0}]])
+      :mv(cd(x,110,88,82,[String(i+1),...T[i].split(/ (?=no)/)],18),[[0,{s:0}],[16+i*5,{}],[21+i*5,{s:1}],[44+i*3,{r:0}],[47+i*3,{r:i?14:-14,y:10}],[56,{o:1}],[60,{o:.35}],[92,{}],[96,{s:0,r:0,y:0}],[98,{o:1}]])).join('')
+    +say('É a 3!',246,170,72,34,54,18,{ tail: 246 })+say('Achei!',62,168,76,64,88,19,{ tail: 54 })+drop(280,176,60,84)},
+  'na-medida':()=>{const V=62,R=118,X=150,Y=146,at=(v:number,r:number)=>{const a=Math.PI*(1-v/100);return [+(X+r*Math.cos(a)).toFixed(1),+(Y-r*Math.sin(a)).toFixed(1)]};
+ const slice=(a:number,b:number)=>`M${X} ${Y}L${at(a,R)}A${R} ${R} 0 0 1 ${at(b,R)}Z`;
+ const ticks=(c:string)=>[10,20,30,40,50,60,70,80,90].map(v=>`<path d="M${at(v,R-5)}L${at(v,R-17)}" stroke="${c}" stroke-width="3"/>`).join('');
+ // O círculo invisível faz a peça girar em volta do eixo.
+ const around=(html:string)=>`<circle cx="${X}" cy="${Y}" r="${R}" fill="none"/>${html}`;
+ const needle=(v:number,color:string,t:number)=>mv(around(`<path d="M${X-5} ${Y}L${X-1.5} ${Y-R+3}h3L${X+5} ${Y}z" fill="${color}" stroke="#fff" stroke-width="2.5"/>`),[[0,{r:-90,o:0}],[t,{}],[t+1,{o:1}],[t+7,{r:v*1.8-90}],[92,{}],[95,{o:0}]]);
+ // Rosto em pé na ponta do próprio ponteiro.
+ const head=(v:number,f:string,color:string,t:number)=>{const [x,y]=at(v,R-32);return mv(`<circle cx="${x}" cy="${y}" r="23" fill="${color}" stroke="#fff" stroke-width="3"/>${im(f,x,y,38)}`,[[0,{s:0}],[t+6,{}],[t+10,{s:1}],...(v===V?[[74,{s:1}],[77,{s:1.25}],[81,{s:1}]] as Frame[]:[]),[92,{}],[95,{s:0}]])};
+ const plus=(v:number,text:string,dark:boolean,t:number,dx=2)=>{const [x,y]=at(v,R-32);return mv(`<rect x="${x+dx}" y="${y+5}" width="38" height="26" rx="13" fill="${dark?'#111':'#fff'}"/>${tx(text,x+dx+19,y+18,18,dark?'var(--card)':'#111')}`,[[0,{s:0}],[t,{}],[t+4,{s:1}],[92,{}],[95,{s:0}]])};
+ const P:[number,string,string,number][]=[[28,'adv-10','#3E8FD0',30],[82,'adv-03','#E14B33',36],[V,'adv-05','#F4B53F',42]];
+ return mesa+`<path d="${slice(0,100)}" fill="#F6F2EA" stroke="#111" stroke-width="7"/><path d="${slice(V-20,V+20)}" fill="#EBA9D3"/><path d="${slice(V-12,V+12)}" fill="var(--table)"/><path d="${slice(V-5,V+5)}" fill="#111"/>${ticks('#1114')}`
+    // A tampa gira pra baixo da base, onde o recorte esconde.
+    +`<svg x="0" y="0" width="300" height="${Y}" viewBox="0 0 300 ${Y}">${mv(around(`<path d="${slice(0,100)}" fill="var(--card)"/>${ticks('#111')}`),[[0,{}],[56,{r:0}],[58,{r:-4}],[60,{r:4}],[62,{r:-2}],[70,{r:180}],[95,{}],[99,{r:0}]],'ease-in-out')}</svg>`
+    +P.map(([v,,c,t])=>needle(v,c,t)).join('')+P.map(([v,f,c,t])=>head(v,f,c,t)).join('')+`<circle cx="${X}" cy="${Y}" r="13" fill="#111"/>`
+    +tx('Vergonha',72,167,20,'#fff')+tx('Orgulho',236,167,20,'#fff')
+    +mv(im('adv-08',50,220,76),hop(8,76),'ease-in-out')
+    +mv(`<path d="M104 208l-20 10 22 6z" fill="#fff"/><rect x="98" y="194" width="190" height="42" rx="21" fill="#fff"/>${tx('Cantar no karaokê',193,214,20)}`,[[0,{s:0}],[8,{}],[12,{s:1}],[92,{}],[95,{s:0}]])
+    +plus(V,'+4',true,74,-42)+plus(82,'+1',false,77)},
+
   'amigo-da-onca':()=>{const H:[number,number,string][]=[[48,66,'adv-02'],[48,206,'adv-05'],[252,206,'adv-08']],T=[248,70];
  return mesa+H.map(([x,y,f],i)=>mv(im(f,x,y,76),hop(28+i*8,74+i*2),'ease-in-out')).join('')
     +mv(im('adv-04',T[0],T[1],80),[[0,{}],[33,{sy:1,y:0}],[35,{sy:.75,y:8}],[38,{sy:1,y:0}],[41,{}],[43,{sy:.72,y:9}],[46,{sy:1,y:0}],[49,{}],[51,{sy:.66,y:11}],[54,{sy:1,y:0}],[58,{sx:1}],[60,{sx:0}],[96,{}]],'ease-in-out')

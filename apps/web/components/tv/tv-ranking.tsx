@@ -3,13 +3,14 @@ import { Avatar } from '@/components/ui/avatar'
 import type { TvPerson } from './tv-person'
 
 /** Posições. Com muita gente vira duas colunas, sem esconder ninguém. */
-export function TvRanking({ people, value, label, lit = [] }: {
+export function TvRanking({ people, value, label, lit = [], many = people.length > 8 }: {
   people: TvPerson[]
   value: (id: string) => ReactNode
   label: string
   lit?: string[]
+  /** Duas colunas, mais compactas. */
+  many?: boolean
 }) {
-  const many = people.length > 8
   return (
     <ol className={`tv-ranking ${many ? 'is-many' : ''}`} aria-label={label}>
       {people.map((p) => (

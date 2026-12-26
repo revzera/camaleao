@@ -15,7 +15,7 @@ export function normalize(input: string): string {
 }
 
 /** Damerau-Levenshtein (transposição de letras adjacentes conta como 1 erro, não 2). */
-function editDistance(a: string, b: string): number {
+export function editDistance(a: string, b: string): number {
   const al = a.length
   const bl = b.length
   if (al === 0) return bl
