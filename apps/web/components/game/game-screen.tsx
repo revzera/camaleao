@@ -20,6 +20,7 @@ import { Table } from '@/components/ui/table'
 import { useGameSounds, type GameSound } from '@/lib/hooks/use-game-sounds'
 import { TV_SCENE_MODES, PISTAS_END_MS, oncaEndMs, oncaRoundMs } from '@/components/game/tv-timing'
 import { TvHold } from '@/components/game/tv-watch'
+import { QSM_END_MS } from '@/components/tv/quem-sabe-timing'
 import { TvNotice, useTvOn } from '@/components/ui/tv-notice'
 import { SoundToggle } from '@/components/ui/sound-toggle'
 import { PlayerFaces } from '@/components/ui/player-faces'
@@ -562,6 +563,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             guessInput={qsmGuessInput}
             setGuessInput={setQsmGuessInput}
             onSend={sendQsmGuess}
+            onTv={onTv}
             loading={loading}
             isHost={isHost}
             onSkipPending={skipPendingGuesses}
@@ -575,6 +577,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             currentPlayerId={currentPlayerId}
             loading={loading}
             onSend={sendQsmBet}
+            onTv={onTv}
             isHost={isHost}
             onSkipPending={skipPendingGuesses}
           />
@@ -622,6 +625,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         {game.phase === 'roundReveal' && game.modeId === 'quem-sabe-mais' && (
           <PhaseQsmRoundReveal
             game={game}
+            onTv={onTv}
             isHost={isHost}
             onAdvance={sendAdvanceReveal}
             loading={loading}
@@ -712,7 +716,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
 
         {/* ── Fase: reveal ── */}
         {game.phase === 'reveal' && game.result && (
-          <TvHold on={onTv} ms={game.modeId === 'pistas' ? PISTAS_END_MS : oncaEndMs(game.result.oncaAwards?.length ?? 0)}>
+          <TvHold on={onTv} ms={game.modeId === 'quem-sabe-mais' ? QSM_END_MS : game.modeId === 'pistas' ? PISTAS_END_MS : oncaEndMs(game.result.oncaAwards?.length ?? 0)}>
           <PhaseReveal
             settled={onTv}
             result={game.result}
