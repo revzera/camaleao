@@ -905,14 +905,14 @@ button.seat:not(:disabled) { cursor: pointer; }
 .tv-ranking.is-many li { gap: 6px; padding: 1px 10px 1px 3px; font-size: 18px; }
 .tv-ranking.is-many b { font-size: 22px; }
 .tv-clues { position: absolute; left: 48px; top: 40px; width: 790px; }
-.tv-clues .pis-card { min-height: 520px; padding: 24px 32px 26px; border-radius: 36px; }
+.tv-clues .pis-card { display: flex; flex-direction: column; min-height: 520px; padding: 24px 32px 26px; border-radius: 36px; }
 .tv-clues .pis-card-top { font-size: 27px; }
 .tv-clues .pis-theme-art { width: 74px; height: 74px; margin: -16px 0 -14px; }
 .tv-clues .pis-card.is-fresh .pis-theme-art { width: 290px; height: 290px; margin: 14px auto 0; }
 .tv-clues .pis-card.is-fresh .pis-card-top strong { font-size: 46px; }
 .tv-clues .pis-latest { gap: 18px; margin-top: 16px; font-size: 42px; }
 .tv-clues .pis-latest > b { width: 56px; height: 56px; font-size: 30px; }
-.tv-clues .pis-clues { grid-template-columns: 1fr 1fr; gap: 0 28px; margin-top: 18px; }
+.tv-clues .pis-clues { flex: 1; align-content: space-evenly; grid-template-columns: 1fr 1fr; gap: 0 28px; margin-top: 18px; }
 .tv-clues .pis-clues li { padding: 7px 0 8px; font-size: 21px; line-height: 1.18; }
 .tv-clues .pis-clues b { flex-basis: 28px; }
 .tv-clues.is-few .pis-card-top { font-size: 32px; }
@@ -920,6 +920,8 @@ button.seat:not(:disabled) { cursor: pointer; }
 .tv-clues.is-few .pis-latest > b { width: 68px; height: 68px; font-size: 38px; }
 .tv-clues.is-few .pis-clues { margin-top: 26px; }
 .tv-clues.is-few .pis-clues li { padding: 10px 0 12px; font-size: 28px; }
+.tv-clues.is-mid .pis-latest { font-size: 46px; }
+.tv-clues.is-mid .pis-clues li { font-size: 26px; }
 .tv-clues.is-few .pis-answer { font-size: 62px; }
 .tv-numbers { list-style: none; display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; margin: 14px 0 0; padding: 0; }
 .tv-numbers li { height: 58px; display: grid; place-items: center; border-radius: 18px; background: var(--card); color: #141414; font-size: 30px; font-weight: 800; }
@@ -932,10 +934,12 @@ button.seat:not(:disabled) { cursor: pointer; }
 .tv-guesses b { padding: 0 12px 2px; border-radius: 14px; color: var(--on-who); font-weight: 800; white-space: nowrap; }
 .tv-guesses span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tv-guesses svg { flex: 0 0 auto; }
-.tv-power { position: absolute; z-index: 8; inset: 0; display: flex; align-items: center; justify-content: center; gap: 44px; margin: 0; background: rgb(20 20 20 / 0.9); pointer-events: none; animation: tv-fade 0.2s ease-out both; }
+.tv-power { position: absolute; z-index: 8; inset: 0; display: flex; align-items: center; justify-content: center; gap: 36px; margin: 0; background: rgb(20 20 20 / 0.9); pointer-events: none; animation: tv-fade 0.2s ease-out both; }
 .tv-power .onca-card { flex: 0 0 340px; margin: 0; animation: tv-slam 0.5s cubic-bezier(0.3, 0, 0.3, 1.25) both; }
 @keyframes tv-slam { from { transform: scale(2.4) rotate(-22deg); opacity: 0; } 70% { transform: scale(0.94) rotate(3deg); opacity: 1; } to { transform: rotate(-4deg); } }
-.tv-power > span:last-child { max-width: 640px; color: #fff; font-size: 62px; font-weight: 700; line-height: 1.05; letter-spacing: -0.03em; text-align: left; overflow-wrap: anywhere; }
+.tv-power-who { flex: none; line-height: 0; animation: tv-toss 0.6s cubic-bezier(0.3, 0, 0.3, 1.2) both; }
+@keyframes tv-toss { from { transform: translateX(-380px) rotate(-22deg); } 60% { transform: translateX(26px) rotate(8deg); } }
+.tv-power > span:last-child { max-width: 440px; color: #fff; font-size: 52px; font-weight: 700; line-height: 1.05; letter-spacing: -0.03em; text-align: left; overflow-wrap: anywhere; }
 .tv-power b { display: block; font-weight: 800; }
 .tv-contest { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 27px; }
 .tv-contest h2 { margin: 4px 0 18px; font-size: 52px; font-weight: 800; line-height: 1.04; letter-spacing: -0.05em; overflow-wrap: anywhere; }
@@ -954,5 +958,5 @@ button.seat:not(:disabled) { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .tv-person.is-winner { transition: none; }
   .tv-person.is-nervous .tv-face, .tv-person.is-winner :is(.tv-face, .tv-nick), .tv-pile, .tv-votes li { animation: none; }
-  .tv-award, .tv-answer h1, .tv-hero h1, .tv-power .onca-card, .pis-power { animation: none; }
+  .tv-award, .tv-answer h1, .tv-hero h1, .tv-power .onca-card, .tv-power-who, .pis-power { animation: none; }
 }

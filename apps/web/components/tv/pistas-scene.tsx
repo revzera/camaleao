@@ -85,6 +85,7 @@ function Card({ pistas, players, phase, expiresAt, resumed, onSound }: Common & 
     : phase === 'cluePicking' ? pistas.pickerId
       : waiting.length === 1 ? waiting[0] : null
   const who = players.find((p) => p.id === turn)
+  const user = players.find((p) => p.id === power?.playerId)
   const people = inOrder(pistas, players)
   const fit = sideFit(people.length, pistas.guesses.length, !!pistas.mediatorId)
   const status = phase === 'clueMarked' ? `${nick(pistas.markedId)} acertou!`
@@ -94,7 +95,7 @@ function Card({ pistas, players, phase, expiresAt, resumed, onSound }: Common & 
 
   return (
     <>
-      <section className={`tv-clues ${opened <= 5 ? 'is-few' : ''}`}>
+      <section className={`tv-clues ${opened <= 5 ? 'is-few' : opened <= 8 ? 'is-mid' : ''}`}>
         <PistasCardScene pistas={pistas} />
         {!contesting && (
           <ol className="tv-numbers" aria-label="Números das pistas">
@@ -126,6 +127,7 @@ function Card({ pistas, players, phase, expiresAt, resumed, onSound }: Common & 
       </aside>
       {power && (
         <p className="tv-power" role="status">
+          {user && <span className="tv-power-who"><TvMedal person={user} size={300} /></span>}
           <PowerCard power={power.power} />
           <span>{nick(power.playerId)} usou <b>{POWER_INFO[power.power].name}</b>{power.targetId ? ` em ${nick(power.targetId)}` : ''}</span>
         </p>
