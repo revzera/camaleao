@@ -4,6 +4,7 @@ import type { GameState, OncaState, Player } from '@/components/game/game-types'
 import { bandsOf, DIAL, isCrowded, middle, needlePath, needlesOf, slice, spot } from '@/components/game/modes/na-medida/dial-geometry'
 import { bullseyeLine, medidorLine, standings, verdictOf } from '@/components/game/modes/na-medida/standings'
 import { boardArt, tokenSpot, BOARD_H, BOARD_W, UNIT } from '@/components/game/modes/pistas/board-layout'
+import { frozenNow } from '@/components/game/modes/pistas/ice'
 import { POWER_NAMES } from '@/components/game/modes/pistas/power-names'
 import { phaseLabel } from '@/components/game/phase-copy'
 import { decidingVotes, tieNote } from '@/lib/game/modes/amigo-da-onca-awards'
@@ -81,8 +82,8 @@ function names(list: string[]) {
 const rankNick = (nick: string, fits: number) =>
   html`<span${nick.length > fits && new Html(` style="font-size:${Math.max(0.72, fits / nick.length).toFixed(2)}em"`)}>${nick}</span>`
 
-function ranking(people: Person[], value: (id: string) => Part, lit: string[] = [], many = people.length > 10): Html {
-  return html`<ol class="placar${many ? ' muitos' : ''}">${people.map((p) => html`<li${lit.includes(p.id) ? new Html(' class="aceso"') : ''}>${face(p, many ? 2.8 : 4)}${rankNick(p.nick, many ? 8 : 13)}<b>${value(p.id)}</b></li>`)}</ol>`
+function ranking(people: Person[], value: (id: string) => Part, lit: string[] = [], many = people.length > 10, iced: string[] = []): Html {
+  return html`<ol class="placar${many ? ' muitos' : ''}">${people.map((p) => html`<li${iced.includes(p.id) ? new Html(' class="gelo"') : lit.includes(p.id) ? new Html(' class="aceso"') : ''}>${face(p, many ? 2.8 : 4)}${rankNick(p.nick, many ? 8 : 13)}<b>${value(p.id)}</b></li>`)}</ol>`
 }
 
 export function qrDataUrl(value: string): string {
@@ -232,7 +233,7 @@ ${!contest && opened < CLUES_PER_CARD && html`<div class="numeros">${Array.from(
 ${pistas.mediatorId && html`<p class="p">${nick(pistas.mediatorId)} está na mediação</p>`}
 ${power && html`<p class="p">${nick(power.playerId)} usou <b>${POWER_NAMES[power.power]}</b>${power.targetId && ` em ${nick(power.targetId)}`}</p>`}
 ${pistas.guesses.slice(-3).map((g) => html`<p class="p"><b>${nick(g.playerId)}:</b> ${g.text ?? 'passou'}</p>`)}
-${ranking(people, score, turn ? [turn] : [])}</div>`
+${ranking(people, score, turn ? [turn] : [], undefined, frozenNow(pistas, phase))}</div>`
 }
 
 const IMPOSTOR_MODES = ['word-hint', 'hidden-name']

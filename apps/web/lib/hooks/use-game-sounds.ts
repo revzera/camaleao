@@ -18,6 +18,8 @@ const SPRITE = {
   tique: [13480, 90],
   premio: [13820, 900],
   coroa: [14970, 3400],
+  // Pistas
+  congela: [18620, 2600],
 } satisfies Record<string, [number, number]>
 export type GameSound = keyof typeof SPRITE
 

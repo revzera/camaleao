@@ -706,9 +706,10 @@ button.seat:not(:disabled) { cursor: pointer; }
 .pis-power:active:not(:disabled) .onca-card { transform: translateY(-10px) rotate(-3deg); }
 .pis-power .onca-card { width: 100%; transition: transform 0.16s ease-out; }
 @keyframes pis-dealt { from { transform: translateY(90px) rotate(10deg); opacity: 0; } }
-.pis-pcard .onca-card-in { justify-content: center; gap: 5cqw; padding: 5cqw; }
-.pis-pcard-art { width: 74cqw; height: 74cqw; flex-shrink: 0; }
-.pis-pcard strong { display: grid; place-items: center; min-height: 28cqw; font-family: var(--font-display); font-size: 14.5cqw; font-weight: 800; line-height: 1; letter-spacing: -0.03em; text-align: center; color: var(--onca-text); }
+.onca-card.pis-pcard { background: #fff; }
+.pis-pcard .onca-card-in { inset: 3.4cqw; padding: 0; border: 0; border-radius: 5.5cqw; background: var(--plate); }
+.pis-pcard img { display: block; width: 100%; height: auto; }
+.pis-pcard strong { flex: 1; display: grid; place-items: center; padding-bottom: 1.5cqw; font-family: var(--font-display); font-size: 13.6cqw; font-weight: 800; line-height: 1; letter-spacing: -0.045em; white-space: nowrap; color: #fff; }
 .pis-power small { font-size: 15px; font-weight: 600; line-height: 1.22; text-wrap: balance; }
 .pis-power:disabled { cursor: default; }
 .pis-power:disabled .onca-card { filter: grayscale(0.85) brightness(0.6); }

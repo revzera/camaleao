@@ -9,6 +9,8 @@ import { boardArt } from '@/components/game/modes/pistas/board-layout'
 import { PistasBoardScene } from '@/components/game/modes/pistas/board-scene'
 import { PistasCardScene, themeName } from '@/components/game/modes/pistas/card-scene'
 import { PowerCard } from '@/components/game/modes/pistas/card-art'
+import { FrostStorm, useIce } from '@/components/game/modes/pistas/frost'
+import { frozenNow } from '@/components/game/modes/pistas/ice'
 import { POWER_INFO } from '@/components/game/modes/pistas/powers'
 import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
 import { ANSWER_MS } from '@/components/game/tv-timing'
@@ -20,6 +22,9 @@ import { TvMedal, whoStyle } from './tv-person'
 import { TvRanking } from './tv-ranking'
 
 const POWER_MS = 4000
+/** Congela: a carta treme, estoura e vira nevasca. */
+const BURST_MS = 1700
+const STORM_MS = 4100
 const houses = (n: number) => `${n} ${n === 1 ? 'casa' : 'casas'}`
 
 function inOrder(pistas: PistasState, players: Player[]) {
@@ -75,17 +80,17 @@ function Card({ pistas, players, phase, expiresAt, resumed, onSound }: Common & 
   }
   useEffect(() => {
     if (!power) return
-    const t = setTimeout(() => setPower(null), POWER_MS)
+    const t = setTimeout(() => setPower(null), freezes(power) ? BURST_MS + STORM_MS : POWER_MS)
     return () => clearTimeout(t)
   }, [power])
   useEffect(() => { if (power) onSound('premio') }, [power, onSound])
+  const ice = useIce(frozenNow(pistas, phase))
 
   const waiting = Object.entries(pistas.guessesLeft).filter(([, n]) => n > 0).map(([id]) => id)
   const turn = phase === 'clueMarked' ? pistas.markedId
     : phase === 'cluePicking' ? pistas.pickerId
       : waiting.length === 1 ? waiting[0] : null
   const who = players.find((p) => p.id === turn)
-  const user = players.find((p) => p.id === power?.playerId)
   const people = inOrder(pistas, players)
   const fit = sideFit(people.length, pistas.guesses.length, !!pistas.mediatorId)
   const status = phase === 'clueMarked' ? `${nick(pistas.markedId)} acertou!`
@@ -121,18 +126,37 @@ function Card({ pistas, players, phase, expiresAt, resumed, onSound }: Common & 
                 ))}
               </ul>
             )}
-            <TvRanking label="Posições" people={people} value={(id) => pistas.scores[id] ?? 0} lit={turn ? [turn] : []} many={fit.many} />
+            <TvRanking label="Posições" people={people} value={(id) => pistas.scores[id] ?? 0} lit={turn ? [turn] : []} mark={ice} many={fit.many} />
           </>
         )}
       </aside>
-      {power && (
-        <p className="tv-power" role="status">
-          {user && <span className="tv-power-who"><TvMedal person={user} size={300} /></span>}
-          <PowerCard power={power.power} />
-          <span>{nick(power.playerId)} usou <b>{POWER_INFO[power.power].name}</b>{power.targetId ? ` em ${nick(power.targetId)}` : ''}</span>
-        </p>
-      )}
+      {power && <PowerShow key={seen} used={power} players={players} onSound={onSound} />}
     </>
+  )
+}
+
+type UsedPower = PistasState['powerLog'][number]
+const freezes = (used: UsedPower) => used.power === 'congela' && !!used.targetId
+
+const BURST = [BURST_MS]
+const NO_BURST: number[] = []
+function PowerShow({ used, players, onSound }: { used: UsedPower; players: Player[]; onSound: TvSceneProps['onSound'] }) {
+  const user = players.find((p) => p.id === used.playerId)
+  const target = players.find((p) => p.id === used.targetId)
+  const freezing = freezes(used) && !!target
+  const [step] = useSteps(freezing ? BURST : NO_BURST)
+  const storm = freezing && step > 0
+  useEffect(() => { if (storm) onSound('congela') }, [storm, onSound])
+  return (
+    <div className={`tv-power ${freezing ? 'is-freezing' : ''}`} role="status">
+      {storm ? <FrostStorm person={target} size={330} ms={STORM_MS} /> : (
+        <>
+          {user && <span className="tv-power-who"><TvMedal person={user} size={300} /></span>}
+          <PowerCard power={used.power} />
+          <span>{user?.nick ?? 'Alguém'} usou <b>{POWER_INFO[used.power].name}</b>{used.targetId ? ` em ${target?.nick ?? 'alguém'}` : ''}</span>
+        </>
+      )}
+    </div>
   )
 }
 
@@ -166,6 +190,7 @@ function Board({ pistas, players, resumed, onSound }: Common) {
   useEffect(() => { if (!resumed) onSound(scored ? 'leva' : 'rasgou') }, [scored, resumed, onSound])
   const hop = useCallback(() => onSound('tique'), [onSound])
   const people = inOrder(pistas, players)
+  const ice = useIce(frozenNow(pistas, 'clueBoard'))
   const text = outcome.winnerId
     ? `${nick(outcome.winnerId)} acertou com ${outcome.opened} ${outcome.opened === 1 ? 'pista' : 'pistas'} e anda ${houses(outcome.points)}${outcome.doubled ? ', em dobro' : ''}`
     : outcome.contestLostBy ? `O chute de ${nick(outcome.contestLostBy)} não valeu. Ninguém anda` : 'Ninguém acertou'
@@ -186,7 +211,7 @@ function Board({ pistas, players, resumed, onSound }: Common) {
     <div className="tv-board">
       <PistasBoardScene pawns={pistas.pawns} goal={pistas.goal} scores={pistas.scores} before={resumed ? undefined : outcome.before} people={people} onHop={hop} />
       <div className="tv-board-note"><h2>{outcome.answer}</h2><p>{text}.</p>{mediator && <p>{mediator}.</p>}</div>
-      <div className="tv-board-rank"><TvRanking label="Posições" people={people} value={(id) => pistas.scores[id] ?? 0} /></div>
+      <div className="tv-board-rank"><TvRanking label="Posições" people={people} value={(id) => pistas.scores[id] ?? 0} mark={ice} /></div>
     </div>
   )
 }

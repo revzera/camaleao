@@ -96,6 +96,10 @@ SOUNDS = {
                  (1.15, brass(392, 0.12), 0.4), (1.3, brass(392, 0.12), 0.4),
                  *[(1.45, brass(f, 0.75), 0.24) for f in (261.6, 392, 523.3, 659.3)],
                  (2.1, growl(1.25), 0.75)),
+    # Pistas: o vento passa, o gelo estala e fecha com um tinido.
+    "congela": mix(2.6, (0, whoosh(1.7, 380, 1500), 1), (0.25, whoosh(1.3, 1100, 2600), 0.55),
+                   *[(0.75 + i * 0.055, flick(), 0.5 + 0.1 * (i % 3)) for i in range(7)],
+                   (1.12, thud(), 0.7), (1.13, tear(0.22), 0.8), (1.3, bell(1975.5, 1.1), 0.22), (1.42, bell(2637, 1.1), 0.18)),
 }
 
 if __name__ == "__main__":

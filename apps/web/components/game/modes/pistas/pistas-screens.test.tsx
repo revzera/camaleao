@@ -10,7 +10,8 @@ import { PistasBoardScene } from './board-scene'
 import { PistasRevealView } from './reveal-view'
 import { BOARD_H, BOARD_W, UNIT, boardArt, closeCamera, tokenSpot, wideCamera } from './board-layout'
 import { PAWN_IDS, pawnUrl } from '@/lib/game/content/pistas-pawns'
-import { PISTAS_GOALS } from '@/lib/game/modes/pistas-rules'
+import { PISTAS_THEMES } from '@/lib/game/content/library/pistas/card'
+import { PISTAS_GOALS, POWERS } from '@/lib/game/modes/pistas-rules'
 
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }))
 
@@ -257,4 +258,44 @@ describe('bonecos do tabuleiro', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Curupira' }))
     expect(onMove).toHaveBeenCalledWith({ move: 'pawn', pawn: 'curupira', moment: '1.0.1' })
   })
+})
+
+describe('Congela no celular', () => {
+  const log = [{ playerId: 'p1', power: 'congela' as const, targetId: 'p2' }]
+  const el = (me: string, pistas: Partial<PistasState>, onTv = false) => (
+    <PhasePistas
+      gameId="g" game={{ phase: 'clueGuessing', players, turnExpiresAt: null } as unknown as GameState} pistas={{ ...base, ...pistas }} currentPlayerId={me}
+      isHost={false} loading={false} onMove={vi.fn()} onSound={vi.fn()} onExpire={vi.fn()} preview={hand} onTv={onTv}
+    />
+  )
+  const freeze = (me: string, onTv = false) => {
+    const view = render(el(me, {}, onTv))
+    view.rerender(el(me, { powerLog: log, freezeNextIds: ['p2'] }, onTv))
+    return view
+  }
+  it('sem TV, a nevasca passa pra todo mundo e quem levou fica com gelo na tela', async () => {
+    const other = freeze('p3')
+    expect(await screen.findByText('Bia congelou!')).toBeInTheDocument()
+    expect(other.container.querySelector('.frost-edges.is-still')).toBeNull()
+    other.unmount()
+    const mine = freeze('p2')
+    expect(await screen.findByText('Congelaram você!')).toBeInTheDocument()
+    expect(mine.container.querySelector('.frost-edges.is-still')).not.toBeNull()
+  })
+  it('com TV, só o celular de quem levou congela', async () => {
+    const other = freeze('p3', true)
+    await new Promise((done) => setTimeout(done, 1900))
+    expect(screen.queryByText('Bia congelou!')).toBeNull()
+    other.unmount()
+    freeze('p2', true)
+    expect(await screen.findByText('Congelaram você!', {}, { timeout: 2500 })).toBeInTheDocument()
+  })
+  it('entrar no meio não repete a nevasca', () => {
+    render(el('p3', { powerLog: log, freezeNextIds: ['p2'] }))
+    expect(screen.queryByText('Bia congelou!')).toBeNull()
+  })
+})
+
+it('toda carta de poder e todo tema têm desenho', () => {
+  for (const name of [...POWERS, ...Object.keys(PISTAS_THEMES)]) expect(existsSync(`public/cartas/pistas/${name}.svg`), name).toBe(true)
 })

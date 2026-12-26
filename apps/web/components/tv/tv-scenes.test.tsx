@@ -141,6 +141,26 @@ describe('Pistas na TV', () => {
     await wait(4000)
     expect(screen.queryByText('Pista secreta')).toBeNull()
   })
+  it('Congela: a carta estoura, a nevasca prende a pessoa e o gelo fica no nome', async () => {
+    const used = { ...pistas, freezeNextIds: ['p2'], powerLog: [{ playerId: 'p1', power: 'congela', targetId: 'p2' }] }
+    const { update, sounds, container } = show('pistas', { phase: 'clueGuessing', pistas })
+    update({ phase: 'clueGuessing', pistas: used })
+    expect(screen.getByRole('status')).toHaveTextContent('Bia usou Congela em Caio')
+    expect(container.querySelector('.is-iced')).toHaveTextContent('Caio')
+    await wait(1700)
+    expect(screen.getByRole('status')).toHaveTextContent('Caio congelou!')
+    expect(sounds()).toContain('congela')
+    await wait(4100)
+    expect(screen.queryByRole('status')).toBeNull()
+    // Vale a pista em que a pessoa fica sem chutar; na escolha seguinte quebra.
+    update({ phase: 'clueGuessing', pistas: { ...used, freezeNextIds: [], frozenIds: ['p2'] } })
+    expect(container.querySelectorAll('.is-iced')).toHaveLength(1)
+    update({ phase: 'cluePicking', pistas: { ...used, freezeNextIds: [], frozenIds: ['p2'] } })
+    expect(container.querySelector('.is-iced')).toBeNull()
+    expect(container.querySelector('.is-thawing')).toHaveTextContent('Caio')
+    await wait(900)
+    expect(container.querySelector('.is-thawing')).toBeNull()
+  })
   it('a resposta sozinha, depois o tabuleiro andando', async () => {
     const scores = { p0: 1, p1: 4, p2: 0 }
     const { sounds, container } = show('pistas', { phase: 'clueBoard', pistas: { ...pistas, answer: 'Banana', scores, outcome } })

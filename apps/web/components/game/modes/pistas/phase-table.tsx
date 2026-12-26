@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Check, Copy, Hourglass, Layers, SkipForward, Snowflake, Undo2, X, Zap } from 'lucide-react'
 import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
@@ -13,19 +13,22 @@ import { LookAtTv } from '@/components/game/tv-watch'
 import type { PistasPrivate, PistasState } from '@/lib/game/modes/pistas'
 import { CLUES_PER_CARD, guesserPoints } from '@/lib/game/modes/pistas-rules'
 import { PistasCardScene } from './card-scene'
+import { FrostEdges, PhoneStorm, useIce } from './frost'
+import { frozenNow } from './ice'
 import { PawnButton } from './pawn-picker'
 import { POWER_INFO, PowerHand } from './powers'
 
 export type SendMove = (move: Record<string, unknown>) => Promise<boolean>
 
 /** Posições em miniatura, pra não precisar do tabuleiro durante a carta. */
-export function Standings({ pistas, players, meId }: { pistas: PistasState; players: Player[]; meId: string }) {
+export function Standings({ pistas, phase, players, meId }: { pistas: PistasState; phase: string; players: Player[]; meId: string }) {
+  const ice = useIce(frozenNow(pistas, phase))
   const rows = players.filter((p) => pistas.activePlayerIds.includes(p.id))
     .sort((a, b) => (pistas.scores[b.id] ?? 0) - (pistas.scores[a.id] ?? 0))
   return (
     <ul className="pis-standings" aria-label="Posições">
       {rows.map((p) => (
-        <li key={p.id} className={p.id === meId ? 'is-me' : undefined}>
+        <li key={p.id} className={[p.id === meId && 'is-me', ice(p.id)].filter(Boolean).join(' ') || undefined} style={{ '--who': p.color } as CSSProperties}>
           <span className="pis-standing-face">
             <Avatar nick={p.nick} color={p.color} size={34} shadow={false} disc />
             {pistas.doubledIds.includes(p.id) && <i title="Dobro valendo"><Zap size={12} fill="currentColor" /></i>}
@@ -92,6 +95,17 @@ export function PhasePistasTable({ pistas, phase, players, mine, meId, isHost, l
     && pistas.guesses.some((g) => g.playerId === meId && g.text !== null)
   const lastPower = pistas.powerLog.at(-1)
 
+  // Congelaram alguém agora. Com TV, a nevasca é lá: aqui só treme quem levou.
+  const used = pistas.powerLog.length
+  const [seen, setSeen] = useState(used)
+  const [stormFor, setStormFor] = useState<string | null>(null)
+  if (used !== seen) {
+    setSeen(used)
+    const targetId = used > seen && lastPower?.power === 'congela' ? lastPower.targetId : null
+    setStormFor(targetId && (!onTv || targetId === meId) ? targetId : null)
+  }
+  const stormy = players.find((p) => p.id === stormFor)
+
   // O que muda quem chuta. Pro mediador é a parte que ele precisa vigiar.
   const notices: { icon: typeof Snowflake; text: string }[] = []
   if (guessing || phase === 'clueMarked') {
@@ -115,11 +129,13 @@ export function PhasePistasTable({ pistas, phase, players, mine, meId, isHost, l
   const showSkip = isHost && !loading && ((picking && !isPicker && !allOpen) || (guessing && !isMediator && !(waitingFor.length === 1 && waitingFor[0] === meId)))
 
   // Pro mediador, a resposta, os avisos e a pista vêm antes das posições.
-  const standings = !onTv && <Standings pistas={pistas} players={players} meId={meId} />
+  const standings = !onTv && <Standings pistas={pistas} phase={phase} players={players} meId={meId} />
   const noticeList = notices.map(({ icon: Icon, text }) => <p key={text} className={`pis-notice ${isMediator ? 'is-strong' : ''}`}><Icon size={18} strokeWidth={2.6} /> {text}</p>)
 
   return (
     <div className="phase pis-phase">
+      {frozenNow(pistas, phase).includes(meId) && <FrostEdges still />}
+      {stormy && <PhoneStorm key={seen} person={stormy} mine={stormy.id === meId} delay={onTv ? 1700 : 0} onSound={onSound} />}
       {!isMediator && standings}
 
       {pistas.voided && picking && (
@@ -142,7 +158,7 @@ export function PhasePistasTable({ pistas, phase, players, mine, meId, isHost, l
       )}
 
       {!isMediator && noticeList}
-      {lastPower && !onTv && <p className="pis-log">{nick(lastPower.playerId)} usou {POWER_INFO[lastPower.power].name}{lastPower.targetId ? ` em ${nick(lastPower.targetId)}` : ''}.</p>}
+      {lastPower && !onTv && <p className="pis-log">{nick(lastPower.playerId)} usou {POWER_INFO[lastPower.power].name}{lastPower.targetId ? ` em ${lastPower.targetId === meId ? 'você' : nick(lastPower.targetId)}` : ''}.</p>}
 
       {pistas.guesses.length > 0 && !onTv && (
         <ol className="pis-guesses" aria-label="Chutes desta pista">
