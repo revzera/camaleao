@@ -49,6 +49,8 @@ const bodySchema = z.object({
   pistasJudge: z.enum(['mediador', 'app']).optional(),
   pistasPowers: z.boolean().optional(),
   pistasGoal: z.union([z.literal(30), z.literal(50), z.literal(70)]).optional(),
+  // na-medida
+  medidaLength: z.enum(['uma', 'duas', 'oito']).optional(),
 })
 
 export async function POST(
@@ -94,6 +96,7 @@ export async function POST(
       pistasJudge: parsed.data.pistasJudge,
       pistasPowers: parsed.data.pistasPowers,
       pistasGoal: parsed.data.pistasGoal,
+      medidaLength: parsed.data.medidaLength,
     })
 
     try {

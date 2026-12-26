@@ -1,5 +1,6 @@
 import type { PistasState } from '@/lib/game/modes/pistas'
 import type { FiadaState } from '@/lib/game/modes/conversa-fiada'
+import type { MedidaState } from '@/lib/game/modes/na-medida'
 import type { TvStatus } from '@/lib/game/tv-status'
 
 export interface Player {
@@ -152,6 +153,8 @@ export interface GameState {
   pistas?: PistasState | null
   // conversa-fiada (ausente nos outros modos)
   fiada?: FiadaState | null
+  // na-medida (ausente nos outros modos)
+  medida?: MedidaState | null
 }
 
 export interface OncaRound {

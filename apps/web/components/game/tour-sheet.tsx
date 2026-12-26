@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { X, ArrowLeft, ArrowRight, Play, HelpCircle, Check, Crown, Heart } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { GameCard, GameCardBack } from '@/components/table/game-card'
+import { Dial } from '@/components/game/modes/na-medida/dial'
 
 interface TourStep {
   title: string
@@ -21,6 +22,7 @@ type ArtKind =
   | 'word' | 'pickdef' | 'fooled' | 'knew'
   | 'clue' | 'picks' | 'judges' | 'powers' | 'houses'
   | 'cover' | 'heads' | 'split' | 'names' | 'mine' | 'turns' | 'chat' | 'types' | 'points' | 'give' | 'openone'
+  | 'ruler' | 'example' | 'near' | 'average'
   | 'list' | 'claim' | 'doubt' | 'lives' | 'guess' | 'coins' | 'bet' | 'forehead' | 'methods' | 'notes' | 'podium' | 'halves' | 'crown'
 
 const BIA = { nick: 'Bia', color: '#3A47A6' }
@@ -66,6 +68,10 @@ function StepArt({ kind, modeId }: { kind: ArtKind; modeId: string }) {
     case 'judges': return <>{card('Mediador')}{card('App e galera', true)}</>
     case 'powers': return <>{card('Congela')}{card('Dobro', true)}{card('Chute extra')}</>
     case 'houses': return <>{card(<><small>1 pista</small>+9</>)}{card(<><small>5 pistas</small>+5</>, true)}{head(LEO, 84)}</>
+    case 'ruler': return <>{card('Dá vergonha')}<span className="tour-dial"><Dial target={72} lid="open" /></span>{card('Dá orgulho', true)}</>
+    case 'example': return <>{head(BIA, 96)}{says('Cantar no karaokê')}</>
+    case 'near': return <>{card(<><small>Na mosca</small>+4</>, true)}{card(<><small>Perto</small>+3</>)}{card(<><small>Longe</small>0</>)}</>
+    case 'average': return <>{says('4 + 3 + 2')}<ArrowRight size={24} />{head(BIA, 84)}{card('+3')}</>
     case 'crown': return <span className="tour-forehead"><Crown size={48} fill="var(--card)" color="#141414" />{head(LEO, 110)}</span>
   }
 }
@@ -154,6 +160,16 @@ export const MODE_TOURS: Record<string, ModeTour> = {
       { title: 'Ache a verdadeira', body: 'Ela entra no meio das inventadas, sem nome de ninguém. Vote na que parece certa. Na sua não vale.', art: 'pickdef' },
       { title: 'Achou: 2. Enganou: 1', body: 'São 2 pontos pra quem acha a verdadeira. E cada pessoa que cair na sua invenção te dá 1.', art: 'fooled' },
       { title: 'Sabia a palavra?', body: 'Escreva a definição certa mesmo. Ninguém fica sabendo na hora, e você leva 2 pontos na revelação.', art: 'knew' },
+    ],
+  },
+  'na-medida': {
+    modeId: 'na-medida',
+    modeName: 'Na Medida',
+    steps: [
+      { title: 'Um ponto secreto', body: 'A cada rodada, uma pessoa é o Medidor. Só ela vê a régua entre dois opostos e o ponto marcado nela.', art: 'ruler' },
+      { title: 'Um exemplo que caiba', body: 'O Medidor escreve algo que fique bem naquele ponto. Não gostou da régua? Dá pra trocar uma vez.', art: 'example' },
+      { title: 'Pare o ponteiro', body: 'Os outros arrastam o ponteiro e confirmam. Dá pra mudar até fechar. Quanto mais perto, mais pontos.', art: 'near' },
+      { title: 'Ser claro compensa', body: 'O Medidor ganha a média da galera. Todo mundo passa pela vez, e quem somar mais ganha.', art: 'average' },
     ],
   },
   'amigo-da-onca': {

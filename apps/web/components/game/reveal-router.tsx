@@ -8,6 +8,7 @@ import { QuemSabeMaisRevealView } from '@/components/game/modes/quem-sabe-mais/r
 import { OncaRevealView } from '@/components/game/modes/amigo-da-onca/reveal-view'
 import { PistasRevealView } from '@/components/game/modes/pistas/reveal-view'
 import { FiadaRevealView } from '@/components/game/modes/conversa-fiada/reveal-view'
+import { MedidaRevealView } from '@/components/game/modes/na-medida/reveal-view'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
 import { ImpostorRevealView } from '@/components/game/shared/impostor-reveal-view'
 
@@ -31,6 +32,7 @@ export function PhaseReveal(props: {
   onca?: OncaState | null
   pistas?: GameState['pistas']
   fiada?: GameState['fiada']
+  medida?: GameState['medida']
   onSound?: (sound: GameSound) => void
   /** A TV já fez a revelação. */
   settled?: boolean
@@ -126,6 +128,21 @@ export function PhaseReveal(props: {
         result={props.result}
         players={props.players}
         fiada={props.fiada ?? null}
+        currentPlayerId={props.currentPlayerId}
+        isHost={props.isHost}
+        onReset={props.onReset}
+        loading={props.loading}
+        hostNick={hostNick}
+      />
+    )
+  }
+
+  if (props.modeId === 'na-medida') {
+    return (
+      <MedidaRevealView
+        result={props.result}
+        players={props.players}
+        medida={props.medida ?? null}
         currentPlayerId={props.currentPlayerId}
         isHost={props.isHost}
         onReset={props.onReset}
