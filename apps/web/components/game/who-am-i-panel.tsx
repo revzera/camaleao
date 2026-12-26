@@ -371,7 +371,7 @@ export function WhoAmIMainScreen({
   return (
     <div className="phase">
       {justSolved && me && guessStatus?.character && (
-        <ForeheadShow who={{ ...me, character: guessStatus.character, image: guessStatus.image }} title="Você descobriu!" size={190} />
+        <ForeheadShow who={{ ...me, character: guessStatus.character, image: guessStatus.image }} title="Você descobriu!" party />
       )}
       {!onTv && guessToasts.length > 0 && (
         <div style={{
@@ -517,7 +517,7 @@ export function WhoAmIRevealView({
   const [news] = useState(() => fresh && !!me?.character && (!me.solved || me.solvedOrder === characters.length))
   return (
     <div className="phase phase--center">
-      {news && me && <ForeheadShow who={me} title={me.solved ? 'Você descobriu!' : 'Você era...'} size={190} />}
+      {news && me && <ForeheadShow who={me} title={me.solved ? 'Você descobriu!' : 'Você era...'} party={me.solved} />}
       <h1 className="phase-title phase-title--big">Quem era quem</h1>
       <ul className="tally">
         {[...characters].sort((a, b) => (a.solvedOrder ?? 99) - (b.solvedOrder ?? 99)).map((c) => (

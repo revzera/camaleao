@@ -140,6 +140,7 @@ describe('revelação', () => {
     await wait(BEAT_MS.ask)
     expect(heading()).toHaveTextContent('Era impostor!')
     expect(container.querySelector('.dsf.is-guilty .dsf-hood')).not.toBeNull()
+    expect(container.querySelector('.dsf-caught')).toBeNull()
     await wait(BEAT_MS.verdict)
     expect(heading()).toHaveTextContent('Civis venceram!')
     expect(screen.getByText('Praia')).toBeInTheDocument()
@@ -159,6 +160,7 @@ describe('revelação', () => {
     await wait(BEAT_MS.verdict)
     expect(heading()).toHaveTextContent('O impostor era Duda')
     expect(container.querySelectorAll('.dsf.is-truth .dsf-hood')).toHaveLength(1)
+    expect(container.querySelectorAll('.dsf.is-truth .dsf-caught')).toHaveLength(1)
   })
   it('no Impostor Disfarçado, o disfarce quebra e mostra o nome diferente', async () => {
     const { container } = show({ modeId: 'hidden-name', phase: 'reveal', result: result() })
@@ -168,6 +170,16 @@ describe('revelação', () => {
     expect(container.querySelectorAll('.dsf.is-guilty .dsf-shard').length).toBeGreaterThan(4)
     expect(container.querySelector('.imp-other')).toHaveTextContent('A carta diziaNeymar')
     expect(container).not.toHaveTextContent('Messi')
+  })
+  it('dois disfarçados escaparam: cada um com a sua carta, e só na hora deles', async () => {
+    const { container } = show({ modeId: 'hidden-name', phase: 'reveal', result: result({ winner: 'impostor', impostorIds: ['p2', 'p3'] }) })
+    await wait(BEAT_MS.spot)
+    await wait(BEAT_MS.ask)
+    expect(heading()).toHaveTextContent('Não era impostor!')
+    expect(container.innerHTML).not.toMatch(SECRET_WORDS)
+    await wait(BEAT_MS.verdict)
+    expect(heading()).toHaveTextContent('Os impostores eram Caio e Duda')
+    expect([...container.querySelectorAll('.imp-other')].map((c) => c.textContent)).toEqual(['A carta diziaNeymar', 'A carta diziaNeymar'])
   })
   it('se ainda falta o palpite, o nome da carta não aparece nem vindo por engano no estado', async () => {
     const { container } = show({ modeId: 'hidden-name', phase: 'impostorGuess', guesserId: 'p1', result: result() })

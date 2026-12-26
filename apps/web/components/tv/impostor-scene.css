@@ -43,7 +43,11 @@
 .tv-person.is-spot .tv-medal::after { content: ''; position: absolute; inset: -14%; z-index: -1; border-radius: 50%; background: var(--card); }
 
 /* A carta que entregou o disfarce, do lado do rosto. */
-.imp-other { position: absolute; z-index: 5; left: 790px; top: 74px; rotate: 6deg; animation: dsf-tell 0.4s 0.95s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; }
+.imp-other { position: absolute; z-index: 5; rotate: 4deg; animation: dsf-tell 0.4s 0.95s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; }
+.imp-other .game-card-body small { font-size: 26px; line-height: 1.05; }
+.imp-big ~ .imp-other { animation-delay: 1.45s; }
+.imp-big ~ .imp-other .game-card-body small { font-size: 21px; }
+.tv-person.imp-big { transform: translate(-50%, -50%) scale(var(--grow)); transition: none; }
 
 /* Veredito: a mesa inteira troca de cor de uma vez. */
 .imp-flood { position: absolute; inset: -2000px; }

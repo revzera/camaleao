@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import type { GameState, Player } from '@/components/game/game-types'
@@ -165,6 +165,8 @@ const BIG = 270
 /** O capuz do camaleão é mais alto que o rosto: menor e mais embaixo. */
 const HOODED = 230
 const HOOD_DROP = 34
+const CARD_W = 250
+const CARD_GAP = 56
 
 /** A luz corre pelos rostos e para em quem levou mais votos. */
 function Spotlight({ game, people, chosen, beat, resumed, onSound, unmask, card, children }: Common & { chosen: string[]; beat: Beat; unmask?: UnmaskState; card?: ReactNode; children: ReactNode }) {
@@ -175,6 +177,8 @@ function Spotlight({ game, people, chosen, beat, resumed, onSound, unmask, card,
   useEffect(() => { if (!resumed && running && hop > 0) onSound('tique') }, [hop, running, resumed, onSound])
   const spots = crowdSpots(people.length, FACES.w, FACES.h, 160)
   const zoom = beat === 'ask' || beat === 'verdict'
+  // Com a carta do lado, os dois juntos é que ficam no meio.
+  const x = FACES.w / 2 - (card ? (CARD_W + CARD_GAP) / 2 : 0)
   const hooded = game.modeId === 'word-hint'
   return (
     <div className="imp-stage">
@@ -186,9 +190,9 @@ function Spotlight({ game, people, chosen, beat, resumed, onSound, unmask, card,
             return (
               <TvFace
                 key={p.id} person={p} className="is-winner"
-                spot={{ x: FACES.w / 2, y: FACES.h / 2 + (hooded ? HOOD_DROP : -6), size: spots[i].size }} grow={(hooded ? HOODED : BIG) / spots[i].size}
+                spot={{ x, y: FACES.h / 2 + (hooded ? HOOD_DROP : -6), size: spots[i].size }} grow={(hooded ? HOODED : BIG) / spots[i].size}
               >
-                {unmask && <Unmask modeId={game.modeId} state={unmask} color={p.color} />}
+                {unmask && <Unmask modeId={game.modeId} state={unmask} person={p} />}
               </TvFace>
             )
           }
@@ -200,13 +204,48 @@ function Spotlight({ game, people, chosen, beat, resumed, onSound, unmask, card,
   )
 }
 
+/** A carta que entregou o disfarce. `x` é o meio dela, medido no palco dos rostos. */
+function OtherCard({ text, modeId, x, width }: { text: string; modeId: string; x: number; width: number }) {
+  return <span className="imp-other" style={{ left: x - width / 2, top: FACES.h / 2 - 6 - width * 0.7 }}><SecretCard label="A carta dizia" text={text} modeId={modeId} width={width} dark /></span>
+}
+
+/** Quem escapou. No Impostor Disfarçado cada um vem com a sua carta: todo
+ *  impostor recebe o mesmo nome, que já é público no resultado. */
+function Escaped({ people, modeId, name }: { people: Player[]; modeId: string; name: string }) {
+  const hooded = modeId === 'word-hint'
+  // Com gente demais a carta não cabe do lado; o final mostra ela de qualquer jeito.
+  const cards = !hooded && !!name && people.length <= 3
+  const n = people.length
+  const cols = n <= 4 ? n : Math.ceil(n / 2)
+  const step = Math.min(FACES.w / cols, hooded ? 380 : cards ? 560 : 330)
+  const big = Math.min(hooded ? HOODED : BIG, step / (hooded ? 1.62 : cards ? 2.25 : 1.4), n > 4 ? 120 : 999)
+  const card = big * 0.92
+  return (
+    <div className="tv-crowd" style={{ width: FACES.w, height: FACES.h }}>
+      {people.map((p, i) => {
+        const row = Math.floor(i / cols)
+        const inRow = Math.min(cols, n - row * cols)
+        const middle = FACES.w / 2 + ((i % cols) - (inRow - 1) / 2) * step
+        const x = middle - (cards ? (card + big * 0.13) / 2 : 0)
+        const y = n > 4 ? FACES.h * (row ? 0.78 : 0.28) : FACES.h / 2 + (hooded ? HOOD_DROP : -6)
+        return (
+          <Fragment key={p.id}>
+            <TvFace person={p} spot={{ x, y, size: 160 }} grow={big / 160} className="imp-big"><Unmask modeId={modeId} state="truth" person={p} /></TvFace>
+            {cards && <OtherCard text={name} modeId={modeId} x={x + big * 0.63 + card / 2} width={card} />}
+          </Fragment>
+        )
+      })}
+    </div>
+  )
+}
+
 const verdictOf = (guilty: boolean) => (guilty ? 'Era impostor!' : 'Não era impostor!')
 
 function Suspect({ beat, guilty, chosen, ...rest }: Common & { beat: Beat; guilty: boolean; chosen: Player | undefined }) {
   const { game, onSound, resumed } = rest
   // O nome diferente só existe no resultado. Na última chance ele ainda não veio.
   const other = game.modeId === 'hidden-name' && beat === 'verdict' && guilty && game.phase === 'reveal' && game.result ? secretsOf(game.result, game.modeId).other.text : ''
-  const otherCard = other && <span className="imp-other"><SecretCard label="A carta dizia" text={other} modeId={game.modeId} width={220} dark /></span>
+  const otherCard = other && <OtherCard text={other} modeId={game.modeId} x={FACES.w / 2 + (BIG + CARD_GAP) / 2} width={CARD_W} />
   useEffect(() => {
     if (resumed) return
     if (beat === 'spot') { if (!reducedMotion()) onSound('suspense') }
@@ -297,14 +336,15 @@ function Reveal(props: Common) {
     const rest = people.filter((p) => result.impostorIds.includes(p.id) && p.id !== shown)
     const names = listNames(rest.map((p) => p.nick))
     const many = rest.length > 1
+    const title = caught ? `${names} também ${many ? 'eram' : 'era'}!` : `${many ? 'Os impostores eram' : 'O impostor era'} ${names}`
     return (
       <div className="imp-guilty-now">
         <div className="imp-flood" aria-hidden><i /></div>
         <div className="imp-stage">
         <div className="imp-say" aria-live="polite">
-          <h1 className="imp-pop">{caught ? `${names} também ${many ? 'eram' : 'era'}!` : `${many ? 'Os impostores eram' : 'O impostor era'} ${names}`}</h1>
+          <h1 className="imp-pop" style={{ fontSize: fitText(title, 1100, 150, 104, 44).font }}>{title}</h1>
         </div>
-        <TvCrowd people={rest} width={FACES.w} height={FACES.h} max={game.modeId === 'word-hint' ? HOODED - 40 : BIG} badge={(p) => <Unmask modeId={game.modeId} state="truth" color={p.color} />} />
+        <Escaped people={rest} modeId={game.modeId} name={game.modeId === 'hidden-name' ? secretsOf(result, game.modeId).other.text : ''} />
         </div>
       </div>
     )

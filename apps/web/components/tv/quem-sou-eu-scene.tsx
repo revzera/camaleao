@@ -6,8 +6,8 @@ import { Check, Crown, X } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import type { GameState, Player } from '@/components/game/game-types'
 import { useCharacterImage } from '@/components/game/use-character-image'
-import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
-import { ForeheadShow } from '@/components/game/who-am-i-forehead'
+import { reducedMotion, useSteps } from '@/components/game/modes/amigo-da-onca/parts'
+import { ForeheadShow, SlapShow } from '@/components/game/who-am-i-forehead'
 import { GameCardBack } from '@/components/table/game-card'
 import type { WhoAmIPublic } from '@/lib/game/modes/who-am-i'
 import { characterEndSteps } from './equipes-timing'
@@ -124,7 +124,9 @@ const NOBODY = 'Sem personagem'
 interface Cell { id: string; nick: string; color: string; place: number | null; character: string | null; image: string | null }
 
 const NEWS_MS = 5000
-const tries = (n: number) => `${n} ${n === 1 ? 'chute' : 'chutes'}`
+const tries = (n: number) => `${n} ${n === 1 ? 'erro' : 'erros'}`
+/** Quando a cena bate: a carta na testa ou o tapa. O som vai junto. */
+const HIT_MS = { right: 900, wrong: 750 }
 
 /** Palpites e fim na mesma mesa: a carta de cada um fica no lugar e só vira. */
 function Cards({ game, resumed, onSound }: TvSceneProps) {
@@ -162,9 +164,9 @@ function Cards({ game, resumed, onSound }: TvSceneProps) {
   }
   useEffect(() => {
     if (!news) return
-    onSound(news.right ? 'leva' : 'rasgou')
+    const hit = setTimeout(() => onSound(news.right ? 'leva' : 'rasgou'), reducedMotion() ? 0 : HIT_MS[news.right ? 'right' : 'wrong'])
     const t = setTimeout(() => setNews(null), NEWS_MS)
-    return () => clearTimeout(t)
+    return () => { clearTimeout(hit); clearTimeout(t) }
   }, [news, onSound])
 
   useEffect(() => {
@@ -192,11 +194,13 @@ function Cards({ game, resumed, onSound }: TvSceneProps) {
   const places = ended ? endPlaces(cells) : gridPlaces(cells.length)
 
   const hit = about && news!.right ? about : null
+  const missed = about && !news!.right ? cells.indexOf(about) : -1
 
   return (
     <>
-      {hit && <ForeheadShow key={hit.id} tv who={hit} title={`${hit.nick} descobriu!`} size={290} />}
-      <header className="qse-top" aria-live="polite">
+      {hit && <ForeheadShow key={hit.id} tv who={hit} title={`${hit.nick} descobriu!`} party />}
+      {missed >= 0 && <SlapShow key={`${cells[missed].id}${news!.n}`} who={cells[missed]} misses={news!.n} from={faceSpot(places[missed])} />}
+      <header className={`qse-top ${missed >= 0 ? 'is-over' : ''}`} aria-live="polite">
         <h1 key={title} className={resumed && title === 'Quem sou eu?' ? undefined : 'is-new'} style={{ fontSize: fitText(title, ended ? 1184 : 900, 76, 68, 30) }}>{title}</h1>
         {!ended && <p><b>{found}</b> de {cells.length} descobriram</p>}
       </header>
@@ -215,6 +219,13 @@ function Cards({ game, resumed, onSound }: TvSceneProps) {
   )
 }
 
+const faceSize = ({ w, h, wide }: Place) => (wide ? Math.min(104, h * 0.94) : Math.min(180, h * 0.46, w * 0.7))
+/** Meio do rosto na mesa, em pixels do palco. */
+function faceSpot(at: Place) {
+  const size = faceSize(at)
+  return { x: 48 + at.x + (at.wide ? size / 2 : at.w / 2), y: 134 + at.y + (at.wide ? at.h / 2 : size / 2), size }
+}
+
 /** A pessoa espiando por trás da carta dela. O rosto nunca sai; a carta vira. */
 function PersonCard({ cell, at, open, still, delay, wrong, tried, winner, crowned }: {
   cell: Cell
@@ -228,12 +239,12 @@ function PersonCard({ cell, at, open, still, delay, wrong, tried, winner, crowne
   crowned: boolean
 }) {
   const { w, h, wide } = at
-  const face = wide ? Math.min(104, h * 0.94) : Math.min(180, h * 0.46, w * 0.7)
+  const face = faceSize(at)
   const peek = face * (wide ? 0.66 : 0.84)
   const card = wide ? { w: w - peek, h: h - 10 } : { w, h: h - peek }
   return (
     <li
-      className={`${wide ? 'is-wide' : ''} ${open ? 'is-open' : ''} ${winner ? 'is-first' : ''} ${winner && crowned ? 'is-crowned' : ''} ${still ? 'is-still' : ''}`}
+      className={`${wide ? 'is-wide' : ''} ${open ? 'is-open' : ''} ${winner ? 'is-first' : ''} ${winner && crowned ? 'is-crowned' : ''} ${still ? 'is-still' : ''} ${wrong ? 'is-away' : ''}`}
       style={{ ...whoStyle(cell.color), left: at.x, top: at.y, width: w, height: h, animationDelay: `${delay}s` } as CSSProperties}
     >
       <span className="qse-face" style={wide ? { left: 0, top: (h - face) / 2 } : { left: (w - face) / 2, top: 0 }}>
@@ -244,8 +255,7 @@ function PersonCard({ cell, at, open, still, delay, wrong, tried, winner, crowne
         <div>
           <div className={`qse-back ${wrong ? 'is-wrong' : ''}`} key={wrong || 'back'}>
             <b aria-hidden style={{ fontSize: Math.min(200, card.h * (wide ? 0.72 : 0.68)) }}>?</b>
-            {wrong > 0 && <X className="qse-no" strokeWidth={5} aria-hidden />}
-            {tried > 0 && <small><X strokeWidth={4} aria-hidden />{tries(tried)}</small>}
+            {tried > 0 && <small><X strokeWidth={5} aria-hidden />{tries(tried)}</small>}
           </div>
           <div className="qse-front">{open && <Character cell={cell} w={card.w} h={card.h} wide={wide} size={at.size} noPhoto={at.noPhoto} />}</div>
         </div>
