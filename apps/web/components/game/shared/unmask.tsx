@@ -7,6 +7,7 @@ import { GameCard } from '@/components/table/game-card'
 import { CardText } from '@/components/table/card-text'
 import { textOn } from '@/components/ui/text-on'
 import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
+import { useFacePoints } from '@/components/game/shared/face-points'
 import { listNames } from '@/lib/game/modes/amigo-da-onca-awards'
 import type { GameState } from '@/components/game/game-types'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
@@ -16,59 +17,92 @@ import type { GameSound } from '@/lib/hooks/use-game-sounds'
 export type UnmaskState = 'ask' | 'guilty' | 'clear' | 'truth'
 
 /** Desenho por cima do rosto. Mede pelo elemento em que está, que precisa ter a
- *  largura do rosto. No Camaleão, a mosca é o teste: camaleão de verdade come. */
-export function Unmask({ modeId, state, color }: { modeId: string; state: UnmaskState; color: string }) {
+ *  largura do rosto. São duas camadas: a plaquinha do nome fica entre elas. No
+ *  Camaleão, a mosca é o teste: quem escapou come, quem foi pego passa vergonha. */
+export function Unmask({ modeId, state, person }: { modeId: string; state: UnmaskState; person: { nick: string; color: string } }) {
+  const chameleon = modeId === 'word-hint'
+  const layer = { className: `dsf is-${state}`, style: { '--who': person.color } as CSSProperties, 'aria-hidden': true }
   return (
-    <span className={`dsf is-${state}`} style={{ '--who': color } as CSSProperties} aria-hidden>
-      {modeId === 'word-hint' ? <Chameleon state={state} /> : <Disguise state={state} />}
-      {state === 'clear' && <Halo />}
-    </span>
+    <>
+      <span {...layer}>{chameleon ? (state === 'guilty' || state === 'truth') && <Hood hidden={state === 'truth'} /> : <Disguise state={state} />}</span>
+      <span {...layer} className={`${layer.className} dsf--top`}>
+        {state === 'clear' && <Halo />}
+        {chameleon && <Tongues state={state} person={person} />}
+      </span>
+    </>
   )
 }
 
 const HOOD = 'M120 8C142 18 158 42 166 62C202 80 216 120 212 162C206 216 168 248 120 248C72 248 34 216 28 162C24 120 38 80 74 62C82 42 98 18 120 8Z'
 const HOLE = 'M120 90C86 90 58 118 58 154C58 190 86 216 120 216C154 216 182 190 182 154C182 118 154 90 120 90Z'
 
-/** Capuz de camaleão: o rosto fica dentro da boca. O rosto é o círculo de raio
- *  72 em (120, 150). */
-function Chameleon({ state }: { state: UnmaskState }) {
-  const isChameleon = state === 'guilty' || state === 'truth'
+/** Capuz de camaleão em volta do rosto, que é o círculo de raio 72 em (120, 150). */
+function Hood({ hidden }: { hidden: boolean }) {
   return (
     <svg className="dsf-cham" viewBox="0 0 240 280">
-      {isChameleon && (
-        <g className="dsf-hood">
-          <path className="dsf-rim" d={HOOD} />
-          <path className="dsf-skin" fillRule="evenodd" d={HOOD + HOLE} />
-          <path className="dsf-skin dsf-skin--who" fillRule="evenodd" d={HOOD + HOLE} />
-          <path className="dsf-skin dsf-skin--card" fillRule="evenodd" d={HOOD + HOLE} />
-          {state === 'truth' && <path className="dsf-camo" d={HOOD} />}
-          <g className="dsf-marks">
-            <path d="M120 24V74M102 42L110 76M138 42L130 76" />
-            <circle cx="45" cy="138" r="6" /><circle cx="42" cy="164" r="5" /><circle cx="54" cy="194" r="7" />
-            <circle cx="195" cy="138" r="6" /><circle cx="198" cy="164" r="5" /><circle cx="186" cy="194" r="7" />
-          </g>
-          <path className="dsf-line" d={HOOD + HOLE} />
-          {[[58, -4], [182, 5]].map(([x, look]) => (
-            <g key={x} className="dsf-eye">
-              <circle className="dsf-lid" cx={x} cy="78" r="29" />
-              <circle cx={x} cy="78" r="17" fill="#fff" />
-              <circle className="dsf-pupil" cx={x + look} cy="76" r="8.500" />
-            </g>
-          ))}
+      <g className="dsf-hood">
+        <path className="dsf-rim" d={HOOD} />
+        <path className="dsf-skin" fillRule="evenodd" d={HOOD + HOLE} />
+        <path className="dsf-skin dsf-skin--who" fillRule="evenodd" d={HOOD + HOLE} />
+        <path className="dsf-skin dsf-skin--card" fillRule="evenodd" d={HOOD + HOLE} />
+        {hidden && <path className="dsf-camo" d={HOOD} />}
+        <g className="dsf-marks">
+          <path d="M120 24V66M102 42L108 68M138 42L132 68" />
+          <circle cx="45" cy="138" r="6" /><circle cx="42" cy="164" r="5" /><circle cx="54" cy="194" r="7" />
+          <circle cx="195" cy="138" r="6" /><circle cx="198" cy="164" r="5" /><circle cx="186" cy="194" r="7" />
         </g>
-      )}
-      {isChameleon && (
-        <g transform="translate(120 224) rotate(-52)">
-          <path className="dsf-tongue dsf-tongue--rim" d="M0 0H206" />
-          <path className="dsf-tongue" d="M0 0H206" />
-          <g className="dsf-tip">
-            <circle r="17" />
-            {state === 'guilty' && <g className="dsf-caught" transform="rotate(52)"><Fly /></g>}
+        <path className="dsf-line" d={HOOD + HOLE} />
+        {[[58, -4], [182, 5]].map(([x, look]) => (
+          <g key={x}>
+            <circle className="dsf-lid" cx={x} cy="78" r="29" />
+            <circle cx={x} cy="78" r="17" fill="#fff" />
+            <circle className="dsf-pupil" cx={x + look} cy="76" r="8.500" />
+            <path className="dsf-droop" d={`M${x - 25} 80A25 25 0 0 1 ${x + 25} 80Z`} />
           </g>
-        </g>
-      )}
-      {state !== 'truth' && <g transform="translate(247 62)"><g className="dsf-fly"><Fly /></g></g>}
+        ))}
+      </g>
     </svg>
+  )
+}
+
+type Point = [number, number]
+/** Onde a mosca paira: do lado de quem está sendo julgado ou em cima de quem escapou. */
+const PREY: Point = [247, 62]
+const PREY_ABOVE: Point = [212, 20]
+
+/** Língua, mosca: tudo que passa na frente da plaquinha do nome. */
+function Tongues({ state, person }: { state: UnmaskState; person: { nick: string; color: string } }) {
+  const { mouth } = useFacePoints(person)
+  // O rosto ocupa 94% do círculo e fica um pouco acima do meio, como no TvMedal.
+  const [x, y]: Point = [120 + (mouth[0] - 50) * 1.354, 150 + (mouth[1] - 53) * 1.354]
+  const prey = state === 'truth' ? PREY_ABOVE : PREY
+  return (
+    <svg className="dsf-cham" viewBox="0 0 240 280">
+      {state === 'guilty' && <Tongue kind="shot" from={[x, y]} bend={[x + (PREY[0] - x) * 0.8, y + 12]} to={PREY} />}
+      {state === 'truth' && <Tongue kind="shot" from={[x, y]} bend={[PREY_ABOVE[0] + 34, y - 6]} to={PREY_ABOVE}><g className="dsf-caught"><Fly /></g></Tongue>}
+      <g transform={`translate(${prey.join(' ')})`}><g className="dsf-fly"><Fly /></g></g>
+      {state === 'guilty' && <Tongue kind="limp" from={[x, y]} bend={[x + 30, y - 20]} to={[x + 26, y + 7]} />}
+    </svg>
+  )
+}
+
+/** Sai da boca numa curva só, com a ponta de ventosa. */
+function Tongue({ kind, from, bend, to, children }: { kind: 'shot' | 'limp'; from: Point; bend: Point; to: Point; children?: ReactNode }) {
+  const d = `M${from.join(' ')}Q${bend.join(' ')} ${to.join(' ')}`
+  const half = [0, 1].map((i) => from[i] / 4 + bend[i] / 2 + to[i] / 4)
+  const turn = (Math.atan2(to[1] - bend[1], to[0] - bend[0]) * 180) / Math.PI
+  const move = (at: number[]) => at.map((n, i) => `${(n - to[i]).toFixed(1)}px`).join(', ')
+  return (
+    <g className={`dsf-tongue is-${kind}`} style={{ '--from': `translate(${move(from)})`, '--half': `translate(${move(half)})` } as CSSProperties}>
+      <path className="dsf-lick dsf-lick--rim" pathLength={1} d={d} />
+      <path className="dsf-lick" pathLength={1} d={d} />
+      <g className="dsf-tip">
+        <g transform={`translate(${to.join(' ')})`}>
+          <path transform={`rotate(${turn.toFixed(1)})${kind === 'limp' ? ' scale(0.72)' : ''}`} d="M-13 -8C-7 -10 -4 -19 7 -20C18 -21 25 -13 23 -6C22 -2 16 -3 16 0C16 3 22 2 23 6C25 13 18 21 7 20C-4 19 -7 10 -13 8Z" />
+          {children}
+        </g>
+      </g>
+    </g>
   )
 }
 
@@ -98,12 +132,13 @@ const CRACKS = [-80, -28, 22, 64, 118, 168, 222].map((deg, i) => {
   const at = (r: number, off = 0) => [106 + Math.cos(((deg + off) * Math.PI) / 180) * r, 104 + Math.sin(((deg + off) * Math.PI) / 180) * r].map((n) => n.toFixed(1)).join(' ')
   return [at(46, i % 2 ? 13 : -11), at(190)]
 })
+/** Quanto cada caco anda pro lado. Abre rápido e cai reto: não chega no rosto vizinho. */
+const ASIDE = [58, 54, 46, -4, -46, -54, -60]
 const SHARDS = CRACKS.map(([knee, end], i) => {
   const [nextKnee, nextEnd] = CRACKS[(i + 1) % CRACKS.length]
-  const middle = [-54, -3, 43, 91, 143, 195, 251][i] * (Math.PI / 180)
   return {
     path: `M106 104L${knee}L${end}L${nextEnd}L${nextKnee}Z`,
-    style: { '--x': `${Math.round(Math.cos(middle) * 100)}px`, '--y': `${Math.round(Math.sin(middle) * 46 - 6)}px`, '--r': `${(i % 2 ? 1 : -1) * (70 + i * 22)}deg` } as CSSProperties,
+    style: { '--x': `${ASIDE[i]}px`, '--r': `${Math.sign(ASIDE[i]) * (50 + i * 14)}deg` } as CSSProperties,
   }
 })
 
@@ -144,7 +179,7 @@ function Disguise({ state }: { state: UnmaskState }) {
 
 type Person = { id: string; nick: string; color: string }
 export type PhoneBeat = 'ask' | 'guilty' | 'clear' | 'truth'
-export const PHONE_BEAT_MS: Record<PhoneBeat, number> = { ask: 1000, guilty: 2300, clear: 1400, truth: 1600 }
+export const PHONE_BEAT_MS: Record<PhoneBeat, number> = { ask: 1000, guilty: 2300, clear: 1250, truth: 1750 }
 
 /** Depois do palpite todo mundo já sabe quem foi pego: não repete. */
 export function phoneBeats({ result, guesserId }: Pick<GameState, 'result' | 'guesserId'>): PhoneBeat[] {
@@ -180,32 +215,35 @@ export function PhoneUnmask({ modeId, beats, suspect, impostors, otherName, mine
   const people = beat === 'truth' ? impostors : suspect ? [suspect] : []
   const names = people.length ? listNames(people.map((p) => p.nick)) : 'Quem saiu'
   const many = people.length > 1
+  const tells = !!otherName && (beat === 'guilty' || beat === 'truth')
   const title = beat === 'ask' ? 'Era impostor?' : beat === 'guilty' ? 'Era impostor!' : beat === 'clear' ? 'Não era impostor!' : many ? 'Os impostores eram eles!' : 'O impostor era outro!'
   const lead = beat !== 'truth' ? `Mais votos: ${names}` : beats[0] === 'truth' ? 'Ninguém foi pego' : 'Pegaram a pessoa errada'
   return (
     <div className={`dsf-screen is-${beat}`} role="status">
       <p>{lead}</p>
       <h2 key={beat}>{beat === 'truth' && beats[0] === 'truth' ? (many ? 'Os impostores escaparam!' : 'O impostor escapou!') : title}</h2>
-      <div className="dsf-people">
+      <div className={`dsf-people ${many ? 'is-many' : tells ? 'has-card' : ''}`}>
         {people.map((p) => (
-          <UnmaskFace key={p.id} person={p} size={many ? 92 : 176}><Unmask key={beat === 'ask' ? 'ask' : 'end'} modeId={modeId} state={beat} color={p.color} /></UnmaskFace>
+          <UnmaskFace key={p.id} person={p} size={many ? 92 : modeId === 'hidden-name' ? 156 : 176}><Unmask key={beat === 'ask' ? 'ask' : 'end'} modeId={modeId} state={beat} person={p} /></UnmaskFace>
         ))}
-        {beat === 'guilty' && otherName && <OtherName modeId={modeId} name={otherName} />}
+        {tells && !many && <OtherName modeId={modeId} name={otherName} />}
       </div>
+      {tells && many && <OtherName modeId={modeId} name={otherName} many />}
     </div>
   )
 }
 
 function UnmaskFace({ person, size, children }: { person: Person; size: number; children: ReactNode }) {
   return (
-    <span className="dsf-face" style={{ '--who': person.color, '--on-who': textOn(person.color), width: size } as CSSProperties}>
-      <span className="dsf-disc"><Avatar nick={person.nick} color={person.color} size={size} shadow={false} /></span>
+    <span className="dsf-face" style={{ '--who': person.color, '--on-who': textOn(person.color), width: size, height: size } as CSSProperties}>
+      <span className="dsf-disc"><Avatar nick={person.nick} color={person.color} size={Math.round(size * 0.94)} shadow={false} /></span>
       <b>{person.nick}</b>
       {children}
     </span>
   )
 }
 
-function OtherName({ modeId, name }: { modeId: string; name: string }) {
-  return <GameCard modeId={modeId} dark label="A carta dizia" className="dsf-card"><CardText>{name}</CardText></GameCard>
+/** Todo impostor recebe o mesmo nome, então uma carta serve pra todos. */
+function OtherName({ modeId, name, many = false }: { modeId: string; name: string; many?: boolean }) {
+  return <GameCard modeId={modeId} dark label={many ? 'As cartas diziam' : 'A carta dizia'} className="dsf-card"><CardText>{name}</CardText></GameCard>
 }

@@ -73,11 +73,13 @@ describe('segredo: ninguém descobre olhando o celular do lado', () => {
 })
 
 describe('quem era, no celular', () => {
-  it('era o camaleão: come a mosca, e depois vem o resultado', async () => {
+  it('era o camaleão: a língua erra a mosca, e depois vem o resultado', async () => {
     const { container, sounds } = phone()
     await wait(PHONE_BEAT_MS.ask)
     expect(screen.getByRole('heading')).toHaveTextContent('Era impostor!')
-    expect(container.querySelector('.dsf.is-guilty .dsf-caught')).not.toBeNull()
+    // Pego não come: a mosca continua solta e a língua volta mole.
+    expect(container.querySelector('.dsf.is-guilty .is-limp')).not.toBeNull()
+    expect(container.querySelector('.dsf-caught')).toBeNull()
     await wait(PHONE_BEAT_MS.guilty)
     expect(screen.getByText('Civis venceram!')).toBeInTheDocument()
     expect(container.querySelector('.dsf-screen')).toBeNull()
@@ -92,11 +94,19 @@ describe('quem era, no celular', () => {
     await wait(PHONE_BEAT_MS.clear)
     expect(screen.getByRole('heading')).toHaveTextContent('O impostor era outro!')
     expect(container).toHaveTextContent('Duda')
+    expect(container.querySelector('.dsf.is-truth .dsf-caught')).not.toBeNull()
   })
   it('disfarce quebrado mostra o nome que estava na carta', async () => {
     const { container } = phone({ modeId: 'hidden-name' })
     await wait(PHONE_BEAT_MS.ask)
     expect(container).toHaveTextContent('A carta diziaNeymar')
+    cleanup()
+    // Dois escaparam: a carta só vem com eles, nunca na pergunta nem no inocente.
+    const two = phone({ modeId: 'hidden-name', winner: 'impostor', impostorIds: ['p2', 'p3'] }).container
+    await wait(PHONE_BEAT_MS.ask)
+    expect(two).not.toHaveTextContent('Neymar')
+    await wait(PHONE_BEAT_MS.clear)
+    expect(two).toHaveTextContent('As cartas diziamNeymar')
   })
   it('vai direto pro resultado se a TV já contou, se abriu depois, se houve palpite ou se anulou', () => {
     for (const over of [{ settled: true }, { fresh: false }, { guesserId: 'p1' }, { winner: 'none' as const }]) {
