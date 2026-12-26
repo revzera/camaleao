@@ -273,6 +273,7 @@ export interface GameConfig {
   oncaAdult?: boolean
   oncaGoal?: number
   // na-medida
+  medidaStyle?: string
   medidaLength?: string
 }
 

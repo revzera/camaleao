@@ -3,8 +3,8 @@ import type {
   ModeActionContext, ModePlayerLeftContext, ModePublicStateContext, ModeRuntimeHelpers,
 } from '../types'
 import { drawContent, type DrawMemory } from '../content/draw'
-import { medidaPairs, type MedidaPair } from '../content/library/na-medida'
-import { BULLSEYE, CLUE_MAX, cleanClue, lengthFor, medidorPoints, pointsFor, roundsFor } from './na-medida-rules'
+import { medidaIdeas, medidaPairs, type MedidaPair } from '../content/library/na-medida'
+import { BULLSEYE, CLUE_MAX, cleanClue, lengthFor, medidorPoints, pointsFor, roundsFor, styleOf, type MedidaStyle } from './na-medida-rules'
 
 // Regras: docs/na-medida.md. Tudo no configSnap leva o prefixo `medida`.
 //
@@ -33,6 +33,8 @@ interface MedidaSnap {
   medidaMedidorId: string
   /** Quem ainda vai ser Medidor, na ordem. */
   medidaQueue: string[]
+  /** Partida começada antes dessa opção existir não tem: era de opostos. */
+  medidaStyle?: MedidaStyle
   medidaPair: MedidaPair
   medidaTarget: number
   medidaSwapped: boolean
@@ -51,7 +53,7 @@ type Helpers = ModeRuntimeHelpers & { gameId: string }
 /** O que só esta pessoa pode ver. */
 export interface MedidaPrivate {
   /** Só pro Medidor. */
-  secret: { left: string; right: string; target: number; canSwap: boolean } | null
+  secret: { left: string; right: string; idea?: string; target: number; canSwap: boolean } | null
   /** Onde ela mesma confirmou. */
   guess: number | null
 }
@@ -65,7 +67,7 @@ function activeIds(snap: MedidaSnap): string[] {
 }
 const guesserIds = (snap: MedidaSnap) => activeIds(snap).filter((id) => id !== snap.medidaMedidorId)
 
-/** Muda a cada rodada e a cada troca de régua. */
+/** Muda a cada rodada e a cada vez que gira de novo. */
 const momentOf = (snap: MedidaSnap) => `${snap.medidaRound}.${snap.medidaSwapped ? 1 : 0}`
 
 async function assertHost(ctx: ModeActionContext) {
@@ -76,8 +78,8 @@ async function assertHost(ctx: ModeActionContext) {
   if (game?.room.hostPlayerId !== ctx.playerId) throw new Error('Só o host pode fazer isso')
 }
 
-function drawRuler(usedInRoom: string[], memory: DrawMemory) {
-  const drawn = drawContent({ pool: medidaPairs, idOf: (p) => p.id, usedInRoom, memory })
+function drawRuler(style: MedidaStyle, usedInRoom: string[], memory: DrawMemory) {
+  const drawn = drawContent({ pool: style === 'situacao' ? medidaIdeas : medidaPairs, idOf: (p) => p.id, usedInRoom, memory })
   return { pair: drawn.items[0], target: Math.floor(Math.random() * 101), usedIds: drawn.usedInRoom }
 }
 
@@ -90,7 +92,7 @@ async function finish(ctx: Helpers): Promise<MedidaResult> {
 async function nextRound(ctx: Helpers, snap: MedidaSnap, skipped: MedidaSnap['medidaSkipped'] = null): Promise<MedidaResult> {
   const [medidorId, ...queue] = snap.medidaQueue
   if (!medidorId) return finish(ctx)
-  const { pair, target, usedIds } = drawRuler(snap.medidaUsedIds, await ctx.drawMemory())
+  const { pair, target, usedIds } = drawRuler(snap.medidaStyle ?? 'opostos', snap.medidaUsedIds, await ctx.drawMemory())
   await ctx.updateSnap({
     medidaRound: snap.medidaRound + 1,
     medidaMedidorId: medidorId,
@@ -143,9 +145,9 @@ async function playMedida(ctx: ModeActionContext): Promise<MedidaResult> {
   const isMedidor = ctx.playerId === snap.medidaMedidorId
 
   if (move === 'swap') {
-    if (!isMedidor) throw new Error('Só o Medidor troca a régua')
+    if (!isMedidor) throw new Error('Só o Medidor gira de novo')
     if (!fresh || ctx.phase !== 'medidaClue' || snap.medidaSwapped) return NOTHING
-    const { pair, target, usedIds } = drawRuler(snap.medidaUsedIds, await ctx.drawMemory())
+    const { pair, target, usedIds } = drawRuler(snap.medidaStyle ?? 'opostos', snap.medidaUsedIds, await ctx.drawMemory())
     await ctx.updateSnap({ medidaPair: pair, medidaTarget: target, medidaSwapped: true, medidaUsedIds: usedIds })
     await ctx.updateRoomConfig({ medidaUsedIds: usedIds })
     return NOTHING
@@ -153,7 +155,7 @@ async function playMedida(ctx: ModeActionContext): Promise<MedidaResult> {
 
   if (move === 'clue') {
     if (!isMedidor) throw new Error('Só o Medidor dá o exemplo')
-    if (!fresh) throw new Error('A régua mudou. Olhe de novo')
+    if (!fresh) throw new Error('O ponto mudou. Olhe de novo')
     if (ctx.phase !== 'medidaClue') return NOTHING
     const clue = cleanClue(String(ctx.args.text ?? ''))
     if (!clue) throw new Error('Escreva um exemplo')
@@ -183,7 +185,7 @@ async function getMyMedida(ctx: ModeActionContext): Promise<MedidaPrivate> {
   const knows = ctx.playerId === snap.medidaMedidorId && (ctx.phase === 'medidaClue' || ctx.phase === 'medidaGuess')
   return {
     secret: knows
-      ? { left: snap.medidaPair.left, right: snap.medidaPair.right, target: snap.medidaTarget, canSwap: !snap.medidaSwapped }
+      ? { left: snap.medidaPair.left, right: snap.medidaPair.right, idea: snap.medidaPair.idea, target: snap.medidaTarget, canSwap: !snap.medidaSwapped }
       : null,
     guess: snap.medidaGuesses[ctx.playerId] ?? null,
   }
@@ -234,6 +236,7 @@ function publicState({ snap: raw, phase }: ModePublicStateContext) {
   return {
     medida: {
       moment: momentOf(snap),
+      style: snap.medidaStyle ?? 'opostos',
       round: snap.medidaRound,
       totalRounds: snap.medidaRound + snap.medidaQueue.length,
       medidorId: snap.medidaMedidorId,
@@ -253,7 +256,7 @@ export type MedidaState = ReturnType<typeof publicState>['medida']
 export const naMedidaMode: GameMode = {
   id: 'na-medida',
   name: 'Na Medida',
-  description: 'Um vê o ponto secreto entre dois opostos e dá um exemplo. A galera tenta parar o ponteiro ali.',
+  description: 'O ponteiro cai num ponto que só um vê. Ele conta algo daquele nível, e a galera tenta acertar.',
   minPlayers: MIN_ACTIVE,
   maxPlayers: 16,
   defaultImpostors: 0,
@@ -274,7 +277,8 @@ export const naMedidaMode: GameMode = {
     const lap = [...ids.slice(start), ...ids.slice(0, start)]
     const rounds = roundsFor(lengthFor(ctx.config.medidaLength, ids.length), ids.length)
     const [medidorId, ...queue] = [...lap, ...lap].slice(0, rounds)
-    const { pair, target, usedIds } = drawRuler((ctx.roomConfig.medidaUsedIds as string[] | undefined) ?? [], ctx.memory)
+    const style = styleOf(ctx.config.medidaStyle)
+    const { pair, target, usedIds } = drawRuler(style, (ctx.roomConfig.medidaUsedIds as string[] | undefined) ?? [], ctx.memory)
 
     const assignments: RoleAssignment[] = ids.map((playerId) => ({ playerId, role: 'player', isDealer: false, secret: {} }))
     const snap: MedidaSnap = {
@@ -283,6 +287,7 @@ export const naMedidaMode: GameMode = {
       medidaRound: 1,
       medidaMedidorId: medidorId,
       medidaQueue: queue,
+      medidaStyle: style,
       medidaPair: pair,
       medidaTarget: target,
       medidaSwapped: false,

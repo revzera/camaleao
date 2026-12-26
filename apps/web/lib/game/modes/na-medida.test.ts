@@ -49,7 +49,7 @@ function table(config: Snap = { medidaLength: 'uma' }, ids = IDS, roomConfig: Sn
   const mine = (playerId: string) => naMedidaMode.actions!.getMyMedida(ctx(playerId)) as Promise<MedidaPrivate>
   /** Manda o exemplo e põe o ponto num lugar conhecido. */
   const clue = async (target = 50) => {
-    await play(pub().medidorId, 'clue', { text: 'Cantar no karaokê' })
+    await play(pub().medidorId, 'clue', { text: 'Comer pizza de ontem' })
     state.snap = { ...state.snap, medidaTarget: target }
   }
   const place = (playerId: string, value: number) => play(playerId, 'place', { value })
@@ -83,19 +83,34 @@ describe('na-medida: pontos', () => {
   })
 })
 
+describe('na-medida: jeito de jogar', () => {
+  it('sem escolha é péssimo a perfeito; com opostos, a régua muda e continua no mesmo jeito', async () => {
+    expect(table().pub()).toMatchObject({ style: 'situacao', ruler: { left: 'Péssimo', right: 'Perfeito' } })
+    const t = table({ medidaLength: 'uma', medidaStyle: 'opostos' })
+    const known = new Set(medidaPairs.map((p) => p.id))
+    const id = () => (t.state.snap.medidaPair as { id: string }).id
+    expect(t.pub().style).toBe('opostos')
+    expect(known.has(id())).toBe(true)
+    await t.play('a', 'swap')
+    expect(known.has(id())).toBe(true)
+    await t.play('a', 'skip')
+    expect(known.has(id())).toBe(true)
+  })
+})
+
 describe('na-medida: segredo', () => {
-  it('todos veem a régua desde o começo, e só o Medidor sabe o ponto', async () => {
+  it('todos veem a régua desde o começo, e só o Medidor sabe o ponto e o assunto', async () => {
     const t = table()
-    const { left, right } = t.state.snap.medidaPair as { left: string; right: string }
-    expect((await t.mine('a')).secret).toEqual({ left, right, target: 50, canSwap: true })
+    const { left, right, idea } = t.state.snap.medidaPair as { left: string; right: string; idea: string }
+    expect((await t.mine('a')).secret).toEqual({ left, right, idea, target: 50, canSwap: true })
     expect(await t.mine('b')).toEqual({ secret: null, guess: null })
     expect(t.pub().ruler).toEqual({ left, right, clue: null })
-    expect(JSON.stringify(t.pub())).not.toMatch(/target/i)
-    // Trocou: a mesa vê a régua nova na hora.
+    expect(JSON.stringify(t.pub())).not.toMatch(/target|idea/i)
+    // Girou de novo: a mesa sabe, mas não o que caiu.
+    const before = t.pub().moment
     await t.play('a', 'swap')
-    const swapped = t.state.snap.medidaPair as { left: string }
-    expect(swapped.left === left && (t.state.snap.medidaPair as { right: string }).right === right).toBe(false)
-    expect(t.pub().ruler?.left).toBe(swapped.left)
+    expect((t.state.snap.medidaPair as { idea: string }).idea).not.toBe(idea)
+    expect(t.pub().moment).not.toBe(before)
     expect(JSON.stringify(t.pub())).not.toMatch(/target/i)
   })
   it('o ponto não muda nada no que os outros recebem, em nenhuma fase antes da revelação', async () => {
@@ -118,7 +133,7 @@ describe('na-medida: segredo', () => {
     await t.place('d', 87)
     await t.place('b', 13)
     expect(t.pub().confirmedIds).toEqual(['b', 'd'])
-    expect(t.pub().ruler?.clue).toBe('Cantar no karaokê')
+    expect(t.pub().ruler?.clue).toBe('Comer pizza de ontem')
     expect(t.pub().lastRound).toBeNull()
     expect(JSON.stringify(t.pub())).not.toMatch(/87|13|target|guess/)
     expect(await t.mine('d')).toEqual({ secret: null, guess: 87 })
@@ -169,9 +184,9 @@ describe('na-medida: jogadas', () => {
     await expect(t.play('b', 'clue', { text: 'Oi' })).rejects.toThrow('Medidor')
     await expect(t.play('a', 'clue', { text: ' \n\u200b ' })).rejects.toThrow('Escreva')
     await expect(t.play('a', 'clue', { text: 'x'.repeat(61) })).rejects.toThrow('60')
-    await t.play('a', 'clue', { text: '  Cantar\n\n no   karaokê ' })
+    await t.play('a', 'clue', { text: '  Comer\n\n pizza   de ontem ' })
     expect(await t.play('a', 'clue', { text: 'Outro' })).toEqual({ phaseChanged: null })
-    expect(t.pub().ruler?.clue).toBe('Cantar no karaokê')
+    expect(t.pub().ruler?.clue).toBe('Comer pizza de ontem')
     expect(cleanClue('a\u202Eb\tc')).toBe('a b c')
   })
   it('troca a régua uma vez por rodada, e o exemplo escrito pra antiga é recusado', async () => {
@@ -254,7 +269,7 @@ describe('na-medida: partida', () => {
     expect(t.state.result).toMatchObject({ winner: 'players', winnerPlayerIds: ['b'], reason: '12 pontos' })
     expect(t.pub().highlights).toEqual({
       bullseyes: { playerIds: ['b'], count: 3 },
-      clearest: { playerId: 'a', clue: 'Cantar no karaokê', points: 1 },
+      clearest: { playerId: 'a', clue: 'Comer pizza de ontem', points: 1 },
     })
   })
   it('empate divide a coroa, e sem ponto nenhum não tem coroa', async () => {

@@ -419,7 +419,7 @@ describe('LobbyRealtime', () => {
       await userEvent.click(screen.getByText('Começar com 4'))
       await waitFor(() => {
         const call = vi.mocked(fetch).mock.calls.find((c) => c[0] === '/api/rooms/AB12/start')
-        expect(JSON.parse(String(call![1]!.body))).toMatchObject({ modeId: 'na-medida', medidaLength: 'uma' })
+        expect(JSON.parse(String(call![1]!.body))).toMatchObject({ modeId: 'na-medida', medidaStyle: 'situacao', medidaLength: 'uma' })
       })
     })
     it('com muita gente tem a partida de 8 rodadas', () => {

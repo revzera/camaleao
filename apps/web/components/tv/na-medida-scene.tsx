@@ -82,13 +82,13 @@ function Clue({ text }: { text: string }) {
 const roundText = (medida: MedidaState) => `Rodada ${medida.round} de ${medida.totalRounds}`
 
 function Thinking({ medida, players, resumed, onSound }: Common) {
-  // Trocou a régua: chega outra carta.
+  // Girou de novo: chega outra carta.
   useEffect(() => { if (!resumed) onSound('carta') }, [resumed, onSound, medida.moment])
   const medidor = players.find((p) => p.id === medida.medidorId)
   const { ruler } = medida
   return (
     <>
-      <Head medidor={medidor} title={roundText(medida)}><h1>{medidor?.nick ?? 'O Medidor'} pensa num exemplo</h1></Head>
+      <Head medidor={medidor} title={roundText(medida)}><h1>{medidor?.nick ?? 'O Medidor'} pensa {medida.style === 'situacao' ? 'numa situação' : 'num exemplo'}</h1></Head>
       {/* O rosto passeia de ponta a ponta, sempre no mesmo passo: não diz nada do ponto. */}
       <div className={`tvm-dial ${packed(medida)}`}>
         <Dial target={null} lid="closed" over={medidor && <span className="tvm-walker"><i><TvMedal person={medidor} size={104} /></i></span>}>
@@ -98,7 +98,7 @@ function Thinking({ medida, players, resumed, onSound }: Common) {
       {ruler && <div key={medida.moment} className={`tvm-sides is-new ${packed(medida)}`}><Opposites left={ruler.left} right={ruler.right} /></div>}
       <p className={`tvm-foot ${packed(medida)}`}>
         {medida.skipped ? (medida.skipped === 'saiu' ? 'O Medidor saiu. Aquela rodada não valeu' : 'A vez passou. Aquela rodada não valeu')
-          : 'O ponto está debaixo da tampa. O que cairia no meio?'}
+          : medida.style === 'situacao' ? 'O ponto está debaixo da tampa. Bom ou ruim?' : 'O ponto está debaixo da tampa. O que cairia no meio?'}
       </p>
       <aside className={`tvm-side ${packed(medida)}`}><Board two={!!packed(medida)} label="Placar" height={476} people={standings(medida, players).map((r) => r.player)} value={(id) => medida.scores[id] ?? 0} lit={[medida.medidorId]} /></aside>
     </>
@@ -116,7 +116,7 @@ function Guessing({ medida, players, ruler, resumed, onSound }: Common & { ruler
       <div className={`tvm-sides ${packed(medida)}`}><Opposites left={ruler.left} right={ruler.right} /></div>
       <p className={`tvm-foot ${packed(medida)}`}><b>{confirmed.length} de {people.length} confirmaram</b></p>
       <aside className={`tvm-side ${packed(medida)}`}>
-        <h2>Arrastem no celular</h2>
+        <h2>{medida.style === 'situacao' ? 'Quão bom é isso?' : 'Arrastem no celular'}</h2>
         {/* Com muita gente, a lista mostra o apelido inteiro; a roda cortaria. */}
         {people.length > 8 ? (
           <Board
@@ -215,7 +215,7 @@ function Finish({ medida, players, result, resumed, onSound }: Common & { result
           <figure className="tvm-best">
             {author && <TvMedal person={author} size={92} />}
             <div>
-              <figcaption>O exemplo mais claro foi de {nick(clearest.playerId)}</figcaption>
+              <figcaption>A dica mais clara foi de {nick(clearest.playerId)}</figcaption>
               <blockquote className={clearest.clue.length > 24 ? 'is-long' : undefined}>{clearest.clue}</blockquote>
             </div>
           </figure>
