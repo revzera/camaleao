@@ -55,3 +55,12 @@ Mesma máquina, versões lado a lado, celular simulado 6x mais lento em internet
 
 **Armadilha:** medir quadros com `requestAnimationFrame` faz o Chrome recalcular toda animação na página e
 infla o custo. Pra medir abertura ou tela parada, desligue o contador.
+
+## O aviso já leva a partida
+
+Cada aviso do Ably agora traz o estado público da partida (`lib/game/wire.ts`), o mesmo da consulta. O celular e a TV
+completa mostram na hora; a consulta fica de reserva (a cada 6 s, se o aviso vier sem a partida ou fora de ordem).
+
+- 6 pessoas no Amigo da Onça: consultas por voto de cada celular caíram de 1,4 para 0,4.
+- Do toque de um até a tela do outro, medido no PC: igual (cerca de 1,1 a 1,2 s). Aqui o servidor fica longe do banco e gasta
+  na leitura o que o celular economiza. No site, servidor e banco ficam juntos: medir lá depois de publicar.

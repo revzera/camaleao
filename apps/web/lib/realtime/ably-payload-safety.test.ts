@@ -274,7 +274,7 @@ describe('segurança de payloads publicados no canal Ably (CLAUDE.md §5)', () =
       expect(keysOf(lastPublishPayload())).toEqual(['gameId', 'phase'])
     })
 
-    it('skip-turn → evento dinâmico { phase }', async () => {
+    it('skip-turn → evento dinâmico { gameId, phase }', async () => {
       const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
       roomId = room.id
       const game = await startGame(room.code, players[0].id, { modeId: 'word-hint', contentSource: 'library', rounds: 1 })
@@ -283,7 +283,7 @@ describe('segurança de payloads publicados no canal Ably (CLAUDE.md §5)', () =
       const res = await gameCall(gamesSkipTurn, game.id, undefined)
       expect(res.status).toBe(200)
 
-      expect(keysOf(lastPublishPayload())).toEqual(['phase'])
+      expect(keysOf(lastPublishPayload())).toEqual(['gameId', 'phase'])
     })
 
     it('vote → vote:cast { gameId } (submitVote nunca muda fase sozinho — quem fecha a votação é o host via next-phase)', async () => {
