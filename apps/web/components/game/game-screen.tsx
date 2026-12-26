@@ -19,6 +19,7 @@ import { Sheet } from '@/components/ui/sheet'
 import { Table } from '@/components/ui/table'
 import { useGameSounds, type GameSound } from '@/lib/hooks/use-game-sounds'
 import { TV_SCENE_MODES, PISTAS_END_MS, oncaEndMs, oncaRoundMs } from '@/components/game/tv-timing'
+import { top10EndMs } from '@/components/tv/top10-timing'
 import { TvHold } from '@/components/game/tv-watch'
 import { TvNotice, useTvOn } from '@/components/ui/tv-notice'
 import { SoundToggle } from '@/components/ui/sound-toggle'
@@ -551,6 +552,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             onSend={sendAnswer}
             onChallenge={sendChallenge}
             loading={loading}
+            onTv={onTv}
           />
         )}
 
@@ -712,7 +714,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
 
         {/* ── Fase: reveal ── */}
         {game.phase === 'reveal' && game.result && (
-          <TvHold on={onTv} ms={game.modeId === 'pistas' ? PISTAS_END_MS : oncaEndMs(game.result.oncaAwards?.length ?? 0)}>
+          <TvHold on={onTv} ms={game.modeId === 'pistas' ? PISTAS_END_MS : game.modeId === 'top10-duvido' ? top10EndMs(game.result.top10Reveal) : oncaEndMs(game.result.oncaAwards?.length ?? 0)}>
           <PhaseReveal
             settled={onTv}
             result={game.result}

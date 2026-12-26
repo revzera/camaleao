@@ -6,13 +6,15 @@ import { ActionBar } from '@/components/ui/action-bar'
 import { Input } from '@/components/ui/input'
 import { Avatar } from '@/components/ui/avatar'
 import { AnswerCountdownBar } from '@/components/game/shared/answer-countdown-bar'
+import { LookAtTv, TvHold } from '@/components/game/tv-watch'
+import { actMs } from '@/components/tv/top10-timing'
 import { TableRing } from '@/components/table/table-ring'
 import { GameCard } from '@/components/table/game-card'
 import { CardText } from '@/components/table/card-text'
 import type { GameState, Player } from '@/components/game/game-types'
 
 export function PhaseAnswering({
-  game, currentPlayerId, answerInput, setAnswerInput, onSend, onChallenge, loading,
+  game, currentPlayerId, answerInput, setAnswerInput, onSend, onChallenge, loading, onTv = false,
 }: {
   game: GameState
   currentPlayerId: string
@@ -21,6 +23,8 @@ export function PhaseAnswering({
   onSend: () => void
   onChallenge: () => void
   loading: boolean
+  /** A TV mostra a mesa: aqui fica só responder e duvidar. */
+  onTv?: boolean
 }) {
   const pending = game.pendingAnswer
   const lives = game.livesByPlayer ?? {}
@@ -33,6 +37,59 @@ export function PhaseAnswering({
 
   const recentAnswers = [...game.answers].reverse().slice(0, 6)
   const seated = Object.keys(lives).map((id) => game.players.find((p) => p.id === id)).filter((p): p is Player => !!p)
+
+  const showChallenge = !!pending && (!onTv || canChallenge)
+  const actions = (showChallenge || isMyTurn) && (
+    <ActionBar>
+      {showChallenge && (
+        <button type="button" className="cml-btn cml-btn--accent cml-btn--big" onClick={onChallenge} disabled={loading || !canChallenge}>
+          <Hand size={21} /> Duvido!
+        </button>
+      )}
+      {isMyTurn && (
+        <div style={{ display: 'flex', gap: 9, marginTop: showChallenge ? 10 : 0 }}>
+          <Input
+            value={answerInput}
+            onChange={(e) => setAnswerInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && onSend()}
+            placeholder="Diga um item da lista..."
+            maxLength={60}
+            style={{ flex: 1 }}
+            autoFocus
+          />
+          <Button variant="accent" size="md" onClick={onSend} disabled={loading || !answerInput.trim()}>
+            Enviar
+          </Button>
+        </div>
+      )}
+    </ActionBar>
+  )
+
+  if (onTv) {
+    const out = currentPlayerId in lives && lives[currentPlayerId] <= 0
+    const said = pending && (pending.playerId === currentPlayerId ? `Você disse ${pending.text}` : `${nickOf(pending.playerId)} disse ${pending.text}`)
+    return (
+      <div className="phase phase--fill">
+        <span className="sr-only">Fase · Respostas</span>
+        {isMyTurn && !!game.turnExpiresAt && !!game.answerTimeSec && (
+          <AnswerCountdownBar key={game.turnExpiresAt} expiresAt={game.turnExpiresAt} totalSec={game.answerTimeSec} />
+        )}
+        {out ? (
+          // Quem perdeu a última vida descobre pela TV.
+          <TvHold on ms={actMs('doubt')}><LookAtTv>Suas vidas acabaram. Agora é só torcer.</LookAtTv></TvHold>
+        ) : isMyTurn ? (
+          <>
+            {said && <p className="phase-status">{said}</p>}
+            {/* Repetir não vale. O que a TV ainda vai revelar não aparece aqui. */}
+            {game.answers.length > 0 && <p className="phase-note">Já falaram: {game.answers.map((a) => a.text).join(', ')}</p>}
+          </>
+        ) : (
+          <LookAtTv>{said ?? `Vez de ${nickOf(game.currentTurnPlayerId)}`}</LookAtTv>
+        )}
+        {actions}
+      </div>
+    )
+  }
 
   return (
     <div className="phase phase--fill">
@@ -95,31 +152,7 @@ export function PhaseAnswering({
         </section>
       )}
 
-      {(pending || isMyTurn) && (
-        <ActionBar>
-          {pending && (
-            <button type="button" className="cml-btn cml-btn--accent cml-btn--big" onClick={onChallenge} disabled={loading || !canChallenge}>
-              <Hand size={21} /> Duvido!
-            </button>
-          )}
-          {isMyTurn && (
-            <div style={{ display: 'flex', gap: 9, marginTop: pending ? 10 : 0 }}>
-              <Input
-                value={answerInput}
-                onChange={(e) => setAnswerInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && onSend()}
-                placeholder="Diga um item da lista..."
-                maxLength={60}
-                style={{ flex: 1 }}
-                autoFocus
-              />
-              <Button variant="accent" size="md" onClick={onSend} disabled={loading || !answerInput.trim()}>
-                Enviar
-              </Button>
-            </div>
-          )}
-        </ActionBar>
-      )}
+      {actions}
     </div>
   )
 }
