@@ -6,7 +6,7 @@ export const MODE_LOOKS: Record<string, { table: string; card: string }> = {
   'word-hint':      { table: '#17795B', card: '#BDF04B' },
   'hidden-name':    { table: '#A52F45', card: '#FFC3AE' },
   'top10-duvido':   { table: '#2F4CB3', card: '#FFD02B' },
-  'quem-sabe-mais': { table: '#3D4157', card: '#5CEAA4' },
+  'quem-sabe-mais': { table: '#0E62A8', card: '#5CEAA4' },
   'who-knows-you':  { table: '#0C7488', card: '#FF9145' },
   'who-am-i':       { table: '#A34D1C', card: '#86DCFF' },
   'amigo-da-onca':  { table: '#70407F', card: '#FF5232' },

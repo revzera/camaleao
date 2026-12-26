@@ -157,6 +157,7 @@ export default function LandingPage() {
         )}
         {/* Recarrega a página de propósito: em TV fraca, começa limpo. */}
         <a className="home-tv" href="/tv"><MonitorPlay size={20} aria-hidden /> Usar como TV</a>
+        <a className="home-credits" href="/creditos">Créditos das fotos</a>
       </div>
       <FacePicker open={facesOpen} onClose={() => setFacesOpen(false)} color={color} value={face} onChange={setFace} />
     </Table>

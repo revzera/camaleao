@@ -50,8 +50,8 @@ export function TvFace({ person, spot, grow = 1, className = '', children }: {
   const { x, y, size } = spot
   return (
     <div className={`tv-person ${className}`} style={{ left: x, top: y, '--head': `${size}px`, '--grow': grow, opacity: person.connected === false ? 0.45 : undefined } as CSSProperties}>
-      <span className="tv-face"><Avatar nick={person.nick} color={person.color} size={Math.round(size)} /></span>
-      <span className="tv-nick" style={{ background: person.color, color: textOn(person.color) }}>{person.nick}</span>
+      <span className="tv-face"><TvMedal person={person} size={size} /></span>
+      <TvNick person={person} width={size * 1.34 - 20} font={Math.min(27, Math.max(17, size * 0.19))} />
       {children}
     </div>
   )

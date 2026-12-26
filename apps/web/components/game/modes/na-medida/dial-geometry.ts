@@ -43,13 +43,15 @@ export interface Needle {
   value: number
   points: number
   faces: { index: number; radius: number }[]
-  /** Quem não coube na linha vira um "+5" no fim dela. */
-  more: { indexes: number[]; radius: number } | null
+  /** Quem não coube na linha: uma pilha de rostinhos no pé dela. */
+  pile: { index: number; radius: number }[]
 }
 
 /** Acima disso, ou se todo mundo parar junto, a revelação agrupa por fatia. */
 const ONE_BY_ONE = 9
 const ROWS = 3
+/** A pilha desce daqui até perto do eixo. */
+const PILE_END = 42
 const rowRadius = (row: number, size: number) => DIAL.r - size / 2 - 9 - row * (size + 4)
 
 /** Cada rosto na linha do próprio valor. Quem encostaria no vizinho entra uma
@@ -77,7 +79,7 @@ export function needlesOf(values: number[], target: number, size: number, opened
   const crowded = isCrowded(values, size)
   if (!crowded || !opened) {
     const rows = crowded ? values.map((v, i) => values.slice(0, i).filter((o) => Math.abs(o - v) < 5).length % ROWS) : rowsOf(values, size)!
-    return values.map((value, index) => ({ value, points: pointsFor(target, value), faces: [{ index, radius: rowRadius(rows[index], size) }], more: null }))
+    return values.map((value, index) => ({ value, points: pointsFor(target, value), faces: [{ index, radius: rowRadius(rows[index], size) }], pile: [] }))
   }
   const line = (value: number, points: number, indexes: number[]): Needle => {
     const fits = indexes.length <= ROWS ? ROWS : ROWS - 1
@@ -85,7 +87,10 @@ export function needlesOf(values: number[], target: number, size: number, opened
     return {
       value, points,
       faces: indexes.slice(0, fits).map((index, row) => ({ index, radius: rowRadius(row, size) })),
-      more: rest.length > 0 ? { indexes: rest, radius: rowRadius(fits, size) } : null,
+      pile: rest.map((index, k) => {
+        const top = rowRadius(fits, size) + 4
+        return { index, radius: top - k * Math.min(size * 0.42, (top - PILE_END) / Math.max(1, rest.length - 1)) }
+      }),
     }
   }
   const all = values.map((_, i) => i).sort((a, b) => values[a] - values[b])

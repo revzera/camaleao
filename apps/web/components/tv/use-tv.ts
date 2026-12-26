@@ -1,10 +1,15 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { adjustExpiryTimestampsForClockOffset } from '@/components/game/clock-offset'
 import type { TvState } from '@/lib/game/tv'
+import type { GameWire } from '@/lib/game/wire'
 
 const POLL_MS = 4000
+
+function isOlder(a: TvState['game'], b: TvState['game'] | undefined) {
+  return !!a && !!b && a.id === b.id && a.asOf < b.asOf
+}
 
 /** O que está na TV: consulta sempre e, a cada aviso da sala, na hora. */
 export function useTvState(initial: TvState | null) {
@@ -12,6 +17,8 @@ export function useTvState(initial: TvState | null) {
   const [offline, setOffline] = useState(false)
   const asked = useRef(0)
   const shown = useRef(0)
+  const gameId = useRef(initial?.game?.id)
+  useLayoutEffect(() => { gameId.current = state?.game?.id })
 
   const refetch = useCallback(async () => {
     const mine = ++asked.current
@@ -26,8 +33,17 @@ export function useTvState(initial: TvState | null) {
     if (mine < shown.current) return
     shown.current = mine
     if (next.game) adjustExpiryTimestampsForClockOffset(Object.assign(next.game, { serverNow: next.serverNow }))
-    setState(next)
+    // O aviso pode ter trazido uma partida mais nova que a desta consulta.
+    setState((now) => (isOlder(next.game, now?.game) ? { ...next, game: now!.game } : next))
   }, [])
+
+  /** O aviso já traz a partida: entra na hora, sem consulta. */
+  const onNews = useCallback((msg: { data?: { state?: GameWire } }) => {
+    const game = msg.data?.state && structuredClone(msg.data.state)
+    if (!game || game.id !== gameId.current) { refetch(); return }
+    adjustExpiryTimestampsForClockOffset(game)
+    setState((now) => (now?.game?.id === game.id && !isOlder(game, now.game) ? { ...now, game } : now))
+  }, [refetch])
 
   const active = !!state
   useEffect(() => {
@@ -37,7 +53,7 @@ export function useTvState(initial: TvState | null) {
     return () => { clearTimeout(first); clearInterval(id) }
   }, [active, refetch])
 
-  return { state, setState, offline, refetch }
+  return { state, setState, offline, refetch, onNews }
 }
 
 /** Com a TV aberta em duas abas, só uma toca som e avisa quando fecha. */

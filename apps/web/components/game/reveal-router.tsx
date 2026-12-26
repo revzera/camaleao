@@ -1,16 +1,10 @@
 'use client'
 
 import type { GameState, Player, Clue, OncaState, QsmRoundHistoryEntry } from '@/components/game/game-types'
-import { WhoAmIRevealView } from '@/components/game/who-am-i-panel'
-import { Top10RevealView } from '@/components/game/modes/top10-duvido/reveal-view'
-import { WhoKnowsYouRevealView } from '@/components/game/modes/who-knows-you/reveal-view'
-import { QuemSabeMaisRevealView } from '@/components/game/modes/quem-sabe-mais/reveal-view'
-import { OncaRevealView } from '@/components/game/modes/amigo-da-onca/reveal-view'
-import { PistasRevealView } from '@/components/game/modes/pistas/reveal-view'
-import { FiadaRevealView } from '@/components/game/modes/conversa-fiada/reveal-view'
-import { MedidaRevealView } from '@/components/game/modes/na-medida/reveal-view'
+import {
+  WhoAmIRevealView, Top10RevealView, WhoKnowsYouRevealView, QuemSabeMaisRevealView, OncaRevealView, PistasRevealView, FiadaRevealView, MedidaRevealView, ImpostorRevealView,
+} from '@/components/game/mode-screens'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
-import { ImpostorRevealView } from '@/components/game/shared/impostor-reveal-view'
 
 export function PhaseReveal(props: {
   result: NonNullable<GameState['result']>
@@ -36,12 +30,16 @@ export function PhaseReveal(props: {
   onSound?: (sound: GameSound) => void
   /** A TV já fez a revelação. */
   settled?: boolean
+  /** O resultado chegou com a tela aberta. */
+  fresh?: boolean
+  guesserId?: string | null
 }) {
   const hostNick = props.players.find((p) => p.isHost)?.nick
   if (props.modeId === 'who-am-i') {
     return (
       <WhoAmIRevealView
         characters={props.result.characters ?? []}
+        fresh={props.fresh && !props.settled}
         currentPlayerId={props.currentPlayerId}
         isHost={props.isHost}
         onReset={props.onReset}
@@ -136,7 +134,6 @@ export function PhaseReveal(props: {
       />
     )
   }
-
   if (props.modeId === 'na-medida') {
     return (
       <MedidaRevealView

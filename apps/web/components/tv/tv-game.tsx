@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { Heart, Smartphone } from 'lucide-react'
+import { Smartphone } from 'lucide-react'
 import type { GameState } from '@/components/game/game-types'
 import { phaseLabel } from '@/components/game/phase-copy'
 import { modesMeta } from '@/lib/game/modes/meta'
@@ -13,8 +13,6 @@ import { TvCrowd } from './tv-person'
 function scoreOf(game: GameState): ((id: string) => ReactNode) | null {
   if (game.phase === 'roundReveal') return null
   if (game.modeId === 'quem-sabe-mais' && game.qsmPlayerCoins) return (id) => game.qsmPlayerCoins?.[id] ?? 0
-  const lives = game.modeId === 'top10-duvido' && game.livesByPlayer
-  if (lives) return function Lives(id) { return <><Heart size={20} fill="currentColor" aria-label="vidas" /> {lives[id] ?? 0}</> }
   return null
 }
 

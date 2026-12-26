@@ -18,40 +18,28 @@ import { SecretCard } from '@/components/ui/secret-card'
 import { Sheet } from '@/components/ui/sheet'
 import { Table } from '@/components/ui/table'
 import { useGameSounds, type GameSound } from '@/lib/hooks/use-game-sounds'
-import { TV_SCENE_MODES, PISTAS_END_MS, oncaEndMs, oncaRoundMs } from '@/components/game/tv-timing'
-import { TvHold } from '@/components/game/tv-watch'
+import { createChangeCheck, useLiveRefresh } from '@/lib/hooks/use-live-refresh'
+import { TV_SCENE_MODES, oncaRoundMs } from '@/components/game/tv-timing'
+import { LookAtTv, TvHold, useTvTelling } from '@/components/game/tv-watch'
+import { caughtMs } from '@/components/tv/impostor-timing'
+import { tvEndMs } from '@/components/tv/end-timing'
+import { teamRevealMs } from '@/components/tv/equipes-timing'
 import { TvNotice, useTvOn } from '@/components/ui/tv-notice'
 import { SoundToggle } from '@/components/ui/sound-toggle'
 import { PlayerFaces } from '@/components/ui/player-faces'
 import { useWakeLock } from '@/lib/hooks/use-wake-lock'
 import { TourSheet, TourHelpButton, MODE_TOURS, hasSeenTour } from '@/components/game/tour-sheet'
 import { ImpostorFlash } from '@/components/game/impostor-flash'
-import { PhaseCharacterAssign, WhoAmIMainScreen } from '@/components/game/who-am-i-panel'
+import {
+  PhaseCharacterAssign, WhoAmIMainScreen, PhaseCardVoting, PhaseCardReveal, PhasePistas, PhaseFiada, PhaseMedida, PhaseVoting, PhaseGuess, PhaseAnswering, PhaseTeamAssign, PhaseTeamAnswering, PhaseRoundReveal, PhaseClue, PhaseDiscussion, PhaseGuessing, PhaseBetting, PhaseQsmRoundReveal, preloadMode,
+} from '@/components/game/mode-screens'
 
 import type { GameState, MyAssignment } from '@/components/game/game-types'
 import { adjustExpiryTimestampsForClockOffset } from '@/components/game/clock-offset'
 import { phaseLabel, phaseTitleShort } from '@/components/game/phase-copy'
-import { PhaseCardVoting } from '@/components/game/modes/amigo-da-onca/phase-card-voting'
-import { PhaseCardReveal } from '@/components/game/modes/amigo-da-onca/phase-card-reveal'
-import { PhasePistas } from '@/components/game/modes/pistas/phase-pistas'
-import { PhaseFiada } from '@/components/game/modes/conversa-fiada/phase-fiada'
-import { fiadaEndMs } from '@/components/tv/fiada-timing'
 import type { PistasPrivate } from '@/lib/game/modes/pistas'
-import { PhaseMedida } from '@/components/game/modes/na-medida/phase-medida'
-import { MEDIDA_END_MS } from '@/components/tv/na-medida-timing'
 import type { MedidaPrivate } from '@/lib/game/modes/na-medida'
 import { PhaseReveal } from '@/components/game/reveal-router'
-import { PhaseVoting } from '@/components/game/shared/phase-voting'
-import { PhaseGuess } from '@/components/game/shared/phase-impostor-guess'
-import { PhaseAnswering } from '@/components/game/modes/top10-duvido/phase-answering'
-import { PhaseTeamAssign } from '@/components/game/modes/who-knows-you/phase-team-assign'
-import { PhaseTeamAnswering } from '@/components/game/modes/who-knows-you/phase-team-answering'
-import { PhaseRoundReveal } from '@/components/game/modes/who-knows-you/phase-round-reveal'
-import { PhaseClue } from '@/components/game/shared/phase-clue'
-import { PhaseDiscussion } from '@/components/game/shared/phase-discussion'
-import { PhaseGuessing } from '@/components/game/modes/quem-sabe-mais/phase-guessing'
-import { PhaseBetting } from '@/components/game/modes/quem-sabe-mais/phase-betting'
-import { PhaseRoundReveal as PhaseQsmRoundReveal } from '@/components/game/modes/quem-sabe-mais/phase-round-reveal'
 
 interface Props {
   roomCode: string
@@ -68,6 +56,8 @@ interface Props {
 export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, isHost, sessionMode = 'local', _devAssignment, _devPistas, _devMedida }: Props) {
   const router = useRouter()
   const [game, setGame] = useState<GameState>(initialState)
+  // Quem abre a tela com a fase já nela não vê a cena de novo.
+  const [openedOn] = useState(initialState.phase)
   const [myAssignment, setMyAssignment] = useState<MyAssignment | null>(_devAssignment ?? null)
   const [clueInput, setClueInput] = useState('')
   const [guessInput, setGuessInput] = useState('')
@@ -88,6 +78,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const tvOn = useTvOn(game.tv)
   // Só com cena própria na TV o celular vira controle.
   const onTv = tvOn && TV_SCENE_MODES.includes(game.modeId)
+  // A TV ainda está contando quem foi pego: nada aqui pode entregar antes.
+  const tvTelling = useTvTelling(onTv, game.phase === 'impostorGuess', caughtMs())
 
   // Abre o tour automaticamente na primeira vez que este jogador encontra este
   // modo. PRECISA ser useEffect (não o padrão de ajuste-durante-o-render usado
@@ -119,26 +111,43 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   // Mudou a fase: um erro da fase anterior não diz mais nada.
   useEffect(() => { clearError() }, [game.phase, clearError])
 
-  const refetch = useCallback(async () => {
-    if (_devAssignment) return
-    const res = await fetch(`/api/games/${gameId}`).catch(() => null)
-    setOffline(res === null)
-    if (!res?.ok) return
-    const data = await res.json()
+  const [isNews] = useState(createChangeCheck)
+  const newest = useRef(0)
+  /** Põe na tela, se não for mais velha que a que já está. */
+  const show = useCallback((body: string): boolean => {
+    const data = JSON.parse(body)
+    if (data.asOf < newest.current) return false
+    newest.current = data.asOf ?? 0
+    if (!isNews(body)) return true
+    // Rede de segurança do Ably: o aviso pode ter se perdido com o celular bloqueado.
+    if (data.over) { router.refresh(); isNews('') }
     adjustExpiryTimestampsForClockOffset(data)
     setGame(data)
-  }, [gameId, _devAssignment])
+    return true
+  }, [isNews, router])
+  const refetch = useLiveRefresh(async (signal) => {
+    const res = await fetch(`/api/games/${gameId}`, { signal, cache: 'no-store' }).catch(() => null)
+    setOffline(res === null)
+    if (!res) return
+    // Saiu da sala, sala apagada ou sessão perdida: a página decide pra onde ir.
+    if ([401, 403, 404].includes(res.status)) return router.refresh()
+    if (!res.ok) return
+    show(await res.text())
+  }, { everyMs: 6000, on: !_devAssignment })
+
+  /** O aviso já traz a partida. Sem ela, ou se veio fora de ordem, consulta. */
+  const onNews = useCallback((msg: { data?: { state?: { id?: string } } }) => {
+    const state = msg.data?.state
+    if (state?.id === gameId && show(JSON.stringify(state))) return
+    refetch()
+  }, [gameId, show, refetch])
 
   useEffect(() => {
     if (_devAssignment) return
     const goOffline = () => setOffline(true)
     window.addEventListener('offline', goOffline)
-    window.addEventListener('online', refetch)
-    return () => {
-      window.removeEventListener('offline', goOffline)
-      window.removeEventListener('online', refetch)
-    }
-  }, [_devAssignment, refetch])
+    return () => window.removeEventListener('offline', goOffline)
+  }, [_devAssignment])
 
   useEffect(() => {
     if (_devAssignment) return
@@ -172,20 +181,22 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     // não mudou, então o voto antigo (já apagado no servidor) ficaria preso
     // marcado na tela. Zera na mão sempre que a votação (re)abre.
     if (msg.data?.phase === 'voting') setVotedFor(null)
-    refetch()
+    onNews(msg)
   })
-  useAblyEvent(`room:${roomCode}`, 'turn:changed', refetch)
-  useAblyEvent(`room:${roomCode}`, 'vote:cast', refetch)
-  useAblyEvent(`room:${roomCode}`, 'answer:submitted', refetch)
-  useAblyEvent(`room:${roomCode}`, 'answer:resolved', refetch)
-  useAblyEvent(`room:${roomCode}`, 'team-answer:submitted', refetch)
-  useAblyEvent(`room:${roomCode}`, 'team:switched', refetch)
-  useAblyEvent(`room:${roomCode}`, 'team:renamed', refetch)
-  useAblyEvent(`room:${roomCode}`, 'character:assigned', refetch)
-  useAblyEvent(`room:${roomCode}`, 'character:vote-cast', refetch)
-  useAblyEvent(`room:${roomCode}`, 'player:left', refetch)
-  useAblyEvent(`room:${roomCode}`, 'tv:changed', refetch)
-  useAblyEvent(`room:${roomCode}`, 'player:joined', refetch)
+  useAblyEvent(`room:${roomCode}`, 'turn:changed', onNews)
+  useAblyEvent(`room:${roomCode}`, 'vote:cast', onNews)
+  useAblyEvent(`room:${roomCode}`, 'answer:submitted', onNews)
+  useAblyEvent(`room:${roomCode}`, 'answer:resolved', onNews)
+  useAblyEvent(`room:${roomCode}`, 'team-answer:submitted', onNews)
+  useAblyEvent(`room:${roomCode}`, 'guess:submitted', onNews)
+  useAblyEvent(`room:${roomCode}`, 'bet:submitted', onNews)
+  useAblyEvent(`room:${roomCode}`, 'team:switched', onNews)
+  useAblyEvent(`room:${roomCode}`, 'team:renamed', onNews)
+  useAblyEvent(`room:${roomCode}`, 'character:assigned', onNews)
+  useAblyEvent(`room:${roomCode}`, 'character:vote-cast', onNews)
+  useAblyEvent(`room:${roomCode}`, 'player:left', onNews)
+  useAblyEvent(`room:${roomCode}`, 'tv:changed', onNews)
+  useAblyEvent(`room:${roomCode}`, 'player:joined', onNews)
   useAblyEvent(`room:${roomCode}`, 'player:kicked', (msg) => {
     if (msg.data?.playerId === currentPlayerId) {
       resetRealtime()
@@ -194,32 +205,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   })
   useAblyEvent(`room:${roomCode}`, 'host:transferred', () => router.refresh())
   useAblyEvent(`room:${roomCode}`, 'game:reset-to-lobby', () => router.refresh())
-
-  // Rede de segurança independente do Ably (mesmo padrão do lobby, ver
-  // lobby-realtime.tsx): se um evento se perder — aba em background, socket
-  // suspenso, publish que falhou silenciosamente (catch "Ably indisponível")
-  // — o jogador ficava preso pra sempre (turno de outro jogador sem
-  // atualizar, tela de resultado sem voltar pro lobby). Confere o estado
-  // real a cada poucos segundos como reforço, sem depender só do evento.
-  useEffect(() => {
-    if (_devAssignment) return
-    const interval = setInterval(async () => {
-      refetch()
-      try {
-        // Endpoint enxuto (só {status}) em vez do GET /api/rooms/[code]
-        // completo — este só precisa saber se a sala voltou pro lobby, e o
-        // endpoint completo recalcularia getRoomStats (varredura do histórico
-        // inteiro da sala) a cada 6s, por jogador, à toa. Ver achado P0 da
-        // auditoria de performance.
-        const res = await fetch(`/api/rooms/${roomCode}/status`)
-        if (res.ok) {
-          const data = await res.json()
-          if (data.status === 'LOBBY') router.refresh()
-        }
-      } catch { /* ignora */ }
-    }, 6000)
-    return () => clearInterval(interval)
-  }, [_devAssignment, refetch, roomCode, router])
 
   const myNick = game.players.find((p) => p.id === currentPlayerId)?.nick ?? ''
 
@@ -341,10 +326,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     }
   }
 
-  const endMs = game.modeId === 'pistas' ? PISTAS_END_MS
-    : game.modeId === 'na-medida' ? MEDIDA_END_MS
-    : game.fiada ? fiadaEndMs(!!game.fiada.bestLie) : oncaEndMs(game.result?.oncaAwards?.length ?? 0)
-
   const isMyTurn = game.currentTurnPlayerId === currentPlayerId
 
   // alreadyClued verifica só a rodada atual (não o histórico total)
@@ -379,7 +360,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const mustAct =
     (game.phase === 'clueGiving' && isMyTurn && !alreadyClued) ||
     (game.phase === 'answering' && game.modeId === 'top10-duvido' && isMyTurn) ||
-    (game.phase === 'impostorGuess' && game.guesserId === currentPlayerId) ||
+    (game.phase === 'impostorGuess' && !tvTelling && game.guesserId === currentPlayerId) ||
     (game.phase === 'cluePicking' && game.pistas?.pickerId === currentPlayerId) ||
     (game.phase === 'medidaClue' && game.medida?.medidorId === currentPlayerId)
 
@@ -404,8 +385,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     lastPhase.current = game.phase
     if (!playsShared) return
     if (game.phase === 'voting') playRef.current('votacao')
-    // O Amigo da Onça tem sons próprios, no tempo das animações dele.
-    if (game.phase === 'reveal' && game.modeId !== 'amigo-da-onca') playRef.current('fim')
+    // Estes têm sons próprios, no tempo das animações deles.
+    if (game.phase === 'reveal' && !['amigo-da-onca', 'word-hint', 'hidden-name'].includes(game.modeId)) playRef.current('fim')
   }, [game.phase, game.modeId, playsShared])
   const playShared = useCallback((sound: GameSound) => {
     if (playsShared) playRef.current(sound)
@@ -413,9 +394,13 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
 
   useWakeLock(!_devAssignment)
 
+  // As próximas fases já ficam no aparelho, mesmo se a internet cair.
+  useEffect(() => { preloadMode(game.modeId) }, [game.modeId])
+
   // Só estes dois modos têm segredo da própria pessoa; no Quem Sou Eu? é o
   // contrário (ela nunca pode ver o seu) e nos outros a carta é pública.
   const hasSecret = game.modeId === 'word-hint' || game.modeId === 'hidden-name'
+  const shownPhase = tvTelling ? 'voting' : game.phase
   const secretCard = hasSecret && myAssignment ? (
     <SecretCard
       role={myAssignment.role}
@@ -433,8 +418,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
       <ActionError message={actionError} onClose={clearError} />
       <TvNotice on={tvOn} />
       <GameHeader
-        eyebrow={`${roomCode} · ${phaseLabel(game.phase, game.modeId)}`}
-        title={mustAct ? 'Sua vez!' : phaseTitleShort(game.phase, game.modeId)}
+        eyebrow={`${roomCode} · ${phaseLabel(shownPhase, game.modeId)}`}
+        title={mustAct ? 'Sua vez!' : phaseTitleShort(shownPhase, game.modeId)}
         alert={mustAct}
         action={
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -515,6 +500,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             loading={loading}
             isHost={isHost}
             card={secretCard}
+            onTv={onTv}
           />
         )}
 
@@ -531,12 +517,14 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         {/* ── Fase: discussion ── */}
         {game.phase === 'discussion' && game.modeId === 'who-am-i' && (
           <WhoAmIMainScreen
+            me={game.players.find((p) => p.id === currentPlayerId)}
             gameId={gameId}
             roomCode={roomCode}
             sessionMode={sessionMode}
             isHost={isHost}
             onAdvance={nextPhase}
             loading={loading}
+            onTv={onTv}
           />
         )}
         {game.phase === 'discussion' && game.modeId !== 'who-am-i' && (
@@ -549,6 +537,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             loading={loading}
             onNext={nextPhase}
             card={secretCard}
+            onTv={onTv}
           />
         )}
 
@@ -562,6 +551,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             onSend={sendAnswer}
             onChallenge={sendChallenge}
             loading={loading}
+            onTv={onTv}
+            onSound={playShared}
           />
         )}
 
@@ -573,6 +564,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             guessInput={qsmGuessInput}
             setGuessInput={setQsmGuessInput}
             onSend={sendQsmGuess}
+            onTv={onTv}
             loading={loading}
             isHost={isHost}
             onSkipPending={skipPendingGuesses}
@@ -586,6 +578,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             currentPlayerId={currentPlayerId}
             loading={loading}
             onSend={sendQsmBet}
+            onTv={onTv}
             isHost={isHost}
             onSkipPending={skipPendingGuesses}
           />
@@ -616,23 +609,31 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             isHost={isHost}
             onSkipPending={skipTeamAnswerPending}
             onRenameTeam={sendRenameTeam}
+            onTv={onTv}
           />
         )}
 
         {/* ── Fase: roundReveal (who-knows-you) ── */}
         {game.phase === 'roundReveal' && game.modeId === 'who-knows-you' && (
+          <TvHold key={game.revealKey ?? game.revealStep} on={onTv && game.revealStep > 0} ms={teamRevealMs(game)}>
           <PhaseRoundReveal
             game={game}
+            currentPlayerId={currentPlayerId}
+            onSound={playShared}
             isHost={isHost}
             onAdvance={sendAdvanceReveal}
             loading={loading}
+            onTv={onTv}
           />
+          </TvHold>
         )}
 
         {/* ── Fase: roundReveal (quem-sabe-mais) ── */}
         {game.phase === 'roundReveal' && game.modeId === 'quem-sabe-mais' && (
           <PhaseQsmRoundReveal
             game={game}
+            currentPlayerId={currentPlayerId}
+            onTv={onTv}
             isHost={isHost}
             onAdvance={sendAdvanceReveal}
             loading={loading}
@@ -724,11 +725,10 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         {/* ── Fase: voting ── */}
         {game.phase === 'voting' && (
           <PhaseVoting
-            // Revota (regra D): votingExpiresAt muda a cada rodada de votação
-            // nova, mesmo que a fase continue 'voting' — usar como key força
-            // o componente a remontar (zera timer, refs de auto-fechamento
-            // etc.) em vez de arrastar estado da rodada anterior.
-            key={game.votingExpiresAt ?? 'voting'}
+            // Revota: a fase continua 'voting', então é a key que zera tempo e
+            // contagem. Não serve votingExpiresAt: o acerto de relógio mexe nele
+            // a cada consulta, e a carta sumia da mão no meio do arremesso.
+            key={game.votingRound ?? 0}
             game={game}
             currentPlayerId={currentPlayerId}
             votedFor={votedFor}
@@ -741,7 +741,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         )}
 
         {/* ── Fase: impostorGuess ── */}
-        {game.phase === 'impostorGuess' && (
+        {tvTelling && <LookAtTv />}
+        {game.phase === 'impostorGuess' && !tvTelling && (
           <PhaseGuess
             isImpostor={game.guesserId ? game.guesserId === currentPlayerId : myAssignment?.role === 'impostor'}
             isHost={isHost}
@@ -750,14 +751,19 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             setGuessInput={setGuessInput}
             onGuess={sendGuess}
             loading={loading}
+            onTv={onTv}
+            caught={openedOn === 'impostorGuess' ? undefined : game.players.find((p) => p.id === game.guesserId)}
+            onSound={playShared}
           />
         )}
 
         {/* ── Fase: reveal ── */}
         {game.phase === 'reveal' && game.result && (
-          <TvHold on={onTv} ms={endMs}>
+          <TvHold on={onTv} ms={tvEndMs(game)}>
           <PhaseReveal
             settled={onTv}
+            fresh={openedOn !== 'reveal'}
+            guesserId={game.guesserId}
             result={game.result}
             players={game.players}
             clues={game.clues}

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import type { ModeRuntimeHelpers } from '../types'
 import { pistasCards } from '../content/library/pistas'
+import { PAWN_IDS } from '../content/pistas-pawns'
 import { EMPTY_MEMORY } from '../content/draw'
 import { pistasMode, type PistasResult, type PistasState } from './pistas'
 import type { Power } from './pistas-rules'
@@ -476,4 +477,19 @@ it('a resposta, as pistas fechadas e as mãos nunca saem no estado público', as
   expect(out).not.toContain(JSON.stringify(t.card.id))
   for (const { text } of t.card.clues) if (!open.has(text)) expect(out).not.toContain(JSON.stringify(text).slice(1, -1))
   expect(out).not.toContain('congela')
+})
+
+describe('bonecos', () => {
+  it('saem sorteados sem repetir, trocam a qualquer hora e cada um é de uma pessoa só', async () => {
+    const t = table()
+    expect(new Set(Object.values(t.pub.pawns)).size).toBe(4)
+    const free = PAWN_IDS.find((id) => !Object.values(t.pub.pawns).includes(id))!
+    await t.act('b', 'pawn', { pawn: free, moment: 'de outra carta' })
+    expect(t.pub.pawns.b).toBe(free)
+    await expect(t.act('c', 'pawn', { pawn: free })).rejects.toThrow('Alguém já pegou')
+    await expect(t.act('c', 'pawn', { pawn: 'homem-aranha' })).rejects.toThrow('desconhecido')
+    await t.leave('b')
+    await t.act('c', 'pawn', { pawn: free })
+    expect(t.pub.pawns.c).toBe(free)
+  })
 })

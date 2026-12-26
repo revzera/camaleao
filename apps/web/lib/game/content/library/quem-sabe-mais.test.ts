@@ -28,6 +28,54 @@ describe('quemSabeMaisLibrary', () => {
     const ids = quemSabeMaisLibrary.map((q) => q.id)
     expect(new Set(ids).size).toBe(ids.length)
   })
+
+  it('não repete o mesmo enunciado', () => {
+    const texts = quemSabeMaisLibrary.map((q) => q.question.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim())
+    expect(new Set(texts).size).toBe(texts.length)
+  })
+
+  it('tem uma pergunta só para cada fato que já apareceu repetido', () => {
+    const facts = [
+      /cópias.*GTA V/i,
+      /cópias.*Minecraft/i,
+      /bebê.*ossos/i,
+      /tartaruga.*Jonathan/i,
+      /ventosas/i,
+      /maior pizza/i,
+      /Muralha.*quantos anos/i,
+      /distância.*Terra e o Sol/i,
+      /área.*Saara/i,
+      /quantas medalhas olímpicas Michael Phelps/i,
+      /episódios.*Friends/i,
+      /coração (de um adulto|humano).*bate/i,
+      /assinantes (pagos )?a Netflix/i,
+      /coração de um (beija-flor|colibri)/i,
+      /espécies.*formigas/i,
+      /quatrilhões de formigas/i,
+    ]
+    for (const fact of facts) {
+      expect(quemSabeMaisLibrary.filter((q) => fact.test(q.question)).map((q) => q.id), String(fact)).toHaveLength(1)
+    }
+  })
+
+  it('o enunciado não entrega a resposta de outra pergunta', () => {
+    const leaks: [answerOf: string, about: RegExp][] = [
+      ['ossos-corpo-adulto', /ossos/i],
+      ['duracao-guerra-cem-anos', /Guerra dos Cem Anos/i],
+      ['ano-fundacao-otan', /OTAN/],
+      ['ano-fundacao-onu', /ONU/],
+      ['ano-crise-mísseis-cuba', /Mísseis de Cuba/i],
+      ['ano-inicio-primeira-guerra', /Primeira Guerra/i],
+      ['ano-titanic', /Titanic/],
+      ['apple-primeira-trilhao-dolares-2018', /Apple.*trilhão/i],
+    ]
+    for (const [id, about] of leaks) {
+      const target = quemSabeMaisLibrary.find((q) => q.id === id)!
+      const number = new RegExp(`(?<!\\d)${target.answer}(?!\\d)`)
+      const guilty = quemSabeMaisLibrary.filter((q) => q.id !== id && about.test(q.question) && number.test(q.question))
+      expect(guilty.map((q) => q.id), id).toEqual([])
+    }
+  })
 })
 
 describe('temas no lobby', () => {

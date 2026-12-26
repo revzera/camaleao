@@ -13,6 +13,18 @@ export function LookAtTv({ children }: { children?: ReactNode }) {
   )
 }
 
+/** Está na hora de a TV contar? Serve pra quando não só a tela, mas também o
+ *  título e o som do celular entregariam o resultado. */
+export function useTvTelling(on: boolean, telling: boolean, ms: number): boolean {
+  const [over, setOver] = useState(false)
+  useEffect(() => {
+    if (!telling) return
+    const t = setTimeout(() => setOver(true), ms)
+    return () => { clearTimeout(t); setOver(false) }
+  }, [telling, ms])
+  return on && telling && !over
+}
+
 /** Segura o resultado no celular até a TV terminar de revelar. Se a TV cair no
  *  meio (`on` vira falso), mostra na hora. */
 export function TvHold({ on, ms, children }: { on: boolean; ms: number; children: ReactNode }) {

@@ -116,7 +116,7 @@ export const MODE_TOURS: Record<string, ModeTour> = {
     steps: [
       { title: 'Uma lista secreta', body: 'Um tema é revelado a todos (ex.: cidades mais populosas). Os 10 itens ficam escondidos.', art: 'list' },
       { title: 'Diga um item', body: 'Em turnos, cada um fala um item que acha que está na lista. Ninguém sabe se é verdade até alguém duvidar.', art: 'claim' },
-      { title: 'Aposte que é blefe', body: 'Dê um tapa na carta pra duvidar. Quem estiver errado perde uma vida: quem duvidou ou quem falou. Estourar o tempo também custa uma.', art: 'doubt' },
+      { title: 'Aposte que é blefe', body: 'Jogue a carta longe ou dê um tapa nela pra duvidar. Quem estiver errado perde uma vida: quem duvidou ou quem falou. Estourar o tempo também custa uma.', art: 'doubt' },
       { title: 'Última vida, fora', body: 'O host escolhe o fim: até sobrar um (saíram os 10, vem outra lista) ou até a lista acabar, e aí ganha quem tiver mais vidas.', art: 'lives' },
     ],
   },

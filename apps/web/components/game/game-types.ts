@@ -1,6 +1,7 @@
 import type { PistasState } from '@/lib/game/modes/pistas'
 import type { FiadaState } from '@/lib/game/modes/conversa-fiada'
 import type { MedidaState } from '@/lib/game/modes/na-medida'
+import type { WhoAmIPublic } from '@/lib/game/modes/who-am-i'
 import type { TvStatus } from '@/lib/game/tv-status'
 
 export interface Player {
@@ -28,11 +29,15 @@ export interface Top10Answer {
   order: number
   challenged: boolean
   valid: boolean | null
+  /** Quem duvidou desta resposta. */
+  challengedBy?: string | null
 }
 
 export interface GameState {
   id: string
   phase: string
+  /** A sala já voltou pro lobby ou começou outra partida. */
+  over?: boolean
   modeId: string
   turnOrder: string[]
   /** Posição atual em turnOrder. Não usar clues.length: sair da sala apaga dicas. */
@@ -52,6 +57,8 @@ export interface GameState {
   votedPlayerIds: string[]
   eligibleVoters: number
   votingExpiresAt: number | null
+  /** 0 na primeira votação; sobe quando um empate reabre. */
+  votingRound?: number
   turnExpiresAt: number | null
   /** Última chance: quem pode palpitar e até quando. */
   guesserId?: string | null
@@ -62,6 +69,8 @@ export interface GameState {
    * dispositivo — ver `refetch` em game-screen.tsx). Ausente no estado inicial
    * (SSR) e em mocks de teste; nesses casos não há ajuste a fazer. */
   serverNow?: number
+  /** De quando é esta foto da partida: a mais nova vence. */
+  asOf?: number
   livesByPlayer: Record<string, number> | null
   pendingAnswer: { playerId: string; text: string } | null
   answers: Top10Answer[]
@@ -115,7 +124,7 @@ export interface GameState {
     questionId: string
     type: string
     text: string
-    teamResults: { teamId: string; questionText: string; matchCount: number | null; pointsAwarded: number | null; playerAnswers: { playerId: string; nick: string; value: string }[] | null }[]
+    teamResults: { teamId: string; questionText: string; matchCount: number | null; matchedIds?: string[]; pointsAwarded: number | null; playerAnswers: { playerId: string; nick: string; value: string }[] | null }[]
   } | null
   roundHistory: {
     questionId: string
@@ -149,6 +158,8 @@ export interface GameState {
   qsmScoringMode?: string | null
   // amigo-da-onca (ausente nos outros modos)
   onca?: OncaState | null
+  // who-am-i (ausente nos outros modos)
+  whoAmI?: WhoAmIPublic | null
   // pistas (ausente nos outros modos)
   pistas?: PistasState | null
   // conversa-fiada (ausente nos outros modos)
@@ -163,6 +174,8 @@ export interface OncaRound {
   theme: string
   /** Quem votou em quem na primeira votação da carta. */
   votes: Record<string, string>
+  /** Só quando houve revota: os votos dela. Vazio se ninguém votou de novo. */
+  revote?: Record<string, string>
   /** Meias cartas: 2 = inteira, 1 = meia. */
   shares: Record<string, number>
 }

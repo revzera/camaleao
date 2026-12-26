@@ -4,6 +4,9 @@ import type {
 } from '../types'
 import { drawContent } from '../content/draw'
 import { getTop10ListById, top10Library, top10Categories, type Top10List } from '../content/library/top10'
+import { actMs } from '@/components/tv/top10-timing'
+import { tvStatus } from '../tv-status'
+import { ONE_LEFT } from './top10-reason'
 import { fuzzyMatch, type MatchTarget } from '../content/library/fuzzy-match'
 
 // Answer é uma tabela dedicada a este modo (nenhum outro modo a usa), então
@@ -34,6 +37,14 @@ function nextTurnExpiresAt(snap: Record<string, unknown>): number | undefined {
   return typeof answerTimeSec === 'number' && answerTimeSec > 0
     ? Date.now() + answerTimeSec * 1000
     : undefined
+}
+
+/** Com a TV ligada, a cena do duvido cobre a mesa: quem está na vez ganha esse
+ *  tempo de volta. */
+async function doubtSceneMs(ctx: ModeActionContext): Promise<number> {
+  if (!ctx.snap.answerTimeSec) return 0
+  const game = await ctx.db.game.findUnique({ where: { id: ctx.gameId }, select: { room: { select: { config: true } } } })
+  return tvStatus(game?.room.config) === 'on' ? actMs('doubt') : 0
 }
 
 /** Respostas da lista atual. Uma partida pode passar por várias listas, e o
@@ -238,6 +249,7 @@ async function submitChallenge(ctx: ModeActionContext): Promise<{ phaseChanged: 
     currentTurn = nextLivingTurnPlayer(turnOrder, challengerId, lives)
     turnExpiresAt = nextTurnExpiresAt(ctx.snap)
   }
+  if (turnExpiresAt) turnExpiresAt += await doubtSceneMs(ctx)
 
   await ctx.updateSnap({ livesByPlayer: lives, pendingAnswer: null, currentTurnPlayerId: currentTurn, turnExpiresAt })
   return { phaseChanged: null }
@@ -464,7 +476,7 @@ export const top10DuvidoMode: GameMode = {
       eliminatedId: null,
       reason:
         winnerPlayerIds.length === 0 ? 'Todos eliminados — empate'
-        : alive.length === 1 ? 'Último jogador de pé venceu'
+        : alive.length === 1 ? ONE_LEFT
         : winnerPlayerIds.length === 1 ? `A lista acabou, e ninguém tinha mais vidas (${livesText})`
         : `A lista acabou com ${livesText} pra cada`,
       winnerPlayerIds,

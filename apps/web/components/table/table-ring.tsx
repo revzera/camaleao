@@ -26,10 +26,13 @@ interface TableRingProps<P extends Person> {
   /** Peças pequenas na cabeça de `at`; quando `at` muda, a peça voa. */
   pieces?: { id: string; at: string; node: ReactNode }[]
   /** Com `toss`, o que está no meio é uma carta que se dá pra alguém. */
-  toss?: { givenTo: string | null; disabled?: boolean; /** Largura do que se arremessa, se não for a carta. */ width?: number; onAim?: () => void; onHit?: () => void }
+  toss?: { givenTo: string | null; disabled?: boolean; /** Largura do que se arremessa, se não for a carta. */ width?: number; onAim?: () => void; onHit?: () => void; /** A carta não tem dono: um tapa ou um arremesso pra qualquer lado vale. */ onFling?: () => void }
 }
 
 const FLICK_SPEED = 350
+/** Arrastou isto, já jogou. E em quanto tempo a carta volta, se o servidor recusar. */
+const FLING_DISTANCE = 70
+const FLING_BACK_MS = 900
 const FALLBACK = { w: 360, h: 460 }
 
 export function TableRing<P extends Person>({
@@ -39,6 +42,7 @@ export function TableRing<P extends Person>({
   const card = useRef<HTMLDivElement>(null)
   const heads = useRef<(HTMLElement | null)[]>([])
   const drag = useRef<{ x: number; y: number; from: { x: number; y: number }; trail: { x: number; y: number; t: number }[]; moved: boolean } | null>(null)
+  const flown = useRef<ReturnType<typeof setTimeout>>(undefined)
   const [area, setArea] = useState(FALLBACK)
   const [reading, setReading] = useState(false)
 
@@ -94,6 +98,20 @@ export function TableRing<P extends Person>({
     onSeat?.(order[i])
   }
 
+  function fling(dx: number, dy: number) {
+    const el = card.current
+    if (!el || !toss?.onFling || toss.disabled) return
+    const far = Math.hypot(dx, dy) || 1
+    el.style.transform = at(home.x + (dx / far) * area.w * 1.3, home.y + (dy / far) * area.w * 1.3, 0.8, dx < 0 ? -50 : 50)
+    el.style.opacity = '0'
+    clearTimeout(flown.current)
+    flown.current = setTimeout(() => {
+      el.style.transform = at(home.x, home.y, home.scale, home.turn)
+      el.style.opacity = ''
+    }, FLING_BACK_MS)
+    toss.onFling()
+  }
+
   const point = (e: PointerEvent) => {
     const r = box.current!.getBoundingClientRect()
     return { x: e.clientX - r.left, y: e.clientY - r.top, t: e.timeStamp }
@@ -129,9 +147,20 @@ export function TableRing<P extends Person>({
     card.current.style.transition = ''
     card.current.style.transform = at(home.x, home.y, home.scale, home.turn)
     flinch(-1)
-    if (!d.moved) { setReading((r) => !r); return }
     if (e.type === 'pointercancel') return
+    if (!d.moved) {
+      if (toss?.onFling) fling(0, -1)
+      else setReading((r) => !r)
+      return
+    }
     const p = point(e)
+    if (toss?.onFling) {
+      const [dx, dy] = [p.x + d.x - d.from.x, p.y + d.y - d.from.y]
+      const first = d.trail[0]
+      const speed = Math.hypot(p.x - first.x, p.y - first.y) / (Math.max(16, p.t - first.t) / 1000)
+      if (Math.hypot(dx, dy) > FLING_DISTANCE || speed > FLICK_SPEED) fling(dx, dy)
+      return
+    }
     let target = seatUnder(allowed, d.from, { x: p.x + d.x, y: p.y + d.y }, size)
     if (target < 0) {
       const first = d.trail[0]

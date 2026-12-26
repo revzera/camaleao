@@ -4,9 +4,10 @@ import type { ReactNode } from 'react'
 import { Vote } from 'lucide-react'
 import { ActionBar } from '@/components/ui/action-bar'
 import type { Player, Clue } from '@/components/game/game-types'
+import { LookAtTv } from '@/components/game/tv-watch'
 import { ClueList } from '@/components/game/shared/clue-turn-ui'
 
-export function PhaseDiscussion({ clues, players, questions, uniquePlayerCount, isHost, loading, onNext, card }: {
+export function PhaseDiscussion({ clues, players, questions, uniquePlayerCount, isHost, loading, onNext, card, onTv = false }: {
   clues: Clue[]
   players: Player[]
   questions?: string[] | null
@@ -16,6 +17,8 @@ export function PhaseDiscussion({ clues, players, questions, uniquePlayerCount, 
   onNext: () => void
   /** Carta secreta de quem está nesta tela. */
   card?: ReactNode
+  /** As dicas estão todas na TV. */
+  onTv?: boolean
 }) {
   return (
     <div className="phase">
@@ -25,7 +28,7 @@ export function PhaseDiscussion({ clues, players, questions, uniquePlayerCount, 
         <p className="phase-lead">Quem respondeu estranho? Tentem farejar o impostor.</p>
       </div>
       {card}
-      <ClueList clues={clues} players={players} questions={questions} uniquePlayerCount={uniquePlayerCount} />
+      {onTv ? <LookAtTv>As dicas de todo mundo estão lá.</LookAtTv> : <ClueList clues={clues} players={players} questions={questions} uniquePlayerCount={uniquePlayerCount} />}
       <ActionBar>
         {isHost ? (
           <button type="button" className="cml-btn cml-btn--accent cml-btn--big" onClick={onNext} disabled={loading}>

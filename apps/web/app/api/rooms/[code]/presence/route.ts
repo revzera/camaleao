@@ -49,16 +49,17 @@ export async function POST(
   })
   if (!player) return NextResponse.json({ error: 'Jogador não encontrado' }, { status: 404 })
 
-  await prisma.player.update({ where: { id: playerId }, data: { connected } })
-
-  try {
-    const ch = getRoomChannel(code.toUpperCase())
-    if (!connected) {
-      await ch.publish('player:left', { playerId })
-    } else {
-      await ch.publish('player:joined', { playerId })
-    }
-  } catch { /* ignora */ }
+  // Quando alguém cai, TODOS os celulares relatam ao mesmo tempo. Só o
+  // primeiro relato muda o banco, e só ele avisa a sala.
+  const { count } = await prisma.player.updateMany({
+    where: { id: playerId, connected: !connected },
+    data: { connected },
+  })
+  if (count > 0) {
+    try {
+      await getRoomChannel(code.toUpperCase()).publish(connected ? 'player:joined' : 'player:left', { playerId })
+    } catch { /* ignora */ }
+  }
 
   return NextResponse.json({ ok: true })
 }

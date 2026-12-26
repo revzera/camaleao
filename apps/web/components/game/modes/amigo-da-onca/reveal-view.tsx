@@ -57,7 +57,7 @@ export function OncaRevealView({
         return (
           <li key={a.id} className="onca-award">
             <span className="tally-voters">
-              {owners.slice(0, 3).map((p) => <span key={p.id}><Avatar nick={p.nick} color={p.color} size={50} shadow={false} /></span>)}
+              {owners.slice(0, 3).map((p) => <span key={p.id}><Avatar nick={p.nick} color={p.color} size={50} shadow={false} disc /></span>)}
             </span>
             <span className="tally-name">
               <strong>{AWARDS[a.id].name}</strong>

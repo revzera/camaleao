@@ -23,11 +23,11 @@ function names(list: string[]) {
 }
 
 export function TvApp({ initial, siteUrl }: { initial: TvState | null; siteUrl: string }) {
-  const { state, setState, offline, refetch } = useTvState(initial)
+  const { state, setState, offline, refetch, onNews } = useTvState(initial)
   useRemoteArrows()
   if (!state) return <TvStart onReady={setState} siteUrl={siteUrl} />
   // Sala nova = tudo de novo: nada da sala anterior sobra na tela.
-  return <TvRoom key={state.room.id} state={state} siteUrl={siteUrl} offline={offline} refetch={refetch} onExit={() => setState(null)} />
+  return <TvRoom key={state.room.id} state={state} siteUrl={siteUrl} offline={offline} refetch={refetch} onNews={onNews} onExit={() => setState(null)} />
 }
 
 function TvStart({ onReady, siteUrl }: { onReady: (state: TvState) => void; siteUrl: string }) {
@@ -61,16 +61,17 @@ function TvStart({ onReady, siteUrl }: { onReady: (state: TvState) => void; site
   )
 }
 
-function TvRoom({ state, siteUrl, offline, refetch, onExit }: {
+function TvRoom({ state, siteUrl, offline, refetch, onNews, onExit }: {
   state: TvState
   siteUrl: string
   offline: boolean
   refetch: () => void
+  onNews: ReturnType<typeof useTvState>['onNews']
   onExit: () => void
 }) {
   const { room } = state
   const game = state.game as unknown as GameState | null
-  useTvChannel(`room:${room.code}`, refetch)
+  useTvChannel(`room:${room.code}`, onNews)
   useWakeLock()
 
   const leader = useOnlyTab()

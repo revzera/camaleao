@@ -1,0 +1,14 @@
+.qsm-hand { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+.qsm-hand > p { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+.qsm-hand > p svg { animation: qsm-hint 0.9s ease-in-out infinite alternate; }
+.qsm-hand-deck { position: relative; width: min(66vw, 270px, 40dvh); aspect-ratio: 0.78; }
+.qsm-hand-card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px; border: 7px solid #fff; border-radius: 34px; background: var(--who); color: var(--on-who); box-shadow: 0 14px 30px rgb(0 0 0 / 0.35); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transition: transform 0.35s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.qsm-hand-card > * { pointer-events: none; }
+.qsm-hand-card strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 30px; font-weight: 800; line-height: 1.2; letter-spacing: -0.045em; }
+.qsm-hand-card.is-next { transform: rotate(7deg) translate(12px, 6px); box-shadow: none; }
+.qsm-hand-card.is-gone { transform: translateY(-110dvh) rotate(-8deg) scale(0.7); transition: transform 0.4s cubic-bezier(0.5, 0, 0.8, 0.5); pointer-events: none; }
+@keyframes qsm-hint { from { translate: 0 4px; } to { translate: 0 -4px; } }
+@media (prefers-reduced-motion: reduce) {
+  .qsm-hand > p svg { animation: none; }
+  .qsm-hand-card, .qsm-hand-card.is-gone { transition: none; }
+}

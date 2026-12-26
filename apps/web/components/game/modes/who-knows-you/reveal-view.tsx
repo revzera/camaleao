@@ -7,7 +7,7 @@ import { ReplayBar } from '@/components/ui/action-bar'
 import { WinnerHero } from '@/components/table/winner-hero'
 import { Avatar } from '@/components/ui/avatar'
 import type { GameState } from '@/components/game/game-types'
-import { teamLabel } from '@/components/game/modes/who-knows-you/phase-team-answering'
+import { TeamDot, teamLabel } from '@/components/game/modes/who-knows-you/phase-team-answering'
 
 export function WhoKnowsYouRevealView({
   result,
@@ -61,11 +61,11 @@ export function WhoKnowsYouRevealView({
           <li key={teamId} className={!isDraw && teamId === result.winnerTeamId ? 'is-culprit' : undefined}>
             <b className="tally-place">{idx + 1}</b>
             <span className="tally-name">
-              <strong>{teamLabel(teamId, teamNames)}</strong>
+              <strong><TeamDot teamId={teamId} />{teamLabel(teamId, teamNames)}</strong>
               {teamId === myTeamId && <small>Seu time</small>}
             </span>
             <span className="tally-voters">
-              {(teams?.[teamId] ?? []).slice(0, 5).map((m) => <span key={m.playerId}><Avatar nick={m.nick} color={m.color} size={36} shadow={false} /></span>)}
+              {(teams?.[teamId] ?? []).slice(0, 5).map((m) => <span key={m.playerId}><Avatar nick={m.nick} color={m.color} size={36} shadow={false} disc /></span>)}
             </span>
             <span className="tally-score">{score}</span>
           </li>

@@ -5,6 +5,7 @@ import { RotateCcw } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import { ReplayBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
+import { top10Reason } from '@/lib/game/modes/top10-reason'
 import { WinnerHero } from '@/components/table/winner-hero'
 import type { GameState, Player } from '@/components/game/game-types'
 
@@ -39,7 +40,7 @@ export function Top10RevealView({
   return (
     <div className="phase phase--center">
       <WinnerHero winners={winners} title={winners.length === 0 ? 'Empate!' : `${names} ${winners.length > 1 ? 'venceram' : 'venceu'}!`}>
-        <p className="phase-lead">{result.reason}</p>
+        <p className="phase-lead">{top10Reason(result.reason, winners)}</p>
       </WinnerHero>
 
       {/* A lista em ordem, do 1º ao 10º; o que alguém acertou fica aceso. */}

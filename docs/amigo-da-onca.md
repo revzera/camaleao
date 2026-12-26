@@ -6,7 +6,7 @@ Modo novo do Camaleão. Uma carta pergunta quem da roda é mais provável de faz
 
 1. **Carta.** Sai do baralho com animação, vai ao centro e balança de leve enquanto é lida.
 2. **Voto secreto.** Grade com o avatar de cada um. Dá pra trocar até todos votarem e pode votar em si mesmo. Rodapé: "5 de 8 votaram".
-3. **Revelação.** Dois segundos de suspense, o mais votado aparece grande e a carta voa pra pilha dele. Depois, quem votou em quem, um voto por vez.
+3. **Revelação.** Dois segundos de suspense, o mais votado aparece grande e a carta voa pra pilha dele. Quem levou se veste do tema da carta (saco na cabeça na de vergonha, cartola na de dinheiro). Depois, quem votou em quem, um voto por vez. Se todo mundo votou na mesma pessoa, a onça dá uma patada na carta.
 4. **Próxima carta**, até alguém atingir a meta.
 
 ## Empate
@@ -61,6 +61,7 @@ Depois a tela escurece, a coroa de onça cai no avatar do vencedor e aparece "Am
 - Com menos de 3 pessoas, a partida acaba e vence quem tiver mais cartas.
 - Duas pessoas chegam juntas na meta por meia carta: as duas são coroadas.
 - O host pode fechar a votação sem esperar quem falta, se alguém já votou.
+- Quando teve revota, o resultado mostra os votos dela, que são os que decidiram a carta, e diz quem empatou e ficou de fora.
 - Os prêmios contam a primeira votação de cada carta, não a revota. Se valer pra todo mundo, o prêmio não sai.
 
 ## Guardados pra depois

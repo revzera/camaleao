@@ -42,6 +42,28 @@ describe('PhaseCardReveal: som e animação andam juntos', () => {
     expect(sounds()).toEqual(['suspense', 'leva'])
   })
 
+  it('com revota, mostra os votos dela e por que quem empatou ficou de fora', async () => {
+    const round = { cardId: 'x', text: 'Quem some?', theme: 'caos', votes: { p0: 'p0', p1: 'p1', p2: 'p2' }, revote: { p0: 'p1', p1: 'p1', p2: 'p0' }, shares: { p1: 2 } }
+    const { container } = render(<PhaseCardReveal onca={onca as never} round={round as never} players={players as never} isHost settled loading={false} onNext={vi.fn()} onSound={vi.fn()} />)
+    expect(screen.getByText('levou a carta na revota')).toBeInTheDocument()
+    expect(screen.getByText('Empate com 1 voto: Ana, Bia e Caio. Na revota, Ana e Caio ficaram de fora.')).toBeInTheDocument()
+    const rows = [...container.querySelectorAll('.tally li')].map((li) => [li.querySelector('strong')?.textContent, [...li.querySelectorAll('.onca-voters [title]')].map((v) => v.getAttribute('title'))])
+    expect(rows).toEqual([['Bia', ['Ana', 'Bia']], ['Ana', ['Caio']], ['Caio', []]])
+  })
+
+  it('votação unânime: a patada vem depois de quem levou, sem segurar o botão', async () => {
+    const onSound = vi.fn()
+    const round = { cardId: 'x', text: 'Quem some?', theme: 'caos', votes: { p0: 'p1', p1: 'p1', p2: 'p1' }, shares: { p1: 2 } }
+    render(<PhaseCardReveal onca={onca as never} round={round as never} players={players as never} isHost loading={false} onNext={vi.fn()} onSound={onSound} />)
+    await act(async () => { screen.getByRole('button', { name: 'Mostrar tudo' }).click() })
+    expect(screen.getByText('Próxima carta')).toBeInTheDocument()
+    expect(screen.queryByText('Unanimidade!')).toBeNull()
+    await wait(1500)
+    expect(screen.getByText('Unanimidade!')).toBeInTheDocument()
+    await wait(300)
+    expect(onSound.mock.calls.map((c) => c[0])).toEqual(['suspense', 'leva', 'patada'])
+  })
+
   it('empate final rasga a carta', async () => {
     const sounds = show({ p0: 1, p1: 1 })
     for (const ms of [2000, 550, 550, 900]) await wait(ms)

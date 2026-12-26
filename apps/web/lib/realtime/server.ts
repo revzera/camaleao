@@ -1,4 +1,11 @@
 import Ably from 'ably'
+import { after } from 'next/server'
+import { getGameWire } from '@/lib/game/wire'
+
+/** Acima disso o Ably pode recusar: vai só o aviso, e cada celular consulta. */
+const MAX_STATE_CHARS = 45_000
+/** Nestes a tela inteira muda: a página busca tudo de novo. */
+const WITHOUT_STATE = new Set(['game:started', 'game:reset-to-lobby'])
 
 // Singleton do cliente Ably no servidor — usa a API key (nunca no cliente)
 let serverClient: Ably.Rest | null = null
@@ -12,8 +19,33 @@ export function getAblyServer(): Ably.Rest {
   return serverClient
 }
 
+async function loadState(data: unknown) {
+  const gameId = (data as { gameId?: unknown } | null)?.gameId
+  if (typeof gameId !== 'string') return null
+  const state = await getGameWire(gameId).catch(() => null)
+  return state && JSON.stringify(state).length <= MAX_STATE_CHARS ? state : null
+}
+
 export function getRoomChannel(roomCode: string) {
-  return getAblyServer().channels.get(`room:${roomCode}`)
+  const channel = getAblyServer().channels.get(`room:${roomCode}`)
+  return {
+    presence: channel.presence,
+    /** O aviso sai depois da resposta: quem jogou não espera o Ably. Se ele se
+     *  perder, os celulares descobrem na próxima consulta. */
+    async publish(event: string, data: unknown) {
+      const send = async () => {
+        // A novidade vai junto: ninguém precisa perguntar o que mudou.
+        const state = WITHOUT_STATE.has(event) ? null : await loadState(data)
+        if (state) {
+          try { return await channel.publish(event, { ...(data as object), state }) } catch { /* tenta só o aviso */ }
+        }
+        await channel.publish(event, data).catch((err: unknown) => {
+          console.error('[realtime] aviso não saiu', { event, reason: err instanceof Error ? err.message : 'desconhecido' })
+        })
+      }
+      try { after(send) } catch { await send() } // fora de uma requisição (testes, scripts)
+    },
+  }
 }
 
 /**
@@ -37,15 +69,3 @@ export async function isPresentInAbly(roomCode: string, playerId: string): Promi
     return null
   }
 }
-
-export type AblyEventName =
-  | 'player:joined'
-  | 'player:left'
-  | 'lobby:config-updated'
-  | 'game:started'
-  | 'phase:changed'
-  | 'turn:changed'
-  | 'vote:opened'
-  | 'vote:cast'
-  | 'game:revealed'
-  | 'game:reset-to-lobby'

@@ -2,17 +2,19 @@
 
 import { useEffect, useState } from 'react'
 import { Check, Volume2 } from 'lucide-react'
-import confetti from 'canvas-confetti'
-import { Avatar } from '@/components/ui/avatar'
 import type { OncaRound, OncaState, Player } from '@/components/game/game-types'
+import { soundAt } from '@/lib/hooks/use-game-sounds'
+import { CLAW_HIT_MS } from '@/components/game/modes/amigo-da-onca/costume'
 import { OncaCardBack, OncaCardDeal, OncaCardFace, OncaCardTorn, reducedMotion, useSteps } from '@/components/game/modes/amigo-da-onca/parts'
+import { OncaBandage, OncaCostume, OncaCrown, OncaPapers, OncaSwipe } from '@/components/game/modes/amigo-da-onca/costume'
 import { AWARDS, formatCards } from '@/components/game/modes/amigo-da-onca/awards'
+import { decidingVotes, isUnanimous, listNames, tieNote } from '@/lib/game/modes/amigo-da-onca-awards'
 import { oncaEndSteps, oncaRoundSteps } from '@/components/game/tv-timing'
 import { useSecondsLeft } from '@/lib/hooks/use-seconds-left'
 import type { TvSceneProps } from './scenes'
 import { crowdSpots } from './crowd'
 import { fitGroups, voteGroups } from './vote-groups'
-import { TvCrowd, TvFace } from './tv-person'
+import { TvCrowd, TvFace, TvMedal, whoStyle } from './tv-person'
 import { TvRanking } from './tv-ranking'
 
 export function TvOnca({ game, resumed, onSound }: TvSceneProps) {
@@ -57,32 +59,36 @@ function Voting({ onca, players, expiresAt, resumed, onSound }: Common & { onca:
   )
 }
 
-function listNames(names: string[]) {
-  if (names.length > 3) return `${names.length} pessoas`
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : names[0]
-}
-
 /** Medidas da votação: o rosto sai da grade e pousa na carta, à esquerda. */
 const CROWD = { w: 800, h: 400 }
 const CARD = { x: -219, y: 153, w: 330 }
 const LIST = { w: 800, h: 440 }
 
+/** A fantasia assenta na cabeça (`onca-duck`). */
+const DRESS_MS = 1140
+
 function Reveal({ onca, round, players, resumed, onSound }: Common & { onca: OncaState; round: OncaRound }) {
   const winners = Object.keys(round.shares)
   const split = winners.length > 1
-  const groups = voteGroups(round.votes, winners)
+  const groups = voteGroups(decidingVotes(round), winners)
   const steps = oncaRoundSteps(round)
   const [now] = useSteps(steps)
   const step = resumed ? steps.length : now
   const landed = step > 0
   const open = Math.max(0, step - 1)
   const groupCount = groups.length
+  /** Todo mundo na mesma pessoa: depois da lista, a patada. */
+  const clawed = isUnanimous(round) && step > 2
   useEffect(() => {
     if (resumed) return
     if (step === 0) { if (!reducedMotion()) onSound('suspense') }
-    else if (step === 1) onSound(split ? 'rasgou' : 'leva')
+    else if (step === 1) {
+      onSound(split ? 'rasgou' : 'leva')
+      if (!split && !reducedMotion()) return soundAt(onSound, 'fantasia', DRESS_MS)
+    }
     else if (open <= groupCount) onSound('aberto')
-  }, [step, open, groupCount, split, resumed, onSound])
+    else if (clawed && step === 3 && !reducedMotion()) return soundAt(onSound, 'patada', CLAW_HIT_MS)
+  }, [step, open, groupCount, split, clawed, resumed, onSound])
 
   const byId = new Map(players.map((p) => [p.id, p]))
   const nick = (id: string) => byId.get(id)?.nick ?? 'Quem saiu'
@@ -91,18 +97,20 @@ function Reveal({ onca, round, players, resumed, onSound }: Common & { onca: Onc
   const onCard = crowdSpots(winners.length, split ? 380 : CARD.w, 400, split ? 170 : 220)
   const names = people.filter((p) => winners.includes(p.id)).map((p) => p.nick)
   const title = names.length ? listNames(names) : 'Quem saiu'
+  const note = tieNote(round, nick)
   const card = { theme: round.theme, number: onca.roundNumber }
-  const { font, cols, inline } = fitGroups(groups.map((g) => g.voterIds.map((id) => nick(id) + (id === g.targetId ? ' (em si)' : ''))), LIST.w, LIST.h)
+  const { font, cols, inline } = fitGroups(groups.map((g) => g.voterIds.map((id) => nick(id) + (id === g.targetId ? ' (em si)' : ''))), LIST.w, LIST.h - (note ? 66 : 0))
 
   return (
     <>
-      <div className={`tv-card-spot ${landed ? '' : 'onca-shaking'}`}>
+      <div className={`tv-card-spot ${landed ? '' : 'onca-shaking'} ${clawed && !resumed ? 'is-clawed' : ''}`}>
         {split && landed ? <OncaCardTorn {...card} text={undefined} /> : <OncaCardFace {...card} />}
       </div>
       <section className="tv-beside">
         <div className={`tv-verdict ${landed ? 'is-landed' : ''}`} aria-live="polite">
           <h1>{!landed ? round.text : split ? `${title}: meia pra cada` : `${title} levou a carta`}</h1>
           {landed && <p>{round.text}</p>}
+          {landed && note && <p className="tv-tie">{note}</p>}
         </div>
         <div className="tv-crowd" style={{ width: CROWD.w, height: CROWD.h }}>
           {people.map((p, i) => {
@@ -110,7 +118,12 @@ function Reveal({ onca, round, players, resumed, onSound }: Common & { onca: Onc
             if (!landed || k < 0) return <TvFace key={p.id} person={p} spot={grid[i]} className={landed ? 'is-gone' : 'is-nervous'} />
             const { x, y, size } = onCard[k]
             const spot = { x: CARD.x - (split ? 380 : CARD.w) / 2 + x, y: CARD.y - 200 + y, size: grid[i].size }
-            return <TvFace key={p.id} person={p} spot={spot} grow={size / grid[i].size} className="is-winner" />
+            return (
+              <TvFace key={p.id} person={p} spot={spot} grow={size / grid[i].size} className={`is-winner ${clawed && !resumed ? 'is-clawed' : ''}`}>
+                <OncaCostume theme={round.theme} person={p} still={resumed} />
+                {clawed && <OncaBandage still={resumed} />}
+              </TvFace>
+            )
           })}
         </div>
         {!landed && <p className="tv-status">E a carta vai pra...</p>}
@@ -122,8 +135,8 @@ function Reveal({ onca, round, players, resumed, onSound }: Common & { onca: Onc
                 <h2>{voterIds.length === 1 ? '1 voto' : `${voterIds.length} votos`} em {nick(targetId)}</h2>
                 <div>
                   {voterIds.map((id) => (
-                    <span key={id}>
-                      <Avatar nick={nick(id)} color={byId.get(id)?.color ?? '#141414'} size={Math.round(font * 1.85)} shadow={false} />
+                    <span key={id} style={whoStyle(byId.get(id)?.color ?? '#141414')}>
+                      <TvMedal person={{ nick: nick(id), color: byId.get(id)?.color ?? '#141414' }} size={Math.round(font * 1.85)} />
                       <b>{nick(id)}</b>{id === targetId && ' (em si)'}
                     </span>
                   ))}
@@ -133,6 +146,7 @@ function Reveal({ onca, round, players, resumed, onSound }: Common & { onca: Onc
           </ul>
         )}
       </section>
+      {clawed && <OncaSwipe still={resumed} />}
     </>
   )
 }
@@ -153,7 +167,6 @@ function End({ result, onca, players, resumed, onSound }: Common & { result: Non
   useEffect(() => {
     if (resumed || !crowned || !hasWinner) return
     onSound('coroa')
-    confetti({ disableForReducedMotion: true, particleCount: 160, spread: 100, origin: { y: 0.45 }, colors: ['#F4B53F', '#EA5A41', '#FFFFFF', '#141414'] })
   }, [crowned, hasWinner, resumed, onSound])
 
   // Depois da coroa, o baralho de quem ganhou, com as frases. Com mais de um
@@ -193,7 +206,7 @@ function End({ result, onca, players, resumed, onSound }: Common & { result: Non
     return (
       <div className="tv-deck" key={owner.id}>
         <header>
-          <TvCrowd people={[owner]} width={130} height={130} max={96} className={() => 'is-crowned'} />
+          <TvCrowd people={[owner]} width={130} height={130} max={96} className={() => 'is-crowned'} badge={() => <OncaCrown still />} />
           <div>
             <h1>As cartas de {owner.nick}</h1>
             <p>{winners.length > 1 ? 'Um dos Amigos da Onça oficiais' : 'Amigo da Onça oficial'}, com {formatCards(onca?.scores[owner.id] ?? 0)} cartas</p>
@@ -210,13 +223,15 @@ function End({ result, onca, players, resumed, onSound }: Common & { result: Non
       </div>
     )
   }
+  const title = hasWinner ? listNames(winners.map((p) => p.nick)) : 'Ninguém levou carta'
   const rows = players.filter((p) => onca && p.id in onca.scores).sort((a, b) => (onca!.scores[b.id] ?? 0) - (onca!.scores[a.id] ?? 0))
   return (
     <>
-      <div className="tv-hero">
+      <div className={`tv-hero ${resumed ? '' : 'is-crowning'}`}>
+        {hasWinner && !resumed && <OncaPapers />}
         <p>{winners.length > 1 ? 'Amigos da Onça oficiais' : 'Amigo da Onça oficial'}</p>
-        <h1>{hasWinner ? listNames(winners.map((p) => p.nick)) : 'Ninguém levou carta'}</h1>
-        <TvCrowd people={winners} width={660} height={360} max={260} className={() => 'is-crowned'} />
+        <h1>{title}</h1>
+        <TvCrowd people={winners} width={740} height={title.length > 18 ? 380 : 460} max={320} className={() => 'is-crowned'} badge={() => <OncaCrown still={resumed} />} />
       </div>
       <div className="tv-side"><TvRanking label="Cartas de cada um" people={rows} value={(id) => formatCards(onca?.scores[id] ?? 0)} lit={winners.map((w) => w.id)} /></div>
     </>

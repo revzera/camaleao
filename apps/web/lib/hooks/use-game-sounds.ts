@@ -1,7 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
-import useSound from 'use-sound'
+import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import type { Howl } from 'howler'
 
 const STORAGE_KEY = 'cml-sound'
 
@@ -18,8 +18,37 @@ const SPRITE = {
   tique: [13480, 90],
   premio: [13820, 900],
   coroa: [14970, 3400],
+  // Pistas
+  congela: [18620, 2600],
+  redemoinho: [21470, 1600],
+  bola: [23320, 1100],
+  espiada: [24670, 1800],
+  raio: [26720, 1200],
+  // Top 10 & Duvido, Quem Sabe Mais?, Bronexão e Na Medida
+  soco: [28170, 450],
+  coracao: [28870, 1200],
+  queda: [30320, 1100],
+  bro: [31670, 550],
+  crava: [32470, 500],
+  // Amigo da Onça e Conversa Fiada
+  patada: [33220, 1000],
+  nariz: [34470, 1050],
+  fisgou: [35770, 650],
+  fantasia: [36670, 350],
+  bota: [41620, 750],
+  // Camaleão, Impostor Disfarçado e Quem Sou Eu?
+  lingua: [37270, 550],
+  disfarce: [38070, 1100],
+  aureola: [39420, 750],
+  testa: [40420, 950],
 } satisfies Record<string, [number, number]>
 export type GameSound = keyof typeof SPRITE
+
+/** Toca junto com o impacto da cena. Devolve a limpeza do `useEffect`. */
+export function soundAt(onSound: (sound: GameSound) => void, sound: GameSound, ms: number) {
+  const t = setTimeout(() => onSound(sound), ms)
+  return () => clearTimeout(t)
+}
 
 /** Som pedido antes de o arquivo carregar ainda toca se chegar neste prazo. */
 const LATE_MS = 1200
@@ -40,17 +69,36 @@ export function useSoundEnabled(): [boolean, (on: boolean) => void] {
   return [on, setOn]
 }
 
+/** Meio mega de som não disputa a internet com a abertura da tela. */
+const LOAD_AFTER_MS = 1500
+
+// Um só pro app inteiro: lobby, partida e TV usam o mesmo, já carregado.
+let loading: Promise<Howl> | null = null
+let ready: Howl | null = null
+function load(): Promise<Howl> {
+  loading ??= import('howler').then(({ Howl }) => new Promise<Howl>((done, fail) => {
+    const howl = new Howl({
+      src: ['/sounds/jogo.mp3'], sprite: SPRITE, volume: 0.6,
+      onload: () => { ready = howl; done(howl) },
+      onloaderror: () => fail(new Error('O som não carregou')),
+    })
+  })).catch((err) => { loading = null; throw err }) // tenta de novo no próximo som
+  return loading
+}
+
+function playSound(sound: GameSound) {
+  if (!isOn()) return
+  if (ready) { ready.play(sound); return }
+  const at = Date.now()
+  load().then((howl) => { if (Date.now() - at < LATE_MS) howl.play(sound) }).catch(() => { /* joga sem som */ })
+}
+
 export function useGameSounds() {
-  const [soundEnabled] = useSoundEnabled()
-  const [play, { sound: loaded }] = useSound('/sounds/jogo.mp3', { sprite: SPRITE, soundEnabled, volume: 0.6 })
-  const pending = useRef<{ sound: GameSound; at: number } | null>(null)
+  const [on] = useSoundEnabled()
   useEffect(() => {
-    if (!loaded || !pending.current) return
-    if (Date.now() - pending.current.at < LATE_MS) play({ id: pending.current.sound })
-    pending.current = null
-  }, [loaded, play])
-  return useCallback((sound: GameSound) => {
-    if (loaded) play({ id: sound })
-    else pending.current = { sound, at: Date.now() }
-  }, [loaded, play])
+    if (!on || ready) return
+    const t = setTimeout(() => { load().catch(() => {}) }, LOAD_AFTER_MS)
+    return () => clearTimeout(t)
+  }, [on])
+  return playSound
 }

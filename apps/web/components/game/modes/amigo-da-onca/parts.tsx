@@ -121,10 +121,11 @@ export function OncaDeck({ cards, ownerId, label }: {
 }
 
 /** Placar em cartas. Com `votes`, mostra também quem votou em cada um. */
-export function OncaScoreboard({ onca, players, votes, winners = [] }: {
+export function OncaScoreboard({ onca, players, votes, votesLabel = 'Votos de', winners = [] }: {
   onca: OncaState
   players: Player[]
   votes?: Record<string, string>
+  votesLabel?: string
   winners?: string[]
 }) {
   const byId = new Map(players.map((p) => [p.id, p]))
@@ -144,11 +145,12 @@ export function OncaScoreboard({ onca, players, votes, winners = [] }: {
               <span className="tally-name">
                 <strong>{player.nick}</strong>
                 {voters.length > 0 && (
-                  <span className="onca-voters">
-                    <small>Votos de</small>
+                  // Muita gente se encosta, pra ninguém cair sozinho na outra linha.
+                  <span className="onca-voters" style={{ '--lap': `${Math.max(-12, Math.min(2, Math.floor(172 / Math.max(1, voters.length - 1)) - 30))}px` } as CSSProperties}>
+                    <small>{votesLabel}</small>
                     {voters.map(([id]) => {
                       const v = byId.get(id)
-                      return v && <span key={id} title={v.nick}><Avatar nick={v.nick} color={v.color} size={30} shadow={false} /></span>
+                      return v && <span key={id} title={v.nick}><Avatar nick={v.nick} color={v.color} size={30} shadow={false} disc /></span>
                     })}
                   </span>
                 )}

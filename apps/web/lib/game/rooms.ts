@@ -1,5 +1,4 @@
 import { prisma } from '@/lib/db/prisma'
-import { getRoomStats } from './engine'
 import { tvStatus } from './tv-status'
 
 // Exclui caracteres ambíguos (0/O, 1/I/L)
@@ -49,6 +48,8 @@ function publicRoomConfig(raw: unknown, isHost: boolean): Record<string, unknown
  * está digitando. Ver §5 do CLAUDE.md — o vazamento aqui era o mesmo
  * conteúdo que também não pode ir pro canal Ably (ver lobby-config/route.ts).
  */
+/** Chamado a cada poucos segundos por cada pessoa no lobby: o placar da noite
+ *  varre todas as partidas da sala, então só a página pede (`getRoomStats`). */
 export async function getRoomPublicState(code: string, viewerPlayerId?: string | null) {
   const room = await prisma.room.findUnique({
     where: { code: code.toUpperCase() },
@@ -76,9 +77,7 @@ export async function getRoomPublicState(code: string, viewerPlayerId?: string |
   })
   if (!room) return null
 
-  const stats = await getRoomStats(room.id)
-
   const config = publicRoomConfig(room.config, viewerPlayerId === room.hostPlayerId)
 
-  return { ...room, config, stats, tv: tvStatus(room.config) }
+  return { ...room, config, tv: tvStatus(room.config) }
 }

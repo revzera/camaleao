@@ -57,7 +57,7 @@ async function hostId(ctx: Helpers): Promise<string | null> {
 }
 
 /** Entrega a carta: inteira pra um, meia pra cada um se for mais de um. */
-async function award(ctx: Helpers, snap: OncaSnap, winners: string[], firstVotes: Record<string, string>): Promise<PhaseResult> {
+async function award(ctx: Helpers, snap: OncaSnap, winners: string[]): Promise<PhaseResult> {
   const each = winners.length === 1 ? 2 : 1
   const scores = { ...snap.oncaScores }
   for (const id of winners) scores[id] = (scores[id] ?? 0) + each
@@ -65,7 +65,8 @@ async function award(ctx: Helpers, snap: OncaSnap, winners: string[], firstVotes
     cardId: snap.oncaCard.id,
     text: snap.oncaCard.text,
     theme: snap.oncaCard.theme,
-    votes: firstVotes,
+    votes: snap.oncaRevote?.firstVotes ?? snap.oncaVotes,
+    ...(snap.oncaRevote ? { revote: snap.oncaVotes } : {}),
     shares: Object.fromEntries(winners.map((id) => [id, each])),
   }
   await ctx.updateSnap({
@@ -86,11 +87,11 @@ async function closeVoting(ctx: Helpers, snap: OncaSnap): Promise<PhaseResult> {
   if (snap.oncaRevote) {
     // Revota sem nenhum voto mantém o empate.
     const winners = top.length > 0 ? top : snap.oncaRevote.candidates
-    return award(ctx, snap, winners, snap.oncaRevote.firstVotes)
+    return award(ctx, snap, winners)
   }
 
   if (top.length === 0) throw new Error('Ninguém votou ainda')
-  if (top.length === 1) return award(ctx, snap, top, snap.oncaVotes)
+  if (top.length === 1) return award(ctx, snap, top)
 
   await ctx.updateSnap({
     oncaRevote: { candidates: top, firstVotes: snap.oncaVotes },
@@ -216,9 +217,9 @@ async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
   if (ctx.phase !== 'cardVoting') return
 
   if (snap.oncaRevote) {
-    const { candidates, firstVotes } = snap.oncaRevote
+    const { candidates } = snap.oncaRevote
     if (candidates.length === 0) { await nextCard(ctx, snap); return }
-    if (candidates.length === 1) { await award(ctx, snap, candidates, firstVotes); return }
+    if (candidates.length === 1) { await award(ctx, snap, candidates); return }
   }
   if (active.every((id) => votes[id])) await closeVoting(ctx, snap)
 }

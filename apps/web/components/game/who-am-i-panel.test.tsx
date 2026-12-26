@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useAblyEvent } from '@/lib/realtime/client'
 import { PhaseCharacterAssign, WhoAmIMainScreen, WhoAmIRevealView } from './who-am-i-panel'
 
 vi.mock('@/lib/realtime/client', () => ({
@@ -186,6 +187,59 @@ describe('WhoAmIMainScreen', () => {
   })
 })
 
+describe('a carta na testa', () => {
+  const me = { nick: 'Léo', color: '#222222' }
+  const others = [{ playerId: 'p1', nick: 'Ana', color: '#111111', character: 'Batman', image: null, solved: false }]
+  function setup(correct: boolean, onTv = false) {
+    let solved = false
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.includes('/others')) return jsonResponse({ others })
+      if (url.includes('/guess-status')) return jsonResponse({ attempts: 1, solved, solvedOrder: solved ? 1 : null, solvedCount: 0, ...(solved ? { character: 'Superman', image: null } : {}) })
+      if (url.includes('/character-guess')) { solved = correct; return jsonResponse({ correct, attempts: 1 }) }
+      return jsonResponse({ text: '' })
+    }))
+    return render(<WhoAmIMainScreen gameId="g1" roomCode="AB12" me={me} isHost={false} onAdvance={vi.fn()} loading={false} onTv={onTv} />)
+  }
+  async function guess() {
+    await userEvent.click(await screen.findByText('Acho que sei quem eu sou!'))
+    await userEvent.type(screen.getByPlaceholderText('Ex: Sherlock Holmes'), 'super')
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar palpite' }))
+  }
+  const attempt = (data: object) => act(async () => {
+    const calls = vi.mocked(useAblyEvent).mock.calls.filter((c) => c[1] === 'guess:attempt')
+    calls.at(-1)![2]({ id: 'm1', data } as never)
+  })
+
+  it('acertou: vira no celular de quem acertou, sem tapar toque', async () => {
+    const { container } = setup(true)
+    await guess()
+    await waitFor(() => expect(container.querySelector('.tst-show')).toHaveTextContent(/Você descobriu!.*Superman/))
+  })
+  it('errou: nada de carta, só o campo dizendo não', async () => {
+    const { container } = setup(false)
+    await guess()
+    await screen.findByRole('alert')
+    expect(container.querySelector('.tst')).toBeNull()
+    expect(container.querySelector('.who-guess')).toHaveClass('is-no-1')
+  })
+  it('no celular dos outros a carta só vem no acerto, e nunca a da própria pessoa', async () => {
+    const { container } = setup(false)
+    await waitFor(() => expect(screen.getByText('Ana')).toBeInTheDocument())
+    await attempt({ playerId: 'p1', nick: 'Ana', color: '#111111', correct: false })
+    expect(container.querySelector('.tst')).toBeNull()
+    expect(container).not.toHaveTextContent('Batman')
+    await attempt({ playerId: 'p1', nick: 'Ana', color: '#111111', correct: true })
+    expect(container.querySelector('.tst')).toHaveTextContent('Batman')
+    expect(container).not.toHaveTextContent('Superman')
+  })
+  it('com a TV ligada o aviso fica só na TV', async () => {
+    const { container } = setup(false, true)
+    await waitFor(() => expect(screen.getByText('Ana')).toBeInTheDocument())
+    await attempt({ playerId: 'p1', nick: 'Ana', color: '#111111', correct: true })
+    expect(container.querySelector('.tst')).toBeNull()
+  })
+})
+
 describe('WhoAmIRevealView', () => {
   const characters = [
     { playerId: 'p1', nick: 'Ana', color: '#111', character: 'Batman', image: null, note: 'sombrio', solved: true, solvedOrder: 1 },
@@ -207,5 +261,18 @@ describe('WhoAmIRevealView', () => {
 
     rerender(<WhoAmIRevealView characters={characters} currentPlayerId="p2" isHost onReset={vi.fn()} loading={false} />)
     expect(screen.getByText('Jogar de novo')).toBeInTheDocument()
+  })
+
+  it('no fim, a carta vira pra quem não descobriu ou acertou por último; com TV ou reabrindo, não', () => {
+    const show = (me: string, fresh: boolean, list = characters) => {
+      const { container, unmount } = render(<WhoAmIRevealView characters={list} currentPlayerId={me} isHost={false} onReset={vi.fn()} loading={false} fresh={fresh} />)
+      const text = container.querySelector('.tst-show')?.textContent ?? null
+      unmount()
+      return text
+    }
+    expect(show('p2', true)).toMatch(/Você era.*Superman/)
+    expect(show('p1', true)).toBeNull()
+    expect(show('p2', false)).toBeNull()
+    expect(show('p2', true, [characters[0], { ...characters[1], solved: true, solvedOrder: 2 }])).toMatch(/Você descobriu!.*Superman/)
   })
 })

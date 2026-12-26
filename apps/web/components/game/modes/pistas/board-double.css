@@ -1,0 +1,8 @@
+@import './double.css';
+/* Dobro no tabuleiro: o raio cai no boneco no meio da caminhada e ele segue com a corrente. */
+.pis-strike { position: absolute; left: 50%; bottom: 60px; width: 0; }
+.pis-strike > svg { position: absolute; overflow: visible; }
+.pis-strike > svg:first-child { left: -52px; bottom: 0; width: 120px; transform-origin: 43% 100%; animation: dbl-strike 0.5s linear both; }
+.pis-strike > svg:last-child { left: -55px; bottom: 100px; width: 110px; animation: pis-2x 0.4s 0.12s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+.pis-charged { --u: 4px; left: -18px; top: 6px; width: 136px; height: 140px; z-index: 1; }
+@keyframes pis-2x { from { transform: scale(2.200) rotate(-30deg); opacity: 0; } }

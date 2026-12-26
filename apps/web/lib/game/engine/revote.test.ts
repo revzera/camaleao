@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { prisma } from '@/lib/db/prisma'
-import { startGame, advancePhase, submitVote } from './index'
+import { startGame, advancePhase, getPublicGameState, submitVote } from './index'
 import { createTestRoom, cleanupTestRoom, playThroughClueGiving } from '../testing/db-helpers'
 
 
@@ -42,6 +42,8 @@ describe('revoto em caso de empate (winRule TIE_REVOTE)', () => {
     expect(gameState?.phase).toBe('voting')
     const snap = gameState?.configSnap as Record<string, unknown>
     expect(snap.revoteCount).toBe(1)
+
+    expect((await getPublicGameState(game.id))?.votingRound).toBe(1)
 
     // Votos antigos foram limpos — ninguém votou ainda nesta nova rodada.
     const remainingVotes = await prisma.vote.count({ where: { gameId: game.id } })

@@ -9,10 +9,12 @@ import type { GameSound } from '@/lib/hooks/use-game-sounds'
 import { fiadaRoundSteps, revealAt, revealScenes } from '@/components/tv/fiada-timing'
 import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
 import { gainsOf, type FiadaGain } from '@/lib/game/modes/conversa-fiada-rules'
-import { FiadaCard, FiadaLies, FiadaScores, FiadaWord, people, type SendFiada } from './parts'
+import { MyFate } from './bait'
+import { FiadaCard, FiadaLies, FiadaScores, FiadaWord, type SendFiada } from './parts'
 
 const BECAUSE: Record<FiadaGain['why'], (points: number) => string> = {
-  enganou: (n) => `enganou ${people(n)}`,
+  // Quantos caíram já está no título.
+  enganou: (n) => (n === 1 ? 'ponto' : 'pontos'),
   achou: () => 'achou a verdadeira',
   sabia: () => 'sabia e escreveu a certa',
 }
@@ -72,6 +74,9 @@ export function PhaseFiadaReveal({ fiada, round, players, currentPlayerId, isHos
   }
 
   const gains = gainsOf(round, currentPlayerId)
+  const me = players.find((p) => p.id === currentPlayerId)
+  const fooled = gains.find((g) => g.why === 'enganou')?.points ?? 0
+  const fell = !gains.length && round.options.some((o) => !o.truth && o.voterIds.includes(currentPlayerId))
   const all = scenes.flat()
   const truth = all[all.length - 1]
   // Primeiro o que é da pessoa. As mentiras ficam resumidas, a que mais enganou em cima.
@@ -79,6 +84,7 @@ export function PhaseFiadaReveal({ fiada, round, players, currentPlayerId, isHos
     <div className="phase">
       {fiada.activePlayerIds.includes(currentPlayerId) && (
         <section className="fia-me">
+          {me && (fooled > 0 || fell) && <MyFate me={me} fooled={fooled} />}
           <h2>{headline(round, gains, players, currentPlayerId)}</h2>
           {gains.map(({ why, points }) => <p key={why}><b>+{points}</b> {BECAUSE[why](points)}</p>)}
           {gains.length === 0 && <p>Sem pontos nesta palavra</p>}

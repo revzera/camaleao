@@ -17,7 +17,6 @@
 .tvm-walker { position: absolute; left: 50%; top: 14%; width: 0; height: 73%; transform-origin: 50% 100%; }
 .tvm-walker i { position: absolute; left: -52px; top: 0; line-height: 0; animation: tvm-sway-back 6s ease-in-out infinite alternate; }
 .tvm-dial .med-gain { padding: 0 8px 2px; border-radius: 16px; font-size: 21px; }
-.tvm-dial .med-more { font-size: 22px; }
 
 .tvm-sides { position: absolute; left: 48px; top: 592px; width: 800px; }
 .tvm-sides .med-sides { gap: 40px; font-size: 33px; line-height: 1.05; }
@@ -42,6 +41,14 @@
 .tvm-side .is-longer .tv-nick, .tvm-end .is-longer .tv-nick { padding-inline: 7px; font-size: clamp(13px, calc(var(--head) * 0.2), 22px); }
 .tvm-side .is-longest .tv-nick, .tvm-end .is-longest .tv-nick { max-width: calc(var(--head) * 1.7); padding-inline: 6px; font-size: clamp(13px, calc(var(--head) * 0.17), 18px); }
 .tvm-gain { display: inline-block; margin-right: 8px; padding: 0 8px 1px; border-radius: 12px; background: #fff; color: #141414; font-size: 0.8em; animation: reveal-pop 0.4s ease-out both; }
+
+/* Muita gente: tudo vai um pouco pra esquerda, e o placar ganha duas colunas. */
+.is-packed.tvm-dial { left: 88px; }
+.is-packed.tvm-sides, .is-packed.tvm-foot { width: 720px; }
+.is-packed.tvm-side { width: 456px; }
+.is-packed .tvm-board { grid-auto-flow: column; grid-template-rows: repeat(var(--rows), auto); grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+.is-packed .tvm-board li { position: relative; gap: 8px; padding-right: 12px; }
+.is-packed .tvm-gain { position: absolute; left: 10px; bottom: -6px; z-index: 1; margin: 0; padding: 0 6px 1px; border-radius: 10px; font-size: 20px; line-height: 1.1; box-shadow: 0 0 0 2px #141414; }
 
 .tvm-end { position: absolute; left: 48px; top: 32px; width: 790px; text-align: center; }
 .tvm-end h1 { height: 84px; display: grid; place-items: center; font-size: 66px; font-weight: 800; line-height: 1; letter-spacing: -0.055em; text-wrap: balance; overflow-wrap: anywhere; animation: reveal-pop 0.45s ease-out both; }

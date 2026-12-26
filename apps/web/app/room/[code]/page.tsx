@@ -2,10 +2,8 @@ import { notFound } from 'next/navigation'
 import { headers } from 'next/headers'
 import { getPlayerId } from '@/lib/session'
 import { getRoomPublicState } from '@/lib/game/rooms'
-import { getActiveGame, getPublicGameState } from '@/lib/game/engine'
-import { JoinForm } from '@/components/lobby/join-form'
-import { LobbyRealtime } from '@/components/lobby/lobby-realtime'
-import { GameScreen } from '@/components/game/game-screen'
+import { getCurrentGame, getPublicGameState, getRoomStats } from '@/lib/game/engine'
+import { GameScreen, JoinForm, LobbyRealtime } from '@/components/room-screens'
 
 interface PageProps {
   params: Promise<{ code: string }>
@@ -36,14 +34,15 @@ export default async function RoomPage({ params }: PageProps) {
 
   // ── Em jogo ──
   if (room.status === 'IN_GAME') {
-    const activeGame = await getActiveGame(room.id)
-    if (activeGame) {
-      const gameState = await getPublicGameState(activeGame.id)
+    const current = await getCurrentGame(room.id)
+    if (current) {
+      const gameState = await getPublicGameState(current.id)
       if (gameState) {
         return (
           <GameScreen
+            key={current.id}
             roomCode={roomCode}
-            gameId={activeGame.id}
+            gameId={current.id}
             initialState={gameState}
             currentPlayerId={currentPlayer.id}
             isHost={currentPlayer.isHost}
@@ -60,7 +59,7 @@ export default async function RoomPage({ params }: PageProps) {
     <LobbyRealtime
       roomCode={roomCode}
       initialPlayers={room.players}
-      initialStats={room.stats}
+      initialStats={await getRoomStats(room.id)}
       currentPlayerId={currentPlayer.id}
       currentNick={currentPlayer.nick}
       isHost={currentPlayer.isHost}

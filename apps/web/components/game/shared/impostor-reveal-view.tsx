@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState, type ComponentProps } from 'react'
 import { RotateCcw } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import { ReplayBar } from '@/components/ui/action-bar'
@@ -8,9 +8,36 @@ import { GameCard } from '@/components/table/game-card'
 import { CardText } from '@/components/table/card-text'
 import { Avatar } from '@/components/ui/avatar'
 import type { GameState, Player, Clue } from '@/components/game/game-types'
+import { PhoneUnmask, phoneBeats } from '@/components/game/shared/unmask'
+import type { GameSound } from '@/lib/hooks/use-game-sounds'
 import { ClueList } from '@/components/game/shared/clue-turn-ui'
 
-export function ImpostorRevealView({
+/** Sem TV, o celular conta quem era antes de mostrar o resultado. */
+export function ImpostorRevealView({ fresh = false, guesserId = null, currentPlayerId, onSound, ...rest }: ComponentProps<typeof Result> & {
+  /** A pessoa viu a votação acabar. Quem abriu a tela depois vai direto pro resultado. */
+  fresh?: boolean
+  guesserId?: string | null
+  currentPlayerId?: string
+  onSound?: (sound: GameSound) => void
+}) {
+  const { result, players, modeId, settled } = rest
+  const [beats] = useState(() => (fresh && !settled ? phoneBeats({ result, guesserId }) : []))
+  const [told, setTold] = useState(beats.length === 0)
+  useEffect(() => { if (told && fresh && !settled) onSound?.('fim') }, [told, fresh, settled, onSound])
+  if (told) return <Result {...rest} />
+  return (
+    <PhoneUnmask
+      modeId={modeId} beats={beats}
+      suspect={players.find((p) => p.id === result.eliminatedId)}
+      impostors={players.filter((p) => result.impostorIds.includes(p.id))}
+      otherName={modeId === 'hidden-name' ? String(result.revealSecrets?.impostor?.name ?? '') : undefined}
+      mine={result.eliminatedId === currentPlayerId}
+      onSound={onSound} onDone={() => setTold(true)}
+    />
+  )
+}
+
+function Result({
   result,
   players,
   clues,
@@ -21,6 +48,7 @@ export function ImpostorRevealView({
   onReset,
   loading,
   hostNick,
+  settled = false,
 }: {
   result: NonNullable<GameState['result']>
   players: Player[]
@@ -32,6 +60,8 @@ export function ImpostorRevealView({
   onReset: () => void
   loading: boolean
   hostNick?: string
+  /** A TV já fez a festa. */
+  settled?: boolean
 }) {
   const civ = result.winner === 'civilian'
   // Partida anulada: o impostor saiu ou sobrou pouca gente.
@@ -67,7 +97,7 @@ export function ImpostorRevealView({
     const burst = (opts: Parameters<typeof confetti>[0]) =>
       confetti({ disableForReducedMotion: true, ...opts })
 
-    if (voided) return
+    if (voided || settled) return
     if (civ) {
       burst({ particleCount: 90, spread: 65, origin: { y: 0.55 }, colors: ['#1E8F76', '#F4B53F', '#FFFFFF', '#3A47A6'] })
       setTimeout(() => {
@@ -126,7 +156,7 @@ export function ImpostorRevealView({
                   <small>levou {voters.length} {voters.length === 1 ? 'voto' : 'votos'}</small>
                 </span>
                 <span className="tally-voters">
-                  {voters.map((v) => <span key={v.id} title={v.nick}><Avatar nick={v.nick} color={v.color} size={34} shadow={false} /></span>)}
+                  {voters.map((v) => <span key={v.id} title={v.nick}><Avatar nick={v.nick} color={v.color} size={34} shadow={false} disc /></span>)}
                 </span>
               </li>
             ))}

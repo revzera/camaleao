@@ -7,6 +7,9 @@ import { Input } from '@/components/ui/input'
 import { Avatar } from '@/components/ui/avatar'
 import { textOn } from '@/components/ui/text-on'
 import { GameCard, GameCardBack } from '@/components/table/game-card'
+import { fitText } from '@/components/tv/fit'
+import { Forehead, ForeheadShow } from '@/components/game/who-am-i-forehead'
+import { useCharacterImage } from '@/components/game/use-character-image'
 import { useAblyEvent } from '@/lib/realtime/client'
 import { postAction } from '@/lib/hooks/use-game-action'
 import { ActionError } from '@/components/ui/action-error'
@@ -25,20 +28,15 @@ type WhoAmIState =
       totalVoters: number
     }
 
-/** Carta do personagem: foto e nome. Sem foto (ou se ela falhar), a inicial. */
+/** Carta do personagem: foto e nome. Sem foto (ou se ela falhar), o nome toma a
+ *  carta inteira. */
 function CharacterCard({ image, name, children }: { image?: string | null; name: string; children?: React.ReactNode }) {
-  const [failed, setFailed] = useState(false)
+  const photo = useCharacterImage(image)
   return (
     <span className="who-card">
-      <span className="who-photo">
-        {image && !failed ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt="" onError={() => setFailed(true)} />
-        ) : (
-          <span aria-hidden>{(name || '?').slice(0, 1)}</span>
-        )}
-      </span>
-      <span className="who-name" style={{ fontSize: name.length > 16 ? 16 : 19 }}>{name}</span>
+      {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+      {photo && <span className="who-photo"><img {...photo} /></span>}
+      <span className={`who-name ${photo ? '' : 'is-alone'}`} style={{ fontSize: photo ? (name.length > 16 ? 16 : 19) : fitText(name, 118, 128, 46, 15) }}>{name}</span>
       {children}
     </span>
   )
@@ -210,7 +208,7 @@ interface OtherCharacter { playerId: string; nick: string; color: string; charac
 
 // Toast de tentativa de palpite — fica visível um bom tempo (leitura
 // tranquila) e sai com fade, em vez de sumir seco quando o array é filtrado.
-function GuessToastItem({ nick, color, correct, onDone }: { nick: string; color: string; correct: boolean; onDone: () => void }) {
+function GuessToastItem({ nick, color, correct, card, onDone }: { nick: string; color: string; correct: boolean; card?: { character: string; image: string | null }; onDone: () => void }) {
   const [leaving, setLeaving] = useState(false)
 
   useEffect(() => {
@@ -230,12 +228,12 @@ function GuessToastItem({ nick, color, correct, onDone }: { nick: string; color:
           : 'impostor-flash-in 0.4s cubic-bezier(0.2,0,0.1,1) forwards',
       }}
     >
-      <Avatar nick={nick} color={color} size={30} shadow={false} />
+      {correct && card ? <Forehead who={{ nick, color, ...card }} size={62} delay={300} /> : <Avatar nick={nick} color={color} size={30} shadow={false} />}
       <span style={{
         fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 16, lineHeight: 1.25,
         color: correct ? textOn(color) : '#FFFFFF',
       }}>
-        {correct ? `${nick} descobriu quem é! 🎉` : `${nick} chutou e errou`}
+        {correct ? `${nick} descobriu quem é!` : `${nick} chutou e errou`}
       </span>
     </div>
   )
@@ -248,13 +246,18 @@ export function WhoAmIMainScreen({
   isHost,
   onAdvance,
   loading,
+  onTv = false,
+  me,
 }: {
   gameId: string
   roomCode: string
+  me?: { nick: string; color: string }
   sessionMode?: 'local' | 'online'
   isHost: boolean
   onAdvance: () => void
   loading: boolean
+  /** A TV anuncia os chutes de todo mundo. */
+  onTv?: boolean
 }) {
   const [others, setOthers] = useState<OtherCharacter[]>([])
   const [note, setNote] = useState('')
@@ -265,7 +268,8 @@ export function WhoAmIMainScreen({
   const [revealed, setRevealed] = useState(sessionMode === 'online')
   const [confirmEnd, setConfirmEnd] = useState(false)
 
-  const [guessStatus, setGuessStatus] = useState<{ attempts: number; solved: boolean; solvedOrder: number | null; solvedCount: number } | null>(null)
+  const [guessStatus, setGuessStatus] = useState<{ attempts: number; solved: boolean; solvedOrder: number | null; solvedCount: number; character?: string; image?: string | null } | null>(null)
+  const [justSolved, setJustSolved] = useState(false)
   const [guessOpen, setGuessOpen] = useState(false)
   const [guessInput, setGuessInput] = useState('')
   const [guessLoading, setGuessLoading] = useState(false)
@@ -275,7 +279,7 @@ export function WhoAmIMainScreen({
 
   // Toasts de tentativa de palpite (certo ou errado) — visíveis pra sala
   // inteira, pra desencorajar ficar chutando às escondidas até acertar.
-  const [guessToasts, setGuessToasts] = useState<{ id: string; nick: string; color: string; correct: boolean }[]>([])
+  const [guessToasts, setGuessToasts] = useState<{ id: string; playerId?: string; nick: string; color: string; correct: boolean }[]>([])
 
   const refetchOthers = useCallback(async () => {
     const res = await fetch(`/api/games/${gameId}/others`)
@@ -297,7 +301,7 @@ export function WhoAmIMainScreen({
     const d = msg.data as { playerId?: string; nick?: string; color?: string; correct?: boolean } | null
     if (!d?.nick) return
     const toastId = msg.id ?? `${d.playerId}-${Date.now()}`
-    setGuessToasts((prev) => [...prev, { id: toastId, nick: d.nick!, color: d.color ?? 'var(--color-ink)', correct: !!d.correct }])
+    setGuessToasts((prev) => [...prev, { id: toastId, playerId: d.playerId, nick: d.nick!, color: d.color ?? 'var(--color-ink)', correct: !!d.correct }])
     if (d.correct) {
       refetchGuessStatus()
       refetchOthers()
@@ -329,9 +333,12 @@ export function WhoAmIMainScreen({
         setGuessInput('')
         setGuessOpen(false)
         await refetchGuessStatus()
+        setJustSolved(true)
+        try { navigator.vibrate?.([60, 40, 60, 40, 200]) } catch { /* sem suporte */ }
       } else {
         setLastAttempts(data.attempts ?? 0)
         setGuessWrong(true)
+        try { navigator.vibrate?.(180) } catch { /* sem suporte */ }
       }
     } catch {
       setGuessError('Não enviou. Confira a internet e tente de novo.')
@@ -363,7 +370,10 @@ export function WhoAmIMainScreen({
 
   return (
     <div className="phase">
-      {guessToasts.length > 0 && (
+      {justSolved && me && guessStatus?.character && (
+        <ForeheadShow who={{ ...me, character: guessStatus.character, image: guessStatus.image }} title="Você descobriu!" party />
+      )}
+      {!onTv && guessToasts.length > 0 && (
         <div style={{
           position: 'fixed', top: 14, left: '50%', transform: 'translateX(-50%)', zIndex: 60,
           display: 'flex', flexDirection: 'column', gap: 8, width: 'min(90vw, 340px)', pointerEvents: 'none',
@@ -374,6 +384,7 @@ export function WhoAmIMainScreen({
               nick={t.nick}
               color={t.color}
               correct={t.correct}
+              card={others.find((o) => o.playerId === t.playerId)}
               onDone={() => setGuessToasts((prev) => prev.filter((x) => x.id !== t.id))}
             />
           ))}
@@ -438,7 +449,7 @@ export function WhoAmIMainScreen({
             <Trophy size={22} /> Você descobriu quem é! {guessStatus.solvedOrder ? `(${guessStatus.solvedOrder}º lugar)` : ''}
           </p>
         ) : guessOpen ? (
-          <div className="who-guess">
+          <div className={`who-guess ${guessWrong ? `is-no-${lastAttempts % 2}` : ''}`}>
             <div>
               <strong>Quem você acha que é?</strong>
               <button type="button" className="cml-icon-btn" aria-label="Fechar palpite" onClick={() => { setGuessOpen(false); setGuessWrong(false) }}>
@@ -490,20 +501,28 @@ export function WhoAmIRevealView({
   isHost,
   onReset,
   loading,
+  fresh = false,
 }: {
   characters: WhoAmICharacterReveal[]
   currentPlayerId: string
   isHost: boolean
   onReset: () => void
   loading: boolean
+  /** A partida acabou agora, e sem TV contando. */
+  fresh?: boolean
 }) {
+  const me = characters.find((c) => c.playerId === currentPlayerId)
+  // Quem já tinha descoberto viu a própria carta virar. O último a acertar não:
+  // o acerto dele encerra a partida.
+  const [news] = useState(() => fresh && !!me?.character && (!me.solved || me.solvedOrder === characters.length))
   return (
     <div className="phase phase--center">
+      {news && me && <ForeheadShow who={me} title={me.solved ? 'Você descobriu!' : 'Você era...'} party={me.solved} />}
       <h1 className="phase-title phase-title--big">Quem era quem</h1>
       <ul className="tally">
         {[...characters].sort((a, b) => (a.solvedOrder ?? 99) - (b.solvedOrder ?? 99)).map((c) => (
           <li key={c.playerId} className={c.playerId === currentPlayerId ? 'is-culprit' : undefined}>
-            <CharacterPhoto image={c.image} label={c.character ?? c.nick} />
+            <CharacterPhoto character={c} />
             <span className="tally-name">
               <small>{c.playerId === currentPlayerId ? 'Você era' : `${c.nick} era`}</small>
               <strong>{c.character ?? '—'}</strong>
@@ -522,14 +541,13 @@ export function WhoAmIRevealView({
   )
 }
 
-function CharacterPhoto({ image, label }: { image?: string | null; label: string }) {
-  const [failed, setFailed] = useState(false)
+/** Sem foto fica o rosto da pessoa: o nome do personagem já está do lado. */
+function CharacterPhoto({ character: c }: { character: WhoAmICharacterReveal }) {
+  const photo = useCharacterImage(c.image)
   return (
     <span className="who-mini">
-      {image && !failed ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={image} alt="" onError={() => setFailed(true)} />
-      ) : <span aria-hidden>{(label || '?').slice(0, 1)}</span>}
+      {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+      {photo ? <img {...photo} /> : <Avatar nick={c.nick} color={c.color} size={52} shadow={false} disc />}
     </span>
   )
 }

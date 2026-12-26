@@ -8,12 +8,19 @@ import { Input } from '@/components/ui/input'
 import { TableRing } from '@/components/table/table-ring'
 import { GameCard } from '@/components/table/game-card'
 import type { GameState } from '@/components/game/game-types'
+import { teamColor } from '@/components/game/modes/who-knows-you/team-color'
+import { LookAtTv } from '@/components/game/tv-watch'
 
 export function teamLabel(teamId: string, teamNames?: Record<string, string> | null): string {
   const custom = teamNames?.[teamId]
   if (custom) return custom
   const n = teamId.match(/\d+/)?.[0]
   return n ? `Time ${n}` : teamId
+}
+
+/** A bolinha na cor do time, a mesma da TV. */
+export function TeamDot({ teamId }: { teamId: string }) {
+  return <i className="team-dot" style={{ background: teamColor(teamId) }} aria-hidden />
 }
 
 const QUESTION_TAGS: Record<string, string> = {
@@ -23,7 +30,14 @@ const QUESTION_TAGS: Record<string, string> = {
 }
 
 /** Rodada e placar dos times numa linha só. */
-export function TeamScoresRow({ game, currentPlayerId }: { game: GameState; currentPlayerId?: string }) {
+export function TeamScoresRow({ game, currentPlayerId, scores, up }: {
+  game: GameState
+  currentPlayerId?: string
+  /** Na revelação, o placar já com o que saiu nesta rodada. */
+  scores?: Record<string, number>
+  /** O time que acabou de pontuar. */
+  up?: string | null
+}) {
   const teams = game.teams ?? {}
   return (
     <div>
@@ -34,8 +48,8 @@ export function TeamScoresRow({ game, currentPlayerId }: { game: GameState; curr
       <ul className="team-scores">
         {Object.keys(teams).map((teamId) => (
           <li key={teamId} className={teams[teamId].some((m) => m.playerId === currentPlayerId) ? 'is-mine' : undefined}>
-            <span>{teamLabel(teamId, game.teamNames)}</span>
-            <strong>{game.teamScores?.[teamId] ?? 0}</strong>
+            <span><TeamDot teamId={teamId} />{teamLabel(teamId, game.teamNames)}</span>
+            <strong key={up === teamId ? 'subiu' : 'placar'} className={up === teamId ? 'brx-up' : undefined}>{(scores ?? game.teamScores)?.[teamId] ?? 0}</strong>
           </li>
         ))}
       </ul>
@@ -54,6 +68,7 @@ export function PhaseTeamAnswering({
   isHost,
   onSkipPending,
   onRenameTeam,
+  onTv = false,
 }: {
   game: GameState
   currentPlayerId: string
@@ -65,6 +80,8 @@ export function PhaseTeamAnswering({
   isHost: boolean
   onSkipPending: () => void
   onRenameTeam: (teamId: string, name: string) => void
+  /** O placar e quem já respondeu estão na TV. */
+  onTv?: boolean
 }) {
   const teams = game.teams ?? {}
   const myTeamId = Object.keys(teams).find((tId) => teams[tId].some((p) => p.playerId === currentPlayerId))
@@ -121,7 +138,7 @@ export function PhaseTeamAnswering({
           </div>
         ) : (
           <button type="button" className="cml-btn cml-btn--ghost" style={{ alignSelf: 'center' }} onClick={startRenaming}>
-            {myTeamId ? teamLabel(myTeamId, game.teamNames) : ''} <Pencil size={16} aria-label="Trocar o nome" />
+            {myTeamId && <TeamDot teamId={myTeamId} />}{myTeamId ? teamLabel(myTeamId, game.teamNames) : ''} <Pencil size={16} aria-label="Trocar o nome" />
           </button>
         )}
         <TableRing people={table} meId={currentPlayerId}>
@@ -142,7 +159,7 @@ export function PhaseTeamAnswering({
 
   return (
     <div className="phase phase--fill">
-      <TeamScoresRow game={game} currentPlayerId={currentPlayerId} />
+      {!onTv && <TeamScoresRow game={game} currentPlayerId={currentPlayerId} />}
 
       {alreadyAnswered ? (
         <h2 className="phase-title">Resposta enviada!</h2>
@@ -157,7 +174,7 @@ export function PhaseTeamAnswering({
       )}
 
       {/* Só o próprio time senta aqui: é com ele que a resposta precisa bater. */}
-      <TableRing
+      {onTv && alreadyAnswered ? <LookAtTv /> : <TableRing
         people={table}
         meId={currentPlayerId}
         height={givesCard ? undefined : 'clamp(310px, 42dvh, 420px)'}
@@ -168,7 +185,7 @@ export function PhaseTeamAnswering({
         toss={givesCard ? { givenTo, disabled: loading } : undefined}
       >
         <GameCard art modeId="who-knows-you" className="toss-card">{givesCard ? 'É a sua cara' : 'Pensem igual'}</GameCard>
-      </TableRing>
+      </TableRing>}
 
       {alreadyAnswered ? (
         <>

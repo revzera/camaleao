@@ -61,12 +61,12 @@ describe('getRoomPublicState', () => {
     expect((anonymousView?.config as Record<string, unknown> | null)?.customFieldValues).toBeUndefined()
   })
 
-  it('inclui a lista de jogadores e stats', async () => {
+  it('inclui a lista de jogadores, sem varrer o histórico da noite', async () => {
     const { room } = await createTestRoom(['Ana', 'Bia', 'Caio'])
     roomId = room.id
 
     const state = await getRoomPublicState(room.code)
     expect(state?.players).toHaveLength(3)
-    expect(state?.stats).toBeDefined()
+    expect(state).not.toHaveProperty('stats')
   })
 })

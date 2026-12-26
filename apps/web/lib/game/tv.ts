@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers'
 import { prisma } from '@/lib/db/prisma'
-import { getPublicGameState } from '@/lib/game/engine'
+import { getGameWire } from '@/lib/game/wire'
 import { getRoomPublicState } from '@/lib/game/rooms'
 import { getRoomChannel } from '@/lib/realtime/server'
 import { signValue, verifyValue } from '@/lib/session'
@@ -45,7 +45,7 @@ export async function loadTvState(roomId: string) {
       : null,
   ])
   if (!room) return null
-  const game = latest ? await getPublicGameState(latest.id) : null
+  const game = latest ? await getGameWire(latest.id) : null
   return { room, game, serverNow: Date.now() }
 }
 export type TvState = NonNullable<Awaited<ReturnType<typeof loadTvState>>>

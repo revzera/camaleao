@@ -14,6 +14,8 @@ import { GuestTable } from './guest-table'
 import { InviteButtons } from './invite'
 import { FacePicker } from './face-picker'
 import { PlayerFaces } from '@/components/ui/player-faces'
+import { preloadMode } from '@/components/game/mode-screens'
+import { useLiveRefresh } from '@/lib/hooks/use-live-refresh'
 import { useMyFace } from '@/lib/hooks/use-my-face'
 import { Sheet } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
@@ -344,7 +346,7 @@ function withWish(all: Record<string, string>, playerId: string, modeId: string 
 export function LobbyRealtime({
   roomCode,
   initialPlayers,
-  initialStats,
+  initialStats: stats,
   currentPlayerId,
   currentNick,
   isHost: isHostAtLoad,
@@ -366,7 +368,6 @@ export function LobbyRealtime({
   // "Quero ser o host": id de quem pediu -> quando.
   const [hostAsks, setHostAsks] = useState<Record<string, number>>((cfg.hostAsks as Record<string, number>) ?? {})
   const [passing, setPassing] = useState(false)
-  const [stats, setStats] = useState<RoomStats>(initialStats)
   const [sessionMode, setSessionMode] = useState<'local' | 'online'>(initialSessionMode)
   // Convidado espiando outro jogo; null = acompanhando a escolha do host.
   const [viewId, setViewId] = useState<string | null>(null)
@@ -474,37 +475,26 @@ export function LobbyRealtime({
     // jogo já começou, via /me.
   }, [isHost])
 
-  const refetch = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/rooms/${roomCode}`)
-      if (!res.ok) return
-      const data = await res.json()
-      // A partida já começou (ex.: perdemos o evento game:started porque a
-      // conexão Ably caiu bem nessa hora — mobile em background, rede
-      // instável). O componente de lobby não sabe montar a tela de jogo
-      // sozinho; só um refresh do server component faz a troca.
-      if (data.status === 'IN_GAME') {
-        router.refresh()
-        return
-      }
-      setPlayers(data.players)
-      setStats(data.stats ?? {})
-      if (data.sessionMode) setSessionMode(data.sessionMode)
-      setTv(data.tv ?? null)
-      setWishes(data.config?.wishes ?? {})
-      setHostAsks(data.config?.hostAsks ?? {})
-      // Se o aviso do host saiu antes de a conexão abrir, é aqui que chega.
-      applyConfig({ ...data.config, modeId: data.modeId })
-    } catch { /* ignora */ }
-  }, [roomCode, router, applyConfig])
-
-  // Rede de segurança independente do Ably: mesmo que o evento game:started
-  // nunca chegue (aba em background, socket suspenso), o lobby confere o
-  // status real no Postgres a cada poucos segundos.
-  useEffect(() => {
-    const interval = setInterval(refetch, 6000)
-    return () => clearInterval(interval)
-  }, [refetch])
+  const refetch = useLiveRefresh(async (signal) => {
+    const res = await fetch(`/api/rooms/${roomCode}`, { signal, cache: 'no-store' })
+    if (!res.ok) return
+    const data = await res.json()
+    // A partida já começou (ex.: perdemos o evento game:started porque a
+    // conexão Ably caiu bem nessa hora — mobile em background, rede
+    // instável). O componente de lobby não sabe montar a tela de jogo
+    // sozinho; só um refresh do server component faz a troca.
+    if (data.status === 'IN_GAME') {
+      router.refresh()
+      return
+    }
+    setPlayers(data.players)
+    if (data.sessionMode) setSessionMode(data.sessionMode)
+    setTv(data.tv ?? null)
+    setWishes(data.config?.wishes ?? {})
+    setHostAsks(data.config?.hostAsks ?? {})
+    // Se o aviso do host saiu antes de a conexão abrir, é aqui que chega.
+    applyConfig({ ...data.config, modeId: data.modeId })
+  }, { everyMs: 6000 })
 
   useEffect(() => {
     if (!notice) return
@@ -527,6 +517,15 @@ export function LobbyRealtime({
   }
 
   useAblyPresenceSync(`room:${roomCode}`, roomCode, currentPlayerId, currentNick, false, refetch)
+
+  // Enquanto a galera conversa, a partida já vai baixando: o jogo abre na hora.
+  const modeId = selectedMode.id
+  useEffect(() => {
+    const t = setTimeout(() => {
+      import('@/components/game/game-screen').then(() => preloadMode(modeId)).catch(() => {})
+    }, 2500)
+    return () => clearTimeout(t)
+  }, [modeId])
   const play = useGameSounds()
   useAblyEvent(`room:${roomCode}`, 'player:joined', () => {
     refetch()

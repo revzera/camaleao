@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { memo, useId } from 'react'
 import type { ModeMeta } from '@/lib/game/modes/meta'
 import { tableStyle } from '@/lib/game/modes/look'
 import { ModeArtSymbol } from './mode-art'
@@ -19,8 +19,9 @@ function ModeScene({ modeId }: { modeId: string }) {
   )
 }
 
-/** Carta de escolha do jogo. Com `playing`, a cena começa do início. */
-export function ModeCard({ mode, playing = false }: { mode: ModeMeta; playing?: boolean }) {
+/** Carta de escolha do jogo. Com `playing`, a cena começa do início. O lobby
+ *  tem dez delas: sem o memo, todo toque redesenharia todas. */
+export const ModeCard = memo(function ModeCard({ mode, playing = false }: { mode: ModeMeta; playing?: boolean }) {
   return (
     <span className={`mode-card ${playing ? 'is-playing' : ''}`} style={tableStyle(mode.id)}>
       <span className="mode-card-in">
@@ -31,4 +32,4 @@ export function ModeCard({ mode, playing = false }: { mode: ModeMeta; playing?: 
       </span>
     </span>
   )
-}
+})
