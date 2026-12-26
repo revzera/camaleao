@@ -36,6 +36,8 @@ export interface Top10Answer {
 export interface GameState {
   id: string
   phase: string
+  /** A sala já voltou pro lobby ou começou outra partida. */
+  over?: boolean
   modeId: string
   turnOrder: string[]
   /** Posição atual em turnOrder. Não usar clues.length: sair da sala apaga dicas. */

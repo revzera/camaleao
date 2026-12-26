@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SoundToggle } from './sound-toggle'
 
-vi.mock('use-sound', () => ({ default: () => [vi.fn()] }))
 
 describe('SoundToggle', () => {
   beforeEach(() => localStorage.clear())

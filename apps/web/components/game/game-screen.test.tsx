@@ -110,7 +110,7 @@ const civilianAssignment: MyAssignment = {
 }
 
 function jsonResponse(data: unknown, ok = true) {
-  return { ok, json: async () => data }
+  return { ok, status: ok ? 200 : 500, json: async () => data, text: async () => JSON.stringify(data) }
 }
 
 describe('GameScreen', () => {
@@ -120,7 +120,7 @@ describe('GameScreen', () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(jsonResponse({}))))
   })
 
-  it('renderiza sem quebrar com _devAssignment (fixa o assignment, evita fetches assíncronos)', () => {
+  it('renderiza sem quebrar com _devAssignment (fixa o assignment, evita fetches assíncronos)', async () => {
     render(
       <GameScreen
         roomCode="AB12"
@@ -132,10 +132,10 @@ describe('GameScreen', () => {
         _devAssignment={civilianAssignment}
       />,
     )
-    expect(screen.getByTestId('phase-clue')).toBeInTheDocument()
+    expect(await screen.findByTestId('phase-clue')).toBeInTheDocument()
   })
 
-  it('mostra a fase de votação quando phase é voting', () => {
+  it('mostra a fase de votação quando phase é voting', async () => {
     render(
       <GameScreen
         roomCode="AB12"
@@ -146,10 +146,10 @@ describe('GameScreen', () => {
         _devAssignment={civilianAssignment}
       />,
     )
-    expect(screen.getByTestId('phase-voting')).toBeInTheDocument()
+    expect(await screen.findByTestId('phase-voting')).toBeInTheDocument()
   })
 
-  it('mostra a fase impostorGuess e repassa se o jogador é impostor', () => {
+  it('mostra a fase impostorGuess e repassa se o jogador é impostor', async () => {
     render(
       <GameScreen
         roomCode="AB12"
@@ -160,7 +160,7 @@ describe('GameScreen', () => {
         _devAssignment={{ ...civilianAssignment, role: 'impostor' }}
       />,
     )
-    expect(screen.getByTestId('phase-guess')).toHaveTextContent('impostor')
+    expect(await screen.findByTestId('phase-guess')).toHaveTextContent('impostor')
   })
 
   it('mostra a fase reveal quando há resultado', () => {

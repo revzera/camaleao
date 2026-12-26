@@ -18,6 +18,7 @@ import { SecretCard } from '@/components/ui/secret-card'
 import { Sheet } from '@/components/ui/sheet'
 import { Table } from '@/components/ui/table'
 import { useGameSounds, type GameSound } from '@/lib/hooks/use-game-sounds'
+import { createChangeCheck, useLiveRefresh } from '@/lib/hooks/use-live-refresh'
 import { TV_SCENE_MODES, oncaRoundMs } from '@/components/game/tv-timing'
 import { LookAtTv, TvHold, useTvTelling } from '@/components/game/tv-watch'
 import { caughtMs } from '@/components/tv/impostor-timing'
@@ -29,30 +30,16 @@ import { PlayerFaces } from '@/components/ui/player-faces'
 import { useWakeLock } from '@/lib/hooks/use-wake-lock'
 import { TourSheet, TourHelpButton, MODE_TOURS, hasSeenTour } from '@/components/game/tour-sheet'
 import { ImpostorFlash } from '@/components/game/impostor-flash'
-import { PhaseCharacterAssign, WhoAmIMainScreen } from '@/components/game/who-am-i-panel'
+import {
+  PhaseCharacterAssign, WhoAmIMainScreen, PhaseCardVoting, PhaseCardReveal, PhasePistas, PhaseFiada, PhaseMedida, PhaseVoting, PhaseGuess, PhaseAnswering, PhaseTeamAssign, PhaseTeamAnswering, PhaseRoundReveal, PhaseClue, PhaseDiscussion, PhaseGuessing, PhaseBetting, PhaseQsmRoundReveal, preloadMode,
+} from '@/components/game/mode-screens'
 
 import type { GameState, MyAssignment } from '@/components/game/game-types'
 import { adjustExpiryTimestampsForClockOffset } from '@/components/game/clock-offset'
 import { phaseLabel, phaseTitleShort } from '@/components/game/phase-copy'
-import { PhaseCardVoting } from '@/components/game/modes/amigo-da-onca/phase-card-voting'
-import { PhaseCardReveal } from '@/components/game/modes/amigo-da-onca/phase-card-reveal'
-import { PhasePistas } from '@/components/game/modes/pistas/phase-pistas'
-import { PhaseFiada } from '@/components/game/modes/conversa-fiada/phase-fiada'
 import type { PistasPrivate } from '@/lib/game/modes/pistas'
-import { PhaseMedida } from '@/components/game/modes/na-medida/phase-medida'
 import type { MedidaPrivate } from '@/lib/game/modes/na-medida'
 import { PhaseReveal } from '@/components/game/reveal-router'
-import { PhaseVoting } from '@/components/game/shared/phase-voting'
-import { PhaseGuess } from '@/components/game/shared/phase-impostor-guess'
-import { PhaseAnswering } from '@/components/game/modes/top10-duvido/phase-answering'
-import { PhaseTeamAssign } from '@/components/game/modes/who-knows-you/phase-team-assign'
-import { PhaseTeamAnswering } from '@/components/game/modes/who-knows-you/phase-team-answering'
-import { PhaseRoundReveal } from '@/components/game/modes/who-knows-you/phase-round-reveal'
-import { PhaseClue } from '@/components/game/shared/phase-clue'
-import { PhaseDiscussion } from '@/components/game/shared/phase-discussion'
-import { PhaseGuessing } from '@/components/game/modes/quem-sabe-mais/phase-guessing'
-import { PhaseBetting } from '@/components/game/modes/quem-sabe-mais/phase-betting'
-import { PhaseRoundReveal as PhaseQsmRoundReveal } from '@/components/game/modes/quem-sabe-mais/phase-round-reveal'
 
 interface Props {
   roomCode: string
@@ -124,26 +111,29 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   // Mudou a fase: um erro da fase anterior não diz mais nada.
   useEffect(() => { clearError() }, [game.phase, clearError])
 
-  const refetch = useCallback(async () => {
-    if (_devAssignment) return
-    const res = await fetch(`/api/games/${gameId}`).catch(() => null)
+  const [isNews] = useState(createChangeCheck)
+  const refetch = useLiveRefresh(async (signal) => {
+    const res = await fetch(`/api/games/${gameId}`, { signal, cache: 'no-store' }).catch(() => null)
     setOffline(res === null)
-    if (!res?.ok) return
-    const data = await res.json()
+    if (!res) return
+    // Saiu da sala, sala apagada ou sessão perdida: a página decide pra onde ir.
+    if ([401, 403, 404].includes(res.status)) return router.refresh()
+    if (!res.ok) return
+    const body = await res.text()
+    if (!isNews(body)) return
+    const data = JSON.parse(body)
+    // Rede de segurança do Ably: o aviso pode ter se perdido com o celular bloqueado.
+    if (data.over) { router.refresh(); isNews('') }
     adjustExpiryTimestampsForClockOffset(data)
     setGame(data)
-  }, [gameId, _devAssignment])
+  }, { everyMs: 6000, on: !_devAssignment })
 
   useEffect(() => {
     if (_devAssignment) return
     const goOffline = () => setOffline(true)
     window.addEventListener('offline', goOffline)
-    window.addEventListener('online', refetch)
-    return () => {
-      window.removeEventListener('offline', goOffline)
-      window.removeEventListener('online', refetch)
-    }
-  }, [_devAssignment, refetch])
+    return () => window.removeEventListener('offline', goOffline)
+  }, [_devAssignment])
 
   useEffect(() => {
     if (_devAssignment) return
@@ -199,32 +189,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   })
   useAblyEvent(`room:${roomCode}`, 'host:transferred', () => router.refresh())
   useAblyEvent(`room:${roomCode}`, 'game:reset-to-lobby', () => router.refresh())
-
-  // Rede de segurança independente do Ably (mesmo padrão do lobby, ver
-  // lobby-realtime.tsx): se um evento se perder — aba em background, socket
-  // suspenso, publish que falhou silenciosamente (catch "Ably indisponível")
-  // — o jogador ficava preso pra sempre (turno de outro jogador sem
-  // atualizar, tela de resultado sem voltar pro lobby). Confere o estado
-  // real a cada poucos segundos como reforço, sem depender só do evento.
-  useEffect(() => {
-    if (_devAssignment) return
-    const interval = setInterval(async () => {
-      refetch()
-      try {
-        // Endpoint enxuto (só {status}) em vez do GET /api/rooms/[code]
-        // completo — este só precisa saber se a sala voltou pro lobby, e o
-        // endpoint completo recalcularia getRoomStats (varredura do histórico
-        // inteiro da sala) a cada 6s, por jogador, à toa. Ver achado P0 da
-        // auditoria de performance.
-        const res = await fetch(`/api/rooms/${roomCode}/status`)
-        if (res.ok) {
-          const data = await res.json()
-          if (data.status === 'LOBBY') router.refresh()
-        }
-      } catch { /* ignora */ }
-    }, 6000)
-    return () => clearInterval(interval)
-  }, [_devAssignment, refetch, roomCode, router])
 
   const myNick = game.players.find((p) => p.id === currentPlayerId)?.nick ?? ''
 
@@ -413,6 +377,9 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   }, [playsShared])
 
   useWakeLock(!_devAssignment)
+
+  // As próximas fases já ficam no aparelho, mesmo se a internet cair.
+  useEffect(() => { preloadMode(game.modeId) }, [game.modeId])
 
   // Só estes dois modos têm segredo da própria pessoa; no Quem Sou Eu? é o
   // contrário (ela nunca pode ver o seu) e nos outros a carta é pública.

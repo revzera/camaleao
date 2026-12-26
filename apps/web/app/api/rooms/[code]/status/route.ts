@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db/prisma'
 
 // Endpoint deliberadamente enxuto: retorna SÓ o status da sala. Existe pra
-// rede de segurança do jogo em andamento (components/game/game-screen.tsx),
+// rede de segurança do jogo em andamento (abas abertas numa versão antiga),
 // que a cada poucos segundos só precisa saber se a sala voltou pro LOBBY —
 // não os players, config, nem as stats. O GET /api/rooms/[code] completo
 // recalcula getRoomStats (varre TODO o histórico de partidas da sala) a cada

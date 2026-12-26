@@ -40,23 +40,23 @@ function renderRouter(overrides: Partial<Parameters<typeof PhaseReveal>[0]> = {}
 }
 
 describe('PhaseReveal (reveal-router)', () => {
-  it('modo who-am-i renderiza WhoAmIRevealView', () => {
+  it('modo who-am-i renderiza WhoAmIRevealView', async () => {
     renderRouter({
       modeId: 'who-am-i',
       result: { ...baseResult, characters: [] },
     })
-    expect(screen.getByText('Quem era quem')).toBeInTheDocument()
+    expect(await screen.findByText('Quem era quem')).toBeInTheDocument()
   })
 
-  it('modo top10-duvido renderiza Top10RevealView', () => {
+  it('modo top10-duvido renderiza Top10RevealView', async () => {
     renderRouter({
       modeId: 'top10-duvido',
       result: { ...baseResult, winnerPlayerIds: ['p1'] },
     })
-    expect(screen.getByText('Ana venceu!')).toBeInTheDocument()
+    expect(await screen.findByText('Ana venceu!')).toBeInTheDocument()
   })
 
-  it('modo who-knows-you renderiza WhoKnowsYouRevealView', () => {
+  it('modo who-knows-you renderiza WhoKnowsYouRevealView', async () => {
     renderRouter({
       modeId: 'who-knows-you',
       result: { ...baseResult, winner: 'draw' },
@@ -64,12 +64,12 @@ describe('PhaseReveal (reveal-router)', () => {
       teamNames: {},
       roundHistory: [],
     })
-    expect(screen.getByText('Empate!')).toBeInTheDocument()
+    expect(await screen.findByText('Empate!')).toBeInTheDocument()
   })
 
-  it('modo padrão (word-hint/hidden-name) renderiza ImpostorRevealView', () => {
+  it('modo padrão (word-hint/hidden-name) renderiza ImpostorRevealView', async () => {
     renderRouter({ modeId: 'word-hint' })
-    expect(screen.getByText('Civis venceram!')).toBeInTheDocument()
-    expect(screen.getByText('O impostor era')).toBeInTheDocument()
+    expect(await screen.findByText('Civis venceram!')).toBeInTheDocument()
+    expect(await screen.findByText('O impostor era')).toBeInTheDocument()
   })
 })

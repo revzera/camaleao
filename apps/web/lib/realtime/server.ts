@@ -1,4 +1,5 @@
 import Ably from 'ably'
+import { after } from 'next/server'
 
 // Singleton do cliente Ably no servidor — usa a API key (nunca no cliente)
 let serverClient: Ably.Rest | null = null
@@ -13,7 +14,18 @@ export function getAblyServer(): Ably.Rest {
 }
 
 export function getRoomChannel(roomCode: string) {
-  return getAblyServer().channels.get(`room:${roomCode}`)
+  const channel = getAblyServer().channels.get(`room:${roomCode}`)
+  return {
+    presence: channel.presence,
+    /** O aviso sai depois da resposta: quem jogou não espera o Ably. Se ele se
+     *  perder, os celulares descobrem na próxima consulta. */
+    async publish(event: string, data: unknown) {
+      const send = () => channel.publish(event, data).catch((err: unknown) => {
+        console.error('[realtime] aviso não saiu', { event, reason: err instanceof Error ? err.message : 'desconhecido' })
+      })
+      try { after(send) } catch { await send() } // fora de uma requisição (testes, scripts)
+    },
+  }
 }
 
 /**
@@ -37,15 +49,3 @@ export async function isPresentInAbly(roomCode: string, playerId: string): Promi
     return null
   }
 }
-
-export type AblyEventName =
-  | 'player:joined'
-  | 'player:left'
-  | 'lobby:config-updated'
-  | 'game:started'
-  | 'phase:changed'
-  | 'turn:changed'
-  | 'vote:opened'
-  | 'vote:cast'
-  | 'game:revealed'
-  | 'game:reset-to-lobby'

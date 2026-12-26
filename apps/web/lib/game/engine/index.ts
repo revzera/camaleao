@@ -287,10 +287,8 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
   if (room.hostPlayerId !== hostPlayerId) throw new Error('Apenas o host pode iniciar')
 
   // Room.status pode ficar preso em IN_GAME mesmo depois que a partida já
-  // acabou de verdade: se ninguém aperta "voltar pro lobby" no reveal e só
-  // dá F5, a página já renderiza o lobby (olha pro Game com endedAt nulo,
-  // não pro Room.status) — mas o campo em si só volta pra LOBBY quando
-  // alguém chama resetToLobby. A fonte de verdade real de "tem jogo
+  // acabou de verdade: o campo só volta pra LOBBY quando alguém chama
+  // resetToLobby. A fonte de verdade real de "tem jogo
   // rolando" é existir um Game sem endedAt; some com o vestígio também se
   // ninguém está mais conectado (partida abandonada no meio).
   if (room.status !== 'LOBBY') {
@@ -433,31 +431,59 @@ export async function getActiveGame(roomId: string) {
   })
 }
 
+/** A partida da sala, mesmo encerrada: quem recarrega no resultado continua
+ *  nele até o host voltar pro lobby. Partida abortada, sem resultado, não conta. */
+export async function getCurrentGame(roomId: string) {
+  const game = await prisma.game.findFirst({ where: { roomId }, orderBy: { startedAt: 'desc' }, select: { id: true, phase: true, endedAt: true } })
+  return game && game.endedAt && game.phase !== 'reveal' ? null : game
+}
+
+/** O que `getPublicGameState` lê. O Answer traz segredo: o que pode sair é decidido lá. */
+function loadPublicGame(gameId: string) {
+  return Promise.all([
+    prisma.game.findUnique({
+      where: { id: gameId },
+      include: {
+        clues: {
+          orderBy: { order: 'asc' },
+          include: { player: { select: { nick: true } } },
+        },
+        room: {
+          include: {
+            // A mais nova: um celular que dormiu descobre que a dele já passou.
+            games: { orderBy: { startedAt: 'desc' }, take: 1, select: { id: true } },
+            players: {
+              select: { id: true, nick: true, color: true, face: true, isHost: true, connected: true },
+              orderBy: { joinedAt: 'asc' },
+            },
+          },
+        },
+      },
+    }),
+    prisma.vote.findMany({ where: { gameId }, select: { voterId: true } }),
+    prisma.assignment.count({ where: { gameId, isDealer: false } }),
+    prisma.answer.findMany({
+      where: { gameId },
+      orderBy: { order: 'asc' },
+      include: { player: { select: { nick: true } } },
+    }),
+  ])
+}
+
 export async function getPublicGameState(gameId: string) {
   // Chamado por CADA poll/refetch de CADA jogador — é aqui, e não num
   // cron/processo separado (a Vercel não roda nenhum), que a expiração de
   // votingExpiresAt/turnExpiresAt vira de fato uma transição de fase. Ver
   // resolveExpiredTimers: sem host-gate (qualquer jogador pode disparar) e
   // idempotente (a própria transição de fase impede reprocessar).
-  await resolveExpiredTimers(gameId)
-
-  const game = await prisma.game.findUnique({
-    where: { id: gameId },
-    include: {
-      clues: {
-        orderBy: { order: 'asc' },
-        include: { player: { select: { nick: true } } },
-      },
-      room: {
-        include: {
-          players: {
-            select: { id: true, nick: true, color: true, face: true, isHost: true, connected: true },
-            orderBy: { joinedAt: 'asc' },
-          },
-        },
-      },
-    },
-  })
+  //
+  // Tudo numa ida só ao banco. Só quando um prazo venceu é que lê de novo.
+  let loaded = await loadPublicGame(gameId)
+  if (loaded[0] && !loaded[0].endedAt && isExpired(loaded[0].phase, loaded[0].configSnap as Record<string, unknown>)) {
+    await resolveExpiredTimers(gameId)
+    loaded = await loadPublicGame(gameId)
+  }
+  const [game, votes, eligibleVoters, answers] = loaded
   if (!game) return null
 
   const snap = game.configSnap as Record<string, unknown>
@@ -476,20 +502,6 @@ export async function getPublicGameState(gameId: string) {
       : null
   const currentClueQuestion = clueRoundQuestions?.[currentClueRoundIndex] ?? null
 
-  // Três leituras independentes (não dependem uma da outra) — chamado a cada
-  // poll/refetch de CADA jogador durante a partida inteira, então rodar em
-  // paralelo em vez de sequencial corta 3 round-trips à Neon pra 1 aqui.
-  const [votes, eligibleVoters, answers] = await Promise.all([
-    prisma.vote.findMany({ where: { gameId }, select: { voterId: true } }),
-    prisma.assignment.count({ where: { gameId, isDealer: false } }),
-    // top10-duvido: histórico de respostas, sem revelar valid/matchedItem de
-    // respostas nunca duvidadas (ver §5 do CLAUDE.md — sigilo até a duvida acontecer).
-    prisma.answer.findMany({
-      where: { gameId },
-      orderBy: { order: 'asc' },
-      include: { player: { select: { nick: true } } },
-    }),
-  ])
   const voteCount = votes.length
 
   const pendingAnswerSnap = snap.pendingAnswer as
@@ -549,6 +561,8 @@ export async function getPublicGameState(gameId: string) {
   return {
     id: game.id,
     phase: game.phase,
+    /** A sala já voltou pro lobby ou começou outra partida: esta tela ficou velha. */
+    over: game.room.status === 'LOBBY' || game.room.games[0]?.id !== game.id,
     revealKey: revealKeyOf(game),
     modeId: game.modeId,
     // O tema/categoria é público (precisa ser, senão ninguém sabe o que responder) —

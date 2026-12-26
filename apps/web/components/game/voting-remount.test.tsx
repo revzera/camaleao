@@ -25,13 +25,14 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     const body = url.endsWith('/me') ? { role: 'civilian', isDealer: false, secret: { word: 'Praia' } }
       : /games\/g$/.test(url) ? { ...server, serverNow: Date.now() - lag } : {}
-    return { ok: true, json: async () => structuredClone(body) }
+    return { ok: true, status: 200, json: async () => structuredClone(body), text: async () => JSON.stringify(body) }
   }))
 })
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 
 it('a votação não remonta a cada consulta, só quando empata e reabre', async () => {
   render(<GameScreen roomCode="ABC234" gameId="g" initialState={voting() as unknown as GameState} currentPlayerId="p1" isHost={false} />)
+  await act(async () => { await vi.dynamicImportSettled() })
   const title = () => screen.getByText('Quem é o impostor?')
   const first = title()
   for (const ms of [37, 112, 8]) {

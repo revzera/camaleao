@@ -1,7 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
-import useSound from 'use-sound'
+import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import type { Howl } from 'howler'
 
 const STORAGE_KEY = 'cml-sound'
 
@@ -69,17 +69,36 @@ export function useSoundEnabled(): [boolean, (on: boolean) => void] {
   return [on, setOn]
 }
 
+/** Meio mega de som não disputa a internet com a abertura da tela. */
+const LOAD_AFTER_MS = 1500
+
+// Um só pro app inteiro: lobby, partida e TV usam o mesmo, já carregado.
+let loading: Promise<Howl> | null = null
+let ready: Howl | null = null
+function load(): Promise<Howl> {
+  loading ??= import('howler').then(({ Howl }) => new Promise<Howl>((done, fail) => {
+    const howl = new Howl({
+      src: ['/sounds/jogo.mp3'], sprite: SPRITE, volume: 0.6,
+      onload: () => { ready = howl; done(howl) },
+      onloaderror: () => fail(new Error('O som não carregou')),
+    })
+  })).catch((err) => { loading = null; throw err }) // tenta de novo no próximo som
+  return loading
+}
+
+function playSound(sound: GameSound) {
+  if (!isOn()) return
+  if (ready) { ready.play(sound); return }
+  const at = Date.now()
+  load().then((howl) => { if (Date.now() - at < LATE_MS) howl.play(sound) }).catch(() => { /* joga sem som */ })
+}
+
 export function useGameSounds() {
-  const [soundEnabled] = useSoundEnabled()
-  const [play, { sound: loaded }] = useSound('/sounds/jogo.mp3', { sprite: SPRITE, soundEnabled, volume: 0.6 })
-  const pending = useRef<{ sound: GameSound; at: number } | null>(null)
+  const [on] = useSoundEnabled()
   useEffect(() => {
-    if (!loaded || !pending.current) return
-    if (Date.now() - pending.current.at < LATE_MS) play({ id: pending.current.sound })
-    pending.current = null
-  }, [loaded, play])
-  return useCallback((sound: GameSound) => {
-    if (loaded) play({ id: sound })
-    else pending.current = { sound, at: Date.now() }
-  }, [loaded, play])
+    if (!on || ready) return
+    const t = setTimeout(() => { load().catch(() => {}) }, LOAD_AFTER_MS)
+    return () => clearTimeout(t)
+  }, [on])
+  return playSound
 }
