@@ -1,6 +1,8 @@
+import type { CSSProperties } from 'react'
 import { PISTAS_THEMES } from '@/lib/game/content/library/pistas/card'
 import type { PistasState } from '@/lib/game/modes/pistas'
 import { CLUES_PER_CARD } from '@/lib/game/modes/pistas-rules'
+import { ThemeArt, themeColor } from './card-art'
 
 export const themeName = (theme: PistasState['theme']) => PISTAS_THEMES[theme]
 
@@ -9,9 +11,11 @@ export function PistasCardScene({ pistas }: { pistas: PistasState }) {
   const { clues, answer } = pistas
   const latest = clues.at(-1)
   const older = clues.slice(0, -1).reverse()
+  const color = themeColor(pistas.theme)
   return (
-    <section className="pis-card" aria-label="Carta da mesa">
+    <section className={`pis-card ${latest ? '' : 'is-fresh'}`} style={{ '--card': color, '--onca-bg': color } as CSSProperties} aria-label="Carta da mesa">
       <p className="pis-card-top">
+        <ThemeArt theme={pistas.theme} />
         <strong>{themeName(pistas.theme)}</strong>
         <span>{clues.length ? `${clues.length}/${CLUES_PER_CARD} pistas` : `Carta ${pistas.cardNumber}`}</span>
       </p>

@@ -8,6 +8,7 @@ import { useBoardImage } from '@/components/game/modes/pistas/board-image'
 import { boardArt } from '@/components/game/modes/pistas/board-layout'
 import { PistasBoardScene } from '@/components/game/modes/pistas/board-scene'
 import { PistasCardScene, themeName } from '@/components/game/modes/pistas/card-scene'
+import { PowerCard } from '@/components/game/modes/pistas/card-art'
 import { POWER_INFO } from '@/components/game/modes/pistas/powers'
 import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
 import { ANSWER_MS } from '@/components/game/tv-timing'
@@ -125,6 +126,7 @@ function Card({ pistas, players, phase, expiresAt, resumed, onSound }: Common & 
       </aside>
       {power && (
         <p className="tv-power" role="status">
+          <PowerCard power={power.power} />
           <span>{nick(power.playerId)} usou <b>{POWER_INFO[power.power].name}</b>{power.targetId ? ` em ${nick(power.targetId)}` : ''}</span>
         </p>
       )}

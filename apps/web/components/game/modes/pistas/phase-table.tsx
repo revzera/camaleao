@@ -26,7 +26,7 @@ export function Standings({ pistas, players, meId }: { pistas: PistasState; play
       {rows.map((p) => (
         <li key={p.id} className={p.id === meId ? 'is-me' : undefined}>
           <span className="pis-standing-face">
-            <Avatar nick={p.nick} color={p.color} size={34} shadow={false} />
+            <Avatar nick={p.nick} color={p.color} size={34} shadow={false} disc />
             {pistas.doubledIds.includes(p.id) && <i title="Dobro valendo"><Zap size={12} fill="currentColor" /></i>}
           </span>
           <span title={p.nick}>
