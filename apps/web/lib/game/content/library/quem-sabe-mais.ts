@@ -700,7 +700,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
   },
   {
     id: 'duracao-segunda-guerra-anos',
-    question: 'Quantos anos durou a Segunda Guerra Mundial, de 1939 a 1945?',
+    question: 'Quantos anos durou a Segunda Guerra Mundial?',
     answer: 6,
     unit: 'anos',
     category: 'história',
@@ -735,7 +735,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
   },
   {
     id: 'duracao-guerra-cem-anos',
-    question: 'Quantos anos durou de fato a Guerra dos Cem Anos entre Inglaterra e França (1337-1453)?',
+    question: 'Quantos anos durou de fato a Guerra dos Cem Anos, entre Inglaterra e França?',
     answer: 116,
     unit: 'anos',
     category: 'história',
@@ -753,7 +753,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
   },
   {
     id: 'duracao-cerco-leningrado',
-    question: 'Quantos dias durou o Cerco de Leningrado, um dos mais longos e mortais da história das guerras (1941-1944)?',
+    question: 'Quantos dias durou o Cerco de Leningrado, um dos mais longos e mortais da história das guerras?',
     answer: 872,
     unit: 'dias',
     category: 'história',
@@ -779,7 +779,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
   },
   {
     id: 'duracao-guerra-coreia',
-    question: 'Quantos anos durou a Guerra da Coreia, de 1950 a 1953?',
+    question: 'Quantos anos durou a Guerra da Coreia, da invasão do sul até o cessar-fogo?',
     answer: 3,
     unit: 'anos',
     category: 'história',
@@ -788,7 +788,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
   },
   {
     id: 'duracao-guerra-vietna',
-    question: 'Quantos anos durou a Guerra do Vietnã, de 1955 até a queda de Saigon em 1975?',
+    question: 'Quantos anos durou a Guerra do Vietnã, do começo oficial até a queda de Saigon?',
     answer: 20,
     unit: 'anos',
     category: 'história',
@@ -797,7 +797,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
   },
   {
     id: 'duracao-guerra-fria',
-    question: 'Quantos anos durou a Guerra Fria, contando do discurso da Doutrina Truman (1947) até a dissolução da URSS (1991)?',
+    question: 'Quantos anos durou a Guerra Fria, contando do discurso da Doutrina Truman até o fim da União Soviética?',
     answer: 44,
     unit: 'anos',
     category: 'história',
@@ -806,7 +806,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
   },
   {
     id: 'duracao-guerra-golfo',
-    question: 'Quantos dias, aproximadamente, durou a Guerra do Golfo, da invasão do Kuwait em agosto de 1990 ao cessar-fogo de fevereiro de 1991?',
+    question: 'Quantos dias, aproximadamente, durou a Guerra do Golfo, da invasão do Kuwait até o cessar-fogo?',
     answer: 181,
     unit: 'dias',
     category: 'história',
@@ -851,7 +851,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
   },
   {
     id: 'duracao-viagem-magalhaes',
-    question: 'Quantos dias durou a primeira viagem de circum-navegação do mundo, iniciada por Fernão de Magalhães em 1519 e concluída por Juan Sebastián Elcano em 1522?',
+    question: 'Quantos dias durou a primeira volta ao mundo de navio, iniciada por Fernão de Magalhães e concluída por Juan Sebastián Elcano?',
     answer: 1081,
     unit: 'dias',
     category: 'história',
@@ -869,7 +869,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
   },
   {
     id: 'duracao-viagem-colombo',
-    question: 'Quantos dias durou a viagem de Cristóvão Colombo desde a partida de Palos, em agosto de 1492, até avistar terra na América, em outubro do mesmo ano?',
+    question: 'Quantos dias durou a viagem de Cristóvão Colombo em 1492, da partida de Palos até avistar terra na América?',
     answer: 70,
     unit: 'dias',
     category: 'história',
@@ -1043,7 +1043,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
   },
   {
     id: 'duracao-imperio-bizantino',
-    question: 'Quantos anos durou o Império Bizantino, da fundação de Constantinopla em 330 até sua queda em 1453?',
+    question: 'Quantos anos durou o Império Bizantino, da fundação de Constantinopla até a queda da cidade?',
     answer: 1123,
     unit: 'anos',
     category: 'história',
@@ -1131,7 +1131,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
   },
   {
     id: 'anos-entre-cleopatra-e-piramides',
-    question: 'Quantos anos separam o nascimento de Cleópatra (69 a.C.) da conclusão da Grande Pirâmide de Gizé (cerca de 2560 a.C.) — a distância que a torna "mais próxima do lançamento do iPhone" do que das pirâmides?',
+    question: 'Quando Cleópatra nasceu, a Grande Pirâmide de Gizé já estava pronta há quantos anos, mais ou menos?',
     answer: 2491,
     unit: 'anos',
     category: 'história',
@@ -1140,7 +1140,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
   },
   {
     id: 'duracao-construcao-torre-eiffel',
-    question: 'Quantos meses levou a construção da Torre Eiffel, iniciada em janeiro de 1887 e concluída em março de 1889?',
+    question: 'Quantos meses levou a construção da Torre Eiffel?',
     answer: 26,
     unit: 'meses',
     category: 'história',
@@ -1208,7 +1208,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
   },
   {
     id: 'duracao-apartheid-africa-do-sul',
-    question: 'Quantos anos durou oficialmente o regime de segregação racial (apartheid) na África do Sul, de 1948 até seu fim formal em 1994?',
+    question: 'Quantos anos durou oficialmente o apartheid, o regime de segregação racial da África do Sul?',
     answer: 46,
     unit: 'anos',
     category: 'história',
@@ -1276,7 +1276,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
   },
   {
     id: 'recorde-mundial-800-livre-ledecky',
-    question: 'Qual o tempo do recorde mundial dos 800m livre da natação feminina, de Katie Ledecky, em segundos (ela nadou em 8min04s12)?',
+    question: 'Qual o tempo do recorde mundial dos 800m livre da natação feminina, de Katie Ledecky, em segundos?',
     answer: 484.12,
     unit: 'segundos',
     category: 'esporte',
@@ -2725,7 +2725,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
   },
   {
     id: 'total-unidades-federativas-brasil',
-    question: 'Quantas unidades federativas tem o Brasil, contando os 26 estados e o Distrito Federal?',
+    question: 'Quantas unidades federativas tem o Brasil?',
     answer: 27,
     unit: 'unidades',
     category: 'brasil',
@@ -2823,7 +2823,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
   },
   {
     id: 'amazon-segunda-trilhao-dolares-2018',
-    question: 'Quantos dias depois da Apple a Amazon também atingiu a marca de 1 trilhão de dólares em valor de mercado, em 2018 (Apple em 2/ago, Amazon em 4/set)?',
+    question: 'Em 2018, a Apple chegou a 1 trilhão de dólares em valor de mercado. Quantos dias depois a Amazon também chegou?',
     answer: 33,
     unit: 'dias',
     category: 'dinheiro',
@@ -3463,7 +3463,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
   },
   {
     id: 'polvo-cerebros',
-    question: 'Quantos "cérebros" um polvo possui ao todo, contando o central e um secundário em cada tentáculo?',
+    question: 'Quantos "cérebros" um polvo possui ao todo?',
     answer: 9,
     unit: 'cérebros',
     category: 'animais',
@@ -3544,7 +3544,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
   },
   {
     id: 'paises-reconhecidos-onu',
-    question: 'Quantos países são reconhecidos pela ONU no total, somando os 193 estados-membros e os 2 estados observadores (Vaticano e Palestina)?',
+    question: 'Quantos países são reconhecidos pela ONU no total, somando os membros e os observadores?',
     answer: 195,
     unit: 'países',
     category: 'geografia',

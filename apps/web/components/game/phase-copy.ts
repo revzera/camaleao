@@ -34,7 +34,7 @@ export function phaseLabel(phase: string, modeId?: string): string {
 export function phaseTitleShort(phase: string, modeId?: string): string {
   if (phase === 'clueGiving') return modeId === 'word-hint' ? 'Perguntas' : 'Dicas'
   if (phase === 'answering' && modeId === 'quem-sabe-mais') return 'Quem Sabe Mais?'
-  if (phase === 'roundReveal' && modeId === 'quem-sabe-mais') return 'Revelação'
+  if (phase === 'roundReveal' && modeId === 'quem-sabe-mais') return 'Os palpites'
   if (modeId === 'conversa-fiada' && phase in FIADA) return FIADA[phase][1]
   const labels: Record<string, string> = {
     teamAssign:      'Montar times',
