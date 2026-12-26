@@ -1,0 +1,45 @@
+/* Quem Sou Eu?: a carta na testa vira. 0s treme; 0,5s vira; 0,95s bate; 2,7s some. */
+.tst { position: relative; display: block; flex: none; width: var(--size); height: calc(var(--size) * 1.82); line-height: 0; }
+.tst-face { position: absolute; left: 0; bottom: 0; }
+.tst-face > span { display: block; border-radius: 50%; background: var(--who); box-shadow: 0 0 0 calc(var(--size) * 0.028) #fff; animation: tst-leap 0.55s calc(var(--wait) + 0.92s) ease-out backwards; }
+.tst-card { position: absolute; z-index: 2; left: 3%; bottom: calc(var(--size) * 0.63); transform: rotate(-3deg); transform-origin: 50% 100%; animation: tst-lift 1.2s var(--wait) backwards; }
+.tst-back, .tst-front { position: absolute; inset: 0; overflow: hidden; border-radius: calc(var(--size) * 0.09); }
+.tst-back { opacity: 0; display: grid; place-items: center; background: #F6F2EA; animation: tst-back 0.72s var(--wait) backwards; }
+.tst-back .game-card { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: inherit; box-shadow: none; }
+.tst-back > b { position: relative; display: grid; place-items: center; width: calc(var(--size) * 0.62); height: calc(var(--size) * 0.62); padding-bottom: 6%; border-radius: 50%; background: var(--card); color: #141414; font-family: var(--font-display); font-size: calc(var(--size) * 0.5); font-weight: 800; line-height: 1; }
+.tst-front { display: flex; flex-direction: column; gap: 3%; padding: calc(var(--size) * 0.04); background: #fff; color: #141414; animation: tst-front 1.05s var(--wait) backwards; }
+.tst-photo { flex: 1 1 0; min-height: 0; overflow: hidden; border-radius: calc(var(--size) * 0.06); background: var(--card); }
+.tst-photo img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+.tst-front strong { flex: 1; display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; line-height: 1.04; letter-spacing: -0.045em; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+.tst-photo + strong { flex: 0 0 auto; padding-bottom: 3%; }
+.tst-nick { position: absolute; z-index: 3; left: 50%; bottom: calc(var(--size) * -0.1); max-width: 150%; padding: 0 0.7em 0.15em; border-radius: 0.7em; transform: translateX(-50%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--who); color: var(--on-who); box-shadow: 0 0 0 3px #fff; font-size: calc(var(--size) * 0.15); font-weight: 800; line-height: 1.35; }
+
+@keyframes tst-lift {
+  0%, 12%, 24%, 36% { transform: rotate(-3deg); }
+  6%, 18%, 30% { transform: rotate(-8deg); }
+  9%, 21%, 33% { transform: rotate(4deg); }
+  42% { transform: rotate(-3deg) scale(1.04, 0.9); }
+  62% { transform: translateY(-16%) rotate(4deg) scale(1.1); }
+  80% { transform: rotate(-4deg) scale(1.14, 1.04); }
+  90% { transform: rotate(-2deg) scale(0.97, 1.02); }
+}
+@keyframes tst-back { 0%, 62% { opacity: 1; transform: none; } 99% { opacity: 1; transform: scaleX(0); } 100% { opacity: 0; transform: scaleX(0); } }
+@keyframes tst-front { 0%, 68% { opacity: 0; transform: scaleX(0); } 69% { opacity: 1; transform: scaleX(0); } 92% { transform: none; } }
+@keyframes tst-leap { 20% { transform: scale(1.12, 0.84); } 55% { transform: translateY(-9%) scale(0.95, 1.06); } 80% { transform: scale(1.04, 0.95); } }
+
+.tst-show { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px; padding: 0 20px 6dvh; background: var(--card); color: #141414; text-align: center; visibility: hidden; pointer-events: none; animation: tst-stay 2.9s linear; }
+.tst-show h2 { margin: 0; font-size: clamp(38px, 11.5vw, 50px); font-weight: 800; line-height: 1; letter-spacing: -0.055em; text-wrap: balance; overflow-wrap: anywhere; animation: tst-say 0.4s 0.95s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+.tst-show.is-tv { position: absolute; inset: -2000px; z-index: 10; padding: 0 0 26px; gap: 30px; }
+.tst-show.is-tv h2 { max-width: 1180px; font-size: 84px; }
+@keyframes tst-stay { 0% { visibility: visible; opacity: 0; } 5%, 91% { opacity: 1; } 100% { visibility: visible; opacity: 0; } }
+@keyframes tst-say { from { transform: translateY(24px) scale(0.7); opacity: 0; } }
+
+/* Errou: o campo diz não com a cabeça. Dois nomes pra repetir a cada chute. */
+.who-guess.is-no-0 { animation: tst-no-0 0.45s ease-in-out; }
+.who-guess.is-no-1 { animation: tst-no-1 0.45s ease-in-out; }
+@keyframes tst-no-0 { 20%, 60% { transform: translateX(-11px); } 40%, 80% { transform: translateX(11px); } }
+@keyframes tst-no-1 { 20%, 60% { transform: translateX(-11px); } 40%, 80% { transform: translateX(11px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tst, .tst *, .tst-show, .tst-show *, .who-guess { animation: none !important; }
+}

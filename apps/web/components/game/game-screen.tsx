@@ -69,6 +69,8 @@ interface Props {
 export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, isHost, sessionMode = 'local', _devAssignment, _devPistas, _devMedida }: Props) {
   const router = useRouter()
   const [game, setGame] = useState<GameState>(initialState)
+  // Quem abre a tela com a fase já nela não vê a cena de novo.
+  const [openedOn] = useState(initialState.phase)
   const [myAssignment, setMyAssignment] = useState<MyAssignment | null>(_devAssignment ?? null)
   const [clueInput, setClueInput] = useState('')
   const [guessInput, setGuessInput] = useState('')
@@ -403,8 +405,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     lastPhase.current = game.phase
     if (!playsShared) return
     if (game.phase === 'voting') playRef.current('votacao')
-    // O Amigo da Onça tem sons próprios, no tempo das animações dele.
-    if (game.phase === 'reveal' && game.modeId !== 'amigo-da-onca') playRef.current('fim')
+    // Estes têm sons próprios, no tempo das animações deles.
+    if (game.phase === 'reveal' && !['amigo-da-onca', 'word-hint', 'hidden-name'].includes(game.modeId)) playRef.current('fim')
   }, [game.phase, game.modeId, playsShared])
   const playShared = useCallback((sound: GameSound) => {
     if (playsShared) playRef.current(sound)
@@ -532,6 +534,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         {/* ── Fase: discussion ── */}
         {game.phase === 'discussion' && game.modeId === 'who-am-i' && (
           <WhoAmIMainScreen
+            me={game.players.find((p) => p.id === currentPlayerId)}
             gameId={gameId}
             roomCode={roomCode}
             sessionMode={sessionMode}
@@ -762,6 +765,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             onGuess={sendGuess}
             loading={loading}
             onTv={onTv}
+            caught={openedOn === 'impostorGuess' ? undefined : game.players.find((p) => p.id === game.guesserId)}
+            onSound={playShared}
           />
         )}
 
@@ -770,6 +775,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           <TvHold on={onTv} ms={tvEndMs(game)}>
           <PhaseReveal
             settled={onTv}
+            fresh={openedOn !== 'reveal'}
+            guesserId={game.guesserId}
             result={game.result}
             players={game.players}
             clues={game.clues}

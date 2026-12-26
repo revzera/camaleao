@@ -7,6 +7,7 @@ import confetti from 'canvas-confetti'
 import type { GameState, Player } from '@/components/game/game-types'
 import { useCharacterImage } from '@/components/game/use-character-image'
 import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
+import { ForeheadShow } from '@/components/game/who-am-i-forehead'
 import { GameCardBack } from '@/components/table/game-card'
 import type { WhoAmIPublic } from '@/lib/game/modes/who-am-i'
 import { characterEndSteps } from './equipes-timing'
@@ -190,8 +191,11 @@ function Cards({ game, resumed, onSound }: TvSceneProps) {
   const found = cells.filter((c) => c.place).length
   const places = ended ? endPlaces(cells) : gridPlaces(cells.length)
 
+  const hit = about && news!.right ? about : null
+
   return (
     <>
+      {hit && <ForeheadShow key={hit.id} tv who={hit} title={`${hit.nick} descobriu!`} size={290} />}
       <header className="qse-top" aria-live="polite">
         <h1 key={title} className={resumed && title === 'Quem sou eu?' ? undefined : 'is-new'} style={{ fontSize: fitText(title, ended ? 1184 : 900, 76, 68, 30) }}>{title}</h1>
         {!ended && <p><b>{found}</b> de {cells.length} descobriram</p>}
@@ -240,6 +244,7 @@ function PersonCard({ cell, at, open, still, delay, wrong, tried, winner, crowne
         <div>
           <div className={`qse-back ${wrong ? 'is-wrong' : ''}`} key={wrong || 'back'}>
             <b aria-hidden style={{ fontSize: Math.min(200, card.h * (wide ? 0.72 : 0.68)) }}>?</b>
+            {wrong > 0 && <X className="qse-no" strokeWidth={5} aria-hidden />}
             {tried > 0 && <small><X strokeWidth={4} aria-hidden />{tries(tried)}</small>}
           </div>
           <div className="qse-front">{open && <Character cell={cell} w={card.w} h={card.h} wide={wide} size={at.size} noPhoto={at.noPhoto} />}</div>

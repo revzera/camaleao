@@ -36,12 +36,16 @@ export function PhaseReveal(props: {
   onSound?: (sound: GameSound) => void
   /** A TV já fez a revelação. */
   settled?: boolean
+  /** O resultado chegou com a tela aberta. */
+  fresh?: boolean
+  guesserId?: string | null
 }) {
   const hostNick = props.players.find((p) => p.isHost)?.nick
   if (props.modeId === 'who-am-i') {
     return (
       <WhoAmIRevealView
         characters={props.result.characters ?? []}
+        fresh={props.fresh && !props.settled}
         currentPlayerId={props.currentPlayerId}
         isHost={props.isHost}
         onReset={props.onReset}
