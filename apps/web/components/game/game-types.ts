@@ -1,6 +1,7 @@
 import type { PistasState } from '@/lib/game/modes/pistas'
 import type { FiadaState } from '@/lib/game/modes/conversa-fiada'
 import type { MedidaState } from '@/lib/game/modes/na-medida'
+import type { WhoAmIPublic } from '@/lib/game/modes/who-am-i'
 import type { TvStatus } from '@/lib/game/tv-status'
 
 export interface Player {
@@ -115,7 +116,7 @@ export interface GameState {
     questionId: string
     type: string
     text: string
-    teamResults: { teamId: string; questionText: string; matchCount: number | null; pointsAwarded: number | null; playerAnswers: { playerId: string; nick: string; value: string }[] | null }[]
+    teamResults: { teamId: string; questionText: string; matchCount: number | null; matchedIds?: string[]; pointsAwarded: number | null; playerAnswers: { playerId: string; nick: string; value: string }[] | null }[]
   } | null
   roundHistory: {
     questionId: string
@@ -149,6 +150,8 @@ export interface GameState {
   qsmScoringMode?: string | null
   // amigo-da-onca (ausente nos outros modos)
   onca?: OncaState | null
+  // who-am-i (ausente nos outros modos)
+  whoAmI?: WhoAmIPublic | null
   // pistas (ausente nos outros modos)
   pistas?: PistasState | null
   // conversa-fiada (ausente nos outros modos)

@@ -3,6 +3,7 @@
 import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import type { GameState } from '@/components/game/game-types'
+import { LookAtTv } from '@/components/game/tv-watch'
 import { teamLabel, TeamScoresRow } from '@/components/game/modes/who-knows-you/phase-team-answering'
 
 export function PhaseRoundReveal({
@@ -10,11 +11,14 @@ export function PhaseRoundReveal({
   isHost,
   onAdvance,
   loading,
+  onTv = false,
 }: {
   game: GameState
   isHost: boolean
   onAdvance: () => void
   loading: boolean
+  /** As respostas estão na TV: aqui fica só o botão do host. */
+  onTv?: boolean
 }) {
   const teams = game.teams ?? {}
   const roundResult = game.currentRoundResult
@@ -32,9 +36,9 @@ export function PhaseRoundReveal({
 
   return (
     <div className="phase">
-      <TeamScoresRow game={game} />
+      {onTv ? <LookAtTv /> : <TeamScoresRow game={game} />}
 
-      {roundResult?.teamResults.map((tr) => {
+      {!onTv && roundResult?.teamResults.map((tr) => {
         const members = teams[tr.teamId] ?? []
         const scored = (tr.pointsAwarded ?? 0) > 0
         return (

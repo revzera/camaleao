@@ -248,6 +248,7 @@ export function WhoAmIMainScreen({
   isHost,
   onAdvance,
   loading,
+  onTv = false,
 }: {
   gameId: string
   roomCode: string
@@ -255,6 +256,8 @@ export function WhoAmIMainScreen({
   isHost: boolean
   onAdvance: () => void
   loading: boolean
+  /** A TV anuncia os chutes de todo mundo. */
+  onTv?: boolean
 }) {
   const [others, setOthers] = useState<OtherCharacter[]>([])
   const [note, setNote] = useState('')
@@ -363,7 +366,7 @@ export function WhoAmIMainScreen({
 
   return (
     <div className="phase">
-      {guessToasts.length > 0 && (
+      {!onTv && guessToasts.length > 0 && (
         <div style={{
           position: 'fixed', top: 14, left: '50%', transform: 'translateX(-50%)', zIndex: 60,
           display: 'flex', flexDirection: 'column', gap: 8, width: 'min(90vw, 340px)', pointerEvents: 'none',

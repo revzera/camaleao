@@ -23,6 +23,7 @@ import { LookAtTv, TvHold, useTvTelling } from '@/components/game/tv-watch'
 import { QSM_END_MS } from '@/components/tv/quem-sabe-timing'
 import { caughtMs, impostorRevealMs } from '@/components/tv/impostor-timing'
 import { top10EndMs } from '@/components/tv/top10-timing'
+import { TEAMS_END_MS, characterEndMs, teamRevealMs } from '@/components/tv/equipes-timing'
 import { TvNotice, useTvOn } from '@/components/ui/tv-notice'
 import { SoundToggle } from '@/components/ui/sound-toggle'
 import { PlayerFaces } from '@/components/ui/player-faces'
@@ -545,6 +546,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             isHost={isHost}
             onAdvance={nextPhase}
             loading={loading}
+            onTv={onTv}
           />
         )}
         {game.phase === 'discussion' && game.modeId !== 'who-am-i' && (
@@ -628,17 +630,21 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             isHost={isHost}
             onSkipPending={skipTeamAnswerPending}
             onRenameTeam={sendRenameTeam}
+            onTv={onTv}
           />
         )}
 
         {/* ── Fase: roundReveal (who-knows-you) ── */}
         {game.phase === 'roundReveal' && game.modeId === 'who-knows-you' && (
+          <TvHold key={game.revealKey ?? game.revealStep} on={onTv && game.revealStep > 0} ms={teamRevealMs(game)}>
           <PhaseRoundReveal
             game={game}
             isHost={isHost}
             onAdvance={sendAdvanceReveal}
             loading={loading}
+            onTv={onTv}
           />
+          </TvHold>
         )}
 
         {/* ── Fase: roundReveal (quem-sabe-mais) ── */}

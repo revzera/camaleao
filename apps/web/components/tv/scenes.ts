@@ -8,6 +8,8 @@ import { TvPistas } from './pistas-scene'
 import { TvQuemSabe } from './quem-sabe-scene'
 import { TvTop10 } from './top10-scene'
 import { TvMedida } from './na-medida-scene'
+import { TvBronexao } from './bronexao-scene'
+import { TvQuemSouEu } from './quem-sou-eu-scene'
 
 export interface TvSceneProps {
   game: GameState
@@ -27,4 +29,6 @@ export const TV_SCENES: Record<string, ComponentType<TvSceneProps>> = {
   'top10-duvido': TvTop10,
   'conversa-fiada': TvFiada,
   'na-medida': TvMedida,
+  'who-knows-you': TvBronexao,
+  'who-am-i': TvQuemSouEu,
 }
