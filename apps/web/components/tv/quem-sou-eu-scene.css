@@ -1,0 +1,54 @@
+/* Quem Sou Eu? na TV: palco fixo de 1280x720. */
+.qse-draw { position: absolute; left: 48px; top: 120px; width: 330px; }
+.qse-draw .game-card { width: 100%; animation: reveal-pop 0.45s ease-out both; }
+.qse-draw > b { position: absolute; left: 0; right: 0; top: 30px; text-align: center; font-size: 180px; font-weight: 800; line-height: 1; color: #141414; }
+.qse-draw > div { position: absolute; left: 0; right: 0; bottom: 28px; display: flex; flex-direction: column; align-items: center; animation: qse-join 0.55s 0.15s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+.qse-draw > div > span:last-child { max-width: 290px; margin-top: -14px; padding: 2px 22px 6px; border-radius: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--who); color: var(--on-who); font-size: 34px; font-weight: 800; line-height: 1.2; box-shadow: 0 0 0 4px #fff; z-index: 1; }
+.qse-ask { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.qse-ask h1 { font-weight: 800; line-height: 1.04; letter-spacing: -0.05em; text-wrap: balance; }
+.qse-ask p { margin-top: 8px; font-size: 28px; line-height: 1.2; }
+
+.qse-top { position: absolute; inset: 36px 48px auto; height: 84px; display: flex; align-items: center; justify-content: space-between; gap: 30px; }
+.qse-top h1 { min-width: 0; font-weight: 800; line-height: 1.08; letter-spacing: -0.05em; }
+.qse-top h1.is-new { animation: reveal-pop 0.4s ease-out both; }
+.qse-top h1:only-child { width: 100%; text-align: center; }
+.qse-top p { flex: 0 0 auto; font-size: 28px; }
+.qse-top b { font-weight: 800; }
+.qse-tip { position: absolute; left: 48px; top: 652px; font-size: 25px; }
+
+.qse-cards { position: absolute; left: 48px; top: 134px; width: 1184px; margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; }
+.qse-cards li { position: relative; perspective: 1100px; animation: qse-join 0.5s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+.qse-cards li > div { width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.7s cubic-bezier(0.4, 0, 0.3, 1.25); }
+.qse-cards .is-open > div { transform: rotateY(180deg); }
+.qse-back, .qse-front { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; border-radius: 24px; backface-visibility: hidden; color: #141414; font-weight: 800; }
+.qse-back { justify-content: center; background: var(--card); }
+.qse-back.is-wrong { animation: qse-no 0.6s ease-in-out; }
+.qse-back > b { line-height: 0.95; }
+.qse-back small { height: 26px; display: flex; align-items: center; gap: 4px; font-size: 20px; font-weight: 700; line-height: 26px; white-space: nowrap; }
+.qse-back small svg { width: 18px; height: 18px; }
+.qse-who { max-width: calc(100% - 16px); margin-top: -8px; padding: 0 12px 2px; border-radius: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--who); color: var(--on-who); font-size: 23px; line-height: 1.3; box-shadow: 0 0 0 2.5px #fff; z-index: 1; }
+.qse-front { gap: 6px; padding: 10px; background: #fff; transform: rotateY(180deg); }
+.qse-photo { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; overflow: hidden; border-radius: 16px; background: var(--card); font-size: 72px; line-height: 1; }
+.qse-photo img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+.qse-front > div { width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; }
+.qse-front strong { max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-weight: 800; line-height: 1.08; letter-spacing: -0.035em; padding-bottom: 0.06em; }
+.qse-owner { max-width: 100%; display: flex; align-items: center; gap: 7px; padding: 0 12px 0 2px; border-radius: 24px; background: var(--who); color: var(--on-who); font-size: 20px; line-height: 1.5; }
+.qse-owner b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qse-cards li > i { position: absolute; left: -6px; top: -8px; min-width: 46px; padding: 1px 10px 4px; border-radius: 18px; background: #141414; color: #fff; font-style: normal; font-size: 24px; font-weight: 800; line-height: 1.3; text-align: center; }
+.qse-cards li > em { position: absolute; right: -6px; top: -8px; padding: 1px 12px 4px; border-radius: 18px; background: #F4B53F; color: #141414; font-style: normal; font-size: 24px; font-weight: 800; line-height: 1.3; animation: reveal-pop 0.45s ease-out both; }
+.qse-cards .is-first .qse-front { box-shadow: 0 0 0 7px #F4B53F; }
+.qse-cards.is-wide .qse-back { flex-direction: row; justify-content: flex-start; gap: 8px; padding: 0 12px 0 10px; }
+.qse-cards.is-wide .qse-back > b { order: 3; margin-left: auto; }
+.qse-cards.is-wide .qse-who { max-width: none; margin: 0; min-width: 0; padding: 0 10px 2px; font-size: 21px; }
+.qse-cards.is-wide .qse-back small { position: absolute; left: 0; right: 0; bottom: 2px; justify-content: center; height: 22px; line-height: 22px; }
+.qse-cards.is-wide .qse-front { flex-direction: row; gap: 10px; padding: 7px 10px 7px 7px; }
+.qse-cards.is-wide li > em { top: auto; bottom: -5px; }
+.qse-cards.is-wide .qse-photo { flex: 0 0 auto; height: 100%; font-size: 48px; }
+.qse-cards.is-wide .qse-front > div { flex: 1; align-items: flex-start; text-align: left; }
+.qse-cards .is-still, .qse-cards .is-still .qse-front { animation: none; }
+
+@keyframes qse-join { 0% { transform: translateY(60px) scale(0.5); opacity: 0; } }
+@keyframes qse-no { 20%, 60% { transform: translateX(-10px) rotate(-2deg); } 40%, 80% { transform: translateX(10px) rotate(2deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .qse-draw > div, .qse-draw .game-card, .qse-top h1, .qse-cards li, .qse-cards li > div, .qse-back, .qse-cards li > em { animation: none !important; transition: none !important; }
+}

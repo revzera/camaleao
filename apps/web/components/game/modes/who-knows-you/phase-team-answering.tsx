@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { TableRing } from '@/components/table/table-ring'
 import { GameCard } from '@/components/table/game-card'
 import type { GameState } from '@/components/game/game-types'
+import { LookAtTv } from '@/components/game/tv-watch'
 
 export function teamLabel(teamId: string, teamNames?: Record<string, string> | null): string {
   const custom = teamNames?.[teamId]
@@ -54,6 +55,7 @@ export function PhaseTeamAnswering({
   isHost,
   onSkipPending,
   onRenameTeam,
+  onTv = false,
 }: {
   game: GameState
   currentPlayerId: string
@@ -65,6 +67,8 @@ export function PhaseTeamAnswering({
   isHost: boolean
   onSkipPending: () => void
   onRenameTeam: (teamId: string, name: string) => void
+  /** O placar e quem já respondeu estão na TV. */
+  onTv?: boolean
 }) {
   const teams = game.teams ?? {}
   const myTeamId = Object.keys(teams).find((tId) => teams[tId].some((p) => p.playerId === currentPlayerId))
@@ -142,7 +146,7 @@ export function PhaseTeamAnswering({
 
   return (
     <div className="phase phase--fill">
-      <TeamScoresRow game={game} currentPlayerId={currentPlayerId} />
+      {!onTv && <TeamScoresRow game={game} currentPlayerId={currentPlayerId} />}
 
       {alreadyAnswered ? (
         <h2 className="phase-title">Resposta enviada!</h2>
@@ -157,7 +161,7 @@ export function PhaseTeamAnswering({
       )}
 
       {/* Só o próprio time senta aqui: é com ele que a resposta precisa bater. */}
-      <TableRing
+      {onTv && alreadyAnswered ? <LookAtTv /> : <TableRing
         people={table}
         meId={currentPlayerId}
         height={givesCard ? undefined : 'clamp(310px, 42dvh, 420px)'}
@@ -168,7 +172,7 @@ export function PhaseTeamAnswering({
         toss={givesCard ? { givenTo, disabled: loading } : undefined}
       >
         <GameCard art modeId="who-knows-you" className="toss-card">{givesCard ? 'É a sua cara' : 'Pensem igual'}</GameCard>
-      </TableRing>
+      </TableRing>}
 
       {alreadyAnswered ? (
         <>

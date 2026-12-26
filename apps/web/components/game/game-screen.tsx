@@ -19,6 +19,7 @@ import { Sheet } from '@/components/ui/sheet'
 import { Table } from '@/components/ui/table'
 import { useGameSounds, type GameSound } from '@/lib/hooks/use-game-sounds'
 import { TV_SCENE_MODES, PISTAS_END_MS, oncaEndMs, oncaRoundMs } from '@/components/game/tv-timing'
+import { TEAMS_END_MS, characterEndMs, teamRevealMs } from '@/components/tv/equipes-timing'
 import { TvHold } from '@/components/game/tv-watch'
 import { TvNotice, useTvOn } from '@/components/ui/tv-notice'
 import { SoundToggle } from '@/components/ui/sound-toggle'
@@ -526,6 +527,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             isHost={isHost}
             onAdvance={nextPhase}
             loading={loading}
+            onTv={onTv}
           />
         )}
         {game.phase === 'discussion' && game.modeId !== 'who-am-i' && (
@@ -605,17 +607,21 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             isHost={isHost}
             onSkipPending={skipTeamAnswerPending}
             onRenameTeam={sendRenameTeam}
+            onTv={onTv}
           />
         )}
 
         {/* ── Fase: roundReveal (who-knows-you) ── */}
         {game.phase === 'roundReveal' && game.modeId === 'who-knows-you' && (
+          <TvHold key={game.revealKey ?? game.revealStep} on={onTv && game.revealStep > 0} ms={teamRevealMs(game)}>
           <PhaseRoundReveal
             game={game}
             isHost={isHost}
             onAdvance={sendAdvanceReveal}
             loading={loading}
+            onTv={onTv}
           />
+          </TvHold>
         )}
 
         {/* ── Fase: roundReveal (quem-sabe-mais) ── */}
@@ -712,7 +718,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
 
         {/* ── Fase: reveal ── */}
         {game.phase === 'reveal' && game.result && (
-          <TvHold on={onTv} ms={game.modeId === 'pistas' ? PISTAS_END_MS : oncaEndMs(game.result.oncaAwards?.length ?? 0)}>
+          <TvHold on={onTv} ms={game.modeId === 'pistas' ? PISTAS_END_MS : game.modeId === 'who-knows-you' ? TEAMS_END_MS : game.modeId === 'who-am-i' ? characterEndMs(game.result.characters ?? []) : oncaEndMs(game.result.oncaAwards?.length ?? 0)}>
           <PhaseReveal
             settled={onTv}
             result={game.result}

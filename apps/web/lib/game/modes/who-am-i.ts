@@ -1,6 +1,6 @@
 import type {
   GameMode, RoleAssignment, SetupContext, SetupResult, OutcomeContext,
-  ModeActionContext, ModePlayerLeftContext, ModeRuntimeHelpers,
+  ModeActionContext, ModePlayerLeftContext, ModePublicStateContext, ModeRuntimeHelpers,
 } from '../types'
 import { drawContent, type DrawMemory } from '../content/draw'
 import { whoAmICharacters, type WhoAmICharacter } from '../content/library/who-am-i'
@@ -13,7 +13,14 @@ import { fuzzyMatch } from '../content/library/fuzzy-match'
 // Assignment.secret por jogador) também, pelo mesmo motivo. PlayerNote é
 // tabela dedicada a este modo, mesma lógica do Answer no top10-duvido.
 
-interface WhoAmIGuessRecord { attempts: number; solved: boolean; solvedOrder: number | null }
+interface WhoAmIGuessRecord {
+  attempts: number
+  solved: boolean
+  solvedOrder: number | null
+  /** Só depois de acertar: até lá o personagem não sai do Assignment. */
+  character?: string
+  image?: string | null
+}
 
 /** `inGame` nunca sai de novo nesta partida; `usedInRoom` só volta quando o resto acabar. */
 function drawCharacters(count: number, inGame: string[], usedInRoom: string[], memory: DrawMemory) {
@@ -80,6 +87,7 @@ async function submitCharacterWrite(ctx: ModeActionContext): Promise<{ phaseChan
   if (!text) throw new Error('Escreva um personagem')
 
   await ctx.updateAssignmentSecret(targetId, { character: text, image: null })
+  await ctx.updateSnap({ waiWrittenIds: [...((ctx.snap.waiWrittenIds as string[] | undefined) ?? []), writerId] })
 
   const allAssignments = await ctx.listAssignments()
   const allDone = allAssignments.every((a) => (a.secret as Record<string, unknown>).character)
@@ -334,6 +342,8 @@ async function submitCharacterGuess(ctx: ModeActionContext): Promise<{ correct: 
     // Maior ordem + 1, não a contagem: alguém que acertou pode ter saído.
     mine.solved = true
     mine.solvedOrder = Math.max(0, ...Object.values(guesses).map((g) => g.solvedOrder ?? 0)) + 1
+    mine.character = character
+    mine.image = (assignment!.secret.image as string | null | undefined) ?? null
   }
   guesses[ctx.playerId] = mine
 
@@ -439,7 +449,8 @@ async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
     const allAssignments = await ctx.db.assignment.findMany({ where: { gameId } })
     const remaining = allAssignments.filter((a) => a.playerId !== departedPlayerId)
     const allDone = remaining.length > 0 && remaining.every((a) => (a.secret as Record<string, unknown>).character)
-    await ctx.updateSnap({ writerOf })
+    const waiWrittenIds = [...((snap.waiWrittenIds as string[] | undefined) ?? []), departedPlayerId]
+    await ctx.updateSnap({ writerOf, waiWrittenIds })
     if (allDone) await ctx.updatePhase('discussion')
     return
   }
@@ -523,6 +534,30 @@ async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
   }
 }
 
+/** Vai pra sala inteira e pra TV, então nem o dono pode descobrir nada aqui:
+ *  personagem só de quem já acertou, e nunca as opções da votação nem quem
+ *  escreve pra quem. */
+function publicState({ snap, phase }: ModePublicStateContext) {
+  const guesses = (snap.guesses as Record<string, WhoAmIGuessRecord> | undefined) ?? {}
+  const queue = (snap.assignQueue as string[] | undefined) ?? []
+  const written = (snap.waiWrittenIds as string[] | undefined) ?? []
+  return {
+    whoAmI: {
+      /** null só em partida que começou antes deste campo existir. */
+      playerIds: (snap.waiPlayerIds as string[] | undefined) ?? null,
+      assign: phase !== 'characterAssign' ? null
+        : snap.assignMethod === 'write'
+          ? { method: 'write' as const, waitingIds: Object.values((snap.writerOf as Record<string, string>) ?? {}).filter((id) => !written.includes(id)).sort() }
+          : { method: 'vote' as const, targetId: queue[0] ?? null, left: queue.length, votedIds: Object.keys((snap.pendingVotes as Record<string, number> | undefined) ?? {}) },
+      solved: [...podium(Object.keys(guesses), guesses)].map(([playerId, place]) => ({
+        playerId, place, character: guesses[playerId].character ?? null, image: guesses[playerId].image ?? null,
+      })),
+      attempts: Object.fromEntries(Object.entries(guesses).map(([id, g]) => [id, g.attempts])),
+    },
+  }
+}
+export type WhoAmIPublic = ReturnType<typeof publicState>['whoAmI']
+
 export const whoAmIMode: GameMode = {
   id: 'who-am-i',
   name: 'Quem Sou Eu?',
@@ -582,7 +617,7 @@ export const whoAmIMode: GameMode = {
       }
       return {
         assignments,
-        meta: { assignMethod: 'write', writerOf, waiUsedInRoom: ctx.roomConfig.waiUsedCharacters ?? [] },
+        meta: { assignMethod: 'write', waiPlayerIds: ctx.players.map((p) => p.id), writerOf, waiUsedInRoom: ctx.roomConfig.waiUsedCharacters ?? [] },
       }
     }
 
@@ -597,6 +632,7 @@ export const whoAmIMode: GameMode = {
       assignments,
       meta: {
         assignMethod: 'vote',
+        waiPlayerIds: ctx.players.map((p) => p.id),
         assignQueue,
         candidateOptions,
         waiUsedInRoom: usedInRoom,
@@ -634,4 +670,5 @@ export const whoAmIMode: GameMode = {
     resolveReveal: (ctx) => resolveReveal(ctx),
   },
   onPlayerLeft,
+  publicState,
 }

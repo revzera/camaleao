@@ -18,19 +18,22 @@ function rotateArray<T>(arr: T[], startIndex: number): T[] {
   return [...arr.slice(s), ...arr.slice(0, s)]
 }
 
-function computeMatchCount(type: string, rawValues: string[]): number {
+/** O maior grupo de respostas iguais: índices em `rawValues`. */
+function matchGroup(type: string, rawValues: string[]): number[] {
   // Respostas em branco (jogador pulado por AFK, ver skipPendingAnswers)
   // nunca combinam entre si — sem isso, dois "brancos" batiam por serem a
   // mesma string vazia e o time pontuava sem ninguém ter respondido de verdade.
-  const values = rawValues.filter((v) => v.trim() !== '')
-  if (values.length === 0) return 0
+  const filled = rawValues.map((value, at) => ({ value, at })).filter((v) => v.value.trim() !== '')
+  if (filled.length === 0) return []
+  const groups = new Map<string | number, number[]>()
+  const add = (key: string | number, at: number) => groups.set(key, [...(groups.get(key) ?? []), at])
+  const biggest = () => [...groups.values()].reduce((a, b) => (b.length > a.length ? b : a))
   if (type === 'player') {
-    const counts = new Map<string, number>()
-    for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1)
-    return Math.max(...counts.values())
+    for (const { value, at } of filled) add(value, at)
+    return biggest()
   }
   // free / freeAboutMember: agrupa por fuzzy match par-a-par (union-find)
-  const n = values.length
+  const n = filled.length
   const parent = Array.from({ length: n }, (_, i) => i)
   const find = (x: number): number => (parent[x] === x ? x : (parent[x] = find(parent[x])))
   const union = (a: number, b: number) => {
@@ -40,16 +43,12 @@ function computeMatchCount(type: string, rawValues: string[]): number {
   }
   for (let i = 0; i < n; i++) {
     for (let k = i + 1; k < n; k++) {
-      const matched = fuzzyMatch(values[i], [{ id: 'x', names: [values[k]] }])
+      const matched = fuzzyMatch(filled[i].value, [{ id: 'x', names: [filled[k].value] }])
       if (matched) union(i, k)
     }
   }
-  const groupSizes = new Map<number, number>()
-  for (let i = 0; i < n; i++) {
-    const r = find(i)
-    groupSizes.set(r, (groupSizes.get(r) ?? 0) + 1)
-  }
-  return Math.max(...groupSizes.values())
+  for (let i = 0; i < n; i++) add(find(i), filled[i].at)
+  return biggest()
 }
 
 function pointsFor(scoringMode: string, matchCount: number, teamSize: number): number {
@@ -87,8 +86,8 @@ async function closeWhoKnowsRound(
 
   const teamResults = Object.entries(teamMembers).map(([tId, members]) => {
     const activeMembers = members.filter((id) => !departed.has(id))
-    const values = activeMembers.map((id) => pending[id]).filter((v): v is string => v !== undefined)
-    const matchCount = computeMatchCount(question.type, values)
+    const matched = matchGroup(question.type, activeMembers.map((id) => pending[id] ?? ''))
+    const matchCount = matched.length
     const pointsAwarded = activeMembers.length > 0 ? pointsFor(scoringMode, matchCount, activeMembers.length) : 0
     // "Colega": o valor bruto é um playerId — pro log de revelação vira nick,
     // não o id cru.
@@ -108,6 +107,8 @@ async function closeWhoKnowsRound(
       questionText,
       playerAnswers: activeMembers.map((id) => ({ playerId: id, nick: nickById.get(id) ?? '', value: displayValue(id) })),
       matchCount,
+      // Sai junto com as respostas, só depois que o time é revelado.
+      matchedIds: matchCount > 1 ? matched.map((i) => activeMembers[i]) : [],
       pointsAwarded,
     }
   })

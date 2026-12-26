@@ -16,13 +16,14 @@ import { modesMeta } from './modes/meta'
 import type { PistasState } from './modes/pistas'
 import { CLUES_PER_CARD } from './modes/pistas-rules'
 import type { TvState } from './tv'
+import { charactersScreen, teamsScreen } from './tv-simple-equipes'
 
 // A TV simples: o servidor monta o HTML pronto e a TV só troca o conteúdo.
 // Feita pra navegador de 2015: sem grid, sem gap, sem variável de CSS, sem webp.
 // As medidas são em rem; a página faz 128 x 72 rem caber na tela.
 
 /** Pedaço de HTML já seguro. Tudo que entra no meio é escapado. */
-class Html { constructor(readonly raw: string) {} }
+export class Html { constructor(readonly raw: string) {} }
 type Part = Html | string | number | false | null | undefined | Part[]
 
 const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
@@ -32,7 +33,7 @@ function toRaw(part: Part): string {
   if (part === false || part === null || part === undefined) return ''
   return String(part).replace(/[&<>"']/g, (c) => ESC[c])
 }
-function html(strings: TemplateStringsArray, ...parts: Part[]): Html {
+export function html(strings: TemplateStringsArray, ...parts: Part[]): Html {
   return new Html(strings.reduce((out, s, i) => out + s + (i < parts.length ? toRaw(parts[i]) : ''), ''))
 }
 
@@ -45,20 +46,20 @@ export interface SimpleScreen {
   endsIn: number | null
 }
 
-type Person = Pick<Player, 'id' | 'nick' | 'color'> & { face?: string | null }
+export type Person = Pick<Player, 'id' | 'nick' | 'color'> & { face?: string | null }
 const safeColor = (color: string) => (/^#[0-9a-f]{3,8}$/i.test(color) ? color : '#141414')
 
-function face(p: Person, size: number): Html {
+export function face(p: Person, size: number): Html {
   const color = safeColor(p.color)
   return html`<img class="rosto" src="${faceUrl(p.face ?? defaultFace(p.nick))}" alt="" style="width:${size}rem;height:${size}rem;background:${color}">`
 }
-const chip = (p: Person, size: number, extra?: Part) => {
+export const chip = (p: Person, size: number, extra?: Part) => {
   const color = safeColor(p.color)
   return html`<span class="gente" style="font-size:${size * 0.5}rem;background:${color};color:${textOn(color)}">${face(p, size)}<b>${p.nick}</b>${extra}</span>`
 }
 /** Rosto e nome num tamanho que cabe até 20 pessoas. */
-const crowdSize = (n: number) => (n <= 6 ? 8 : n <= 12 ? 6 : 4.6)
-const crowd = (people: Person[], extra?: (p: Person) => Part, size = crowdSize(people.length)) =>
+export const crowdSize = (n: number) => (n <= 6 ? 8 : n <= 12 ? 6 : 4.6)
+export const crowd = (people: Person[], extra?: (p: Person) => Part, size = crowdSize(people.length)) =>
   html`<div class="roda">${people.map((p) => chip(p, size, extra?.(p)))}</div>`
 
 function names(list: string[]) {
@@ -240,9 +241,10 @@ export function simpleScreen(state: TvState | null, siteUrl: string): SimpleScre
   const withFaces = { ...game, players: game.players.map((p) => ({ ...p, face: p.face ?? faces.get(p.id) })) }
   const body = game.modeId === 'amigo-da-onca' && (game.phase === 'reveal' || game.onca)
     ? (game.phase === 'reveal' ? oncaEnd(withFaces) : onca(withFaces, game.onca!))
-    : game.modeId === 'pistas' && game.pistas ? pistasScreen(withFaces, game.pistas) : plain(withFaces)
+    : game.modeId === 'pistas' && game.pistas ? pistasScreen(withFaces, game.pistas)
+      : game.modeId === 'who-knows-you' ? teamsScreen(withFaces) : game.modeId === 'who-am-i' ? charactersScreen(withFaces) : plain(withFaces)
   return {
-    key: [game.id, game.phase, game.onca?.ballot ?? game.pistas?.outcome?.cardNumber ?? ''].join(':'),
+    key: [game.id, game.phase, game.onca?.ballot ?? game.pistas?.outcome?.cardNumber ?? (game.modeId === 'who-knows-you' ? game.revealStep : '')].join(':'),
     html: body.raw,
     color: lookOf(game.modeId).table,
     endsIn: game.turnExpiresAt ? Math.max(0, game.turnExpiresAt - serverNow) : null,
