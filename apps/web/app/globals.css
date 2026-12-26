@@ -761,6 +761,15 @@ button.seat:not(:disabled) { cursor: pointer; }
 
 /* ── TV: palco fixo de 1280x720, esticado pelo TvStage. 48px de margem segura. ── */
 .home-tv { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 14px; color: inherit; font-size: 15px; font-weight: 700; text-decoration: none; }
+.home-credits { align-self: center; padding: 12px; color: inherit; font-size: 14px; opacity: 0.8; }
+.credits { padding: 24px 20px 60px; }
+.credits > * { width: 100%; max-width: 640px; margin-inline: auto; }
+.credits > .cml-btn { width: fit-content; margin-inline: max(0px, calc(50% - 320px)) auto; }
+.credits h1 { margin-block: 22px 8px; font-size: 34px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; }
+.credits ul { list-style: none; margin-block: 20px 0; padding: 0; }
+.credits li { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 10px 0; border-top: 1px solid rgb(255 255 255 / 0.2); font-size: 15px; }
+.credits li > :first-child { flex-basis: 100%; font-weight: 800; }
+.credits li > * { color: inherit; overflow-wrap: anywhere; }
 .home-tv:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 22px; }
 @media (min-width: 900px) and (min-height: 560px) {
   .home-tv { min-height: 60px; border-radius: 30px; background: rgb(0 0 0 / 0.24); font-size: 19px; font-weight: 800; }

@@ -60,7 +60,7 @@ export const whoAmICharacters: WhoAmICharacter[] = [
   { name: "Tom Hanks", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/TomHanks-byPhilipRomano.jpg/500px-TomHanks-byPhilipRomano.jpg" },
   { name: "Oprah Winfrey", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Oprah_Winfrey_2016.jpg/330px-Oprah_Winfrey_2016.jpg" },
   { name: "Mahatma Gandhi", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Mahatma-Gandhi%2C_studio%2C_1931.jpg/500px-Mahatma-Gandhi%2C_studio%2C_1931.jpg" },
-  { name: "Martin Luther King Jr.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Martin_Luther_King%2C_Jr..jpg/500px-Martin_Luther_King%2C_Jr..jpg" },
+  { name: "Martin Luther King Jr.", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Martin_Luther_King_Jr_NYWTS.jpg/330px-Martin_Luther_King_Jr_NYWTS.jpg" },
   { name: "Nelson Mandela", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Nelson_Mandela_1994.jpg/500px-Nelson_Mandela_1994.jpg" },
   { name: "Marilyn Monroe", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Monroecirca1953.jpg/330px-Monroecirca1953.jpg" },
   { name: "Elvis Presley", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/Elvis_Presley_promoting_Jailhouse_Rock.jpg/500px-Elvis_Presley_promoting_Jailhouse_Rock.jpg" },
@@ -200,7 +200,7 @@ export const whoAmICharacters: WhoAmICharacter[] = [
   // desenhos muito antigos) — ilustrações de época, não arte oficial moderna. ──
   { name: "Mickey Mouse", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Mickey_Mouse_%28poster_version%29.svg/500px-Mickey_Mouse_%28poster_version%29.svg.png" },
   { name: "Betty Boop", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Betty_Boop%2C_April_1932.svg/500px-Betty_Boop%2C_April_1932.svg.png" },
-  { name: "Gato Félix", image: "https://upload.wikimedia.org/wikipedia/commons/7/7c/Felix_the_Cat.webp" },
+  { name: "Gato Félix", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Felix_1919.jpg/330px-Felix_1919.jpg" },
   { name: "Alice no País das Maravilhas", image: "https://upload.wikimedia.org/wikipedia/commons/6/63/Alice_par_John_Tenniel_04.png" },
   { name: "Peter Pan", image: "https://upload.wikimedia.org/wikipedia/commons/0/05/Peter_pan_1911_pipes_%28cropped%29.jpg" },
   { name: "Pinóquio", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Pinocchio.jpg/500px-Pinocchio.jpg" },
