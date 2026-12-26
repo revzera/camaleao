@@ -6,7 +6,7 @@ import { drawContent, type DrawMemory } from '../content/draw'
 import { normalize } from '../content/library/fuzzy-match'
 import { fiadaWords, type FiadaWord } from '../content/library/conversa-fiada'
 import {
-  DEFAULT_ROUNDS, DEFAULT_TIME, FIADA_ROUNDS, FIADA_TIMES, MAX_TEXT, VOTE_SEC, polish, sameAsTruth, sameText,
+  DEFAULT_ROUNDS, DEFAULT_TIME, FIADA_ROUNDS, FIADA_TIMES, MAX_TEXT, VOTE_SEC, gainsOf, polish, sameAsTruth, sameText,
 } from './conversa-fiada-rules'
 
 // Regras: docs/conversa-fiada.md. Tudo no configSnap leva o prefixo `fiada`.
@@ -17,7 +17,6 @@ import {
 
 const MIN_PLAYERS = 3
 const MAX_PLAYERS = 12
-const TRUTH_POINTS = 2
 
 interface Option {
   text: string
@@ -67,7 +66,7 @@ export interface FiadaState {
   lastRound: FiadaRound | null
   isLast: boolean
   /** Só no fim: a invenção que enganou mais gente. */
-  bestLie: { word: string; text: string; authorIds: string[]; fooled: number } | null
+  bestLie: { word: string; text: string; authorIds: string[]; fooledIds: string[] } | null
 }
 
 /** O que só esta pessoa pode ver. */
@@ -134,14 +133,14 @@ async function closeWriting(ctx: Helpers, snap: FiadaSnap): Promise<PhaseResult>
 }
 
 async function closeVoting(ctx: Helpers, snap: FiadaSnap): Promise<PhaseResult> {
+  const options = snap.fiadaOptions.map((option, i) => (
+    { ...option, number: i + 1, voterIds: Object.keys(snap.fiadaVotes).filter((id) => snap.fiadaVotes[id] === i) }
+  ))
   const gains: Record<string, number> = {}
-  const give = (id: string, points: number) => { if (points > 0) gains[id] = (gains[id] ?? 0) + points }
-  const options = snap.fiadaOptions.map((option, i) => {
-    const voters = Object.keys(snap.fiadaVotes).filter((id) => snap.fiadaVotes[id] === i)
-    if (option.truth) for (const id of [...voters, ...option.authorIds]) give(id, TRUTH_POINTS)
-    else for (const id of option.authorIds) give(id, voters.length)
-    return { ...option, number: i + 1, voterIds: voters }
-  })
+  for (const id of new Set(options.flatMap((o) => [...o.authorIds, ...o.voterIds]))) {
+    const points = gainsOf({ options }, id).reduce((total, gain) => total + gain.points, 0)
+    if (points > 0) gains[id] = points
+  }
   const scores = { ...snap.fiadaScores }
   for (const [id, points] of Object.entries(gains)) scores[id] = (scores[id] ?? 0) + points
   const round: FiadaRound = { word: snap.fiadaWord.word, kind: snap.fiadaWord.kind, options, gains }
@@ -278,7 +277,7 @@ function bestLieOf(snap: FiadaSnap): FiadaState['bestLie'] {
   let best: FiadaState['bestLie'] = null
   for (const { word, options } of snap.fiadaHistory) {
     for (const { truth, text, authorIds, voterIds: fooled } of options) {
-      if (!truth && fooled.length > (best?.fooled ?? 0)) best = { word, text, authorIds, fooled: fooled.length }
+      if (!truth && fooled.length > (best?.fooledIds.length ?? 0)) best = { word, text, authorIds, fooledIds: fooled }
     }
   }
   return best

@@ -1,5 +1,6 @@
 import { editDistance, normalize } from '../content/library/fuzzy-match'
 import type { FiadaWord } from '../content/library/conversa-fiada'
+import type { FiadaRound } from './conversa-fiada'
 
 /** Limite do que a pessoa escreve. Cabe no menor cartão da TV, com 13 na tela. */
 export const MAX_TEXT = 80
@@ -9,6 +10,29 @@ export const DEFAULT_ROUNDS = 5
 export const DEFAULT_TIME = 90
 /** Prazo do voto. Só existe quando a escrita também tem prazo. */
 export const VOTE_SEC = 60
+const TRUTH_POINTS = 2
+
+export interface FiadaGain { why: 'enganou' | 'achou' | 'sabia'; points: number }
+
+/** De onde veio cada ponto de uma pessoa numa palavra. */
+export function gainsOf({ options }: Pick<FiadaRound, 'options'>, id: string): FiadaGain[] {
+  const gains: FiadaGain[] = []
+  for (const { truth, authorIds, voterIds } of options) {
+    if (truth && authorIds.includes(id)) gains.push({ why: 'sabia', points: TRUTH_POINTS })
+    if (truth && voterIds.includes(id)) gains.push({ why: 'achou', points: TRUTH_POINTS })
+    if (!truth && authorIds.includes(id) && voterIds.length) gains.unshift({ why: 'enganou', points: voterIds.length })
+  }
+  return gains
+}
+
+/** O que fica no campo quando o texto passa do limite. Tecla a mais não entra.
+ *  Texto colado entra até a última palavra inteira que couber. */
+export function fitDraft(before: string, next: string): string {
+  if (next.length <= MAX_TEXT) return next
+  if (next.length <= before.length + 1 || !next.startsWith(before)) return before
+  const cut = next.slice(0, MAX_TEXT + 1).lastIndexOf(' ')
+  return next.slice(0, Math.max(cut, 0)).trimEnd() || before || next.slice(0, MAX_TEXT)
+}
 
 /** Tira o que quebra a tela dos outros: linha nova, caractere invisível,
  *  acento empilhado. Depois padroniza maiúscula e ponto final, porque o jeito

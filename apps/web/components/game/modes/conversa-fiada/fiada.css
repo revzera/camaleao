@@ -17,14 +17,9 @@
 .fia-def { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 16px 10px 10px; border-radius: 22px; background: rgb(0 0 0 / 0.24); color: #fff; font-size: 18px; font-weight: 700; line-height: 1.2; text-align: left; }
 .fia-def > :last-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .fia-def p { margin: 0; }
-.fia-def small { display: block; margin-top: 3px; font-size: 15px; font-weight: 600; }
 .fia-number { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgb(255 255 255 / 0.18); font-size: 21px; font-weight: 800; }
-button.fia-def { cursor: pointer; transition: transform 0.12s; }
-button.fia-def:active:not(:disabled) { transform: scale(0.98); }
-button.fia-def:disabled { cursor: default; }
-button.fia-def:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.fia-def.is-picked, .fia-def.is-truth { background: var(--card); color: #141414; }
-.fia-def.is-picked .fia-number, .fia-def.is-truth .fia-number { background: #141414; color: var(--card); }
+.fia-def.is-truth { background: var(--card); color: #141414; }
+.fia-def.is-truth .fia-number { background: #141414; color: var(--card); }
 li.fia-def { align-items: flex-start; animation: reveal-pop 0.35s ease-out both; }
 li.fia-def p { padding-top: 8px; }
 .fia-def.is-lie { background: #141414; }
@@ -37,8 +32,38 @@ li.fia-def p { padding-top: 8px; }
 .fia-chips b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .fia-chips .is-gone { padding: 4px 12px; background: rgb(128 128 128 / 0.35); color: inherit; }
 .fia-anchor { height: 1px; margin-top: -18px; scroll-margin-bottom: 96px; }
-.fia-gain { padding: 1px 10px 2px; border-radius: 12px; background: var(--card); color: #141414; font-size: 18px; font-weight: 800; }
+.fia-form small.is-full { padding: 0 8px; border-radius: 8px; background: #141414; color: #fff; }
+
+/* As mesmas cartas da TV, com o mesmo número no canto. */
+.fia-hand { list-style: none; margin: 6px 0 0; padding: 0 2px 0 8px; display: grid; gap: 15px; }
+.fia-hand button { position: relative; width: 100%; min-height: 68px; display: flex; align-items: center; gap: 10px; padding: 14px 18px 14px 34px; border: 0; border-radius: 20px; background: var(--card); color: #141414; box-shadow: inset 0 0 0 4px var(--card), inset 0 0 0 5.5px rgb(20 20 20 / 0.2), 0 5px 0 rgb(0 0 0 / 0.26); font-family: var(--font-display); font-size: 19px; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; text-align: left; cursor: pointer; rotate: -0.5deg; transition: translate 0.15s; }
+.fia-hand li:nth-child(even) button { rotate: 0.6deg; }
+.fia-hand button > b { position: absolute; left: -10px; top: -9px; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #141414; color: var(--card); box-shadow: 0 0 0 2.5px var(--card); font-size: 20px; }
+.fia-hand button > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fia-hand small { display: block; margin-top: 3px; font-size: 15px; font-weight: 600; letter-spacing: 0; }
+.fia-hand button:active:not(:disabled) { translate: 0 4px; }
+.fia-hand button:disabled { cursor: default; }
+.fia-hand button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.fia-hand button > svg { flex: none; }
+.fia-hand .is-own, .fia-hand .is-own > b { background: transparent; color: #fff; }
+.fia-hand .is-own { box-shadow: none; outline: 2.5px dashed rgb(255 255 255 / 0.6); outline-offset: -2px; rotate: none !important; }
+.fia-hand .is-own > b { background: var(--table); box-shadow: 0 0 0 2.5px rgb(255 255 255 / 0.6); }
+.fia-hand .is-picked { z-index: 1; margin-bottom: 14px; box-shadow: 0 0 0 5px #fff, 0 12px 22px rgb(0 0 0 / 0.4); animation: fia-play 0.5s cubic-bezier(0.3, 1.2, 0.5, 1); }
+.fia-hand em { position: absolute; right: 12px; bottom: -17px; display: flex; align-items: center; gap: 5px; padding: 3px 13px 4px 10px; border-radius: 14px; background: #141414; color: #fff; font-size: 16px; font-style: normal; letter-spacing: 0; }
+@keyframes fia-play { 0% { transform: translateY(0); } 45% { transform: translateY(-34px) rotate(-5deg) scale(1.07); } 80% { transform: translateY(5px) scale(0.98); } }
+
+.fia-me { padding: 20px 20px 22px; border-radius: 26px; background: #fff; color: #141414; text-align: center; animation: reveal-pop 0.4s ease-out both; }
+.fia-me h2 { margin: 0 0 8px; font-size: 40px; font-weight: 800; line-height: 1; letter-spacing: -0.05em; text-wrap: balance; overflow-wrap: anywhere; }
+.fia-me p { margin: 6px 0 0; font-size: 19px; font-weight: 700; }
+.fia-me p b { padding: 0 9px 2px; border-radius: 11px; background: #141414; color: #fff; }
+.fia-lies { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.fia-lies li { display: flex; align-items: center; gap: 12px; }
+.fia-lies p { flex: 1; min-width: 0; margin: 0; font-size: 17px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.fia-lies small { display: block; margin-top: 2px; font-size: 15px; font-weight: 600; }
+.fia-winners { margin-bottom: 0; }
+.fia-gain { display: inline-block; margin: 3px 5px 0 0; padding: 1px 9px 2px; border-radius: 10px; background: var(--card); color: #141414; font-size: 15px; font-weight: 700; }
 .fia-lie { display: grid; justify-items: center; gap: 10px; padding: 18px; border-radius: 24px; background: #141414; color: #fff; }
+.fia-lie .fia-chips { justify-content: center; }
 .fia-lie p { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .fia-lie small { font-size: 16px; font-weight: 700; }
-@media (prefers-reduced-motion: reduce) { li.fia-def { animation: none; } }
+@media (prefers-reduced-motion: reduce) { li.fia-def, .fia-hand .is-picked, .fia-me { animation: none; } }
