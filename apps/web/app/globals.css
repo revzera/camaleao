@@ -823,7 +823,8 @@ button.seat:not(:disabled) { cursor: pointer; }
 .tv-medal { position: relative; display: inline-grid; place-items: center; flex: 0 0 auto; width: var(--medal); height: var(--medal); line-height: 0; }
 .tv-medal::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 34% 22%, color-mix(in oklab, var(--who) 62%, #fff), var(--who) 52%, color-mix(in oklab, var(--who) 76%, #000)); box-shadow: 0 0 0 max(2px, calc(var(--medal) * 0.03)) #fff, 0 calc(var(--medal) * 0.05) calc(var(--medal) * 0.13) rgb(0 0 0 / 0.34); }
 .tv-medal > * { translate: 0 -3%; }
-.tv-nick { position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%); max-width: calc(var(--head) * 1.34); padding: 1px 10px 3px; border-radius: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(17px, calc(var(--head) * 0.19), 27px); font-weight: 800; line-height: 1.25; color: var(--on-who); box-shadow: 0 0 0 2.5px #fff, 0 3px 8px rgb(0 0 0 / 0.3); }
+.tv-nick { position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%); max-width: calc(var(--head) * 1.34); padding: 1px 10px 3px; border-radius: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(clamp(17px, calc(var(--head) * 0.19), 27px) * var(--nick-fit, 1)); font-weight: 800; line-height: 1.25; color: var(--on-who); box-shadow: 0 0 0 2.5px #fff, 0 3px 8px rgb(0 0 0 / 0.3); }
+.tv-nick.is-two { width: max-content; white-space: normal; text-align: center; text-wrap: balance; line-height: 1.05; padding: 3px 9px 5px; overflow-wrap: anywhere; }
 .tv-crown, .tv-score { position: absolute; z-index: 2; border-radius: 999px; background: #fff; color: #141414; }
 .tv-crown { left: -4%; top: -4%; width: max(26px, 27%); aspect-ratio: 1; display: grid; place-items: center; }
 .tv-crown svg { width: 62%; height: 62%; }

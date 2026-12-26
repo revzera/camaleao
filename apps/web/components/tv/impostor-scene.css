@@ -5,8 +5,8 @@
 .imp-turn { position: absolute; right: 48px; top: 44px; width: 420px; height: 128px; display: flex; align-items: center; gap: 16px; }
 .imp-turn .tv-medal { animation: reveal-pop 0.4s ease-out both; }
 .imp-turn p { flex: 1; min-width: 0; font-size: 24px; line-height: 1.15; }
-.imp-turn strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 36px; font-weight: 800; letter-spacing: -0.04em; }
-:is(.imp-turn > b, .imp-lead b, .imp-clock b, .imp-talk > b) { display: inline-block; min-width: 84px; padding: 2px 14px 7px; border-radius: 26px; background: #fff; color: #141414; font-size: 52px; font-weight: 800; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; }
+.imp-turn strong { display: block; overflow: hidden; text-overflow: ellipsis; overflow-wrap: anywhere; line-height: 1.02; font-weight: 800; letter-spacing: -0.04em; }
+:is(.imp-turn > b, .imp-lead b, .imp-clock b) { display: inline-block; min-width: 84px; padding: 2px 14px 7px; border-radius: 26px; background: #fff; color: #141414; font-size: 52px; font-weight: 800; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; }
 :is(.imp-turn, .imp-lead, .imp-clock) b.is-urgent { background: var(--card); animation: onca-shake 0.4s ease-in-out infinite; }
 
 .imp-seats { position: absolute; left: 48px; top: 192px; width: 1184px; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 14px 16px; }
@@ -25,21 +25,12 @@
 @keyframes imp-breathe { 50% { transform: scale(1.08) rotate(-3deg); } }
 @keyframes imp-dot { to { transform: translateY(-10px); opacity: 0.45; } }
 
-.imp-talk { position: absolute; left: 48px; top: 34px; width: 1184px; height: 96px; display: flex; align-items: center; justify-content: space-between; }
-.imp-talk h1 { font-size: 60px; font-weight: 800; line-height: 1; letter-spacing: -0.055em; }
-.imp-talk p { margin-top: 4px; font-size: 25px; }
-.imp-talk > b { min-width: 200px; padding: 0 24px 9px; border-radius: 34px; font-size: 80px; letter-spacing: -0.03em; }
-.imp-table { position: absolute; left: 48px; top: 146px; width: 1184px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 24px; line-height: 1.15; animation: tv-fade 0.4s both; }
-.imp-table h2 { flex: 0 0 100%; font-size: 22px; font-weight: 700; line-height: 25px; overflow-wrap: anywhere; }
-.imp-table table { flex: 1 1 0; width: 100%; min-width: 0; table-layout: fixed; border-collapse: separate; border-spacing: 0 5px; }
-.imp-table col:first-child { width: var(--name); }
-.imp-table thead :is(th, td) { padding: 0 13px; font-size: 22px; font-weight: 700; line-height: 25px; text-align: left; vertical-align: bottom; overflow-wrap: anywhere; }
-.imp-table tbody th { padding: 0; text-align: left; background: var(--who); color: var(--on-who); border-radius: 22px 0 0 22px; }
-.imp-table th > div { display: flex; align-items: center; gap: 8px; padding-left: 4px; }
-.imp-table th b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; letter-spacing: -0.03em; }
-.imp-table tbody td { padding: 4px 13px 7px; background: rgb(0 0 0 / 0.24); font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere; }
-.imp-table tbody td:last-child { border-radius: 0 22px 22px 0; }
-.imp-table .is-skip { color: rgb(255 255 255 / 0.65); }
+.imp-talk { position: absolute; left: 48px; top: 34px; width: 1184px; text-align: center; }
+.imp-talk h1 { font-size: 92px; font-weight: 800; line-height: 1; letter-spacing: -0.06em; }
+.imp-talk p { margin-top: 6px; font-weight: 700; line-height: 1.15; letter-spacing: -0.03em; animation: tv-fade 0.4s both; }
+.imp-rounds { position: absolute; left: 48px; top: 660px; width: 1184px; display: flex; justify-content: center; gap: 12px; }
+.imp-rounds i { width: 18px; height: 18px; border-radius: 9px; background: rgb(0 0 0 / 0.3); transition: width 0.3s, background-color 0.3s; }
+.imp-rounds .is-now { width: 48px; background: #fff; }
 
 .imp-stage { position: absolute; left: 48px; top: 40px; width: 1184px; height: 606px; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .imp-stage h1 { font-size: 78px; font-weight: 800; line-height: 1.04; letter-spacing: -0.055em; text-wrap: balance; }
@@ -51,35 +42,53 @@
 .tv-person.is-spot { z-index: 2; transform: translate(-50%, -50%) scale(1.16); }
 .tv-person.is-spot .tv-medal::after { content: ''; position: absolute; inset: -14%; z-index: -1; border-radius: 50%; background: var(--card); }
 
-/* A máscara mede pelo rosto em que está. */
-.imp-mask { position: absolute; z-index: 4; left: 13%; top: 25%; width: 74%; fill: #141414; stroke: #fff; stroke-width: 2.5; stroke-linejoin: round; overflow: visible; }
-.imp-mask-spot { position: absolute; z-index: 5; left: 505px; top: 270px; width: 270px; height: 270px; pointer-events: none; }
-.imp-mask-spot .is-on { animation: imp-wear 0.5s 0.85s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; }
-.imp-mask.is-falls { animation: imp-fall 1.1s 0.15s cubic-bezier(0.5, 0, 0.9, 0.5) forwards; }
-.imp-unmask .imp-mask.is-falls { animation-delay: 0.7s; }
-.imp-mask.is-stays { animation: imp-stay 0.9s ease-in-out forwards; }
-.imp-guilty .imp-mask { left: 62%; top: -8%; width: 56%; rotate: 14deg; }
-@keyframes imp-wear { from { opacity: 0; transform: translateY(-190px) rotate(-16deg); } }
-@keyframes imp-fall { 25% { transform: translateY(-5%) rotate(9deg); } 80% { opacity: 1; } to { opacity: 0; transform: translateY(520%) rotate(70deg); } }
-@keyframes imp-stay { 12%, 36% { transform: translateX(-7%) rotate(-5deg); } 24%, 48% { transform: translateX(7%) rotate(5deg); } 60% { transform: none; opacity: 1; } to { transform: scale(0); opacity: 0; } }
+/* A máscara mede pelo rosto em que está e cobre ele todo. */
+.imp-mask { position: absolute; z-index: 4; left: -13%; top: -16%; width: 126%; overflow: visible; }
+.imp-shell { fill: #141414; stroke: #fff; stroke-width: 6; }
+.imp-stick { fill: none; stroke: #fff; stroke-width: 15; stroke-linecap: round; }
+.imp-eyes { fill: var(--card); }
+.tv-person:has(> .imp-mask) .tv-nick { z-index: 5; }
+.is-burst { z-index: 6; }
+.is-winner .imp-mask.is-on { animation: imp-wear 0.55s 0.6s cubic-bezier(0.3, 1.3, 0.5, 1) backwards; }
+.imp-mask.is-flies { animation: imp-fly 0.7s cubic-bezier(0.2, 0.6, 0.6, 1) forwards; }
+.imp-unmask .imp-mask.is-flies { animation-delay: 0.6s; }
+.imp-mask.is-lowers { transform-origin: 50% 100%; animation: imp-lower 0.9s 0.25s cubic-bezier(0.6, 0, 0.8, 0.5) forwards; }
+@keyframes imp-wear { from { opacity: 0; transform: translateY(150%) rotate(24deg); } }
+@keyframes imp-fly { 12% { transform: scale(1.25) rotate(-8deg); } 85% { opacity: 1; } to { opacity: 0; transform: translate(250%, -170%) rotate(320deg) scale(0.9); } }
+@keyframes imp-lower { 30% { transform: rotate(-7deg); } 90% { opacity: 1; } to { opacity: 0; transform: translateY(190%) rotate(30deg); } }
+
+/* Veredito: a mesa inteira troca de cor de uma vez. */
+.imp-flood { position: absolute; inset: -2000px; }
+.imp-guilty-now .imp-flood { background: var(--card); }
+.imp-clear-now .imp-flood { background: rgb(0 0 0 / 0.42); }
+.imp-guilty-now .imp-say { color: #141414; }
+.imp-guilty-now .imp-say h1 { font-size: 104px; animation: imp-slam 0.4s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.imp-flood i { position: absolute; left: 50%; top: calc(50% + 46px); width: 300px; height: 300px; margin: -150px; border: 60px solid #fff; border-radius: 50%; animation: imp-wave 0.7s ease-out both; }
+@keyframes imp-wave { from { transform: scale(0.8); opacity: 1; } to { transform: scale(7); opacity: 0; } }
+@keyframes imp-slam { from { transform: scale(2.2) rotate(-5deg); opacity: 0; } }
 
 .imp-duel { flex: 1; display: flex; align-items: center; justify-content: center; gap: 50px; }
 .imp-clock { min-width: 60px; }
 .imp-clock b { min-width: 190px; padding: 6px 24px 18px; border-radius: 48px; font-size: 128px; line-height: 1; }
-.imp-cards .game-card-body small { font-size: 10cqw; }
-.imp-word .game-card-body small { font-size: 8cqw; }
+.imp-word .game-card-body small, .imp-truth .game-card-body small { margin-bottom: 0.3em; font-size: 24px; line-height: 1.05; }
+.imp-culprit .game-card-body small { font-size: 20px; }
+.imp-secret { line-height: 1; letter-spacing: -0.05em; overflow-wrap: anywhere; }
 .imp-word { width: 270px; }
-.imp-word .game-card { width: 270px; }
 .imp-word .game-card:not(.game-card--back) { animation: secret-flip 0.35s ease-out both; }
 
 .imp-end { position: absolute; left: 48px; top: 36px; width: 1184px; text-align: center; }
 .imp-end h1 { font-size: 76px; font-weight: 800; line-height: 1; letter-spacing: -0.055em; animation: reveal-pop 0.45s ease-out both; }
 .imp-end p { margin-top: 8px; font-size: 28px; text-wrap: balance; }
-.imp-truth { position: absolute; left: 48px; top: 190px; width: 436px; }
-.imp-truth.is-alone { left: 422px; }
-.imp-cards { display: flex; justify-content: center; gap: 16px; margin-bottom: 14px; }
-.imp-cards .game-card { width: 200px; animation: secret-flip 0.3s 0.3s ease-out backwards; }
-.imp-votes { position: absolute; left: 532px; top: 190px; width: var(--votes); height: 452px; margin: 0; align-content: center; }
+.imp-party { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; pointer-events: none; }
+.imp-truth { position: absolute; left: 48px; top: 196px; width: 644px; height: 446px; display: flex; align-items: center; }
+.imp-truth.is-alone { left: 318px; }
+.imp-truth .game-card { flex: 0 0 auto; }
+.imp-truth > .game-card { rotate: -2deg; animation: secret-flip 0.3s 0.2s ease-out backwards; }
+.imp-culprit { position: relative; flex: 1; height: 100%; }
+/* O rosto fica na frente da carta, pro nome aparecer inteiro. */
+.imp-culprit .tv-crowd { position: relative; z-index: 4; }
+.imp-culprit .game-card { position: absolute; right: 0; bottom: 0; rotate: 5deg; animation: secret-flip 0.3s 0.6s ease-out backwards; }
+.imp-votes { position: absolute; left: 732px; top: 196px; width: var(--votes); height: 452px; margin: 0; align-content: center; }
 .imp-votes.is-tight { gap: 5px; }
 .imp-votes.is-tight li { display: flex; align-items: flex-start; gap: 10px; }
 .imp-votes.is-tight h2 { flex: none; margin: 0; font-size: 21px; line-height: 32px; }
@@ -87,7 +96,8 @@
 .imp-votes.is-tight li > div > span { gap: 6px; padding: 2px 11px 2px 2px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .imp-pop, .imp-end h1, .imp-cards .game-card, .imp-word .game-card, .imp-seats p, .imp-seats .is-turn .tv-medal, .imp-turn .tv-medal, .imp-dots i, .imp-table, b.is-urgent { animation: none !important; }
+  .imp-pop, .imp-end h1, .imp-truth .game-card, .imp-word .game-card, .imp-seats p, .imp-seats .is-turn .tv-medal, .imp-turn .tv-medal, .imp-dots i, .imp-talk p, .imp-say h1, .imp-flood i, b.is-urgent { animation: none !important; }
+  .imp-flood i { opacity: 0; }
   .imp-mask { animation-duration: 0.01s !important; animation-delay: 0s !important; }
   .tv-person.is-spot, .tv-person.is-dark { transition: none; }
 }

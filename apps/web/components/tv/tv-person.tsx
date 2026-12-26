@@ -17,6 +17,28 @@ export function TvMedal({ person, size }: { person: Pick<TvPerson, 'nick' | 'col
   )
 }
 
+/** Largura média de uma letra da plaquinha, em relação ao tamanho dela. */
+const LETTER = 0.58
+
+/** Nome comprido encolhe um pouco, depois vai pra duas linhas, e só no fim
+ *  encolhe mais. `width` é o espaço das letras; `font`, o tamanho normal. */
+export function fitNick(nick: string, width: number, font: number, lines: 1 | 2 = 2): { scale: number; two: boolean } {
+  const size = (letters: number) => Math.min(font, width / (letters * LETTER))
+  const done = (px: number, two: boolean) => ({ scale: Math.max(13, px) / font, two })
+  const whole = size(nick.length)
+  if (whole >= Math.min(font, 18) || lines === 1) return done(whole, false)
+  const words = nick.split(' ')
+  // A quebra que deixa a linha maior mais curta.
+  const halves = words.slice(1).map((_, i) => Math.max(words.slice(0, i + 1).join(' ').length, words.slice(i + 1).join(' ').length))
+  if (halves.length) return done(size(Math.min(...halves)), true)
+  return whole >= 14 ? done(whole, false) : done(size(Math.ceil(nick.length / 2) + 1), true)
+}
+
+export function TvNick({ person, width, font, lines }: { person: Pick<TvPerson, 'nick' | 'color'>; width: number; font: number; lines?: 1 | 2 }) {
+  const { scale, two } = fitNick(person.nick, width, font, lines)
+  return <span className={`tv-nick ${two ? 'is-two' : ''}`} style={{ ...whoStyle(person.color), '--nick-fit': scale } as CSSProperties}>{person.nick}</span>
+}
+
 export function TvFace({ person, spot, grow = 1, className = '', children }: {
   person: TvPerson
   spot: Spot
@@ -29,7 +51,7 @@ export function TvFace({ person, spot, grow = 1, className = '', children }: {
   return (
     <div className={`tv-person ${className}`} style={{ left: x, top: y, '--head': `${size}px`, '--grow': grow, opacity: person.connected === false ? 0.45 : undefined } as CSSProperties}>
       <span className="tv-face"><TvMedal person={person} size={size} /></span>
-      <span className="tv-nick" style={whoStyle(person.color)}>{person.nick}</span>
+      <TvNick person={person} width={size * 1.34 - 20} font={Math.min(27, Math.max(17, size * 0.19))} />
       {children}
     </div>
   )

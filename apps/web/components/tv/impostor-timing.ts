@@ -3,7 +3,7 @@ import type { GameState } from '@/components/game/game-types'
 /** Cada passo da revelação dos modos de impostor, na ordem em que a TV mostra. */
 export type Beat = 'spot' | 'tie' | 'ask' | 'verdict' | 'guess' | 'answer' | 'truth'
 
-export const BEAT_MS: Record<Beat, number> = { spot: 3600, tie: 2400, ask: 1700, verdict: 2200, guess: 2000, answer: 2600, truth: 2800 }
+export const BEAT_MS: Record<Beat, number> = { spot: 3600, tie: 2400, ask: 1700, verdict: 2600, guess: 2000, answer: 2600, truth: 2800 }
 const LAST_LOOK_MS = 900
 
 /** Pego na regra "Última chance": a TV conta quem foi antes de abrir o palpite. */

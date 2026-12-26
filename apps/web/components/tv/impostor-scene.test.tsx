@@ -7,10 +7,11 @@ import { PhaseDiscussion } from '@/components/game/shared/phase-discussion'
 import { PhaseGuess } from '@/components/game/shared/phase-impostor-guess'
 import { useTvTelling } from '@/components/game/tv-watch'
 import { TvImpostor } from './impostor-scene'
+import { fitNick } from './tv-person'
 import { BEAT_MS, HOP_MS, caughtMs, hopAt, impostorRevealMs, revealBeats } from './impostor-timing'
-import { cluePages, fitText, linesOf } from './impostor-layout'
+import { fitText, linesOf, talkPages } from './impostor-layout'
 
-vi.mock('canvas-confetti', () => ({ default: vi.fn() }))
+vi.mock('canvas-confetti', () => ({ default: { create: () => Object.assign(vi.fn(), { reset: vi.fn() }) } }))
 
 const players = ['Ana', 'Bia', 'Caio', 'Duda'].map((nick, i) => ({ id: `p${i}`, nick, color: '#3A47A6', isHost: i === 0, connected: true }))
 const ids = players.map((p) => p.id)
@@ -103,24 +104,26 @@ describe('dicas, conversa e votação', () => {
     expect(container.querySelector('.is-skip')).toHaveTextContent('Biapulou')
     expect(sounds()).toEqual(['aberto'])
   })
-  it('na conversa, todas as dicas e o tempo', async () => {
+  it('na conversa, os balões de uma rodada por vez, sem relógio nem recado do host', async () => {
     const { container } = show({ phase: 'discussion' })
-    for (const text of ['Chinelo', 'Bola', 'pulou', 'Livro', 'Ondas']) expect(container).toHaveTextContent(text)
-    await wait(65_000)
-    expect(screen.getByRole('timer')).toHaveTextContent('1:05')
-  })
-  it('TV reaberta no meio da conversa não inventa o tempo', () => {
-    show({ phase: 'discussion' }, true)
+    expect(heading()).toHaveTextContent('Quem tá fingindo?')
+    for (const text of ['O que você levaria?', 'Chinelo', 'Bola', 'pulou', 'Livro']) expect(container).toHaveTextContent(text)
+    expect(screen.getByRole('img', { name: 'Rodada 1 de 2' })).toBeInTheDocument()
     expect(screen.queryByRole('timer')).toBeNull()
+    expect(container).not.toHaveTextContent(/host|Tela/)
+    await wait(10_000)
+    expect(container).toHaveTextContent('Que barulho se ouve?')
+    expect(container).toHaveTextContent('Ondas')
+    await wait(10_000)
+    expect(container).toHaveTextContent('Chinelo')
   })
   it('na votação, quem já votou e nunca em quem; empate avisa a revota', () => {
-    const at = Date.now() + 30_000
-    const { sounds, update } = show({ phase: 'voting', votingExpiresAt: at })
+    const { sounds, update } = show({ phase: 'voting', votingExpiresAt: Date.now() + 30_000, votingRound: 0 })
     expect(screen.getAllByTitle('Já votou')).toHaveLength(2)
     expect(screen.getByText('2 de 4 votaram')).toBeInTheDocument()
-    update({ phase: 'voting', votingExpiresAt: at + 40 })
+    update({ phase: 'voting', votingExpiresAt: Date.now() + 30_040, votingRound: 0 })
     expect(heading()).toHaveTextContent('Quem é o impostor?')
-    update({ phase: 'voting', votingExpiresAt: at + 30_000, votedPlayerIds: [], voteCount: 0 })
+    update({ phase: 'voting', votingExpiresAt: Date.now() + 60_000, votingRound: 1, votedPlayerIds: [], voteCount: 0 })
     expect(heading()).toHaveTextContent('Empatou! Votem de novo')
     expect(sounds()).toEqual(['votacao', 'revota'])
   })
@@ -136,7 +139,7 @@ describe('revelação', () => {
     expect(heading()).toHaveTextContent('Era impostor?')
     await wait(BEAT_MS.ask)
     expect(heading()).toHaveTextContent('Era impostor!')
-    expect(container.querySelector('.imp-mask.is-falls')).not.toBeNull()
+    expect(container.querySelector('.imp-mask.is-flies')).not.toBeNull()
     await wait(BEAT_MS.verdict)
     expect(heading()).toHaveTextContent('Civis venceram!')
     expect(screen.getByText('Praia')).toBeInTheDocument()
@@ -151,7 +154,7 @@ describe('revelação', () => {
     await wait(BEAT_MS.spot)
     await wait(BEAT_MS.ask)
     expect(heading()).toHaveTextContent('Não era impostor!')
-    expect(container.querySelector('.is-falls')).toBeNull()
+    expect(container.querySelector('.is-flies')).toBeNull()
     await wait(BEAT_MS.verdict)
     expect(heading()).toHaveTextContent('O impostor era Duda')
   })
@@ -196,14 +199,21 @@ describe('medidas', () => {
     expect(fitText('sol', 300, 60, 40).font).toBe(40)
     expect(fitText('palavra '.repeat(20), 300, 60, 40).font).toBe(20)
   })
-  it('na conversa ninguém fica de fora, nem com 12 pessoas e respostas compridas', () => {
+  it('na conversa ninguém fica de fora, e resposta comprida ganha balão maior', () => {
     const many = Array.from({ length: 12 }, (_, i) => `p${i}`)
-    const seen = (text: string, rounds: number[]) => cluePages(many, rounds, () => text, (r) => `Rodada ${r}`)
-      .flatMap((p) => p.rounds.flatMap((r) => p.columns.flat().map((id) => `${r}:${id}`)))
-    expect(seen('sol', [0, 1, 2]).sort()).toEqual(seen('palavra '.repeat(17), [0, 1, 2]).sort())
-    expect(new Set(seen('palavra '.repeat(17), [0, 1, 2])).size).toBe(36)
-    expect(cluePages(many, [0], () => 'sol', () => 'Rodada')).toHaveLength(1)
-    expect(cluePages(many, [], () => '', () => '')).toEqual([])
+    const pages = (text: string) => talkPages(many, [0, 1], () => text, 452)
+    expect(pages('sol')).toEqual([{ round: 0, ids: many }, { round: 1, ids: many }])
+    const long = pages('palavra '.repeat(17).trim())
+    expect(long.map((p) => p.ids.length)).toEqual([6, 6, 6, 6])
+    expect(long.slice(0, 2).flatMap((p) => p.ids)).toEqual(many)
+    expect(talkPages(many, [], () => '', 452)).toEqual([])
+  })
+  it('nome comprido encolhe ou quebra antes de cortar', () => {
+    expect(fitNick('Ana', 150, 24)).toEqual({ scale: 1, two: false })
+    expect(fitNick('Maria Eduarda', 154, 25)).toMatchObject({ two: false })
+    expect(fitNick('Maria Eduarda', 94, 17)).toEqual({ scale: 1, two: true })
+    expect(fitNick('Maria Eduarda', 94, 20, 1).two).toBe(false)
+    expect(fitNick('Bartolomeuzinhooooooo', 94, 17).two).toBe(true)
   })
 })
 
