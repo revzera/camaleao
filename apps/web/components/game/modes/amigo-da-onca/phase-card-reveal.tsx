@@ -91,7 +91,7 @@ export function PhaseCardReveal({
             const p = byId.get(id)
             return p && (
               <span key={id} className="onca-dressed">
-                <Avatar nick={p.nick} color={p.color} size={winners.length > 3 ? 64 : split ? 92 : 150} />
+                <Avatar nick={p.nick} color={p.color} size={winners.length > 3 ? 64 : split ? 92 : 150} disc />
                 <OncaCostume theme={round.theme} person={p} still={settled} />
                 {clawed && <OncaBandage still={settled} />}
               </span>

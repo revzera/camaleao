@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useFacePoints, type FacePoints } from '@/components/game/shared/face-points'
 import './onca-show.css'
 
@@ -16,10 +16,10 @@ const COSTUMES: Record<string, (points: FacePoints) => ReactNode> = {
       <path d="M26 60C38 68 62 68 74 60C72 82 60 88 50 88C40 88 28 82 26 60Z" fill="#8C3FBF" />
     </g>
   ),
-  ego: () => (
+  ego: ({ eyes }) => (
     <>
-      <g className="onca-drop"><g transform="rotate(-7 50 4)"><path d="M22 10L16 -26L36 -10L50 -36L64 -10L84 -26L78 10C62 4 38 4 22 10Z" fill="#FFD23F" /><circle cx="50" cy="-10" r="4.500" fill="#E8413C" /></g></g>
-      <g className="onca-pop" fill="#fff"><path d="M4 -16L8 -6L18 -2L8 2L4 12L0 2L-10 -2L0 -6Z" /><path d="M100 8L103 15L110 18L103 21L100 28L97 21L90 18L97 15Z" /></g>
+      <g className="onca-shades"><g transform={at(eyes)}><path d="M-34 -10H34L32 -5C30 9 24 14 15 14C7 14 4 6 2 -1H-2C-4 6 -7 14 -15 14C-24 14 -30 9 -32 -5Z" fill="#141414" stroke="#FFD23F" strokeWidth="3" /><path d="M-25 -4L-17 9M-18 -4L-13 4M9 -4L17 9M16 -4L21 4" stroke="#fff" strokeWidth="2.600" /></g></g>
+      <g className="onca-pop" fill="#fff"><path d="M2 4L6 14L16 18L6 22L2 32L-2 22L-12 18L-2 14Z" /><path d="M100 8L103 15L110 18L103 21L100 28L97 21L90 18L97 15Z" /></g>
     </>
   ),
   amor: () => (
@@ -57,14 +57,18 @@ const COSTUMES: Record<string, (points: FacePoints) => ReactNode> = {
   festa: ({ mouth: [x, y] }) => (
     <>
       <g className="onca-drop"><g transform="rotate(-12 50 6)"><path d="M26 10L50 -44L74 10C58 5 42 5 26 10Z" fill="#7B3FD0" /><path d="M34 -7L63 -15M41 -23L56 -28" stroke="#FFD23F" strokeWidth="5" /><circle cx="50" cy="-45" r="7" fill="#FFD23F" /></g></g>
-      {/* Língua de sogra: enrola e desenrola pra fora do círculo. */}
-      <g transform={`translate(${x} ${y})`}><g className="onca-blower"><path d="M0 -4L12 -6H52C62 -6 62 6 52 6H12L0 4Z" fill="#FF5A5F" /><path d="M20 -6V6M30 -6V6M40 -6V6" stroke="#FFD23F" strokeWidth="4" /></g></g>
+      {/* Língua de sogra: a tira estica e o rolinho da ponta diminui. */}
+      <g transform={`translate(${x} ${y}) rotate(-8)`}>
+        <g className="onca-strip"><path d="M8 -4H48V3H8Z" fill="#fff" /><path d="M12 -4H18V3H12ZM24 -4H30V3H24ZM36 -4H42V3H36Z" fill="#2FB8A6" stroke="none" /><path d="M8 -4H48V3H8Z" fill="none" /></g>
+        <g className="onca-curl"><circle cx="48" cy="-8" r="11" fill="#fff" /><path d="M48 3C40 3 37 -3 37 -8C37 -15 42 -19 48 -19" fill="#2FB8A6" stroke="none" /><circle cx="48" cy="-8" r="11" fill="none" /><path d="M54 -8C54 -14 44 -15 42.500 -9C41.500 -4 49 -2 50 -7" fill="none" /></g>
+        <path d="M-2 -3L11 -6V5L-2 2Z" fill="#FFD23F" />
+      </g>
     </>
   ),
   redes: () => (
     <>
-      <g className="onca-drop"><path fillRule="evenodd" d="M2 -22H98C106 -22 112 -16 112 -8V106C112 114 106 120 98 120H2C-6 120 -12 114 -12 106V-8C-12 -16 -6 -22 2 -22ZM-3 -8V106H103V-8Z" fill="#20242B" /><path d="M40 -15H60" stroke="#8BE0EE" strokeWidth="3" /></g>
-      <g className="onca-pop"><path d="M74 -36H116C121 -36 124 -33 124 -28V-10C124 -5 121 -2 116 -2H100L92 8V-2H74C69 -2 66 -5 66 -10V-28C66 -33 69 -36 74 -36Z" fill="#FF3B6B" /><path d={HEART} transform="translate(95 -18) scale(.8)" fill="#fff" stroke="none" /></g>
+      <g className="onca-drop"><path fillRule="evenodd" d="M6 -13H94C101 -13 106 -8 106 -1V103C106 110 101 114 94 114H6C-1 114 -6 110 -6 103V-1C-6 -8 -1 -13 6 -13ZM1 -4V104H99V-4Z" fill="#20242B" /><path d="M42 -8.500H58" stroke="#8BE0EE" strokeWidth="3" /></g>
+      <g className="onca-pop"><g transform="translate(24 4) scale(.8)"><path d="M74 -36H116C121 -36 124 -33 124 -28V-10C124 -5 121 -2 116 -2H100L92 8V-2H74C69 -2 66 -5 66 -10V-28C66 -33 69 -36 74 -36Z" fill="#FF3B6B" /><path d={HEART} transform="translate(95 -18) scale(.8)" fill="#fff" stroke="none" /></g></g>
     </>
   ),
   caos: ({ eyes }) => (
@@ -78,8 +82,9 @@ const COSTUMES: Record<string, (points: FacePoints) => ReactNode> = {
   ),
   futuro: () => (
     <>
-      <g className="onca-drop"><path d="M6 24C-6 -12 24 -34 50 -34C76 -34 106 -12 94 24C68 10 32 10 6 24Z" fill="#3E6FD8" /><path d="M12 16C22 -6 38 -18 58 -33M88 16C78 -6 62 -18 42 -33" fill="none" /><path d="M50 -14L59 -1L50 14L41 -1Z" fill="#FFD23F" /></g>
-      <g className="onca-pop" fill="#FFD23F"><path d="M108 -30A13 13 0 1 0 118 -8A15 15 0 0 1 108 -30Z" /><path d="M-6 -20L-3 -12L5 -9L-3 -6L-6 2L-9 -6L-17 -9L-9 -12Z" /></g>
+      <g className="onca-drop"><path d="M22 8C28 -12 36 -30 44 -40C52 -50 66 -50 80 -42C70 -40 66 -36 68 -28C70 -14 74 -4 78 8Z" fill="#3E56C8" /><path d="M-4 12C20 0 80 0 104 12C108 18 100 21 92 19C62 10 38 10 8 19C0 21 -8 18 -4 12Z" fill="#3E56C8" /><g fill="#FFD23F" strokeWidth="1.800"><path d="M42 -20L44.500 -13L52 -11L44.500 -8L42 -1L39.500 -8L32 -11L39.500 -13Z" /><path d="M60 -36L61.500 -31L66 -29L61.500 -27L60 -22L58.500 -27L54 -29L58.500 -31Z" /><path d="M64 -14A7 7 0 1 0 70 -3A8 8 0 0 1 64 -14Z" /></g></g>
+      {/* A bola de cristal, no canto, longe do nome. */}
+      <g className="onca-pop"><path d="M82 96H106L110 106H78Z" fill="#8A5A34" /><circle cx="94" cy="82" r="17" fill="#BFA8F5" /><path d="M84 78C86 72 91 70 95 70" fill="none" stroke="#fff" strokeWidth="4" /><path d="M97 80L99 85L104 87L99 89L97 94L95 89L90 87L95 85Z" fill="#fff" stroke="none" /></g>
     </>
   ),
   adulto: () => (
@@ -150,6 +155,16 @@ function CrownArt() {
     </svg>
   )
 }
+
+/** Sorteio fixo: o papel picado é o mesmo no servidor e na TV. */
+const chance = (i: number, salt: number) => { const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453; return x - Math.floor(x) }
+const PAPERS = Array.from({ length: 44 }, (_, i) => ({
+  '--x': `${Math.round((chance(i, 1) * 2 - 1) * 345)}px`, '--y': `${Math.round(-60 - chance(i, 2) * 230)}px`, '--r': `${Math.round(chance(i, 3) * 900 - 450)}deg`,
+  background: ['#F4B53F', '#EA5A41', '#FFFFFF', '#141414'][i % 4], width: `${10 + Math.round(chance(i, 4) * 8)}px`,
+}) as CSSProperties)
+
+/** Papel picado que sai de trás de quem ganhou e não chega no placar. */
+export const OncaPapers = () => <div className="onca-papers" aria-hidden>{PAPERS.map((style, i) => <i key={i} style={style} />)}</div>
 
 /** A própria onça põe a coroa na cabeça de quem venceu. */
 export function OncaCrown({ still = false }: { still?: boolean }) {

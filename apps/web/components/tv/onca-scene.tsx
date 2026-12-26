@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from 'react'
 import { Check, Volume2 } from 'lucide-react'
-import confetti from 'canvas-confetti'
 import type { OncaRound, OncaState, Player } from '@/components/game/game-types'
 import { OncaCardBack, OncaCardDeal, OncaCardFace, OncaCardTorn, reducedMotion, useSteps } from '@/components/game/modes/amigo-da-onca/parts'
-import { OncaBandage, OncaCostume, OncaCrown, OncaSwipe } from '@/components/game/modes/amigo-da-onca/costume'
+import { OncaBandage, OncaCostume, OncaCrown, OncaPapers, OncaSwipe } from '@/components/game/modes/amigo-da-onca/costume'
 import { AWARDS, formatCards } from '@/components/game/modes/amigo-da-onca/awards'
 import { decidingVotes, isUnanimous, listNames, tieNote } from '@/lib/game/modes/amigo-da-onca-awards'
 import { oncaEndSteps, oncaRoundSteps } from '@/components/game/tv-timing'
@@ -145,7 +144,6 @@ function Reveal({ onca, round, players, resumed, onSound }: Common & { onca: Onc
 }
 
 const CROWN_MS = 5500
-const CROWN_LANDS_MS = 580
 const DECK_TURN_MS = 9000
 
 function End({ result, onca, players, resumed, onSound }: Common & { result: NonNullable<TvSceneProps['game']['result']>; onca: OncaState | null }) {
@@ -161,9 +159,6 @@ function End({ result, onca, players, resumed, onSound }: Common & { result: Non
   useEffect(() => {
     if (resumed || !crowned || !hasWinner) return
     onSound('coroa')
-    // Só quando a coroa encosta na cabeça.
-    const t = setTimeout(() => confetti({ disableForReducedMotion: true, particleCount: 160, spread: 100, origin: { y: 0.45 }, colors: ['#F4B53F', '#EA5A41', '#FFFFFF', '#141414'] }), CROWN_LANDS_MS)
-    return () => clearTimeout(t)
   }, [crowned, hasWinner, resumed, onSound])
 
   // Depois da coroa, o baralho de quem ganhou, com as frases. Com mais de um
@@ -220,13 +215,15 @@ function End({ result, onca, players, resumed, onSound }: Common & { result: Non
       </div>
     )
   }
+  const title = hasWinner ? listNames(winners.map((p) => p.nick)) : 'Ninguém levou carta'
   const rows = players.filter((p) => onca && p.id in onca.scores).sort((a, b) => (onca!.scores[b.id] ?? 0) - (onca!.scores[a.id] ?? 0))
   return (
     <>
-      <div className="tv-hero">
+      <div className={`tv-hero ${resumed ? '' : 'is-crowning'}`}>
+        {hasWinner && !resumed && <OncaPapers />}
         <p>{winners.length > 1 ? 'Amigos da Onça oficiais' : 'Amigo da Onça oficial'}</p>
-        <h1>{hasWinner ? listNames(winners.map((p) => p.nick)) : 'Ninguém levou carta'}</h1>
-        <TvCrowd people={winners} width={660} height={360} max={260} className={() => 'is-crowned'} badge={() => <OncaCrown still={resumed} />} />
+        <h1>{title}</h1>
+        <TvCrowd people={winners} width={740} height={title.length > 18 ? 380 : 460} max={320} className={() => 'is-crowned'} badge={() => <OncaCrown still={resumed} />} />
       </div>
       <div className="tv-side"><TvRanking label="Cartas de cada um" people={rows} value={(id) => formatCards(onca?.scores[id] ?? 0)} lit={winners.map((w) => w.id)} /></div>
     </>
