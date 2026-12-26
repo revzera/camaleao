@@ -8,6 +8,7 @@ export const MODE_ICONS: Record<string, string> = {
   'who-am-i': '<path d="M12 1c-5 0-8 3-8 7h5c0-2 1-3 3-3s3 1 3 2.500c0 3-5.500 3-5.500 8.500h5c0-3.500 5.500-4 5.500-9C20 3 17 1 12 1zM9.300 18h5.400v5H9.300z"/>',
   'quem-sabe-mais': '<path d="M8 1h4l-1 5h5l1-5h4l-1 5h3v4h-4l-1 4h4v4h-5l-1 5h-4l1-5H8l-1 5H3l1-5H1v-4h4l1-4H2V6h5zm2 9l-1 4h5l1-4z" fill-rule="evenodd"/>',
   'pistas': '<path fill-rule="evenodd" d="M10 1a9 9 0 105.300 16.300l5 5 2.800-2.800-5-5A9 9 0 0010 1zm0 4a5 5 0 110 10 5 5 0 010-10z"/>',
+  'na-medida': '<path fill-rule="evenodd" d="M12 4A11 11 0 001 15v4h22v-4A11 11 0 0012 4zm5.3 3.7l-3.1 7.7a2.6 2.6 0 11-2.500-1z"/>',
   'amigo-da-onca': '<ellipse cx="4" cy="10" rx="3" ry="4"/><ellipse cx="9.200" cy="5" rx="3" ry="4"/><ellipse cx="15" cy="5" rx="3" ry="4"/><ellipse cx="20" cy="10" rx="3" ry="4"/><path d="M12 11c-4 0-7 4-7 8 0 3 3 4 7 3 4 1 7 0 7-3 0-4-3-8-7-8z"/>',
 }
 

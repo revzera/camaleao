@@ -16,6 +16,8 @@ export function phaseLabel(phase: string, modeId?: string): string {
     clueMarked:      'Acertou',
     clueContest:     'Contestação',
     clueBoard:       'Tabuleiro',
+    medidaClue:      'Exemplo',
+    medidaGuess:     'Ponteiro',
     reveal:          'Resultado',
   }
   return labels[phase] ?? phase
@@ -41,6 +43,8 @@ export function phaseTitleShort(phase: string, modeId?: string): string {
     clueMarked:      'Pistas',
     clueContest:     'Valeu ou não?',
     clueBoard:       'Tabuleiro',
+    medidaClue:      'Na Medida',
+    medidaGuess:     'Na Medida',
     reveal:          'Resultado',
   }
   return labels[phase] ?? phase

@@ -35,6 +35,9 @@ import { PhaseCardVoting } from '@/components/game/modes/amigo-da-onca/phase-car
 import { PhaseCardReveal } from '@/components/game/modes/amigo-da-onca/phase-card-reveal'
 import { PhasePistas } from '@/components/game/modes/pistas/phase-pistas'
 import type { PistasPrivate } from '@/lib/game/modes/pistas'
+import { PhaseMedida } from '@/components/game/modes/na-medida/phase-medida'
+import { MEDIDA_END_MS } from '@/components/tv/na-medida-timing'
+import type { MedidaPrivate } from '@/lib/game/modes/na-medida'
 import { PhaseReveal } from '@/components/game/reveal-router'
 import { PhaseVoting } from '@/components/game/shared/phase-voting'
 import { PhaseGuess } from '@/components/game/shared/phase-impostor-guess'
@@ -57,9 +60,10 @@ interface Props {
   sessionMode?: 'local' | 'online'
   _devAssignment?: MyAssignment
   _devPistas?: PistasPrivate
+  _devMedida?: MedidaPrivate
 }
 
-export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, isHost, sessionMode = 'local', _devAssignment, _devPistas }: Props) {
+export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, isHost, sessionMode = 'local', _devAssignment, _devPistas, _devMedida }: Props) {
   const router = useRouter()
   const [game, setGame] = useState<GameState>(initialState)
   const [myAssignment, setMyAssignment] = useState<MyAssignment | null>(_devAssignment ?? null)
@@ -370,7 +374,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     (game.phase === 'clueGiving' && isMyTurn && !alreadyClued) ||
     (game.phase === 'answering' && game.modeId === 'top10-duvido' && isMyTurn) ||
     (game.phase === 'impostorGuess' && game.guesserId === currentPlayerId) ||
-    (game.phase === 'cluePicking' && game.pistas?.pickerId === currentPlayerId)
+    (game.phase === 'cluePicking' && game.pistas?.pickerId === currentPlayerId) ||
+    (game.phase === 'medidaClue' && game.medida?.medidorId === currentPlayerId)
 
   useEffect(() => {
     if (!mustAct) return
@@ -678,6 +683,23 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           />
         )}
 
+        {/* ── na-medida ── */}
+        {game.medida && game.phase !== 'reveal' && (
+          <PhaseMedida
+            gameId={gameId}
+            phase={game.phase}
+            medida={game.medida}
+            players={game.players}
+            currentPlayerId={currentPlayerId}
+            isHost={isHost}
+            loading={loading}
+            onMove={(move) => act('medida', move)}
+            onSound={playShared}
+            preview={_devMedida}
+            onTv={onTv}
+          />
+        )}
+
         {/* ── Fase: voting ── */}
         {game.phase === 'voting' && (
           <PhaseVoting
@@ -712,7 +734,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
 
         {/* ── Fase: reveal ── */}
         {game.phase === 'reveal' && game.result && (
-          <TvHold on={onTv} ms={game.modeId === 'pistas' ? PISTAS_END_MS : oncaEndMs(game.result.oncaAwards?.length ?? 0)}>
+          <TvHold on={onTv} ms={game.modeId === 'pistas' ? PISTAS_END_MS : game.modeId === 'na-medida' ? MEDIDA_END_MS : oncaEndMs(game.result.oncaAwards?.length ?? 0)}>
           <PhaseReveal
             settled={onTv}
             result={game.result}
@@ -733,6 +755,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             qsmScoringMode={game.qsmScoringMode}
             onca={game.onca}
             pistas={game.pistas}
+            medida={game.medida}
             onSound={playShared}
           />
           </TvHold>
