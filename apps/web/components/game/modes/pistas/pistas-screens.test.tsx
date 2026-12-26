@@ -246,6 +246,7 @@ it('fim: destaca quem ganhou e quem empata divide a posição', () => {
     .map((li) => `${li.firstElementChild!.textContent} ${li.querySelector('strong')!.textContent} ${li.lastElementChild!.textContent}`)
   expect(rows).toEqual(['1º Caio 52', '2º Você 20', '2º Bia 20', '4º Duda 3'])
   expect(screen.getByText('Jogar de novo')).toBeInTheDocument()
+  expect(document.querySelector(`.pis-final img[src="${pawnUrl('boto')}"]`)).not.toBeNull()
 })
 
 describe('bonecos do tabuleiro', () => {

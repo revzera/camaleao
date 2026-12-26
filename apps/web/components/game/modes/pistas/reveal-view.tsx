@@ -36,7 +36,7 @@ export function PistasRevealView({ result, players, pistas, currentPlayerId, isH
       <WinnerHero winners={winners} title={hasWinner ? winners.map((p) => (p.id === currentPlayerId ? 'Você' : p.nick)).join(' e ') : 'Ninguém ganhou'}>
         <p className="phase-lead">{result.reason}{hasWinner ? `, com ${scores[winners[0].id] ?? 0} pontos.` : '.'}</p>
       </WinnerHero>
-      {pistas && <div className="pis-final"><PistasBoardScene goal={pistas.goal} scores={scores} people={rows} meId={currentPlayerId} /></div>}
+      {pistas && <div className="pis-final"><PistasBoardScene goal={pistas.goal} scores={scores} pawns={pistas.pawns} people={rows} meId={currentPlayerId} /></div>}
       <section>
         <h3 className="cml-label">Classificação</h3>
         <ol className="tally">
