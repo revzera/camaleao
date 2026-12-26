@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Check } from 'lucide-react'
+import { Check, Lock } from 'lucide-react'
 import { ActionBar } from '@/components/ui/action-bar'
 import { AnswerCountdownBar } from '@/components/game/shared/answer-countdown-bar'
 import type { GameState } from '@/components/game/game-types'
@@ -36,31 +36,33 @@ export function PhaseFiadaVote({ gameId, game, fiada, currentPlayerId, isHost, l
     <div className="phase phase--fill">
       <FiadaWord word={fiada.word} kind={fiada.kind} small />
       {!!game.turnExpiresAt && <AnswerCountdownBar key={game.turnExpiresAt} expiresAt={game.turnExpiresAt} totalSec={VOTE_SEC} />}
-      <ol className="fia-options">
+      <p className="phase-status" role="status">
+        {fiada.doneIds.length} de {fiada.expectedIds.length} votaram
+        <small>{!canVote ? 'Nesta palavra você só assiste.' : vote ? 'Dá pra trocar até fechar.' : 'Jogue a carta que parece verdadeira.'}</small>
+      </p>
+      <ol className="fia-hand">
         {(fiada.options ?? []).map(({ number, text }) => {
           const own = mine?.mine === number
           return (
             <li key={number}>
               <button
-                type="button" className={`fia-def ${vote === number ? 'is-picked' : ''}`} aria-pressed={vote === number}
+                type="button" className={`${vote === number ? 'is-picked' : ''} ${own ? 'is-own' : ''}`} aria-pressed={vote === number}
                 disabled={!canVote || !mine || own} onClick={() => choose(number)}
               >
-                <b className="fia-number">{vote === number ? <Check size={22} strokeWidth={4} aria-hidden /> : number}</b>
+                <b>{number}</b>
                 <span>
                   {text}
                   {/* A mesma frase pra invenção repetida e pra quem acertou: não entrega nada. */}
-                  {own && <small>{mine.text === text ? 'É a sua' : `Juntamos com a sua: “${mine.text}”`}</small>}
+                  {own && <small>{mine.text === text ? 'É a sua, não vale votar' : `Juntamos com a sua: “${mine.text}”`}</small>}
                 </span>
+                {own && <Lock size={22} strokeWidth={3} aria-hidden />}
+                {vote === number && <em><Check size={18} strokeWidth={4} aria-hidden /> Seu voto</em>}
               </button>
             </li>
           )
         })}
       </ol>
-      <p className="phase-status" role="status">
-        {fiada.doneIds.length} de {fiada.expectedIds.length} votaram
-        <small>{!canVote ? 'Nesta palavra você só assiste.' : vote ? 'Dá pra trocar até fechar.' : 'Toque na que parece verdadeira.'}</small>
-      </p>
-      {isHost && pending > 0 && (
+      {isHost && (vote !== null || !canVote) && pending > 0 && (
         <ActionBar>
           <button type="button" className="cml-btn cml-btn--ghost cml-btn--big" disabled={loading} onClick={() => onMove({ move: 'close', moment: fiada.moment })}>
             Fechar sem esperar os outros

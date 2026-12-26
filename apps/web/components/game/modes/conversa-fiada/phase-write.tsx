@@ -9,7 +9,7 @@ import { AnswerCountdownBar } from '@/components/game/shared/answer-countdown-ba
 import { LookAtTv } from '@/components/game/tv-watch'
 import type { GameState } from '@/components/game/game-types'
 import type { FiadaState } from '@/lib/game/modes/conversa-fiada'
-import { MAX_TEXT } from '@/lib/game/modes/conversa-fiada-rules'
+import { MAX_TEXT, fitDraft } from '@/lib/game/modes/conversa-fiada-rules'
 import { useSecondsLeft } from '@/lib/hooks/use-seconds-left'
 import { FiadaWord, type SendFiada } from './parts'
 import { useMyFiada } from './use-my-fiada'
@@ -59,9 +59,10 @@ export function PhaseFiadaWrite({ gameId, game, fiada, currentPlayerId, isHost, 
   )
   const missing = fiada.expectedIds.length - fiada.doneIds.length
   const status = `${fiada.doneIds.length} de ${fiada.expectedIds.length} escreveram`
-  const close = isHost && missing > 0 && (
+  // Só depois da dele: antes disso o botão compete com o de mandar.
+  const close = isHost && (sent || !playing) && missing > 0 && (
     <button type="button" className="cml-btn cml-btn--ghost cml-btn--big" disabled={loading} onClick={() => onMove({ move: 'close', moment: fiada.moment })}>
-      {fiada.doneIds.length > 0 ? 'Fechar sem esperar os outros' : 'Pular esta palavra'}
+      Fechar sem esperar os outros
     </button>
   )
 
@@ -73,17 +74,16 @@ export function PhaseFiadaWrite({ gameId, game, fiada, currentPlayerId, isHost, 
         {countdown}
         <form className="fia-form" onSubmit={(e) => { e.preventDefault(); send() }}>
           <textarea
-            className="cml-input" rows={3} maxLength={MAX_TEXT} value={draft} placeholder={HINTS[fiada.kind]}
+            className="cml-input" rows={3} value={draft} placeholder={HINTS[fiada.kind]}
             aria-label={`Sua definição de ${fiada.word}`} enterKeyHint="send" autoComplete="off"
-            onChange={(e) => setDraft(e.target.value.replace(/\n/g, ' '))}
+            onChange={(e) => setDraft(fitDraft(draft, e.target.value.replace(/\n/g, ' ')))}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); if (!loading) send() } }}
           />
-          <small aria-hidden>{draft.length}/{MAX_TEXT}</small>
+          <small aria-hidden className={draft.length >= MAX_TEXT ? 'is-full' : undefined}>{draft.length}/{MAX_TEXT}</small>
           <button type="submit" className="cml-btn cml-btn--accent cml-btn--big" disabled={!ready || loading}>Mandar definição</button>
         </form>
         <p className="phase-note">Escreva como um dicionário, curto e sério. Se souber a certa, escreva ela.</p>
         <p className="phase-status" role="status">{status}</p>
-        {close && <ActionBar>{close}</ActionBar>}
       </div>
     )
   }

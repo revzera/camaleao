@@ -1,15 +1,18 @@
 'use client'
 
-import { useEffect } from 'react'
-import { Check } from 'lucide-react'
+import { useEffect, type CSSProperties } from 'react'
+import { Check, Crown } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import type { Player } from '@/components/game/game-types'
 import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
 import type { FiadaRound, FiadaState } from '@/lib/game/modes/conversa-fiada'
+import { gainsOf } from '@/lib/game/modes/conversa-fiada-rules'
 import { listNames } from '@/lib/game/modes/amigo-da-onca-awards'
 import { useSecondsLeft } from '@/lib/hooks/use-seconds-left'
 import type { TvSceneProps } from './scenes'
-import { fiadaEndSteps, fiadaRoundSteps, revealAt, revealOrder } from './fiada-timing'
+import { layCards, tiltOf, type CardSpot } from './fiada-layout'
+import { fiadaEndSteps, fiadaRoundSteps, revealAt, revealScenes } from './fiada-timing'
+import { fitText } from './fit'
 import { TvCrowd, TvMedal, whoStyle } from './tv-person'
 import { TvRanking } from './tv-ranking'
 import './fiada-scene.css'
@@ -60,19 +63,17 @@ function Writing({ fiada, players, expiresAt, resumed, onSound }: Common & { exp
   )
 }
 
-/** Colunas e letra dos cartões, pelo tanto de definições. O pior caso é 13
- *  definições de 80 letras. */
-function boardFit(count: number): { cols: number; font: number } {
-  if (count <= 4) return { cols: 2, font: 38 }
-  if (count <= 6) return { cols: 2, font: 32 }
-  if (count <= 9) return { cols: 3, font: 25 }
-  return { cols: 3, font: count <= 12 ? 23 : 20 }
-}
+/** A área da mesa onde as cartas caem. */
+const BOARD = { w: 1184, h: 508 }
+
+const cardStyle = (spot: CardSpot, i: number, delay: number | undefined): CSSProperties => ({
+  left: spot.x, top: spot.y, width: spot.w, height: spot.h, rotate: `${tiltOf(i)}deg`, animationDelay: delay === undefined ? undefined : `${delay}s`,
+})
 
 function Voting({ fiada, players, expiresAt, resumed, onSound }: Common & { expiresAt: number | null }) {
   useEffect(() => { if (!resumed) onSound('votacao') }, [resumed, onSound])
   const options = fiada.options ?? []
-  const { cols, font } = boardFit(options.length)
+  const { font, spots } = layCards(options.map((o) => o.text), BOARD.w, BOARD.h)
   const voters = players.filter((p) => fiada.expectedIds.includes(p.id))
   return (
     <>
@@ -94,97 +95,170 @@ function Voting({ fiada, players, expiresAt, resumed, onSound }: Common & { expi
         </ul>
         <Clock expiresAt={expiresAt} onSound={onSound} />
       </header>
-      <ol className="tvf-board" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, fontSize: font }}>
-        {options.map((o, i) => (
-          <li key={o.number} style={{ animationDelay: resumed ? undefined : `${i * 0.09}s` }} className={resumed ? undefined : 'is-new'}>
-            <b>{o.number}</b><span>{o.text}</span>
-          </li>
-        ))}
+      <ol className={`tvf-board ${resumed ? '' : 'is-dealing'}`} style={{ fontSize: font }}>
+        {options.map((o, i) => <li key={o.number} style={cardStyle(spots[i], i, i * 0.14)}><b>{o.number}</b><span>{o.text}</span></li>)}
       </ol>
     </>
   )
 }
 
-/** Etiquetas de gente, com o nome sempre junto do rosto. */
-function Chips({ ids, players, max = ids.length }: { ids: string[]; players: Player[]; max?: number }) {
-  const known = ids.map((id) => players.find((p) => p.id === id)).filter((p): p is Player => !!p)
-  const extra = known.length - max
+const present = (ids: string[], players: Player[]) => ids.map((id) => players.find((p) => p.id === id)).filter((p): p is Player => !!p)
+
+type Option = FiadaRound['options'][number]
+
+/** As mentiras em que ninguém caiu despencam juntas, cada uma com o dono. */
+function Duds({ duds, open, players }: { duds: Option[]; open: boolean; players: Player[] }) {
+  const { font, spots } = layCards(duds.map((o) => o.text), BOARD.w, BOARD.h, 50)
   return (
-    <span className="tvf-chips">
-      {known.slice(0, max).map((p) => (
-        <span key={p.id} style={whoStyle(p.color)}><TvMedal person={p} size={50} /><b>{p.nick}</b></span>
-      ))}
-      {extra > 0 && <span className="is-gone">e mais {extra}</span>}
-      {known.length < ids.length && <span className="is-gone">Quem saiu</span>}
-    </span>
+    <>
+      <h1 className="tvf-duds-title">{open ? 'Essas não enganaram ninguém' : 'E estas aqui?'}</h1>
+      <ol className={`tvf-board ${open ? 'is-falling' : 'is-dealing'}`} style={{ fontSize: font }} aria-live="polite">
+        {duds.map((o, i) => {
+          const authors = present(o.authorIds, players)
+          return (
+            <li key={`${o.number}${open}`} style={cardStyle(spots[i], i, i * 0.09)}>
+              <b>{o.number}</b>
+              <span>{o.text}</span>
+              {open && (
+                <em>
+                  {authors.slice(0, 2).map((p) => <i key={p.id} style={whoStyle(p.color)}><TvMedal person={p} size={42} /><u>{p.nick}</u></i>)}
+                  {authors.length > 2 && ` e mais ${authors.length - 2}`}
+                  {authors.length === 0 && 'Quem saiu'}
+                </em>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+    </>
+  )
+}
+
+/** A mentira aberta: o dono pula de trás da carta e quem caiu voa pra perto. */
+function LieOpen({ option, players }: { option: Option; players: Player[] }) {
+  const authors = present(option.authorIds, players)
+  const fooled = present(option.voterIds, players)
+  const count = option.voterIds.length
+  return (
+    <div className="tvf-quake" aria-live="polite">
+      <div className={`tvf-author ${authors.length === 1 ? 'is-alone' : ''}`}>
+        <TvCrowd people={authors} width={360} height={470} max={264} badge={() => count > 0 && <b className="tv-score">+{count}</b>} />
+        {authors.length === 0 && <p>Quem inventou já saiu</p>}
+      </div>
+      <article className="tvf-card is-lie">
+        <b className="tvf-number">{option.number}</b>
+        <p style={{ fontSize: fitText(option.text, 590, 180, 60, 32) }}>{option.text}</p>
+        <strong className="tvf-stamp">Mentira!</strong>
+      </article>
+      <section className="tvf-fell">
+        <h2>{!count ? 'Ninguém caiu nessa' : count === 1 ? 'Caiu nessa' : 'Caíram nessa'}</h2>
+        <TvCrowd people={fooled} width={792} height={206} max={150} />
+      </section>
+    </div>
+  )
+}
+
+/** A mesa inteira muda de cor pra festa da verdadeira. */
+function TruthOpen({ word, option, players }: { word: string; option: Option; players: Player[] }) {
+  const groups = [
+    { title: 'Sabia e escreveu', people: present(option.authorIds, players) },
+    { title: option.voterIds.length > 1 ? 'Acharam' : 'Achou', people: present(option.voterIds, players) },
+  ].filter((g) => g.people.length)
+  const total = groups.reduce((n, g) => n + g.people.length, 0)
+  /** Cada grupo leva um pedaço da largura, sem espremer quem é um só. */
+  const widths = groups.map((g) => (groups.length === 1 ? 1184 : 250 + (684 * g.people.length) / total))
+  return (
+    <div className="tvf-truth" aria-live="polite">
+      <div className="tvf-flood" />
+      <h1 style={{ fontSize: wordFont(word, 760, 88) }}>{word}</h1>
+      <article className="tvf-card is-truth">
+        <b className="tvf-number">{option.number}</b>
+        <p style={{ fontSize: fitText(option.text, 900, 160, 76, 40) }}>{option.text}</p>
+        <strong className="tvf-stamp">Verdadeira!</strong>
+      </article>
+      <div className="tvf-found">
+        {groups.length === 0 && <h2 className="is-none">Ninguém achou. Hoje a mentira ganhou!</h2>}
+        {groups.map((g, i) => (
+          <section key={g.title}>
+            <h2>{g.title}</h2>
+            <TvCrowd people={g.people} width={widths[i]} height={218} max={150} badge={() => <b className="tv-score">+2</b>} />
+          </section>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Scores({ fiada, round, players }: Pick<Common, 'fiada' | 'players'> & { round: FiadaRound }) {
+  const people = players.filter((p) => fiada.activePlayerIds.includes(p.id)).sort((a, b) => fiada.scores[b.id] - fiada.scores[a.id])
+  const truth = round.options.find((o) => o.truth)!
+  return (
+    <>
+      <div className="tvf-answer">
+        <h1 style={{ fontSize: wordFont(round.word, 490, 92) }}>{round.word}</h1>
+        <p>{truth.text}</p>
+      </div>
+      <div className={`tvf-scores ${people.length > 9 ? 'is-full' : ''}`}>
+        <TvRanking
+          label="Pontos" people={people} many={false} lit={people.filter((p) => round.gains[p.id]).map((p) => p.id)}
+          value={(id) => <>{gainsOf(round, id).map(({ why, points }) => <i key={why}>+{points} {why}</i>)}<u>{fiada.scores[id]}</u></>}
+        />
+      </div>
+    </>
   )
 }
 
 function Reveal({ fiada, round, players, resumed, onSound }: Common & { round: FiadaRound }) {
-  const order = revealOrder(round)
+  const scenes = revealScenes(round)
   const steps = fiadaRoundSteps(round)
   const [now] = useSteps(steps)
   const step = resumed ? steps.length : now
-  const { shown, open, done } = revealAt(step, order.length)
-  const option = order[Math.max(0, shown)]
-  const { truth, voterIds, authorIds } = option
-  const fooled = voterIds.length
+  const { shown, open, done } = revealAt(step, scenes.length)
+  const scene = scenes[Math.max(0, shown)]
+  const [option] = scene
+  const { truth } = option
+  const fooled = option.voterIds.length
   useEffect(() => {
     if (resumed || done) return
     if (step === 0) onSound('suspense')
     else if (!open) onSound(truth ? 'suspense' : 'carta')
-    else onSound(truth ? 'leva' : fooled ? 'rasgou' : 'aberto')
-  }, [step, open, done, truth, fooled, resumed, onSound])
+    else onSound(truth ? 'leva' : 'rasgou')
+  }, [step, open, done, truth, resumed, onSound])
+  const party = truth && open && !done && !resumed
+  useEffect(() => {
+    if (!party) return
+    for (const x of [0, 1]) {
+      confetti({ disableForReducedMotion: true, particleCount: 110, angle: x ? 120 : 60, spread: 65, startVelocity: 60, origin: { x, y: 0.75 }, colors: ['#96307C', '#FFD02B', '#1E8F76', '#141414'] })
+    }
+  }, [party])
 
-  const answer = order[order.length - 1]
-  if (done) {
-    const people = players.filter((p) => fiada.activePlayerIds.includes(p.id)).sort((a, b) => fiada.scores[b.id] - fiada.scores[a.id])
-    return (
-      <>
-        <div className="tvf-answer">
-          <h1 style={{ fontSize: wordFont(round.word, 600, 104) }}>{round.word}</h1>
-          <p>{answer.text}</p>
-          <h2>{answer.voterIds.length + answer.authorIds.length ? 'Sabiam ou acharam' : 'Ninguém achou a verdadeira'}</h2>
-          <Chips ids={[...answer.authorIds, ...answer.voterIds]} players={players} max={6} />
-        </div>
-        <div className="tvf-scores">
-          <TvRanking
-            label="Pontos" people={people} many={people.length > 9} lit={people.filter((p) => round.gains[p.id]).map((p) => p.id)}
-            value={(id) => <>{!!round.gains[id] && <i>+{round.gains[id]}</i>}{fiada.scores[id]}</>}
-          />
-        </div>
-      </>
-    )
-  }
-
+  if (done) return <Scores fiada={fiada} round={round} players={players} />
   if (shown < 0) return <div className="tv-center tvf-intro"><h1>{round.word}</h1><p>Quem caiu em quê?</p></div>
+  if (scene.length > 1) return <Duds duds={scene} open={open} players={players} />
+  if (truth && open) return <TruthOpen word={round.word} option={option} players={players} />
+  const past = new Set(scenes.slice(0, shown).flat().map((o) => o.number))
   return (
     <>
       <header className="tvf-head">
         <h1 style={{ fontSize: wordFont(round.word, 440, 64) }}>{round.word}</h1>
         <ol className="tvf-tiles" aria-hidden>
-          {round.options.map((o) => {
-            const at = order.indexOf(o)
-            return <li key={o.number} className={at === shown ? 'is-now' : at < shown ? 'is-out' : undefined}>{o.number}</li>
-          })}
+          {round.options.map((o) => <li key={o.number} className={o === option ? 'is-now' : past.has(o.number) ? 'is-out' : undefined}>{o.number}</li>)}
         </ol>
       </header>
-      <article key={option.number} className={`tvf-card ${open ? (truth ? 'is-truth' : 'is-lie') : ''}`} aria-live="polite">
-        <b className="tvf-number">{option.number}</b>
-        <p style={{ fontSize: option.text.length > 48 ? 52 : 66 }}>{option.text}</p>
-        {open && <strong className="tvf-stamp">{truth ? 'Verdadeira!' : 'Mentira!'}</strong>}
-        {open && authorIds.length > 0 && <div className="tvf-by"><span>{truth ? 'Sabia e escreveu:' : 'Quem inventou:'}</span><Chips ids={authorIds} players={players} max={3} /></div>}
-      </article>
-      <section className="tvf-fell">
-        <h2>{!fooled ? (truth ? (open ? 'Ninguém achou' : 'Então a verdadeira é...') : 'Ninguém caiu nessa')
-          : !open ? (fooled === 1 ? 'Só um voto' : `${fooled} votos`) : truth ? 'Acharam a verdadeira' : fooled === 1 ? 'Caiu nessa' : 'Caíram nessa'}</h2>
-        <Chips ids={voterIds} players={players} />
-      </section>
+      {open ? <LieOpen key={option.number} option={option} players={players} /> : (
+        <>
+          <article key={option.number} className="tvf-card" aria-live="polite">
+            <b className="tvf-number">{option.number}</b>
+            <p style={{ fontSize: fitText(option.text, 920, 260, 84, 40) }}>{option.text}</p>
+          </article>
+          <p className="tvf-tease">{truth ? 'Então a verdadeira é...' : !fooled ? 'Alguém caiu nessa?' : fooled === 1 ? 'Um voto. De quem é essa?' : `${fooled} votos! De quem é essa?`}</p>
+        </>
+      )}
     </>
   )
 }
 
-const PODIUM = { width: 780, faces: 190, blocks: [230, 165, 116] }
+const PODIUM = { width: 780, faces: [262, 180, 180], max: [230, 124, 124], blocks: [184, 138, 106] }
 
 function End({ fiada, players, resumed, onSound, winnerIds, reason }: Common & { winnerIds: string[]; reason: string }) {
   const { bestLie, scores } = fiada
@@ -213,18 +287,22 @@ function End({ fiada, players, resumed, onSound, winnerIds, reason }: Common & {
   }, [crowned, hasWinner, resumed, onSound])
 
   if (up < 0 && bestLie) {
-    const authors = players.filter((p) => bestLie.authorIds.includes(p.id))
+    const authors = present(bestLie.authorIds, players)
+    const count = bestLie.fooledIds.length
     return (
-      <div className="tv-center tvf-lie" aria-live="polite">
-        <p>A mentira da noite</p>
-        <h1 style={{ fontSize: bestLie.text.length > 48 ? 58 : 76 }}>{bestLie.text}</h1>
-        <p>Era a definição falsa de <b>{bestLie.word}</b> e enganou {bestLie.fooled} {bestLie.fooled === 1 ? 'pessoa' : 'pessoas'}</p>
-        <TvCrowd people={authors} width={1100} height={230} max={180} />
+      <div className="tvf-night" aria-live="polite">
+        <p>A mentira da noite, na palavra <b>{bestLie.word}</b></p>
+        <h1 style={{ fontSize: fitText(bestLie.text, 1080, 170, 84, 44) }}>{bestLie.text}</h1>
+        <div className="tvf-night-author"><TvCrowd people={authors} width={420} height={360} max={260} /></div>
+        <section>
+          <h2>Enganou {count} {count === 1 ? 'pessoa' : 'pessoas'}</h2>
+          <TvCrowd people={present(bestLie.fooledIds, players)} width={700} height={260} max={150} />
+        </section>
       </div>
     )
   }
 
-  const weights = places.map((g) => Math.ceil(Math.sqrt(g.length)) + 1)
+  const weights = places.map((g, i) => (i === 0 ? Math.min(5, g.length * 1.4 + 1.2) : Math.ceil(Math.sqrt(g.length)) + 0.6))
   const unit = PODIUM.width / Math.max(6, weights.reduce((a, b) => a + b, 0))
   const names = rows.filter((p) => winnerIds.includes(p.id)).map((p) => p.nick)
   return (
@@ -240,7 +318,10 @@ function End({ fiada, players, resumed, onSound, winnerIds, reason }: Common & {
           const visible = up >= 3 - i
           return (
             <li key={i} className={visible ? 'is-up' : undefined} style={{ width }} aria-hidden={!visible}>
-              <TvCrowd people={places[i]} width={width} height={PODIUM.faces} max={i === 0 ? 150 : 120} className={() => (i === 0 ? 'is-crowned' : '')} />
+              <TvCrowd
+                people={places[i]} width={width} height={PODIUM.faces[i]} max={PODIUM.max[i]} className={() => (i === 0 ? 'is-crowned' : '')}
+                badge={() => i === 0 && <Crown className="tvf-crown" fill="var(--card)" color="#141414" strokeWidth={1.6} aria-label="Ganhou" />}
+              />
               <div style={{ height: PODIUM.blocks[i] }}><b>{rankOf(places[i])}º</b><span>{scores[places[i][0].id]} {scores[places[i][0].id] === 1 ? 'ponto' : 'pontos'}</span></div>
             </li>
           )
