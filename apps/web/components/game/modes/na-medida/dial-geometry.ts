@@ -1,3 +1,5 @@
+import { BANDS, pointsFor } from '@/lib/game/modes/na-medida-rules'
+
 /** O medidor num desenho de 400 x 230: 0 à esquerda, 50 no alto, 100 à direita. */
 export const DIAL = { w: 400, h: 230, cx: 200, cy: 200, r: 180 }
 
@@ -21,49 +23,89 @@ export function valueAt(dx: number, dy: number): number {
   return Math.round(100 * (1 - Math.atan2(-dy, dx) / Math.PI))
 }
 
-/** Põe cada rosto o mais perto possível do seu valor, sem um cobrir o outro:
- *  ninguém fica a menos de `gap` do vizinho, nem fora de 0 a 100. */
-export function spread(values: number[], gap: number): number[] {
-  const count = values.length
-  const step = count > 1 ? Math.min(gap, 100 / (count - 1)) : gap
-  const order = values.map((_, i) => i).sort((a, b) => values[a] - values[b] || a - b)
-  // Quem encosta vira um bloco só, centrado na média dos valores dele.
-  const blocks: { sum: number; size: number }[] = []
-  order.forEach((index, place) => {
-    blocks.push({ sum: values[index] - place * step, size: 1 })
-    while (blocks.length > 1) {
-      const [a, b] = blocks.slice(-2)
-      if (a.sum / a.size < b.sum / b.size) break
-      blocks.splice(-2, 2, { sum: a.sum + b.sum, size: a.size + b.size })
-    }
-  })
-  const out = Array<number>(count)
-  let place = 0
-  for (const { sum, size } of blocks) {
-    for (let k = 0; k < size; k++, place++) {
-      out[order[place]] = Math.min(100 - (count - 1 - place) * step, Math.max(place * step, sum / size + place * step))
+/** As sete fatias em volta do ponto: a de 4 no meio, as outras dos dois lados.
+ *  A borda fica meio passo depois do limite: ponteiro inteiro nunca cai em cima da linha. */
+export interface Band { points: number; from: number; to: number }
+export function bandsOf(target: number): Band[] {
+  const edges = [-0.5, ...BANDS.map((b) => b.reach + 0.5)]
+  const sides = BANDS.flatMap(({ points }, i) => (i === 0
+    ? [{ points, from: target - edges[1], to: target + edges[1] }]
+    : [{ points, from: target - edges[i + 1], to: target - edges[i] }, { points, from: target + edges[i], to: target + edges[i + 1] }]))
+  return sides
+    .map(({ points, from, to }) => ({ points, from: Math.max(0, from), to: Math.min(100, to) }))
+    .filter((b) => b.to - b.from > 0.5 || b.points === BANDS[0].points)
+}
+const holds = (b: Band, value: number) => value >= b.from && value <= b.to
+export const middle = (b: Band) => (b.from + b.to) / 2
+
+/** Um ponteiro reto, com quem está nele: o primeiro fica mais perto da borda. */
+export interface Needle {
+  value: number
+  points: number
+  faces: { index: number; radius: number }[]
+  /** Quem não coube na linha vira um "+5" no fim dela. */
+  more: { indexes: number[]; radius: number } | null
+}
+
+/** Acima disso, ou se todo mundo parar junto, a revelação agrupa por fatia. */
+const ONE_BY_ONE = 9
+const ROWS = 3
+const rowRadius = (row: number, size: number) => DIAL.r - size / 2 - 9 - row * (size + 4)
+
+/** Cada rosto na linha do próprio valor. Quem encostaria no vizinho entra uma
+ *  fileira pra dentro. null quando não cabe. */
+function rowsOf(values: number[], size: number): number[] | null {
+  const placed: Point[] = []
+  const rows = Array<number>(values.length)
+  for (const i of values.map((_, k) => k).sort((a, b) => values[a] - values[b] || a - b)) {
+    const row = Array.from({ length: ROWS }, (_, k) => k).find((k) => {
+      const at = spot(values[i], rowRadius(k, size))
+      return placed.every((p) => Math.hypot(p.x - at.x, p.y - at.y) >= size * 0.94)
+    })
+    if (row === undefined) return null
+    placed.push(spot(values[i], rowRadius(row, size)))
+    rows[i] = row
+  }
+  return rows
+}
+
+export const isCrowded = (values: number[], size: number) => values.length > ONE_BY_ONE || rowsOf(values, size) === null
+
+/** Os ponteiros da revelação. Com pouca gente, um por pessoa. Com muita, um por
+ *  fatia, mas só depois da tampa abrir: antes, o grupo entregaria o ponto. */
+export function needlesOf(values: number[], target: number, size: number, opened: boolean): Needle[] {
+  const crowded = isCrowded(values, size)
+  if (!crowded || !opened) {
+    const rows = crowded ? values.map((v, i) => values.slice(0, i).filter((o) => Math.abs(o - v) < 5).length % ROWS) : rowsOf(values, size)!
+    return values.map((value, index) => ({ value, points: pointsFor(target, value), faces: [{ index, radius: rowRadius(rows[index], size) }], more: null }))
+  }
+  const line = (value: number, points: number, indexes: number[]): Needle => {
+    const fits = indexes.length <= ROWS ? ROWS : ROWS - 1
+    const rest = indexes.slice(fits)
+    return {
+      value, points,
+      faces: indexes.slice(0, fits).map((index, row) => ({ index, radius: rowRadius(row, size) })),
+      more: rest.length > 0 ? { indexes: rest, radius: rowRadius(fits, size) } : null,
     }
   }
-  return out
+  const all = values.map((_, i) => i).sort((a, b) => values[a] - values[b])
+  const lines = bandsOf(target).flatMap((b) => {
+    const inside = all.filter((i) => pointsFor(target, values[i]) === b.points && holds(b, values[i]))
+    // Sozinho na fatia, o ponteiro é o dele mesmo.
+    return inside.length ? [line(inside.length === 1 ? values[inside[0]] : middle(b), b.points, inside)] : []
+  })
+  // Fora das fatias, junta só quem parou perto.
+  const far: number[][] = []
+  for (const i of all.filter((k) => pointsFor(target, values[k]) === 0)) {
+    const last = far.at(-1)
+    if (last && values[i] - values[last[0]] <= 10) last.push(i)
+    else far.push([i])
+  }
+  return [...lines, ...far.map((g) => line(g.reduce((sum, i) => sum + values[i], 0) / g.length, 0, g))]
 }
 
-/** Até quantos rostos cabem numa fileira só. */
-export const ONE_ROW = 9
-
-/** Onde fica cada rosto. Com muita gente são duas fileiras alternadas: numa só,
- *  o leque abriria tanto que os fios cruzariam o mostrador. */
-export function faceSpots(values: number[], faceSize: number) {
-  const inner = DIAL.r + faceSize / 2 + 14
-  const double = values.length > ONE_ROW
-  const gap = ((faceSize + (double ? 9 : 3)) / inner) * (100 / Math.PI)
-  const places = spread(values, double ? gap / 2 : gap)
-  const order = places.map((_, i) => i).sort((a, b) => places[a] - places[b])
-  const rings = places.map((_, i) => (double && order.indexOf(i) % 2 ? inner + faceSize + 1 : inner))
-  return { places, rings }
-}
-
-/** Do meio do mostrador até a borda no valor certo, e dali até o rosto. */
-export function threadPath(value: number, place: number, end: number): string {
-  const [inner, tip, out] = [spot(value, 98), spot(value, DIAL.r), spot(place, end)]
-  return `M${inner.x} ${inner.y}L${tip.x} ${tip.y}L${out.x} ${out.y}`
+/** Do eixo até a borda, sempre em linha reta. */
+export function needlePath(value: number): string {
+  const [a, b] = [spot(value, 26), spot(value, DIAL.r - 2)]
+  return `M${a.x} ${a.y}L${b.x} ${b.y}`
 }

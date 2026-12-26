@@ -10,9 +10,8 @@ import type { MedidaRound, MedidaState } from '@/lib/game/modes/na-medida'
 import { BULLSEYE } from '@/lib/game/modes/na-medida-rules'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
 import { Opposites } from './dial'
-import { ONE_ROW } from './dial-geometry'
 import { RevealDial } from './reveal-dial'
-import { verdictOf } from './standings'
+import { medidorLine, verdictOf } from './standings'
 import type { SendMedida } from './phase-medida'
 
 /** Passos e sons da revelação: os mesmos no celular e na TV. */
@@ -63,10 +62,10 @@ export function MedidaRoundReveal({ medida, round, players, meId, isHost, loadin
     <div className="phase phase--fill med-phase">
       <div className="med-clue"><div><span>{nick(round.medidorId)} disse</span></div><h2 className={round.clue.length > 26 ? 'is-long' : undefined}>{round.clue}</h2></div>
       <RevealDial
-        className="med-dial--crowd" round={round} people={people} shown={shown} scored={scored}
+        className="med-dial--numbers" round={round} people={people} shown={shown} scored={scored}
         lid={opened ? 'open' : suspense ? 'shaking' : 'closed'}
-        faceSize={people.length > ONE_ROW ? 32 : 40}
-        face={(p) => <Avatar nick={p.nick} color={p.color} size={people.length > ONE_ROW ? 28 : 34} shadow={false} disc />}
+        sizes={[40, 34]}
+        face={(p, size) => <Avatar nick={p.nick} color={p.color} size={size > 34 ? 34 : 29} shadow={false} disc />}
       />
       <Opposites left={round.left} right={round.right} />
       {!scored ? <p className="phase-status" role="status">{opened ? 'Olha o ponto!' : 'Cadê o ponto?'}</p> : (
@@ -75,11 +74,12 @@ export function MedidaRoundReveal({ medida, round, players, meId, isHost, loadin
             <h2>{title}</h2>
             {!!gain && <b>+{gain}</b>}
           </div>
+          {medidorLine(round, nick) && <p className="med-average">{medidorLine(round, nick)}</p>}
           <ol className="tally med-tally">
             {round.medidorPoints !== null && medidor && (
               <li className="is-medidor">
                 <Avatar nick={medidor.nick} color={medidor.color} size={38} shadow={false} disc />
-                <span className="tally-name"><strong>{nick(medidor.id)}</strong><small>Medidor, pela média</small></span>
+                <span className="tally-name"><strong>{nick(medidor.id)}</strong><small>Medidor</small></span>
                 <span className="tally-score">{round.medidorPoints > 0 && '+'}{round.medidorPoints}</span>
               </li>
             )}

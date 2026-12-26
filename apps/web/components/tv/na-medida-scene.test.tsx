@@ -28,6 +28,24 @@ describe('cena da TV', () => {
   beforeEach(() => { vi.useFakeTimers() })
   afterEach(() => { vi.useRealTimers() })
 
+  it('pensando: os opostos já aparecem, o ponto não', () => {
+    const { container } = show('medidaClue', { ruler: { ...ruler, clue: null } })
+    expect(screen.getByText('Dá vergonha')).toBeInTheDocument()
+    expect(container.querySelector('.med-band, .med-number')).toBeNull()
+  })
+  it('diz de onde vem o ponto do Medidor e junta quem acertou com muita gente', () => {
+    const people = Array.from({ length: 12 }, (_, i) => ({ ...players[2], id: `p${i}`, nick: `Pessoa ${i}` }))
+    const ids = people.slice(1).map((p) => p.id)
+    const game = {
+      ...gameOf('roundReveal'), players: people,
+      medida: { ...medida, activePlayerIds: people.map((p) => p.id), scores: Object.fromEntries(people.map((p) => [p.id, 4])), lastRound: { ...lastRound, guesses: Object.fromEntries(ids.map((id) => [id, 70])), points: Object.fromEntries(ids.map((id) => [id, 4])), medidorPoints: 4 } },
+    } as unknown as GameState
+    const { container } = render(<TvMedida game={game} resumed onSound={vi.fn()} />)
+    expect(screen.getByText('11 na mosca!')).toBeInTheDocument()
+    expect(screen.getByText('Pessoa 0 leva a média de vocês: +4')).toBeInTheDocument()
+    expect(container.querySelectorAll('.med-mark')).toHaveLength(1)
+    expect(container.querySelectorAll('.tvm-hits .tv-medal')).toHaveLength(11)
+  })
   it('marcando: mostra o exemplo e quem confirmou, sem alvo nem ponteiro', () => {
     const { container } = show('medidaGuess', { ruler, confirmedIds: ['p2'] })
     expect(screen.getByRole('heading', { name: '<b>Karaokê</b>' })).toBeInTheDocument()
