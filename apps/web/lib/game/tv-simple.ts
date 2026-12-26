@@ -4,6 +4,7 @@ import type { GameState, OncaState, Player } from '@/components/game/game-types'
 import { boardArt, tokenSpot, BOARD_H, BOARD_W, UNIT } from '@/components/game/modes/pistas/board-layout'
 import { POWER_NAMES } from '@/components/game/modes/pistas/power-names'
 import { phaseLabel } from '@/components/game/phase-copy'
+import { decidingVotes, tieNote } from '@/lib/game/modes/amigo-da-onca-awards'
 import { ANSWER_MS, oncaEndSteps, oncaRoundSteps } from '@/components/game/tv-timing'
 import { roundOf } from '@/components/tv/round-of'
 import { voteGroups } from '@/components/tv/vote-groups'
@@ -106,14 +107,17 @@ function onca(game: GameState, state: OncaState): Html {
   if (round) {
     const winners = Object.keys(round.shares)
     const [suspense] = oncaRoundSteps(round)
-    const groups = voteGroups(round.votes, winners)
-    const voters = Object.keys(round.votes).length
+    const votes = decidingVotes(round)
+    const note = tieNote(round, nick)
+    const groups = voteGroups(votes, winners)
+    const voters = Object.keys(votes).length
     const size = voters + groups.length * 2 <= 12 ? 4.6 : voters + groups.length * 2 <= 20 ? 3.8 : 3
     return html`<div data-ate="${suspense}" class="meio"><h1>${round.text}</h1><p class="g">E a carta vai pra...</p></div>
 <div data-depois="${suspense}"><div class="lado"><div class="carta alta"><h2>${round.text}</h2></div></div>
 <div class="corpo"><h1>${winners.length > 1 ? `${names(winners.map(nick))}: meia pra cada` : `${nick(winners[0])} levou a carta`}</h1>
 <div class="dono">${winners.map((id) => byId.get(id)).map((p) => p && face(p, 13))}</div>
 ${winners.length === 1 && html`<p>${formatCards(state.scores[winners[0]] ?? 0)} de ${state.goal} cartas</p>`}
+${note && html`<p><b>${note}</b></p>`}
 ${groups.map((g) => html`<div class="votos"><h3 style="font-size:${size * 0.55}rem">${g.voterIds.length === 1 ? '1 voto' : `${g.voterIds.length} votos`} em ${nick(g.targetId)}</h3>${g.voterIds.map((id) => {
     const p = byId.get(id)
     return p ? chip(p, size, id === g.targetId && html`<i>em si</i>`) : html`<span class="gente">Quem saiu</span>`
