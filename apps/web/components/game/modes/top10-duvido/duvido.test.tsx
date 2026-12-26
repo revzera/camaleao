@@ -39,7 +39,7 @@ describe('Duvido! no celular', () => {
     expect(container).toHaveTextContent('Vocêperdeu uma vida')
     await wait(2600)
     expect(container).toBeEmptyDOMElement()
-    expect(sounds()).toEqual(['votacao', 'rasgou'])
+    expect(sounds()).toEqual(['soco', 'rasgou', 'coracao'])
     expect(vibrate).toHaveBeenCalledTimes(1)
   })
   it('a resposta seguinte não fica tapada', () => {

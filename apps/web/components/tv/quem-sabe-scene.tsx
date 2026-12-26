@@ -9,6 +9,7 @@ import type { GameState, Player } from '@/components/game/game-types'
 import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
 import { formatNumber } from '@/lib/format-number'
 import { listNames } from '@/lib/game/modes/amigo-da-onca-awards'
+import { soundAt } from '@/lib/hooks/use-game-sounds'
 import { useSecondsLeft } from '@/lib/hooks/use-seconds-left'
 import type { TvSceneProps } from './scenes'
 import { RULER_W, rulerOf, type Mark, type Ruler } from './quem-sabe-ruler'
@@ -16,6 +17,9 @@ import { QSM_END_STEPS, passesOf, qsmRoundSteps, type QsmResult } from './quem-s
 import { TvCrowd, TvMedal, TvNick, whoStyle } from './tv-person'
 import { TvRanking } from './tv-ranking'
 import './quem-sabe-scene.css'
+
+/** Quando a régua começa a cair (`qsm-rubble`). */
+const BREAK_MS = 300
 
 export function TvQuemSabe({ game, resumed, onSound }: TvSceneProps) {
   const shared = { game, resumed, onSound }
@@ -257,6 +261,10 @@ function Reveal({ game, result, resumed, onSound }: TvSceneProps & { result: Qsm
   const waiting = order.filter((id) => !open.has(id))
   const landed = marks.length
 
+  // Passou da resposta: a régua quebra ali, e quem estava em cima cai.
+  const over = shown && !closest && !ruler.crowd ? marks.filter((m) => m.guess > answer!).sort((a, b) => a.guess - b.guess).map((m) => m.id) : []
+  const breaks = over.length > 0
+
   const heard = useRef(resumed ? landed : 0)
   useEffect(() => {
     if (landed > heard.current) onSound('aberto')
@@ -267,10 +275,12 @@ function Reveal({ game, result, resumed, onSound }: TvSceneProps & { result: Qsm
     if (beat === null) return
     if (beat === 'bets') onSound('premio')
     else if (beat === 'paid') onSound(hasWinner ? 'leva' : 'rasgou')
-    else if (beat === 'shown') onSound('aberto')
-    else if (beat === 'hesitating') onSound('suspense')
+    else if (beat === 'shown') {
+      onSound('aberto')
+      if (breaks) return soundAt(onSound, 'queda', BREAK_MS)
+    } else if (beat === 'hesitating') onSound('suspense')
     else if (beat !== 'pass0') onSound('tique')
-  }, [beat, hasWinner, onSound])
+  }, [beat, breaks, hasWinner, onSound])
 
   if (bets.length > 0) return <Bets result={result} bets={bets} byId={byId} resumed={resumed} />
 
@@ -290,8 +300,6 @@ function Reveal({ game, result, resumed, onSound }: TvSceneProps & { result: Qsm
   }
   const line = ruler.crowd ? CROWD_LINE_Y : LINE_Y
   const at = shown ? ruler.answerX! : ruler.stopAfter(passed)
-  // Passou da resposta: a régua quebra ali, e quem estava em cima cai.
-  const over = shown && !closest && !ruler.crowd ? marks.filter((m) => m.guess > answer!).sort((a, b) => a.guess - b.guess).map((m) => m.id) : []
   const chunk = (RULER_W - at) / RUBBLE
   const bullseye = shown && marks.some((m) => m.guess === answer)
 

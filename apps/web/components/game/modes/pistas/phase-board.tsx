@@ -29,7 +29,7 @@ export function PhasePistasBoard({ pistas, players, meId, isHost, loading, onMov
   const scored = !!outcome.winnerId
   useEffect(() => { onSound(scored ? 'leva' : 'rasgou') }, [scored, onSound])
   const hop = useCallback(() => onSound('tique'), [onSound])
-  const double = useCallback(() => onSound('premio'), [onSound])
+  const double = useCallback(() => onSound('raio'), [onSound])
 
   return (
     <TvHold on={onTv} ms={pistasBoardMs(pistas)}>

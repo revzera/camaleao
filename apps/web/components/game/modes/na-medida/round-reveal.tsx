@@ -8,11 +8,14 @@ import { medidaRoundSteps, medidaStage } from '@/components/tv/na-medida-timing'
 import type { Player } from '@/components/game/game-types'
 import type { MedidaRound, MedidaState } from '@/lib/game/modes/na-medida'
 import { BULLSEYE } from '@/lib/game/modes/na-medida-rules'
-import type { GameSound } from '@/lib/hooks/use-game-sounds'
+import { soundAt, type GameSound } from '@/lib/hooks/use-game-sounds'
 import { Opposites } from './dial'
 import { RevealDial } from './reveal-dial'
 import { medidorLine, verdictOf } from './standings'
 import type { SendMedida } from './phase-medida'
+
+/** Quando o ponteiro crava (`med-nail`). */
+const NAIL_MS = 430
 
 /** Passos e sons da revelação: os mesmos no celular e na TV. */
 export function useMedidaReveal(round: MedidaRound, settled: boolean, onSound: (sound: GameSound) => void) {
@@ -27,7 +30,7 @@ export function useMedidaReveal(round: MedidaRound, settled: boolean, onSound: (
     if (step === needles) { if (!reducedMotion()) onSound('suspense') }
     else if (step < needles) { if (step > 0) onSound('aberto') }
     else if (step === needles + 1) onSound(best > 0 ? 'leva' : 'rasgou')
-    else if (best === BULLSEYE) onSound('premio')
+    else if (best === BULLSEYE) return soundAt(onSound, 'crava', NAIL_MS)
   }, [step, needles, best, settled, onSound])
   return stage
 }

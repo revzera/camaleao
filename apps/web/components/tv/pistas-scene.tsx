@@ -175,7 +175,7 @@ function Board({ pistas, players, resumed, onSound }: Common) {
   const scored = !!outcome.winnerId
   useEffect(() => { if (!resumed) onSound(scored ? 'leva' : 'rasgou') }, [scored, resumed, onSound])
   const hop = useCallback(() => onSound('tique'), [onSound])
-  const double = useCallback(() => onSound('premio'), [onSound])
+  const double = useCallback(() => onSound('raio'), [onSound])
   const people = inOrder(pistas, players)
   const ice = useIce(frozenNow(pistas, 'clueBoard'))
   const text = outcome.winnerId

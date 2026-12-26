@@ -17,7 +17,7 @@ import { SCENE_MS, type Cast, type UsedPower } from './use-cast'
 
 /** O som entra junto com o impacto de cada cena. */
 const HIT: Record<Power, [sound: GameSound, at: number]> = {
-  congela: ['congela', 0], trocar: ['carta', 1150], extra: ['premio', 500], secreta: ['suspense', 0], dobro: ['premio', 550],
+  congela: ['congela', 0], trocar: ['redemoinho', 0], extra: ['bola', 0], secreta: ['espiada', 0], dobro: ['raio', 0],
 }
 export function useHitSound(power: Power, onSound: (sound: GameSound) => void) {
   useEffect(() => {

@@ -65,7 +65,7 @@ describe('cena da TV', () => {
     expect(container.querySelectorAll('.tvm-gain')).toHaveLength(2)
     expect(container.querySelectorAll('.med-mark')).toHaveLength(2)
     expect(container.querySelector('.med-dial.is-nailed-in .burst')).toBeInTheDocument()
-    expect(sounds()).toEqual(expect.arrayContaining(['suspense', 'leva', 'premio']))
+    expect(sounds()).toEqual(expect.arrayContaining(['suspense', 'leva', 'crava']))
   })
   it('TV recém-aberta: tudo pronto, sem som', () => {
     const { container, sounds } = show('roundReveal', { lastRound }, true)

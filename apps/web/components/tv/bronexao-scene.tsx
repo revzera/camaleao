@@ -9,6 +9,7 @@ import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
 import { Burst } from '@/components/game/shared/burst'
 import { teamLabel } from '@/components/game/modes/who-knows-you/phase-team-answering'
 import { teamColor } from '@/components/game/modes/who-knows-you/team-color'
+import { soundAt } from '@/lib/hooks/use-game-sounds'
 import { TEAMS_END_STEPS, teamRevealSteps } from './equipes-timing'
 import { cardSpots, fitPeople, fitText, flowCards, ringSpots, teamGrid, type CardSpot } from './fit'
 import { Podium } from './podium'
@@ -177,6 +178,9 @@ const BLANK = 'em branco'
 /** Quando as cartas iguais se batem, contado do passo da batida. O CSS usa o mesmo. */
 const CLASH_MS = 780
 
+/** Quando as cartas iguais se batem (`brx-clash`). */
+const BRO_MS = 780
+
 function TeamReveal({ game, resumed, onSound, team }: TvSceneProps & {
   team: TeamResult & { playerAnswers: Answer[] }
 }) {
@@ -192,7 +196,10 @@ function TeamReveal({ game, resumed, onSound, team }: TvSceneProps & {
   useEffect(() => {
     if (resumed || step === 0) return
     if (step <= total) onSound('aberto')
-    else if (step === total + 1) onSound(points > 0 ? 'leva' : 'rasgou')
+    else if (step === total + 1) {
+      if (points > 0) return soundAt(onSound, 'bro', BRO_MS)
+      onSound('rasgou')
+    }
     else if (points > 0) onSound('premio')
   }, [step, total, points, resumed, onSound])
 

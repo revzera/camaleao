@@ -76,7 +76,7 @@ describe('Bronexão na TV', () => {
     expect(container.querySelector('.brx-board .is-lit')).toHaveTextContent('Time 220')
     await wait(1200)
     expect(container.querySelector('.brx-board .is-lit')).toHaveTextContent('Time 230')
-    expect(sounds()).toEqual(['aberto', 'aberto', 'leva', 'premio'])
+    expect(sounds()).toEqual(['aberto', 'aberto', 'bro', 'premio'])
     expect(teamRevealMs(revealing as never)).toBe(900 + 1000 + 1100 + 2600)
   })
   it('ninguém igual: as cartas se repelem, sem Bro', async () => {

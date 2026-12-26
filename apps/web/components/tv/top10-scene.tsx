@@ -5,7 +5,7 @@ import { Crown, Heart, Hourglass } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import type { GameState, Player, Top10Answer } from '@/components/game/game-types'
 import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
-import { BrokenHeart, Lamps, provenBefore, Punch, PUNCH_MS } from '@/components/game/modes/top10-duvido/duvido'
+import { BREAK_MS, BrokenHeart, heartSound, Lamps, provenBefore, Punch, PUNCH_MS, punchSound } from '@/components/game/modes/top10-duvido/duvido'
 import { Burst } from '@/components/game/shared/burst'
 import { GameCardBack } from '@/components/table/game-card'
 import { textOn } from '@/components/ui/text-on'
@@ -200,7 +200,7 @@ function Hearts({ left, broken = false }: { left: number; broken?: boolean }) {
   return (
     <span className="t10-hearts" role="img" aria-label={left === 1 ? '1 vida' : `${left} vidas`}>
       {Array.from({ length: left }, (_, i) => <Heart key={i} fill="currentColor" />)}
-      {broken && <BrokenHeart size={104} delay={1150} />}
+      {broken && <BrokenHeart size={104} delay={BREAK_MS} />}
     </span>
   )
 }
@@ -224,10 +224,13 @@ function LiveAct({ act, game, onSound }: { act: Top10Act; game: GameState; onSou
 function ActView({ act, step, game, onSound }: { act: Top10Act; step: number; game: GameState; onSound: TvSceneProps['onSound'] }) {
   const { players } = game
   const valid = act.kind === 'doubt' && act.valid
+  const loserId = act.kind === 'doubt' || act.kind === 'miss' ? act.loserId : null
   useEffect(() => {
-    if (act.kind === 'doubt') onSound(step === 0 ? 'votacao' : step === 1 ? 'suspense' : valid ? 'leva' : 'rasgou')
+    if (act.kind === 'doubt' && step === 0) return punchSound(onSound)
+    if (act.kind === 'doubt') onSound(step === 1 ? 'suspense' : valid ? 'leva' : 'rasgou')
     else onSound(act.kind === 'miss' ? 'rasgou' : act.kind === 'newList' ? 'premio' : 'leva')
-  }, [act.kind, step, valid, onSound])
+    if (loserId && (act.kind === 'miss' || step === 2)) return heartSound(onSound)
+  }, [act.kind, loserId, step, valid, onSound])
 
   if (act.kind === 'newList') {
     return (

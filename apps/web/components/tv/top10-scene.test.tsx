@@ -94,7 +94,7 @@ describe('Top 10 na TV', () => {
     await wait(VERDICT)
     expect(screen.getByText('Top 10 · 1 de 10 provadas')).toBeInTheDocument()
     expect(container.querySelector('.is-leaving')).toHaveTextContent('Caio')
-    expect(sounds()).toEqual(['votacao', 'suspense', 'leva'])
+    expect(sounds()).toEqual(['soco', 'suspense', 'leva', 'coracao'])
   })
   it('a resposta seguinte espera a revelação acabar', async () => {
     const { update, container } = show(state())
@@ -132,7 +132,7 @@ describe('Top 10 na TV', () => {
     await wait(steps[2])
     expect(screen.getByRole('heading')).toHaveTextContent('Ana venceu!')
     expect(screen.getByText('Só sobrou Ana')).toBeInTheDocument()
-    expect(sounds()).toEqual(['votacao', 'suspense', 'leva', 'aberto', 'aberto', 'coroa'])
+    expect(sounds()).toEqual(['soco', 'suspense', 'leva', 'coracao', 'aberto', 'aberto', 'coroa'])
   })
   it('TV que abriu no resultado mostra tudo, sem som', () => {
     const { container, sounds } = show(finished([said(0, 'p0', 'Avatar', 'a', true, 'p1')]), true)

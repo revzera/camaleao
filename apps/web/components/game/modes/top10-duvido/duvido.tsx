@@ -8,7 +8,7 @@ import { reducedMotion, useSteps } from '@/components/game/modes/amigo-da-onca/p
 import { nextAct, type Top10Act } from '@/components/tv/top10-acts'
 import { ACT_STEPS } from '@/components/tv/top10-timing'
 import type { GameState, Player } from '@/components/game/game-types'
-import type { GameSound } from '@/lib/hooks/use-game-sounds'
+import { soundAt, type GameSound } from '@/lib/hooks/use-game-sounds'
 
 /** Quando o soco acerta, contado do começo da cena. O CSS usa o mesmo. */
 export const PUNCH_MS = 520
@@ -82,7 +82,11 @@ function useDoubt(game: GameState): Doubt | null {
 const buzz = (pattern: number[]) => { try { navigator.vibrate?.(pattern) } catch { /* sem suporte */ } }
 const [SHOUT_MS, TENSE_MS] = ACT_STEPS.doubt
 const PHONE_STEPS = [1500, 2600]
-const BREAK_MS = 1150
+export const BREAK_MS = 1150
+
+/** O soco e o coração começam antes do impacto: aqui o som casa com ele. */
+export const punchSound = (onSound: (sound: GameSound) => void) => soundAt(onSound, 'soco', PUNCH_MS - 130)
+export const heartSound = (onSound: (sound: GameSound) => void) => soundAt(onSound, 'coracao', BREAK_MS - 800)
 const GONE = { nick: 'Quem saiu', color: '#141414' }
 
 /** Sem TV, o celular conta. Com TV, só quem perdeu a vida sente, na hora em que
@@ -109,11 +113,13 @@ function PhoneScene({ act, players, meId, onSound }: { act: Doubt; players: Play
   const lost = act.loserId === meId
   useEffect(() => {
     if (step >= PHONE_STEPS.length) return
-    onSound?.(step === 0 ? 'votacao' : act.valid ? 'leva' : 'rasgou')
-    if (step === 0 || !lost) return
-    const t = setTimeout(() => buzz([30, 60, 180]), BREAK_MS)
-    return () => clearTimeout(t)
-  }, [step, act.valid, lost, onSound])
+    if (step === 0) return onSound && punchSound(onSound)
+    onSound?.(act.valid ? 'leva' : 'rasgou')
+    if (!act.loserId) return
+    const quiet = onSound && heartSound(onSound)
+    const t = setTimeout(() => { if (lost) buzz([30, 60, 180]) }, BREAK_MS)
+    return () => { quiet?.(); clearTimeout(t) }
+  }, [step, act.valid, act.loserId, lost, onSound])
   if (step >= PHONE_STEPS.length) return null
   const find = (id: string | null) => players.find((p) => p.id === id)
   const author = find(act.authorId) ?? GONE

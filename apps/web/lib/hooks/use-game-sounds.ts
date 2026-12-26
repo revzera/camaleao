@@ -20,8 +20,34 @@ const SPRITE = {
   coroa: [14970, 3400],
   // Pistas
   congela: [18620, 2600],
+  redemoinho: [21470, 1600],
+  bola: [23320, 1100],
+  espiada: [24670, 1800],
+  raio: [26720, 1200],
+  // Top 10 & Duvido, Quem Sabe Mais?, Bronexão e Na Medida
+  soco: [28170, 450],
+  coracao: [28870, 1200],
+  queda: [30320, 1100],
+  bro: [31670, 550],
+  crava: [32470, 500],
+  // Amigo da Onça e Conversa Fiada
+  patada: [33220, 1000],
+  nariz: [34470, 1050],
+  fisgou: [35770, 650],
+  fantasia: [36670, 350],
+  // Camaleão, Impostor Disfarçado e Quem Sou Eu?
+  lingua: [37270, 550],
+  disfarce: [38070, 1100],
+  aureola: [39420, 750],
+  testa: [40420, 950],
 } satisfies Record<string, [number, number]>
 export type GameSound = keyof typeof SPRITE
+
+/** Toca junto com o impacto da cena. Devolve a limpeza do `useEffect`. */
+export function soundAt(onSound: (sound: GameSound) => void, sound: GameSound, ms: number) {
+  const t = setTimeout(() => onSound(sound), ms)
+  return () => clearTimeout(t)
+}
 
 /** Som pedido antes de o arquivo carregar ainda toca se chegar neste prazo. */
 const LATE_MS = 1200
