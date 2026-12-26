@@ -141,7 +141,7 @@ function Reveal({ medida, players, round, resumed, onSound }: Common & { round: 
       <Head medidor={players.find((p) => p.id === round.medidorId)} title={`${nick(round.medidorId)} disse`}><Clue text={round.clue} /></Head>
       <div className="tvm-dial">
         <RevealDial
-          round={round} people={people} shown={shown} scored={scored} sizes={[40, 31]}
+          round={round} people={people} shown={shown} scored={scored} still={resumed} sizes={[40, 31]}
           lid={opened ? 'open' : suspense ? 'shaking' : 'closed'}
           face={(p, size) => <TvMedal person={p} size={Math.round(size * 1.6)} />}
         />

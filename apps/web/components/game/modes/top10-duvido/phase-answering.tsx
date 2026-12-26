@@ -13,9 +13,11 @@ import { GameCard } from '@/components/table/game-card'
 import { CardText } from '@/components/table/card-text'
 import { textOn } from '@/components/ui/text-on'
 import type { GameState, Player, Top10Answer } from '@/components/game/game-types'
+import type { GameSound } from '@/lib/hooks/use-game-sounds'
+import { DoubtOnPhone } from './duvido'
 
 export function PhaseAnswering({
-  game, currentPlayerId, answerInput, setAnswerInput, onSend, onChallenge, loading, onTv = false,
+  game, currentPlayerId, answerInput, setAnswerInput, onSend, onChallenge, loading, onTv = false, onSound,
 }: {
   game: GameState
   currentPlayerId: string
@@ -26,6 +28,7 @@ export function PhaseAnswering({
   loading: boolean
   /** A TV mostra a mesa: aqui fica só responder e duvidar. */
   onTv?: boolean
+  onSound?: (sound: GameSound) => void
 }) {
   const pending = game.pendingAnswer
   const lives = game.livesByPlayer ?? {}
@@ -86,6 +89,7 @@ export function PhaseAnswering({
     return (
       <div className="phase phase--fill">
         <span className="sr-only">Fase · Respostas</span>
+        <DoubtOnPhone game={game} meId={currentPlayerId} onTv />
         {isMyTurn && !!game.turnExpiresAt && !!game.answerTimeSec && (
           <AnswerCountdownBar key={game.turnExpiresAt} expiresAt={game.turnExpiresAt} totalSec={game.answerTimeSec} />
         )}
@@ -112,23 +116,26 @@ export function PhaseAnswering({
         <AnswerCountdownBar key={game.turnExpiresAt} expiresAt={game.turnExpiresAt} totalSec={game.answerTimeSec} />
       )}
 
-      <TableRing
-        people={seated}
-        meId={currentPlayerId}
-        height="clamp(310px, 48dvh, 470px)"
-        toss={toss}
-        lit={(p) => p.id === game.currentTurnPlayerId}
-        faded={(p) => (lives[p.id] ?? 0) <= 0}
-        badge={(p) => (
-          <span className="seat-badge" aria-label={(lives[p.id] ?? 0) > 0 ? `${lives[p.id]} vidas` : 'fora'}>
-            {(lives[p.id] ?? 0) <= 0 ? 'fora' : Array.from({ length: lives[p.id] }).map((_, i) => (
-              <Heart key={i} size={15} fill="#fff" color="#fff" />
-            ))}
-          </span>
-        )}
-      >
-        {card}
-      </TableRing>
+      <div className="dv-ring">
+        <TableRing
+          people={seated}
+          meId={currentPlayerId}
+          height="clamp(310px, 48dvh, 470px)"
+          toss={toss}
+          lit={(p) => p.id === game.currentTurnPlayerId}
+          faded={(p) => (lives[p.id] ?? 0) <= 0}
+          badge={(p) => (
+            <span className="seat-badge" aria-label={(lives[p.id] ?? 0) > 0 ? `${lives[p.id]} vidas` : 'fora'}>
+              {(lives[p.id] ?? 0) <= 0 ? 'fora' : Array.from({ length: lives[p.id] }).map((_, i) => (
+                <Heart key={i} size={15} fill="#fff" color="#fff" />
+              ))}
+            </span>
+          )}
+        >
+          {card}
+        </TableRing>
+        <DoubtOnPhone game={game} meId={currentPlayerId} onTv={false} onSound={onSound} />
+      </div>
 
       {!isMyTurn && <p className="phase-status" role="status">Esperando {nickOf(game.currentTurnPlayerId)}</p>}
       {canChallenge && <p className="phase-note">Duvida? Jogue a carta longe.</p>}

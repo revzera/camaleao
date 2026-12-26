@@ -1,5 +1,7 @@
 'use client'
 
+import './clash.css'
+import type { CSSProperties } from 'react'
 import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import type { GameState } from '@/components/game/game-types'
@@ -41,6 +43,8 @@ export function PhaseRoundReveal({
       {!onTv && roundResult?.teamResults.map((tr) => {
         const members = teams[tr.teamId] ?? []
         const scored = (tr.pointsAwarded ?? 0) > 0
+        const matched = tr.matchedIds ?? []
+        const total = tr.playerAnswers?.length ?? 0
         return (
           <section key={tr.teamId} className="team">
             <h3><span><TeamDot teamId={tr.teamId} />{teamLabel(tr.teamId, game.teamNames)}</span></h3>
@@ -52,7 +56,7 @@ export function PhaseRoundReveal({
               <>
                 <ul className="clue-grid">
                   {tr.playerAnswers.map((pa, i) => (
-                    <li key={pa.playerId} className="clue clue--short" style={{ animationDelay: `${i * 0.18}s` }}>
+                    <li key={pa.playerId} className={`clue clue--short ${total < 2 ? '' : matched.includes(pa.playerId) ? 'brx-bro' : 'brx-shy'}`} style={{ '--i': i, '--all': total, '--dir': i % 2 ? -1 : 1 } as CSSProperties}>
                       <span className="clue-who">
                         <Avatar nick={pa.nick} color={members.find((m) => m.playerId === pa.playerId)?.color ?? '#999999'} size={38} shadow={false} />
                         <span>{pa.nick}</span>

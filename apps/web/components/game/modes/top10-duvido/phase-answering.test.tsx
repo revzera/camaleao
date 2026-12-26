@@ -2,6 +2,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { act, render, screen, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { actMs } from '@/components/tv/top10-timing'
 import { PhaseAnswering } from './phase-answering'
 import type { GameState } from '@/components/game/game-types'
 
@@ -169,7 +170,7 @@ describe('PhaseAnswering', () => {
       const lost = { livesByPlayer: { p1: 1, p2: 0 } }
       const { rerender } = render(show(lost, 'p2'))
       expect(screen.queryByText(/Suas vidas acabaram/)).toBeNull()
-      act(() => { vi.advanceTimersByTime(5300) })
+      act(() => { vi.advanceTimersByTime(actMs('doubt')) })
       expect(screen.getByText(/Suas vidas acabaram/)).toBeInTheDocument()
       rerender(show(lost, 'p2', false))
       expect(screen.getByText('fora')).toBeInTheDocument()

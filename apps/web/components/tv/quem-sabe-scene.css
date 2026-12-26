@@ -37,7 +37,9 @@
 .qsm-p.is-best .qsm-face { animation: qsm-jump 0.7s ease-out 2; }
 .qsm-p.is-out { opacity: 0.72; rotate: 9deg; scale: 0.8; }
 .qsm-p.is-out:nth-child(even) { rotate: -9deg; }
-.qsm-p.is-fallen { transform-origin: 50% 0; }
+.qsm-p.is-fallen { transform-origin: 50% 60%; transition: left 0.55s cubic-bezier(0.4, 0, 0.3, 1.1); animation: qsm-fall 1.25s var(--slip) both; }
+/* O pedaço da régua depois da resposta quebra e cai. Parada, ela já acabou ali. */
+.qsm-rubble { position: absolute; height: 14px; margin-top: -7px; border-radius: 4px; background: #0A2F5C; opacity: 0; animation: qsm-rubble 0.95s calc(0.3s + var(--slip)) ease-in backwards; }
 .qsm-p.is-out .qsm-number { text-decoration: line-through; text-decoration-thickness: 3px; }
 .qsm-p.is-worst .qsm-face { animation: onca-shake 0.4s ease-in-out 2; }
 .qsm-prize { position: absolute; z-index: 4; bottom: calc(100% + 5px); display: flex; align-items: center; gap: 5px; padding: 1px 9px 3px; border-radius: 16px; background: #fff; color: #141414; font-weight: 800; line-height: 1.15; letter-spacing: -0.03em; white-space: nowrap; animation: qsm-coin 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
@@ -72,6 +74,12 @@
 .qsm-bet-on { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qsm-bets li > b { font-size: 1.3em; font-weight: 800; }
 
+.qsm-bets li { position: relative; }
+.qsm-flip-coins { position: absolute; right: 26px; top: 50%; line-height: 0; }
+.qsm-flip-coins i { position: absolute; right: calc(var(--k) * 13px); top: 0; translate: 0 -50%; opacity: 0; animation: qsm-coin-in 0.6s calc(var(--in) + var(--k) * 0.09s) ease-in; }
+.is-wrong .qsm-flip-coins i { animation: qsm-coin-out 0.9s calc(var(--in) + var(--k) * 0.09s) ease-in; }
+/* O número sai de baixo das moedas. */
+.qsm-bets li > b { animation: qsm-net 0.4s calc(var(--in) + 0.5s) cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
 .qsm-podium { position: absolute; left: 48px; top: 36px; transition: left 0.6s cubic-bezier(0.5, 0, 0.3, 1); width: 770px; height: 636px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; }
 .qsm-podium.is-alone { left: 255px; }
 .qsm-podium h1 { max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding-bottom: 6px; font-size: 62px; font-weight: 800; line-height: 1.1; letter-spacing: -0.055em; white-space: nowrap; animation: reveal-pop 0.45s ease-out both; }
@@ -100,6 +108,12 @@
 @keyframes qsm-crown { from { translate: 0 -160px; rotate: -30deg; opacity: 0; } }
 @keyframes qsm-shiver { from { translate: -4px 0; rotate: -4deg; } to { translate: 4px 0; rotate: 4deg; } }
 @keyframes qsm-flip { from { scale: 0.2 1.25; } 60% { scale: 1.12 0.95; } }
+/* Percebe, balança na beirada, cai e quica. */
+@keyframes qsm-fall { 0% { translate: 0 var(--up); rotate: 0deg; scale: 1; opacity: 1; } 12%, 24% { translate: 0 calc(var(--up) - 12px); rotate: -9deg; } 34% { translate: 0 var(--up); rotate: 8deg; opacity: 1; animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6); } 66% { translate: 0 14px; rotate: 20deg; scale: 0.96 0.68; } 80% { translate: 0 -26px; rotate: 4deg; scale: 0.8; } 92% { translate: 0 0; scale: 0.86 0.72; } }
+@keyframes qsm-rubble { 0% { opacity: 1; transform: none; } 18% { transform: translateY(5px) rotate(calc(var(--turn) * 0.15)); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(290px) rotate(var(--turn)); } }
+@keyframes qsm-coin-in { 0% { transform: translate(-70px, -84px) rotate(-200deg); opacity: 0; } 25% { opacity: 1; } 85% { transform: none; opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
+@keyframes qsm-coin-out { 0% { transform: none; opacity: 1; } 30% { transform: translate(8px, -16px) rotate(30deg); opacity: 1; } 80% { opacity: 1; } 100% { transform: translate(48px, 190px) rotate(260deg); opacity: 0; } }
+@keyframes qsm-net { from { scale: 0; } }
 @keyframes qsm-cut { from { scale: 1 0; } }
 
 .is-still, .is-still :is(*, *::before) { animation: none !important; transition: none !important; }

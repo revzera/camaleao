@@ -56,14 +56,22 @@ describe('cena da TV', () => {
   it('revela com suspense, e o placar só soma depois da tampa', async () => {
     const { container, sounds } = show('roundReveal', { lastRound })
     expect(container.querySelector('.tvm-gain')).toBeNull()
+    // Com a tampa mexendo, o mostrador inteiro treme igual. Só no placar alguém crava.
+    await act(async () => { await vi.advanceTimersByTimeAsync(700) })
+    await act(async () => { await vi.advanceTimersByTimeAsync(450) })
+    expect(container.querySelector('.med-dial.is-tense')).toBeInTheDocument()
+    expect(container.querySelector('.is-bullseye, .is-far, .is-nailed-in, .burst')).toBeNull()
     for (let i = 0; i < 6; i++) await act(async () => { await vi.advanceTimersByTimeAsync(2000) })
     expect(container.querySelectorAll('.tvm-gain')).toHaveLength(2)
     expect(container.querySelectorAll('.med-mark')).toHaveLength(2)
+    expect(container.querySelector('.med-dial.is-nailed-in .burst')).toBeInTheDocument()
     expect(sounds()).toEqual(expect.arrayContaining(['suspense', 'leva', 'premio']))
   })
   it('TV recém-aberta: tudo pronto, sem som', () => {
     const { container, sounds } = show('roundReveal', { lastRound }, true)
     expect(container.querySelectorAll('.tvm-gain')).toHaveLength(2)
+    expect(container.querySelector('.med-still')).toBeInTheDocument()
+    expect(container.querySelector('.burst')).toBeNull()
     expect(sounds()).toEqual([])
     expect(show('reveal', {}, true).sounds()).toEqual([])
   })

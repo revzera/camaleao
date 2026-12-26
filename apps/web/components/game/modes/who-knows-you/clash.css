@@ -1,0 +1,8 @@
+/* Bronexão no celular, sem TV: as respostas entram uma a uma; depois as iguais
+   se batem e as outras se afastam. */
+.team .clue-grid .clue { animation-delay: calc(var(--i) * 0.18s); }
+.team .clue-grid .brx-bro { z-index: 1; animation: reveal-pop 0.34s calc(var(--i) * 0.18s) ease-out both, brx-bro 0.8s calc(var(--all) * 0.18s + 0.35s); }
+.team .clue-grid .brx-shy { opacity: 0.75; animation: reveal-pop 0.34s calc(var(--i) * 0.18s) ease-out backwards, brx-shy 0.8s calc(var(--all) * 0.18s + 0.35s); }
+@keyframes brx-bro { 38%, 48% { transform: translateX(calc(var(--dir) * -9px)) rotate(calc(var(--dir) * -2deg)); animation-timing-function: cubic-bezier(0.8, 0, 1, 1); } 60%, 70% { transform: translateX(calc(var(--dir) * 9px)) scale(1.05); } 85% { transform: translateX(calc(var(--dir) * -3px)); } }
+@keyframes brx-shy { 60% { transform: none; } 74% { transform: translateX(calc(var(--dir) * -12px)) rotate(calc(var(--dir) * -4deg)); } }
+@media (prefers-reduced-motion: reduce) { .team .clue-grid .clue { animation: none; } }
