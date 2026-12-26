@@ -149,7 +149,7 @@ export function OncaScoreboard({ onca, players, votes, votesLabel = 'Votos de', 
                     <small>{votesLabel}</small>
                     {voters.map(([id]) => {
                       const v = byId.get(id)
-                      return v && <span key={id} title={v.nick}><Avatar nick={v.nick} color={v.color} size={30} shadow={false} /></span>
+                      return v && <span key={id} title={v.nick}><Avatar nick={v.nick} color={v.color} size={30} shadow={false} disc /></span>
                     })}
                   </span>
                 )}

@@ -5,6 +5,18 @@ import { crowdSpots, type Spot } from './crowd'
 
 export interface TvPerson { id: string; nick: string; color: string; isHost?: boolean; connected?: boolean }
 
+/** A cor da pessoa, pro CSS montar fundo e brilho em volta dela. */
+export const whoStyle = (color: string) => ({ '--who': color, '--on-who': textOn(color) }) as CSSProperties
+
+/** Medalhão: o rosto saindo de um círculo na cor da pessoa. */
+export function TvMedal({ person, size }: { person: Pick<TvPerson, 'nick' | 'color'>; size: number }) {
+  return (
+    <span className="tv-medal" style={{ ...whoStyle(person.color), '--medal': `${size}px` } as CSSProperties}>
+      <Avatar nick={person.nick} color={person.color} size={Math.round(size * 0.94)} shadow={false} />
+    </span>
+  )
+}
+
 export function TvFace({ person, spot, grow = 1, className = '', children }: {
   person: TvPerson
   spot: Spot
@@ -16,8 +28,8 @@ export function TvFace({ person, spot, grow = 1, className = '', children }: {
   const { x, y, size } = spot
   return (
     <div className={`tv-person ${className}`} style={{ left: x, top: y, '--head': `${size}px`, '--grow': grow, opacity: person.connected === false ? 0.45 : undefined } as CSSProperties}>
-      <span className="tv-face"><Avatar nick={person.nick} color={person.color} size={Math.round(size)} /></span>
-      <span className="tv-nick" style={{ background: person.color, color: textOn(person.color) }}>{person.nick}</span>
+      <span className="tv-face"><TvMedal person={person} size={size} /></span>
+      <span className="tv-nick" style={whoStyle(person.color)}>{person.nick}</span>
       {children}
     </div>
   )

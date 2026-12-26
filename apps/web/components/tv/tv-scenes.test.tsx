@@ -6,6 +6,7 @@ import { TV_SCENE_MODES, oncaRoundMs, pistasBoardMs } from '@/components/game/tv
 import { TvHold } from '@/components/game/tv-watch'
 import { OncaRevealView } from '@/components/game/modes/amigo-da-onca/reveal-view'
 import { TV_SCENES } from './scenes'
+import { sideFit } from './pistas-scene'
 
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }))
 
@@ -43,6 +44,21 @@ afterEach(() => { vi.useRealTimers() })
 
 it('os modos que viram controle no celular são os que têm cena', () => {
   expect(Object.keys(TV_SCENES).sort()).toEqual([...TV_SCENE_MODES].sort())
+})
+
+it('placar do Pistas: quanto mais gente, menos chutes, e ninguém fica de fora', () => {
+  expect(sideFit(4, 4, false)).toEqual({ many: false, guesses: 4 })
+  expect(sideFit(8, 0, false)).toEqual({ many: false, guesses: 0 })
+  expect(sideFit(8, 2, false)).toEqual({ many: true, guesses: 2 })
+  expect(sideFit(20, 4, false)).toEqual({ many: true, guesses: 1 })
+  expect(sideFit(20, 4, true).guesses).toBe(0)
+})
+
+it('todo rosto na TV vem com a cor da pessoa', () => {
+  const { container } = show('amigo-da-onca', { phase: 'cardVoting', onca })
+  const medals = [...container.querySelectorAll<HTMLElement>('.tv-medal')]
+  expect(medals).toHaveLength(3)
+  expect(medals.every((m) => m.style.getPropertyValue('--who') === '#3A47A6')).toBe(true)
 })
 
 describe('Amigo da Onça na TV', () => {

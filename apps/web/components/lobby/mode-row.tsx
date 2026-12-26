@@ -43,7 +43,7 @@ export function ModeRow({ chosenId, viewId, fans, onPick }: {
             <ModeIcon modeId={mode.id} />
             {who.length > 0 && (
               <span className="mode-row-fans">
-                {heads.map((f) => <Avatar key={f.id} nick={f.nick} color={f.color} size={28} shadow={false} />)}
+                {heads.map((f) => <Avatar key={f.id} nick={f.nick} color={f.color} size={28} shadow={false} disc />)}
                 {who.length > heads.length && <b>+{who.length - heads.length}</b>}
               </span>
             )}

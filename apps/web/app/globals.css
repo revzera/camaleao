@@ -779,7 +779,12 @@ button.seat:not(:disabled) { cursor: pointer; }
 .tv-person.is-new { z-index: 2; }
 .tv-person.is-new .tv-face { animation: tv-pop 0.8s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
 .tv-face { display: block; line-height: 0; }
-.tv-nick { position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%); max-width: calc(var(--head) * 1.34); padding: 1px 10px 3px; border-radius: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(17px, calc(var(--head) * 0.19), 27px); font-weight: 800; line-height: 1.25; }
+/* A cor de cada pessoa: medalhão, plaquinha do nome e etiquetas de voto e placar. */
+:is(.tv-nick, .tv-votes li > div > span, .tv-ranking li, .tv-guesses b) { background: linear-gradient(180deg, color-mix(in oklab, var(--who) 86%, #fff), var(--who) 60%); }
+.tv-medal { position: relative; display: inline-grid; place-items: center; flex: 0 0 auto; width: var(--medal); height: var(--medal); line-height: 0; }
+.tv-medal::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 34% 22%, color-mix(in oklab, var(--who) 62%, #fff), var(--who) 52%, color-mix(in oklab, var(--who) 76%, #000)); box-shadow: 0 0 0 max(2px, calc(var(--medal) * 0.03)) #fff, 0 calc(var(--medal) * 0.05) calc(var(--medal) * 0.13) rgb(0 0 0 / 0.34); }
+.tv-medal > * { translate: 0 -3%; }
+.tv-nick { position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%); max-width: calc(var(--head) * 1.34); padding: 1px 10px 3px; border-radius: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(17px, calc(var(--head) * 0.19), 27px); font-weight: 800; line-height: 1.25; color: var(--on-who); box-shadow: 0 0 0 2.5px #fff, 0 3px 8px rgb(0 0 0 / 0.3); }
 .tv-crown, .tv-score { position: absolute; z-index: 2; border-radius: 999px; background: #fff; color: #141414; }
 .tv-crown { left: -4%; top: -4%; width: max(26px, 27%); aspect-ratio: 1; display: grid; place-items: center; }
 .tv-crown svg { width: 62%; height: 62%; }
@@ -846,7 +851,7 @@ button.seat:not(:disabled) { cursor: pointer; }
 .tv-votes h2 { margin-bottom: 8px; font-size: 1.12em; font-weight: 800; line-height: 1.3; letter-spacing: -0.03em; }
 .tv-votes li > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .tv-votes li span:not(.cml-av) { display: flex; align-items: center; }
-.tv-votes li > div > span { gap: 8px; padding: 4px 14px 4px 4px; border-radius: 40px; background: rgb(0 0 0 / 0.26); white-space: nowrap; }
+.tv-votes li > div > span { gap: 8px; padding: 4px 14px 4px 4px; border-radius: 40px; color: var(--on-who); white-space: nowrap; }
 .tv-votes b { max-width: 9.5em; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
 .tv-votes.is-inline { gap: 5px 24px; }
 .tv-votes.is-inline li { display: flex; align-items: center; gap: 8px; }
@@ -874,11 +879,11 @@ button.seat:not(:disabled) { cursor: pointer; }
 
 .tv-side { position: absolute; right: 48px; top: 40px; width: 360px; bottom: 84px; display: flex; flex-direction: column; gap: 14px; }
 .tv-ranking { list-style: none; margin: 0; padding: 0; min-height: 0; overflow: hidden; display: grid; gap: 5px; }
-.tv-ranking li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 3px 16px 3px 6px; border-radius: 26px; background: rgb(0 0 0 / 0.26); font-size: 24px; }
+.tv-ranking li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 3px 16px 3px 6px; border-radius: 26px; color: var(--on-who); font-size: 24px; }
 .tv-ranking li > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tv-ranking li > :first-child { flex: 0 0 auto; }
 .tv-ranking b { font-size: 28px; font-weight: 800; }
-.tv-ranking .is-lit { background: #fff; color: #141414; }
+.tv-ranking .is-lit { box-shadow: inset 0 0 0 4px #fff; }
 .tv-ranking.is-many { grid-template-columns: 1fr 1fr; gap: 4px 6px; }
 .tv-ranking.is-many li { gap: 6px; padding: 1px 10px 1px 3px; font-size: 18px; }
 .tv-ranking.is-many b { font-size: 22px; }
@@ -904,7 +909,7 @@ button.seat:not(:disabled) { cursor: pointer; }
 .tv-mediator { font-size: 22px; line-height: 1.2; }
 .tv-guesses { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .tv-guesses li { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 7px 16px 9px; border-radius: 20px; background: #fff; color: #141414; font-size: 23px; }
-.tv-guesses b { font-weight: 800; white-space: nowrap; }
+.tv-guesses b { padding: 0 12px 2px; border-radius: 14px; color: var(--on-who); font-weight: 800; white-space: nowrap; }
 .tv-guesses span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tv-guesses svg { flex: 0 0 auto; }
 .tv-power { position: absolute; z-index: 8; left: 0; right: 0; top: 270px; text-align: center; pointer-events: none; }
@@ -924,8 +929,6 @@ button.seat:not(:disabled) { cursor: pointer; }
 .tv-board-note.is-final h2 { font-size: 54px; }
 .tv-winners { display: flex; justify-content: center; margin-bottom: 10px; }
 .tv-board-rank { position: absolute; z-index: 2; right: 48px; top: 40px; width: 330px; }
-.tv-board-rank li { background: rgb(20 20 20 / 0.86); }
-.tv-board-rank .is-lit { background: #fff; }
 @media (prefers-reduced-motion: reduce) {
   .tv-person.is-winner { transition: none; }
   .tv-person.is-nervous .tv-face, .tv-person.is-winner :is(.tv-face, .tv-nick), .tv-pile, .tv-votes li { animation: none; }

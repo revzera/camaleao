@@ -126,7 +126,7 @@ export function ImpostorRevealView({
                   <small>levou {voters.length} {voters.length === 1 ? 'voto' : 'votos'}</small>
                 </span>
                 <span className="tally-voters">
-                  {voters.map((v) => <span key={v.id} title={v.nick}><Avatar nick={v.nick} color={v.color} size={34} shadow={false} /></span>)}
+                  {voters.map((v) => <span key={v.id} title={v.nick}><Avatar nick={v.nick} color={v.color} size={34} shadow={false} disc /></span>)}
                 </span>
               </li>
             ))}
