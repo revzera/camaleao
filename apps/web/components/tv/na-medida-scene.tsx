@@ -1,19 +1,18 @@
 'use client'
 
 import './na-medida-scene.css'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, type CSSProperties, type ReactNode } from 'react'
 import { Check, Crown } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import type { Player } from '@/components/game/game-types'
 import { Dial, Opposites } from '@/components/game/modes/na-medida/dial'
-import { ONE_ROW } from '@/components/game/modes/na-medida/dial-geometry'
 import { RevealDial } from '@/components/game/modes/na-medida/reveal-dial'
 import { useMedidaReveal } from '@/components/game/modes/na-medida/round-reveal'
-import { highlightLines, standings, verdictOf } from '@/components/game/modes/na-medida/standings'
+import { bullseyeLine, medidorLine, standings, verdictOf } from '@/components/game/modes/na-medida/standings'
+import { BULLSEYE } from '@/lib/game/modes/na-medida-rules'
 import type { MedidaRound, MedidaState } from '@/lib/game/modes/na-medida'
 import type { TvSceneProps } from './scenes'
-import { TvCrowd, TvMedal } from './tv-person'
-import { TvRanking } from './tv-ranking'
+import { TvCrowd, TvMedal, whoStyle, type TvPerson } from './tv-person'
 
 type Common = Pick<TvSceneProps, 'resumed' | 'onSound'> & { medida: MedidaState; players: Player[] }
 
@@ -28,6 +27,37 @@ export function TvMedida({ game, resumed, onSound }: TvSceneProps) {
 }
 
 const nickOf = (players: Player[]) => (id: string) => players.find((p) => p.id === id)?.nick ?? 'Quem saiu'
+
+/** O maior tamanho em que o apelido cabe inteiro. */
+const fit = (nick: string, width: number, max: number) => Math.min(max, Math.max(13, Math.floor(width / (nick.length * 0.6))))
+
+/** Placar numa coluna só: a linha encolhe com muita gente, e o apelido antes de ser cortado. */
+function Board({ people, height, value, gain, lit = [], label }: {
+  people: TvPerson[]
+  height: number
+  value: (id: string) => ReactNode
+  /** O que a pessoa acabou de ganhar. */
+  gain?: (id: string) => number
+  lit?: string[]
+  label: string
+}) {
+  const row = Math.min(54, Math.floor(height / people.length) - 3)
+  const medal = Math.max(30, row - 6)
+  const font = Math.min(26, Math.round(row * 0.78))
+  return (
+    <ol className="tv-ranking tvm-board" aria-label={label} style={{ '--row': `${row}px`, '--font': `${font}px` } as CSSProperties}>
+      {people.map((p) => (
+        <li key={p.id} className={lit.includes(p.id) ? 'is-lit' : undefined} style={whoStyle(p.color)}>
+          <TvMedal person={p} size={medal} />
+          <span style={{ fontSize: fit(p.nick, 352 - medal - (gain ? 118 : 68), font) }}>{p.nick}</span>
+          <b>{!!gain?.(p.id) && <small className="tvm-gain">+{gain(p.id)}</small>}{value(p.id)}</b>
+        </li>
+      ))}
+    </ol>
+  )
+}
+/** Apelido comprido ganha letra menor na roda, em vez de reticências. */
+const nickSize = (p: TvPerson) => (p.nick.length > 12 ? 'is-longest' : p.nick.length > 8 ? 'is-longer' : '')
 
 /** O Medidor e o que ele disse, no alto da tela. */
 function Head({ medidor, title, children }: { medidor?: Player; title: string; children: ReactNode }) {
@@ -45,22 +75,25 @@ function Clue({ text }: { text: string }) {
 const roundText = (medida: MedidaState) => `Rodada ${medida.round} de ${medida.totalRounds}`
 
 function Thinking({ medida, players, resumed, onSound }: Common) {
-  useEffect(() => { if (!resumed) onSound('carta') }, [resumed, onSound])
+  // Trocou a régua: chega outra carta.
+  useEffect(() => { if (!resumed) onSound('carta') }, [resumed, onSound, medida.moment])
   const medidor = players.find((p) => p.id === medida.medidorId)
-  const people = standings(medida, players).map((r) => r.player)
+  const { ruler } = medida
   return (
     <>
       <Head medidor={medidor} title={roundText(medida)}><h1>{medidor?.nick ?? 'O Medidor'} pensa num exemplo</h1></Head>
-      <div className="tvm-dial is-idle">
-        <Dial target={null} lid="closed">
+      {/* O rosto passeia de ponta a ponta, sempre no mesmo passo: não diz nada do ponto. */}
+      <div className="tvm-dial">
+        <Dial target={null} lid="closed" over={medidor && <span className="tvm-walker"><i><TvMedal person={medidor} size={104} /></i></span>}>
           <path className="tvm-needle" d="M191 200L197.5 18h5L209 200Z" />
         </Dial>
       </div>
+      {ruler && <div key={medida.moment} className="tvm-sides is-new"><Opposites left={ruler.left} right={ruler.right} /></div>}
       <p className="tvm-foot">
         {medida.skipped ? (medida.skipped === 'saiu' ? 'O Medidor saiu. Aquela rodada não valeu' : 'A vez passou. Aquela rodada não valeu')
-          : 'O ponto secreto está debaixo da tampa'}
+          : 'O ponto está debaixo da tampa. O que cairia no meio?'}
       </p>
-      <aside className="tvm-side"><TvRanking label="Placar" people={people} value={(id) => medida.scores[id] ?? 0} lit={[medida.medidorId]} many={people.length > 8} /></aside>
+      <aside className="tvm-side"><Board label="Placar" height={476} people={standings(medida, players).map((r) => r.player)} value={(id) => medida.scores[id] ?? 0} lit={[medida.medidorId]} /></aside>
     </>
   )
 }
@@ -71,17 +104,23 @@ function Guessing({ medida, players, ruler, resumed, onSound }: Common & { ruler
   const confirmed = medida.confirmedIds
   return (
     <>
-      <Head medidor={players.find((p) => p.id === medida.medidorId)} title={`${nickOf(players)(medida.medidorId)} disse`}><Clue text={ruler.clue} /></Head>
+      <Head medidor={players.find((p) => p.id === medida.medidorId)} title={`${nickOf(players)(medida.medidorId)} disse`}><Clue text={ruler.clue ?? ''} /></Head>
       <div className="tvm-dial"><Dial target={null} lid="closed"><text x="200" y="118" className="tvm-ask">?</text></Dial></div>
       <div className="tvm-sides"><Opposites left={ruler.left} right={ruler.right} /></div>
+      <p className="tvm-foot"><b>{confirmed.length} de {people.length} confirmaram</b></p>
       <aside className="tvm-side">
-        <h2>Parem o ponteiro no celular</h2>
-        <TvCrowd
-          people={people} width={352} height={300} max={120}
-          className={(p) => (confirmed.includes(p.id) ? 'tvm-done' : 'tvm-waiting')}
+        <h2>Arrastem no celular</h2>
+        {/* Com muita gente, a lista mostra o apelido inteiro; a roda cortaria. */}
+        {people.length > 8 ? (
+          <Board
+            label="Quem já confirmou" height={430} people={people} lit={confirmed}
+            value={(id) => confirmed.includes(id) && <Check size={20} strokeWidth={4.5} aria-label="Confirmou" />}
+          />
+        ) : <TvCrowd
+          people={people} width={352} height={400} max={120}
+          className={(p) => `${confirmed.includes(p.id) ? 'tvm-done' : 'tvm-waiting'} ${nickSize(p)}`}
           badge={(p) => confirmed.includes(p.id) && <span className="tv-crown" title="Confirmou"><Check strokeWidth={4} /></span>}
-        />
-        <p className="tv-status">{confirmed.length} de {people.length} confirmaram</p>
+        />}
       </aside>
     </>
   )
@@ -95,25 +134,32 @@ function Reveal({ medida, players, round, resumed, onSound }: Common & { round: 
   // O placar já vem somado: antes da tampa abrir, mostra o de antes.
   const score = (id: string) => (medida.scores[id] ?? 0) - (scored ? 0 : gain(id))
   const rows = players.filter((p) => medida.activePlayerIds.includes(p.id)).sort((a, b) => score(b.id) - score(a.id))
-  const size = people.length > ONE_ROW ? 27 : 38
+  const hits = scored ? people.filter((p) => round.points[p.id] === BULLSEYE) : []
+  const average = medidorLine(round, nick)
   return (
     <>
       <Head medidor={players.find((p) => p.id === round.medidorId)} title={`${nick(round.medidorId)} disse`}><Clue text={round.clue} /></Head>
       <div className="tvm-dial">
         <RevealDial
-          round={round} people={people} shown={shown} scored={scored} faceSize={size}
+          round={round} people={people} shown={shown} scored={scored} sizes={[40, 31]}
           lid={opened ? 'open' : suspense ? 'shaking' : 'closed'}
-          face={(p) => <TvMedal person={p} size={Math.round(size * 1.6)} />}
+          face={(p, size) => <TvMedal person={p} size={Math.round(size * 1.6)} />}
         />
       </div>
       <div className="tvm-sides"><Opposites left={round.left} right={round.right} /></div>
-      <p className="tvm-foot" aria-live="polite">{scored ? <b>{verdictOf(round, nick)}</b> : opened ? 'Olha o ponto!' : suspense ? 'Cadê o ponto?' : ''}</p>
+      <div className="tvm-foot" aria-live="polite">
+        {!scored ? (opened ? 'Olha o ponto!' : suspense ? 'Cadê o ponto?' : '') : (
+          <>
+            <div className="tvm-verdict">
+              {hits.length > 3 && <span className="tvm-hits">{hits.map((p) => <TvMedal key={p.id} person={p} size={36} />)}</span>}
+              <b>{verdictOf(round, nick)}</b>
+            </div>
+            {average && <p>{average}</p>}
+          </>
+        )}
+      </div>
       <aside className="tvm-side">
-        <TvRanking
-          label="Placar" people={rows} many={rows.length > 8}
-          lit={scored ? rows.filter((p) => gain(p.id) > 0).map((p) => p.id) : []}
-          value={(id) => <>{scored && gain(id) > 0 && <small className="tvm-gain">+{gain(id)}</small>}{score(id)}</>}
-        />
+        <Board label="Placar" height={476} people={rows} value={score} gain={scored ? gain : undefined} lit={scored ? rows.filter((p) => gain(p.id) > 0).map((p) => p.id) : []} />
       </aside>
     </>
   )
@@ -122,7 +168,7 @@ function Reveal({ medida, players, round, resumed, onSound }: Common & { round: 
 const crown = () => <Crown className="tvm-crown" fill="var(--card)" color="#141414" strokeWidth={1.8} aria-hidden />
 
 /** Lugar de cada degrau no pódio: o segundo à esquerda, o terceiro à direita. */
-const STEPS = [{ place: 2, height: 150 }, { place: 1, height: 220 }, { place: 3, height: 104 }]
+const STEPS = [{ place: 2, height: 108 }, { place: 1, height: 146 }, { place: 3, height: 84 }]
 
 function Finish({ medida, players, result, resumed, onSound }: Common & { result: TvSceneProps['game']['result'] }) {
   const rows = standings(medida, players)
@@ -136,29 +182,40 @@ function Finish({ medida, players, result, resumed, onSound }: Common & { result
   const nick = nickOf(players)
   const winners = rows.filter((r) => winnerIds.includes(r.player.id)).map((r) => r.player)
   const title = !hasWinner ? 'Ninguém fez ponto' : winners.length > 3 ? `${winners.length} pessoas na medida` : `${winners.map((p) => p.nick).join(' e ')} na medida`
+  const clearest = medida.highlights?.clearest
+  const author = players.find((p) => p.id === clearest?.playerId)
   // Muita gente empatada no topo não cabe em cima de um degrau.
   const crowded = winners.length > 3
   return (
     <>
       <div className="tvm-end">
         <h1 className={title.length > 24 ? 'is-long' : undefined}>{title}</h1>
-        {crowded ? <TvCrowd people={winners} width={790} height={390} max={150} badge={crown} /> : hasWinner && (
+        {crowded ? <TvCrowd people={winners} width={790} height={320} max={150} badge={crown} className={nickSize} /> : hasWinner && (
           <div className="tvm-podium">
             {STEPS.map(({ place, height }) => {
               const here = rows.filter((r) => r.place === place && r.score > 0)
               if (here.length === 0) return null
               return (
                 <div key={place} className={`tvm-step is-${place}`}>
-                  <TvCrowd people={here.map((r) => r.player)} width={250} height={place === 1 ? 190 : 150} max={place === 1 ? 130 : 100} badge={place === 1 ? crown : undefined} />
+                  <TvCrowd people={here.map((r) => r.player)} width={250} height={place === 1 ? 170 : 130} max={place === 1 ? 124 : 96} badge={place === 1 ? crown : undefined} className={nickSize} />
                   <p style={{ height }}><b>{place}º</b>{here[0].score} {here[0].score === 1 ? 'ponto' : 'pontos'}</p>
                 </div>
               )
             })}
           </div>
         )}
-        <div className="tvm-notes">{highlightLines(medida, nick).map(({ title: t, text }) => <p key={t}><small>{t}</small>{text}</p>)}</div>
+        {clearest && (
+          <figure className="tvm-best">
+            {author && <TvMedal person={author} size={92} />}
+            <div>
+              <figcaption>O exemplo mais claro foi de {nick(clearest.playerId)}</figcaption>
+              <blockquote className={clearest.clue.length > 24 ? 'is-long' : undefined}>{clearest.clue}</blockquote>
+            </div>
+          </figure>
+        )}
+        {bullseyeLine(medida, nick) && <p className="tvm-note">{bullseyeLine(medida, nick)}</p>}
       </div>
-      <aside className="tvm-side is-tall"><TvRanking label="Classificação" people={rows.map((r) => r.player)} value={(id) => medida.scores[id] ?? 0} lit={winnerIds} many={rows.length > 9} /></aside>
+      <aside className="tvm-side is-tall"><Board label="Classificação" height={590} people={rows.map((r) => r.player)} value={(id) => medida.scores[id] ?? 0} lit={winnerIds} /></aside>
     </>
   )
 }

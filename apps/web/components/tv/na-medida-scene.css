@@ -12,38 +12,57 @@
 .tvm-dial .med-dial { width: 100%; margin: 0; }
 .tvm-ask { font-size: 96px; font-weight: 800; text-anchor: middle; dominant-baseline: central; fill: #141414; }
 .tvm-needle { fill: #141414; stroke: #fff; stroke-width: 2; stroke-linejoin: round; transform-box: view-box; transform-origin: 200px 200px; }
-.tvm-dial.is-idle .tvm-needle { animation: tvm-sway 5s ease-in-out infinite; }
+.tvm-needle, .tvm-walker { animation: tvm-sway 6s ease-in-out infinite alternate; }
+/* O rosto vai na ponta do ponteiro e gira ao contrário, pra ficar em pé. */
+.tvm-walker { position: absolute; left: 50%; top: 14%; width: 0; height: 73%; transform-origin: 50% 100%; }
+.tvm-walker i { position: absolute; left: -52px; top: 0; line-height: 0; animation: tvm-sway-back 6s ease-in-out infinite alternate; }
+.tvm-dial .med-gain { padding: 0 8px 2px; border-radius: 16px; font-size: 21px; }
+.tvm-dial .med-more { font-size: 22px; }
 
 .tvm-sides { position: absolute; left: 48px; top: 592px; width: 800px; }
 .tvm-sides .med-sides { gap: 40px; font-size: 33px; line-height: 1.05; }
-.tvm-foot { position: absolute; left: 48px; top: 668px; width: 800px; text-align: center; font-size: 27px; line-height: 1.1; }
-.tvm-foot b { font-weight: 800; }
+.tvm-sides.is-new { animation: reveal-pop 0.45s ease-out both; }
+.tvm-foot { position: absolute; left: 48px; top: 634px; width: 800px; height: 70px; display: grid; align-content: center; text-align: center; font-size: 26px; line-height: 1.1; }
+.tvm-verdict { display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 32px; line-height: 1; margin-bottom: 6px; letter-spacing: -0.03em; white-space: nowrap; }
+.tvm-verdict b { font-weight: 800; }
+.tvm-hits { display: flex; padding-left: 8px; line-height: 0; }
+.tvm-hits > * { margin-left: -8px; }
 
-.tvm-side { position: absolute; right: 48px; top: 182px; width: 352px; height: 446px; }
+.tvm-side { position: absolute; right: 48px; top: 158px; width: 352px; height: 476px; }
 .tvm-side.is-tall { top: 40px; height: 590px; }
 .tvm-side h2 { margin-bottom: 8px; font-size: 32px; font-weight: 800; line-height: 1.05; letter-spacing: -0.04em; text-align: center; text-wrap: balance; }
-.tvm-side .tv-status { margin-top: 14px; font-size: 28px; }
+.tvm-foot > b { font-size: 32px; font-weight: 800; letter-spacing: -0.03em; }
 .tvm-side .tvm-waiting .tv-face { opacity: 0.55; }
 .tvm-side .tvm-done .tv-face { animation: med-hop 0.5s ease-in-out both; }
+.tvm-board { gap: 3px; overflow: visible; }
+.tvm-board li { height: var(--row); padding-block: 0; }
+.tvm-board b { font-size: var(--font); line-height: 1; white-space: nowrap; }
+/* Apelido inteiro: a letra encolhe antes de cortar. */
+.tvm-side .tv-nick, .tvm-end .tv-nick { max-width: calc(var(--head) * 1.5); letter-spacing: -0.03em; }
+.tvm-side .is-longer .tv-nick, .tvm-end .is-longer .tv-nick { padding-inline: 7px; font-size: clamp(13px, calc(var(--head) * 0.2), 22px); }
+.tvm-side .is-longest .tv-nick, .tvm-end .is-longest .tv-nick { max-width: calc(var(--head) * 1.7); padding-inline: 6px; font-size: clamp(13px, calc(var(--head) * 0.17), 18px); }
 .tvm-gain { display: inline-block; margin-right: 8px; padding: 0 8px 1px; border-radius: 12px; background: #fff; color: #141414; font-size: 0.8em; animation: reveal-pop 0.4s ease-out both; }
 
-.tvm-end { position: absolute; left: 48px; top: 40px; width: 790px; text-align: center; }
-.tvm-end h1 { height: 116px; display: grid; place-items: center; font-size: 66px; font-weight: 800; line-height: 1; letter-spacing: -0.055em; text-wrap: balance; overflow-wrap: anywhere; animation: reveal-pop 0.45s ease-out both; }
+.tvm-end { position: absolute; left: 48px; top: 32px; width: 790px; text-align: center; }
+.tvm-end h1 { height: 84px; display: grid; place-items: center; font-size: 66px; font-weight: 800; line-height: 1; letter-spacing: -0.055em; text-wrap: balance; overflow-wrap: anywhere; animation: reveal-pop 0.45s ease-out both; }
 .tvm-end h1.is-long { font-size: 48px; }
-.tvm-podium { display: grid; grid-auto-flow: column; grid-auto-columns: 250px; justify-content: center; align-items: end; gap: 14px; height: 414px; }
+.tvm-podium { display: grid; grid-auto-flow: column; grid-auto-columns: 250px; justify-content: center; align-items: end; gap: 14px; height: 344px; }
 .tvm-step { animation: tvm-rise 0.6s 0.1s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
 .tvm-step.is-1 { animation-delay: 0.7s; }
 .tvm-step.is-2 { animation-delay: 0.4s; }
 .tvm-step p { margin-top: 12px; padding-top: 10px; border-radius: 26px 26px 0 0; background: rgb(0 0 0 / 0.28); font-size: 26px; line-height: 1.1; }
 .tvm-step.is-1 p { background: var(--card); color: #141414; }
-.tvm-step b { display: block; font-size: 58px; font-weight: 800; line-height: 1; letter-spacing: -0.05em; }
+.tvm-step b { display: block; font-size: 46px; font-weight: 800; line-height: 1; letter-spacing: -0.05em; }
 .tvm-crown { position: absolute; z-index: 2; left: 50%; top: -30%; width: 44%; height: 44%; translate: -50% 0; animation: crown-drop 0.6s 1.2s cubic-bezier(0.4, 1.5, 0.6, 1) backwards; }
-.tvm-notes { display: flex; justify-content: center; gap: 40px; margin-top: 24px; }
-.tvm-notes p { max-width: 480px; font-size: 24px; line-height: 1.15; text-wrap: balance; overflow-wrap: anywhere; }
-.tvm-notes small { display: block; font-size: 20px; color: var(--color-ink-soft); }
+.tvm-best { position: absolute; left: 0; top: 446px; width: 790px; height: 150px; display: flex; align-items: center; justify-content: center; gap: 22px; margin: 0; padding: 0 30px; border-radius: 34px; background: #fff; color: #141414; text-align: left; animation: reveal-pop 0.5s 1.3s ease-out both; }
+.tvm-best figcaption { font-size: 24px; font-weight: 700; }
+.tvm-best blockquote { margin: 2px 0 0; font-size: 54px; font-weight: 800; line-height: 1; letter-spacing: -0.055em; text-wrap: balance; overflow-wrap: anywhere; }
+.tvm-best blockquote.is-long { font-size: 37px; }
+.tvm-note { position: absolute; left: 0; top: 612px; width: 790px; font-size: 25px; }
 
-@keyframes tvm-sway { 0%, 100% { transform: rotate(-52deg); } 30% { transform: rotate(24deg); } 45% { transform: rotate(8deg); } 75% { transform: rotate(58deg); } }
+@keyframes tvm-sway { from { transform: rotate(-74deg); } to { transform: rotate(74deg); } }
+@keyframes tvm-sway-back { from { transform: rotate(74deg); } to { transform: rotate(-74deg); } }
 @keyframes tvm-rise { from { transform: translateY(260px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .tvm-dial.is-idle .tvm-needle, .tvm-side .tvm-done .tv-face, .tvm-gain, .tvm-end h1, .tvm-step, .tvm-crown { animation: none; }
+  .tvm-needle, .tvm-walker, .tvm-walker i, .tvm-sides.is-new, .tvm-best, .tvm-side .tvm-done .tv-face, .tvm-gain, .tvm-end h1, .tvm-step, .tvm-crown { animation: none; }
 }

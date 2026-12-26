@@ -14,8 +14,8 @@ Se o host não escolher, o padrão acompanha quem entra e sai do lobby. O valor 
 
 ## Uma rodada
 
-1. **Exemplo:** o Medidor vê a régua e o ponto só no celular dele. Escreve até 60 letras. Pode trocar a régua uma vez, e o ponto muda junto. Os outros ainda não veem os opostos.
-2. **Ponteiro:** os opostos e o exemplo aparecem pra todos. Cada um arrasta e confirma. Dá pra mudar até fechar. Fecha sozinho quando todos confirmam, ou quando o host manda.
+1. **Exemplo:** o Medidor vê a régua e o ponto só no celular dele. Escreve até 60 letras. Pode trocar a régua uma vez, e o ponto muda junto. Os opostos aparecem pra todo mundo desde o começo, e a troca também.
+2. **Ponteiro:** o exemplo aparece pra todos. Cada um arrasta e confirma no botão, ou segurando o próprio rosto no ponteiro. Dá pra mudar até fechar. Fecha sozinho quando todos confirmam, ou quando o host manda.
 3. **Revelação:** os ponteiros entram, a tampa abre e os pontos saem.
 
 O primeiro Medidor é sorteado. Depois a vez segue a ordem da mesa.
@@ -55,4 +55,10 @@ O ponto fica só no servidor até a revelação. O estado da sala e o evento em 
 
 ## Na TV
 
-Tem cena própria (`components/tv/na-medida-scene.tsx`) e tela na TV simples. O mostrador fica parado no mesmo lugar em todas as fases. Os rostos ficam do lado de fora, com um fio até o valor certo; com 10 ou mais ponteiros são duas fileiras. Os tempos estão em `components/tv/na-medida-timing.ts`, e o celular espera por eles.
+Tem cena própria (`components/tv/na-medida-scene.tsx`) e tela na TV simples. O mostrador fica parado no mesmo lugar em todas as fases.
+
+Os ponteiros são sempre retos, com o rosto em cima da própria linha. Quem encostaria no vizinho entra uma fileira pra dentro. Com 10 ou mais pessoas, ou 4 no mesmo lugar, os rostos se juntam: um ponteiro por fatia. Isso só acontece depois que a tampa abre, porque antes o grupo entregaria o ponto.
+
+No desenho, a borda de cada fatia fica meio passo depois do limite. Assim nenhum ponteiro para em cima da linha.
+
+Os tempos estão em `components/tv/na-medida-timing.ts`, e o celular espera por eles.

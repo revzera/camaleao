@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { Check, Pencil, RefreshCw } from 'lucide-react'
+import { Check, EyeOff, Pencil, RefreshCw } from 'lucide-react'
 import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import { LookAtTv, TvHold } from '@/components/game/tv-watch'
@@ -15,6 +15,7 @@ import { MedidaRoundReveal } from './round-reveal'
 import { useMyMedida } from './use-my-medida'
 
 type Move = { move: 'swap' | 'close' | 'skip' | 'next' } | { move: 'clue'; text: string } | { move: 'place'; value: number }
+type Ruler = { left: string; right: string; clue: string }
 export type SendMedida = (move: Move) => Promise<boolean>
 
 interface Shared {
@@ -55,10 +56,11 @@ export function PhaseMedida({ gameId, phase, medida, players, currentPlayerId, i
     )
   }
   if (phase === 'medidaGuess' && medida.ruler) {
-    if (isMedidor) return <Watching {...shared} ruler={medida.ruler} secret={mine?.secret ?? null} />
-    if (!medida.activePlayerIds.includes(currentPlayerId)) return <Watching {...shared} ruler={medida.ruler} secret={null} />
+    const ruler = { ...medida.ruler, clue: medida.ruler.clue ?? '' }
+    if (isMedidor) return <Watching {...shared} ruler={ruler} secret={mine?.secret ?? null} />
+    if (!medida.activePlayerIds.includes(currentPlayerId)) return <Watching {...shared} ruler={ruler} secret={null} />
     // Remonta quando chega onde a pessoa já tinha marcado (ela pode ter recarregado a página).
-    return <Guess key={`${medida.moment}:${mine ? 1 : 0}`} {...shared} loading={loading || !mine} ruler={medida.ruler} confirmed={mine?.guess ?? null} />
+    return <Guess key={`${medida.moment}:${mine ? 1 : 0}`} {...shared} loading={loading || !mine} ruler={ruler} confirmed={mine?.guess ?? null} />
   }
   if (phase === 'medidaClue') return isMedidor ? <WriteClue {...shared} secret={mine?.secret ?? null} /> : <WaitClue key={medida.round} {...shared} />
   return null
@@ -76,11 +78,11 @@ function WriteClue({ medida, secret, loading, send }: Shared & { secret: MedidaP
   const ready = text.trim().length > 0 && !loading && !!secret
   return (
     <form className="phase phase--fill med-phase" onSubmit={(e) => { e.preventDefault(); if (ready) send({ move: 'clue', text: text.trim() }) }}>
-      <RoundLine medida={medida} />
+      <p className="med-secret"><EyeOff size={24} strokeWidth={2.6} aria-hidden /> Só você vê o ponto</p>
       <h2 className="phase-title med-title">O que cabe bem aqui?</h2>
       {secret ? (
         <>
-          <Dial key={medida.moment} target={secret.target} lid="open" className="med-dial--enter" />
+          <Dial key={medida.moment} target={secret.target} lid="open" className="med-dial--enter med-dial--numbers" />
           <Opposites left={secret.left} right={secret.right} />
           <p className="sr-only">O ponto secreto está em {secret.target}, de 0 em {secret.left} a 100 em {secret.right}.</p>
         </>
@@ -89,7 +91,7 @@ function WriteClue({ medida, secret, loading, send }: Shared & { secret: MedidaP
         className="cml-input med-input" value={text} maxLength={CLUE_MAX} onChange={(e) => setText(e.target.value)}
         aria-label="Seu exemplo" placeholder="Escreva um exemplo" autoComplete="off" enterKeyHint="send"
       />
-      <p className="phase-note">Só você vê. Não vale dizer número.</p>
+      <p className="phase-note">Rodada {medida.round} de {medida.totalRounds}. Não vale dizer número.</p>
       <ActionBar>
         <div className="med-actions">
           {secret?.canSwap && (
@@ -117,7 +119,8 @@ function WaitClue({ medida, players, isHost, loading, send, onTv }: Shared) {
           <div className="med-wait" role="status">
             {medidor && <span className="med-wait-face"><Avatar nick={medidor.nick} color={medidor.color} size={128} disc /><Pencil size={30} strokeWidth={2.6} aria-hidden /></span>}
             <h2 className="phase-title">{nick} é o Medidor</h2>
-            <p className="phase-lead">Está pensando num exemplo que caiba no ponto secreto.</p>
+            <p className="phase-lead">Está pensando num exemplo que caiba no ponto secreto entre</p>
+            {medida.ruler && <Opposites left={medida.ruler.left} right={medida.ruler.right} />}
           </div>
         </>
       )}
@@ -133,8 +136,6 @@ function WaitClue({ medida, players, isHost, loading, send, onTv }: Shared) {
     </div>
   )
 }
-
-type Ruler = NonNullable<MedidaState['ruler']>
 
 function Clue({ medida, players, ruler, meId }: Shared & { ruler: Ruler }) {
   const medidor = players.find((p) => p.id === medida.medidorId)
@@ -163,7 +164,6 @@ function Guess(props: Shared & { ruler: Ruler; confirmed: number | null }) {
   const { medida, players, ruler, meId, loading, send, onTv } = props
   const [confirmed, setConfirmed] = useState(props.confirmed)
   const [value, setValue] = useState(props.confirmed ?? 50)
-  const [held, setHeld] = useState(false)
   const me = players.find((p) => p.id === meId)
   const here = confirmed === value
 
@@ -175,10 +175,13 @@ function Guess(props: Shared & { ruler: Ruler; confirmed: number | null }) {
   return (
     <div className="phase phase--fill med-phase">
       <Clue {...props} />
-      <DialSlider value={value} onChange={setValue} held={held} onHold={setHeld} left={ruler.left} right={ruler.right} color={me?.color ?? '#141414'} />
+      <DialSlider
+        value={value} onChange={setValue} onNail={loading || here ? undefined : confirm} nailed={here}
+        left={ruler.left} right={ruler.right} nick={me?.nick ?? '?'} color={me?.color ?? '#141414'}
+      />
       <Opposites left={ruler.left} right={ruler.right} />
       <p className="phase-status" role="status">
-        {confirmed === null ? 'Arraste o ponteiro' : here ? 'Marcado! Dá pra mudar até fechar' : 'Você mexeu. Confirme de novo'}
+        {confirmed === null ? 'Arraste. Segure o rosto pra cravar' : here ? 'Cravado! Dá pra mudar até fechar' : 'Você mexeu. Crave de novo'}
         {!onTv && <small>{medida.confirmedIds.length} de {guessers(medida).length} confirmaram</small>}
       </p>
       <ActionBar>
@@ -205,7 +208,8 @@ function Watching(props: Shared & { ruler: Ruler; secret: MedidaPrivate['secret'
           return (
             <li key={p.id} className={done ? 'is-done' : undefined}>
               <span><Avatar nick={p.nick} color={p.color} size={46} disc />{done && <i className="seat-check"><Check size={14} strokeWidth={4} aria-label="confirmou" /></i>}</span>
-              <b>{p.nick}</b>
+              {/* Apelido inteiro: a letra encolhe até a palavra mais comprida caber. */}
+              <b style={{ fontSize: Math.min(14, Math.max(10, 70 / (0.58 * Math.max(...p.nick.split(' ').map((w) => w.length))))) }}>{p.nick}</b>
             </li>
           )
         })}
@@ -215,7 +219,7 @@ function Watching(props: Shared & { ruler: Ruler; secret: MedidaPrivate['secret'
   return (
     <div className="phase phase--fill med-phase">
       <Clue {...props} />
-      <Dial target={secret?.target ?? null} lid={secret ? 'open' : 'closed'} className={onTv ? '' : 'med-dial--small'} />
+      <Dial target={secret?.target ?? null} lid={secret ? 'open' : 'closed'} className={`med-dial--numbers ${onTv ? '' : 'med-dial--small'}`} />
       <Opposites left={ruler.left} right={ruler.right} />
       <p className="phase-status" role="status">
         {medida.confirmedIds.length} de {people.length} confirmaram

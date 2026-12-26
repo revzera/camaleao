@@ -8,7 +8,7 @@ import { BULLSEYE, CLUE_MAX, cleanClue, lengthFor, medidorPoints, pointsFor, rou
 
 // Regras: docs/na-medida.md. Tudo no configSnap leva o prefixo `medida`.
 //
-// O ponto (e, até o exemplo sair, a régua) só chega ao Medidor, por getMyMedida.
+// A régua é de todos desde o começo. O ponto só chega ao Medidor, por getMyMedida.
 
 const MIN_ACTIVE = 3
 
@@ -227,7 +227,7 @@ function highlightsOf(snap: MedidaSnap) {
   }
 }
 
-/** O que a sala inteira vê: quem já confirmou, nunca onde, e nem a régua antes do exemplo. */
+/** O que a sala inteira vê: a régua e quem já confirmou, nunca o ponto nem os ponteiros. */
 function publicState({ snap: raw, phase }: ModePublicStateContext) {
   const snap = read(raw)
   const guessing = phase === 'medidaGuess'
@@ -240,7 +240,7 @@ function publicState({ snap: raw, phase }: ModePublicStateContext) {
       activePlayerIds: activeIds(snap),
       scores: snap.medidaScores,
       skipped: phase === 'medidaClue' ? snap.medidaSkipped : null,
-      ruler: guessing ? { left: snap.medidaPair.left, right: snap.medidaPair.right, clue: snap.medidaClue ?? '' } : null,
+      ruler: guessing || phase === 'medidaClue' ? { left: snap.medidaPair.left, right: snap.medidaPair.right, clue: snap.medidaClue } : null,
       /** Na ordem da mesa, pra não contar quem confirmou primeiro. */
       confirmedIds: guessing ? guesserIds(snap).filter((id) => id in snap.medidaGuesses) : [],
       lastRound: phase === 'roundReveal' ? snap.medidaHistory.at(-1) ?? null : null,
@@ -264,9 +264,8 @@ export const naMedidaMode: GameMode = {
   dealerMode: 'system',
   phases: ['setup', 'medidaClue', 'medidaGuess', 'roundReveal', 'reveal'],
 
-  // Régua trocada, ou de rodada que não valeu, não conta: a mesa não chegou a ver.
-  shownContent({ snap, phase }) {
-    return phase === 'medidaGuess' || phase === 'roundReveal' ? [{ id: read(snap).medidaPair.id }] : []
+  shownContent({ snap }) {
+    return [{ id: read(snap).medidaPair.id }]
   },
 
   setup(ctx: SetupContext): SetupResult {

@@ -84,15 +84,19 @@ describe('na-medida: pontos', () => {
 })
 
 describe('na-medida: segredo', () => {
-  it('antes do exemplo só o Medidor sabe a régua e o ponto', async () => {
+  it('todos veem a régua desde o começo, e só o Medidor sabe o ponto', async () => {
     const t = table()
     const { left, right } = t.state.snap.medidaPair as { left: string; right: string }
     expect((await t.mine('a')).secret).toEqual({ left, right, target: 50, canSwap: true })
     expect(await t.mine('b')).toEqual({ secret: null, guess: null })
-    const out = JSON.stringify(t.pub())
-    expect(out).not.toContain(left)
-    expect(out).not.toContain(right)
-    expect(out).not.toMatch(/target/i)
+    expect(t.pub().ruler).toEqual({ left, right, clue: null })
+    expect(JSON.stringify(t.pub())).not.toMatch(/target/i)
+    // Trocou: a mesa vê a régua nova na hora.
+    await t.play('a', 'swap')
+    const swapped = t.state.snap.medidaPair as { left: string }
+    expect(swapped.left === left && (t.state.snap.medidaPair as { right: string }).right === right).toBe(false)
+    expect(t.pub().ruler?.left).toBe(swapped.left)
+    expect(JSON.stringify(t.pub())).not.toMatch(/target/i)
   })
   it('o ponto não muda nada no que os outros recebem, em nenhuma fase antes da revelação', async () => {
     const seen = async (target: number) => {
@@ -259,13 +263,16 @@ describe('na-medida: partida', () => {
     expect(over({ a: 5, b: 5, c: 1 }).winnerPlayerIds).toEqual(['a', 'b'])
     expect(over({ a: 0, b: 0, c: 0 }).winner).toBe('none')
   })
-  it('a memória de réguas vai pra sala, e só conta como vista a que chegou à mesa', async () => {
+  it('a memória de réguas vai pra sala, e cada uma conta como vista assim que aparece', async () => {
     const t = table({}, IDS, { medidaUsedIds: ['velha'] })
     const shown = () => naMedidaMode.shownContent!({ snap: t.state.snap, phase: t.state.phase })
     expect(t.state.room.medidaUsedIds).toHaveLength(2)
-    expect(shown()).toEqual([])
-    await t.clue()
-    expect(shown()).toEqual([{ id: (t.state.snap.medidaPair as { id: string }).id }])
+    const now = () => [{ id: (t.state.snap.medidaPair as { id: string }).id }]
+    const first = now()
+    expect(shown()).toEqual(first)
+    await t.play('a', 'swap')
+    expect(shown()).toEqual(now())
+    expect(shown()).not.toEqual(first)
   })
 })
 

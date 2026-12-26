@@ -60,7 +60,7 @@ describe('na-medida no engine', { timeout: 90_000 }, () => {
     expect((room!.config as { medidaUsedIds: string[] }).medidaUsedIds).toHaveLength(2)
   })
 
-  it('nenhuma rota nem evento entrega o ponto, a régua antes da hora ou o ponteiro dos outros', async () => {
+  it('nenhuma rota nem evento entrega o ponto nem o ponteiro dos outros', async () => {
     const { gameId, ids } = await start()
     const params = { params: Promise.resolve({ id: gameId }) }
     const url = `http://x/api/games/${gameId}/medida`
@@ -76,7 +76,8 @@ describe('na-medida no engine', { timeout: 90_000 }, () => {
       return (await Promise.all(all.map((r) => r.json()))) as [{ secret: unknown; guess: number | null }, Record<string, unknown>, unknown]
     }
     const before = JSON.stringify(await seenBy(spy))
-    for (const secret of [pair.id, pair.left, pair.right, 'medidaTarget', '"target"']) expect(before).not.toContain(secret)
+    for (const secret of [pair.id, 'medidaTarget', '"target"']) expect(before).not.toContain(secret)
+    expect(((await seenBy(spy))[1].medida as MedidaState).ruler).toEqual({ left: pair.left, right: pair.right, clue: null })
     expect((await seenBy(medida.medidorId))[0].secret).toEqual({ left: pair.left, right: pair.right, target: secretTarget, canSwap: true })
 
     setSessionPlayer(medida.medidorId)
