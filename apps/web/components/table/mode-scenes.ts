@@ -137,9 +137,9 @@ const DRAW: Record<string, () => string> = {
     // A tampa gira pra baixo da base, onde o recorte esconde.
     +`<svg x="0" y="0" width="300" height="${Y}" viewBox="0 0 300 ${Y}">${mv(around(`<path d="${slice(0,100)}" fill="var(--card)"/>${ticks('#111')}`),[[0,{}],[56,{r:0}],[58,{r:-4}],[60,{r:4}],[62,{r:-2}],[70,{r:180}],[95,{}],[99,{r:0}]],'ease-in-out')}</svg>`
     +P.map(([v,,c,t])=>needle(v,c,t)).join('')+P.map(([v,f,c,t])=>head(v,f,c,t)).join('')+`<circle cx="${X}" cy="${Y}" r="13" fill="#111"/>`
-    +tx('Vergonha',72,167,20,'#fff')+tx('Orgulho',236,167,20,'#fff')
+    +tx('Péssimo',72,167,20,'#fff')+tx('Perfeito',236,167,20,'#fff')
     +mv(im('adv-08',50,220,76),hop(8,76),'ease-in-out')
-    +mv(`<path d="M104 208l-20 10 22 6z" fill="#fff"/><rect x="98" y="194" width="190" height="42" rx="21" fill="#fff"/>${tx('Cantar no karaokê',193,214,20)}`,[[0,{s:0}],[8,{}],[12,{s:1}],[92,{}],[95,{s:0}]])
+    +mv(`<path d="M104 208l-20 10 22 6z" fill="#fff"/><rect x="98" y="194" width="196" height="42" rx="21" fill="#fff"/>${tx('Comer pizza de ontem',196,214,18)}`,[[0,{s:0}],[8,{}],[12,{s:1}],[92,{}],[95,{s:0}]])
     +plus(V,'+4',true,74,-42)+plus(82,'+1',false,77)},
 
   'amigo-da-onca':()=>{const H:[number,number,string][]=[[48,66,'adv-02'],[48,206,'adv-05'],[252,206,'adv-08']],T=[248,70];

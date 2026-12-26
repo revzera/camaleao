@@ -1,9 +1,36 @@
 import { slugId } from '../draw'
 
-/** Dois opostos: `left` é o 0 da régua e `right` é o 100. */
-export interface MedidaPair { id: string; left: string; right: string }
+/** Dois opostos: `left` é o 0 da régua e `right` é o 100. `idea` ajuda só o Medidor, se ele travar. */
+export interface MedidaPair { id: string; left: string; right: string; idea?: string }
 
-// Cada lado cabe em 24 letras. Bom par é o que dá briga: tem muita coisa no
+// No jeito "quão bom é isso", a régua é sempre a mesma: quão ruim ou quão boa é a situação que o Medidor
+// inventa. O que muda é onde o ponto cai, e o assunto sugerido.
+export const MEDIDA_SIDES = { left: 'Péssimo', right: 'Perfeito' } as const
+
+// Bom assunto rende tanto desastre quanto dia de sorte. Nada de aparência,
+// corpo, origem ou crença.
+const IDEAS = [
+  // Amor
+  'um date', 'a ex ou o ex', 'grupo da família do par', 'conhecer a sogra', 'mensagem de madrugada', 'pedido de namoro', 'crush', 'aplicativo de namoro',
+  // Rolê
+  'fim de festa', 'karaokê', 'churrasco', 'carona', 'show lotado', 'bar com a galera', 'aniversário surpresa', 'amigo secreto', 'casamento dos outros', 'carnaval', 'festa da firma', 'réveillon',
+  // Comida
+  'comida de ontem', 'delivery', 'rodízio', 'marmita', 'comida de avião', 'cozinhar pra visita', 'café da manhã', 'lanche de madrugada', 'restaurante chique',
+  // Dinheiro e trabalho
+  'fim do mês', 'reunião', 'primeiro dia no emprego', 'chefe', 'Pix', 'achar dinheiro', 'promoção na internet', 'entrevista de emprego', 'folga',
+  // Casa e família
+  'vizinho', 'almoço de família', 'faxina', 'banho', 'visita sem avisar', 'dormir no sofá', 'mudança', 'falta de luz', 'cachorro', 'criança no mercado',
+  // Rua e viagem
+  'ônibus', 'trânsito', 'fila', 'praia', 'aeroporto', 'hotel', 'banheiro público', 'elevador', 'chuva', 'viagem com amigos', 'acampamento', 'Uber',
+  // Celular e tela
+  'grupo do zap', 'mensagem no grupo errado', 'bateria acabando', 'áudio de cinco minutos', 'foto marcada', 'final de série', 'ligação desconhecida', 'internet caindo',
+  // Escola, saúde e azar
+  'prova', 'trabalho em grupo', 'apresentar na frente de todos', 'dentista', 'academia', 'corte de cabelo novo', 'roupa branca', 'segunda-feira', 'domingo à noite', 'presente de aniversário', 'futebol', 'encontrar alguém da escola',
+]
+
+export const medidaIdeas: MedidaPair[] = IDEAS.map((idea) => ({ id: `situacao--${slugId(idea)}`, ...MEDIDA_SIDES, idea }))
+
+// O outro jeito: cada rodada tem os seus opostos. Cada lado cabe em 24 letras. Bom par é o que dá briga: tem muita coisa no
 // meio, e cada um poria num lugar. Nada de aparência, corpo, origem ou crença.
 const PAIRS: [left: string, right: string][] = [
   // Vergonha e coragem
@@ -158,7 +185,6 @@ const PAIRS: [left: string, right: string][] = [
   ['Inofensivo', 'Mortal'],
   ['Lento', 'Rápido'],
   ['Macio', 'Áspero'],
-  ['Clima perfeito', 'Fim do mundo'],
   ['Natural', 'Fabricado'],
   ['Silencioso', 'Barulhento'],
 

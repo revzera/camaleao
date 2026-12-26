@@ -21,6 +21,9 @@
 .med-lid-ticks { stroke: #141414; stroke-linecap: round; }
 .med-lid.is-shaking { animation: med-shake 0.36s ease-in-out infinite; }
 .med-lid.is-open { transform: rotate(180deg); }
+/* O giro do Medidor. O tempo é o SPIN_MS. */
+.med-spin { transform-box: view-box; transform-origin: 200px 200px; transform: rotate(var(--at)); }
+.med-spin.is-spinning { animation: med-spin 1.9s ease-in-out both; }
 .med-hub { fill: #141414; }
 .med-hub-dot { fill: var(--card); }
 .med-dial--enter { animation: reveal-pop 0.4s ease-out both; }
@@ -87,6 +90,7 @@
 .med-secret { align-self: center; display: flex; align-items: center; gap: 9px; margin: 0; padding: 8px 18px 10px; border-radius: 22px; background: var(--card); color: #141414; font-size: 21px; font-weight: 800; letter-spacing: -0.03em; }
 .med-wait .med-sides { width: 100%; margin-top: 14px; font-size: clamp(23px, 7vw, 28px); }
 .med-input { text-align: center; }
+.med-idea { margin: 0; text-align: center; font-size: 16px; font-weight: 700; }
 .med-actions { display: flex; gap: 10px; }
 .med-actions .cml-btn { flex: 1; padding-inline: 10px; white-space: nowrap; }
 .med-close { width: 100%; min-height: 46px; margin-top: 8px; font-size: 16px; }
@@ -122,6 +126,10 @@
 
 .tour-dial { width: 132px; flex-shrink: 0; }
 
+@keyframes med-spin {
+  0% { transform: rotate(-90deg); } 20% { transform: rotate(90deg); } 40% { transform: rotate(-86deg); } 60% { transform: rotate(80deg); }
+  78% { transform: rotate(calc(var(--at) - 16deg)); } 90% { transform: rotate(calc(var(--at) + 5deg)); } 100% { transform: rotate(var(--at)); }
+}
 @keyframes med-shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(1.6deg); } 75% { transform: rotate(-1.6deg); } }
 @keyframes med-number-in { from { opacity: 0; } }
 @keyframes med-nail { 40% { transform: scale(0.86); } }
@@ -151,5 +159,5 @@
 @keyframes med-write { 50% { transform: rotate(-14deg) translate(-3px, 3px); } }
 @media (prefers-reduced-motion: reduce) {
   .med-lid, .med-grip, .med-who, .med-band { transition: none; }
-  .med-dial:is(.is-nailed-in, .is-flopped), .med-lid.is-shaking, .med-mark, .med-who, .med-wait-face svg, .med-dial--enter, .med-verdict, .med-tally, .med-average, .med-gain, .med-number, .med-number path, .is-nailed .med-grip { animation: none !important; }
+  .med-dial:is(.is-nailed-in, .is-flopped), .med-lid.is-shaking, .med-spin, .med-mark, .med-who, .med-wait-face svg, .med-dial--enter, .med-verdict, .med-tally, .med-average, .med-gain, .med-number, .med-number path, .is-nailed .med-grip { animation: none !important; }
 }

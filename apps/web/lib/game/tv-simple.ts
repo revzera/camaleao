@@ -435,7 +435,7 @@ function medidaScreen(game: GameState, medida: MedidaState): Html {
     return html`<div class="corpo cheio" style="text-align:center"><p>${winners.length ? 'Na medida' : 'Fim de jogo'}</p>
 <h1>${winners.length > 3 ? `${winners.length} pessoas empatadas` : winners.length ? names(winners.map((p) => p.nick)) : 'Ninguém fez ponto'}</h1>
 ${winners.length > 3 ? crowd(winners) : html`<div class="dono">${winners.map((p) => face(p, 14))}</div>`}
-${best && html`<div class="carta"><p>O exemplo mais claro foi de ${nick(best.playerId)}</p><h2>${best.clue}</h2></div>`}
+${best && html`<div class="carta"><p>A dica mais clara foi de ${nick(best.playerId)}</p><h2>${best.clue}</h2></div>`}
 ${bullseyeLine(medida, nick) && html`<p style="margin-top:1.4rem">${bullseyeLine(medida, nick)}</p>`}</div><div class="lado dir">${ranking(rows, score, ids)}</div>`
   }
 
@@ -463,7 +463,7 @@ ${medidor && html`<div style="float:left;margin-right:2.4rem">${face(medidor, 11
 ${side(html`<h2>Parem o ponteiro no celular</h2><p>${done.length} de ${people.length} confirmaram</p>${crowd(people, (p) => done.includes(p.id) && html`<i>ok</i>`, people.length > 8 ? 3.4 : 4.6)}`)}`
   }
   const notice = medida.skipped && `${medida.skipped === 'saiu' ? 'O Medidor saiu' : 'A vez passou'}. Aquela rodada não valeu`
-  return html`${head(`Rodada ${medida.round} de ${medida.totalRounds}`, `${nick(medida.medidorId)} pensa num exemplo`)}${dial(medida.ruler ?? { left: '', right: '' })}
+  return html`${head(`Rodada ${medida.round} de ${medida.totalRounds}`, `${nick(medida.medidorId)} pensa ${medida.style === 'situacao' ? 'numa situação' : 'num exemplo'}`)}${dial(medida.ruler ?? { left: '', right: '' })}
 ${side(html`${notice && html`<p>${notice}</p>`}${ranking(rows, score, [medida.medidorId], many)}`)}`
 }
 

@@ -68,8 +68,8 @@ function StepArt({ kind, modeId }: { kind: ArtKind; modeId: string }) {
     case 'judges': return <>{card('Mediador')}{card('App e galera', true)}</>
     case 'powers': return <>{card('Congela')}{card('Dobro', true)}{card('Chute extra')}</>
     case 'houses': return <>{card(<><small>1 pista</small>+9</>)}{card(<><small>5 pistas</small>+5</>, true)}{head(LEO, 84)}</>
-    case 'ruler': return <>{card('Dá vergonha')}<span className="tour-dial"><Dial target={72} lid="open" /></span>{card('Dá orgulho', true)}</>
-    case 'example': return <>{head(BIA, 96)}{says('Cantar no karaokê')}</>
+    case 'ruler': return <>{card('Péssimo')}<span className="tour-dial"><Dial target={55} lid="open" /></span>{card('Perfeito', true)}</>
+    case 'example': return <>{head(BIA, 96)}{says('Comer pizza de ontem')}</>
     case 'near': return <>{card(<><small>Na mosca</small>+4</>, true)}{card(<><small>Perto</small>+3</>)}{card(<><small>Longe</small>0</>)}</>
     case 'average': return <>{says('4 + 3 + 2')}<ArrowRight size={24} />{head(BIA, 84)}{card('+3')}</>
     case 'crown': return <span className="tour-forehead"><Crown size={48} fill="var(--card)" color="#141414" />{head(LEO, 110)}</span>
@@ -166,8 +166,8 @@ export const MODE_TOURS: Record<string, ModeTour> = {
     modeId: 'na-medida',
     modeName: 'Na Medida',
     steps: [
-      { title: 'Um ponto secreto', body: 'A cada rodada, uma pessoa é o Medidor. Só ela vê a régua entre dois opostos e o ponto marcado nela.', art: 'ruler' },
-      { title: 'Um exemplo que caiba', body: 'O Medidor escreve algo que fique bem naquele ponto. Não gostou da régua? Dá pra trocar uma vez.', art: 'example' },
+      { title: 'Um ponto secreto', body: 'A cada rodada, uma pessoa é o Medidor. O ponteiro gira e cai num ponto entre péssimo e perfeito, e só ela vê onde.', art: 'ruler' },
+      { title: 'Quão bom é isso?', body: 'O Medidor conta uma situação daquele nível. No meio? "Comer pizza de ontem": nem ruim, nem um sonho.', art: 'example' },
       { title: 'Pare o ponteiro', body: 'Os outros arrastam o ponteiro e confirmam. Dá pra mudar até fechar. Quanto mais perto, mais pontos.', art: 'near' },
       { title: 'Ser claro compensa', body: 'O Medidor ganha a média da galera. Todo mundo passa pela vez, e quem somar mais ganha.', art: 'average' },
     ],

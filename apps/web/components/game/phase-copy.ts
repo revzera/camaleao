@@ -24,7 +24,7 @@ export function phaseLabel(phase: string, modeId?: string): string {
     clueMarked:      'Acertou',
     clueContest:     'Contestação',
     clueBoard:       'Tabuleiro',
-    medidaClue:      'Exemplo',
+    medidaClue:      'Dica',
     medidaGuess:     'Ponteiro',
     reveal:          'Resultado',
   }

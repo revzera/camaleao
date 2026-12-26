@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { Check, EyeOff, Pencil, RefreshCw } from 'lucide-react'
+import { Check, EyeOff, Pencil } from 'lucide-react'
 import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import { LookAtTv, TvHold } from '@/components/game/tv-watch'
@@ -10,11 +10,11 @@ import type { Player } from '@/components/game/game-types'
 import type { MedidaPrivate, MedidaState } from '@/lib/game/modes/na-medida'
 import { CLUE_MAX } from '@/lib/game/modes/na-medida-rules'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
-import { Dial, DialSlider, Opposites } from './dial'
+import { Dial, DialSlider, Opposites, SpinDial } from './dial'
 import { MedidaRoundReveal } from './round-reveal'
 import { useMyMedida } from './use-my-medida'
 
-type Move = { move: 'swap' | 'close' | 'skip' | 'next' } | { move: 'clue'; text: string } | { move: 'place'; value: number }
+type Move = { move: 'close' | 'skip' | 'next' } | { move: 'clue'; text: string } | { move: 'place'; value: number }
 type Ruler = { left: string; right: string; clue: string }
 export type SendMedida = (move: Move) => Promise<boolean>
 
@@ -75,32 +75,27 @@ function RoundLine({ medida }: { medida: MedidaState }) {
 /** O Medidor vê o ponto e escreve o exemplo. */
 function WriteClue({ medida, secret, loading, send }: Shared & { secret: MedidaPrivate['secret'] }) {
   const [text, setText] = useState('')
+  const situation = medida.style === 'situacao'
   const ready = text.trim().length > 0 && !loading && !!secret
   return (
     <form className="phase phase--fill med-phase" onSubmit={(e) => { e.preventDefault(); if (ready) send({ move: 'clue', text: text.trim() }) }}>
       <p className="med-secret"><EyeOff size={24} strokeWidth={2.6} aria-hidden /> Só você vê o ponto</p>
-      <h2 className="phase-title med-title">O que cabe bem aqui?</h2>
+      <h2 className="phase-title med-title">{situation ? 'Que situação cabe aqui?' : 'O que cabe bem aqui?'}</h2>
       {secret ? (
         <>
-          <Dial key={medida.moment} target={secret.target} lid="open" className="med-dial--enter med-dial--numbers" />
+          <SpinDial key={medida.moment} target={secret.target} className="med-dial--numbers" />
           <Opposites left={secret.left} right={secret.right} />
           <p className="sr-only">O ponto secreto está em {secret.target}, de 0 em {secret.left} a 100 em {secret.right}.</p>
         </>
       ) : <Dial target={null} lid="closed" />}
       <input
         className="cml-input med-input" value={text} maxLength={CLUE_MAX} onChange={(e) => setText(e.target.value)}
-        aria-label="Seu exemplo" placeholder="Escreva um exemplo" autoComplete="off" enterKeyHint="send"
+        aria-label={situation ? 'Sua situação' : 'Seu exemplo'} placeholder={situation ? 'Ex.: comer pizza de ontem' : 'Escreva um exemplo'} autoComplete="off" enterKeyHint="send"
       />
+      {secret?.idea && <p className="med-idea">Travou? Pense em: {secret.idea}</p>}
       <p className="phase-note">Rodada {medida.round} de {medida.totalRounds}. Não vale dizer número.</p>
       <ActionBar>
-        <div className="med-actions">
-          {secret?.canSwap && (
-            <button type="button" className="cml-btn cml-btn--ghost cml-btn--big" disabled={loading} onClick={() => send({ move: 'swap' })}>
-              <RefreshCw size={19} strokeWidth={2.6} /> Trocar régua
-            </button>
-          )}
-          <button type="submit" className="cml-btn cml-btn--gold cml-btn--big" disabled={!ready}>Mandar</button>
-        </div>
+        <button type="submit" className="cml-btn cml-btn--gold cml-btn--big" disabled={!ready}>Mandar</button>
       </ActionBar>
     </form>
   )
@@ -112,14 +107,14 @@ function WaitClue({ medida, players, isHost, loading, send, onTv }: Shared) {
   const nick = medidor?.nick ?? 'O Medidor'
   return (
     <div className="phase phase--fill med-phase">
-      {onTv ? <LookAtTv>{nick} está pensando num exemplo.</LookAtTv> : (
+      {onTv ? <LookAtTv>{nick} está pensando {medida.style === 'situacao' ? 'numa situação' : 'num exemplo'}.</LookAtTv> : (
         <>
           <RoundLine medida={medida} />
           {medida.skipped && <p className="med-notice">{medida.skipped === 'saiu' ? 'O Medidor saiu. Aquela rodada não valeu.' : 'A vez passou. Aquela rodada não valeu.'}</p>}
           <div className="med-wait" role="status">
             {medidor && <span className="med-wait-face"><Avatar nick={medidor.nick} color={medidor.color} size={128} disc /><Pencil size={30} strokeWidth={2.6} aria-hidden /></span>}
             <h2 className="phase-title">{nick} é o Medidor</h2>
-            <p className="phase-lead">Está pensando num exemplo que caiba no ponto secreto entre</p>
+            <p className="phase-lead">{medida.style === 'situacao' ? 'Está pensando numa situação do nível do ponto secreto. Vai de' : 'Está pensando num exemplo que caiba no ponto secreto entre'}</p>
             {medida.ruler && <Opposites left={medida.ruler.left} right={medida.ruler.right} />}
           </div>
         </>
@@ -181,7 +176,7 @@ function Guess(props: Shared & { ruler: Ruler; confirmed: number | null }) {
       />
       <Opposites left={ruler.left} right={ruler.right} />
       <p className="phase-status" role="status">
-        {confirmed === null ? 'Arraste. Segure o rosto pra cravar' : here ? 'Cravado! Dá pra mudar até fechar' : 'Você mexeu. Crave de novo'}
+        {confirmed === null ? medida.style === 'situacao' ? 'Quão bom é isso? Segure o rosto pra cravar' : 'Arraste. Segure o rosto pra cravar' : here ? 'Cravado! Dá pra mudar até fechar' : 'Você mexeu. Crave de novo'}
         {!onTv && <small>{medida.confirmedIds.length} de {guessers(medida).length} confirmaram</small>}
       </p>
       <ActionBar>

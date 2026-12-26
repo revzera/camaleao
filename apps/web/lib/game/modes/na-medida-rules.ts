@@ -42,3 +42,11 @@ export function lengthFor(wanted: unknown, people: number): MedidaLength {
 export function roundsFor(length: MedidaLength, people: number): number {
   return length === 'oito' ? Math.min(FIXED_ROUNDS, people) : people * (length === 'duas' ? 2 : 1)
 }
+
+/** Os dois jeitos de jogar. O primeiro é o padrão. */
+export const MEDIDA_STYLES = {
+  situacao: { name: 'Quão bom é isso?', desc: 'A régua vai sempre de péssimo a perfeito. O Medidor conta uma situação daquele nível, tipo "comer pizza de ontem".' },
+  opostos: { name: 'Réguas malucas', desc: 'Cada rodada tem dois opostos, tipo "Faria de graça" e "Nem por um milhão". O Medidor dá um exemplo que caiba ali.' },
+} as const
+export type MedidaStyle = keyof typeof MEDIDA_STYLES
+export const styleOf = (value: unknown): MedidaStyle => (value === 'opostos' ? 'opostos' : 'situacao')

@@ -40,7 +40,7 @@ export function MedidaRevealView({ result, players, medida, currentPlayerId, isH
       </WinnerHero>
       {clearest && (
         <figure className="med-best">
-          <figcaption>{author && <Avatar nick={author.nick} color={author.color} size={34} shadow={false} disc />}<span>O exemplo mais claro foi {!author ? 'de quem saiu' : author.id === currentPlayerId ? 'o seu' : `de ${author.nick}`}</span></figcaption>
+          <figcaption>{author && <Avatar nick={author.nick} color={author.color} size={34} shadow={false} disc />}<span>A dica mais clara foi {!author ? 'de quem saiu' : author.id === currentPlayerId ? 'a sua' : `de ${author.nick}`}</span></figcaption>
           <blockquote className={clearest.clue.length > 26 ? 'is-long' : undefined}>{clearest.clue}</blockquote>
         </figure>
       )}

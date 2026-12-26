@@ -4,7 +4,7 @@ import { useState, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Play, LogOut, Check, Users, VenetianMask,
-  Link as LinkIcon, Repeat2, Minus, Plus, X, Trophy, Crown,
+  Link as LinkIcon, Gauge, Repeat2, Minus, Plus, X, Trophy, Crown,
 } from 'lucide-react'
 import { useAblyEvent, useAblyPresenceSync, resetRealtime } from '@/lib/realtime/client'
 import { postAction } from '@/lib/hooks/use-game-action'
@@ -25,7 +25,7 @@ import { modesMeta, type ModeMeta } from '@/lib/game/modes/meta'
 import type { WinRuleId } from '@/lib/game/types'
 import { DEFAULT_ROUNDS, DEFAULT_TIME, FIADA_ROUNDS } from '@/lib/game/modes/conversa-fiada-rules'
 import { defaultJudge, type GuessRule, type JudgeRule } from '@/lib/game/modes/pistas-rules'
-import { lengthFor, lengthOptions, roundsFor, type MedidaLength } from '@/lib/game/modes/na-medida-rules'
+import { lengthFor, lengthOptions, roundsFor, type MedidaLength, MEDIDA_STYLES, styleOf, type MedidaStyle } from '@/lib/game/modes/na-medida-rules'
 import { CircleCheckBig, TriangleAlert, Wifi, MapPin, Volume2, Clock, HelpCircle, Flag, BookOpen, Flame, MessageCircle, Scale, Layers } from 'lucide-react'
 import { Table } from '@/components/ui/table'
 import { TableRing } from '@/components/table/table-ring'
@@ -46,7 +46,7 @@ const WIN_RULES: { id: WinRuleId; name: string; desc: string }[] = [
   { id: 'TIE_NO_ELIMINATION',              name: 'Empate',         desc: 'Empate na votação → ninguém sai, revota.' },
 ]
 
-type PickerKey = 'mode' | 'face' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'endRule' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'sound' | 'answerTime' | 'qsmScoring' | 'oncaReader' | 'oncaDeck' | 'oncaGoal' | 'pistasGuess' | 'pistasJudge' | 'pistasPowers' | 'pistasGoal' | 'fiadaRounds' | 'medidaLength' | null
+type PickerKey = 'mode' | 'face' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'endRule' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'sound' | 'answerTime' | 'qsmScoring' | 'oncaReader' | 'oncaDeck' | 'oncaGoal' | 'pistasGuess' | 'pistasJudge' | 'pistasPowers' | 'pistasGoal' | 'fiadaRounds' | 'medidaStyle' | 'medidaLength' | null
 
 const SCORING_MODES = [
   { id: 'mamao', name: 'Mamão com açúcar', desc: '2 de 3 respostas iguais = 5 pts. As 3 iguais = 10 pts.' },
@@ -419,6 +419,7 @@ export function LobbyRealtime({
   const [pistasPowers, setPistasPowers] = useState(cfg.pistasPowers !== false)
   const [pistasGoal, setPistasGoal] = useState<30 | 50 | 70>((cfg.pistasGoal as 30 | 50 | 70) ?? 50)
   // na-medida. null = o host não escolheu, vale o padrão pra esse tanto de gente.
+  const [medidaStyle, setMedidaStyle] = useState<MedidaStyle>(styleOf(cfg.medidaStyle))
   const [medidaLength, setMedidaLength] = useState<MedidaLength | null>((cfg.medidaLength as MedidaLength | null) ?? null)
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({})
   const [starting, setStarting] = useState(false)
@@ -468,6 +469,7 @@ export function LobbyRealtime({
     if (d.pistasJudge === 'mediador' || d.pistasJudge === 'app' || d.pistasJudge === null) setPistasJudge(d.pistasJudge)
     if (typeof d.pistasPowers === 'boolean') setPistasPowers(d.pistasPowers)
     if (d.pistasGoal === 30 || d.pistasGoal === 50 || d.pistasGoal === 70) setPistasGoal(d.pistasGoal)
+    if (d.medidaStyle === 'situacao' || d.medidaStyle === 'opostos') setMedidaStyle(d.medidaStyle)
     if (d.medidaLength === 'uma' || d.medidaLength === 'duas' || d.medidaLength === 'oito' || d.medidaLength === null) setMedidaLength(d.medidaLength)
     // customFieldValues (palavra/dica/termos custom) NUNCA vem nesse evento —
     // é o conteúdo secreto do modo hostCustom, filtrado no servidor antes de
@@ -738,7 +740,7 @@ export function LobbyRealtime({
       if (isOnca) { body.oncaReaderId = oncaReader?.id ?? null; body.oncaAdult = oncaAdult; body.oncaGoal = oncaGoal }
       if (isPistas) { body.pistasGuess = pistasGuess; body.pistasJudge = judge; body.pistasPowers = pistasPowers; body.pistasGoal = pistasGoal }
       if (isFiada) body.rounds = fiadaRounds
-      if (isMedida) body.medidaLength = length
+      if (isMedida) { body.medidaStyle = medidaStyle; body.medidaLength = length }
       if (usesImpostors) { body.impostorCount = impostorCount; body.rounds = rounds }
       if (selectedMode.supportedWinRules.length > 0) body.winRule = winRule
       const res = await fetch(`/api/rooms/${roomCode}/start`, {
@@ -802,6 +804,7 @@ export function LobbyRealtime({
   if (isFiada) settings.push({ picker: 'fiadaRounds', icon: Repeat2, label: 'Palavras', value: `${fiadaRounds}`, short: `${fiadaRounds} palavras` })
   if (isMedida) {
     const { name } = MEDIDA_LENGTHS[length]
+    settings.push({ picker: 'medidaStyle', icon: Gauge, label: 'Jeito', value: MEDIDA_STYLES[medidaStyle].name, short: MEDIDA_STYLES[medidaStyle].name })
     settings.push({ picker: 'medidaLength', icon: Repeat2, label: 'Tamanho', value: name, short: length === 'oito' ? name : `${name.toLowerCase()}, ${roundsFor(length, players.length)} rodadas` })
   }
   if (showRounds) settings.push({ picker: 'rounds', icon: Repeat2, label: 'Rodadas', value: roundsLabel, short: count(rounds, 'rodada', 'rodadas') })
@@ -830,7 +833,7 @@ export function LobbyRealtime({
       selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer, top10EndRule,
       teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
       oncaReaderId, oncaAdult, oncaGoal,
-      pistasGuess, pistasJudge, pistasPowers, pistasGoal, medidaLength, summary,
+      pistasGuess, pistasJudge, pistasPowers, pistasGoal, medidaStyle, medidaLength, summary,
     }
     const t = setTimeout(() => {
       fetch(`/api/rooms/${roomCode}/lobby-config`, {
@@ -845,7 +848,7 @@ export function LobbyRealtime({
     selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer, top10EndRule,
     teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
     oncaReaderId, oncaAdult, oncaGoal,
-    pistasGuess, pistasJudge, pistasPowers, pistasGoal, medidaLength, summary,
+    pistasGuess, pistasJudge, pistasPowers, pistasGoal, medidaStyle, medidaLength, summary,
   ])
   // Campeão da sala: quem mais venceu (empate mostra a coroa nos dois).
   const maxWins = Math.max(0, ...players.map((p) => stats[p.id]?.wins ?? 0))
@@ -1578,6 +1581,15 @@ export function LobbyRealtime({
       )}
 
       {/* ── Na Medida ── */}
+      {isMedida && (
+        <Sheet open={picker === 'medidaStyle'} onClose={() => setPicker(null)} title="Jeito de jogar">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {(Object.keys(MEDIDA_STYLES) as MedidaStyle[]).map((id) => (
+              <PickerRow key={id} name={MEDIDA_STYLES[id].name} desc={MEDIDA_STYLES[id].desc} on={medidaStyle === id} onClick={() => { setMedidaStyle(id); setPicker(null) }} />
+            ))}
+          </div>
+        </Sheet>
+      )}
       {isMedida && (
         <Sheet open={picker === 'medidaLength'} onClose={() => setPicker(null)} title="Tamanho">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>

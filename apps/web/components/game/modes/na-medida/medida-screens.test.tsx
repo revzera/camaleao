@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { MedidaPrivate, MedidaState } from '@/lib/game/modes/na-medida'
 import { medidaRoundMs } from '@/components/tv/na-medida-timing'
-import { NAIL_MS } from './dial'
+import { NAIL_MS, SPIN_MS } from './dial'
 import { PhaseMedida } from './phase-medida'
 import { MedidaRevealView } from './reveal-view'
 
@@ -13,11 +13,11 @@ const players = ['Ana', 'Bia', 'Caio'].map((nick, i) => ({ id: `p${i}`, nick, co
 const ids = players.map((p) => p.id)
 const ruler = { left: 'Dá vergonha', right: 'Dá orgulho', clue: '<b>Karaokê</b>' }
 const base = {
-  moment: '1.0', round: 1, totalRounds: 3, medidorId: 'p0', activePlayerIds: ids, scores: { p0: 4, p1: 4, p2: 0 },
+  moment: '1.0', style: 'situacao', round: 1, totalRounds: 3, medidorId: 'p0', activePlayerIds: ids, scores: { p0: 4, p1: 4, p2: 0 },
   skipped: null, ruler: null, confirmedIds: [], lastRound: null, highlights: null,
 } as unknown as MedidaState
 const lastRound = { medidorId: 'p0', ...ruler, target: 70, guesses: { p1: 71, p2: 5 }, points: { p1: 4, p2: 0 }, medidorPoints: 2 }
-const secret = { left: ruler.left, right: ruler.right, target: 73, canSwap: true }
+const secret = { left: ruler.left, right: ruler.right, idea: 'churrasco', target: 73 }
 
 function show(phase: string, medida: Partial<MedidaState>, { me = 'p1', isHost = false, mine = { secret: null, guess: null } as MedidaPrivate, onTv = false, ok = true } = {}) {
   const onMove = vi.fn(async () => ok)
@@ -33,18 +33,23 @@ describe('Medidor', () => {
   it('vê o ponto, escreve e manda sem espaço sobrando', () => {
     const { onMove } = show('medidaClue', {}, { me: 'p0', mine: { secret, guess: null } })
     expect(screen.getByText(/ponto secreto está em 73/)).toBeInTheDocument()
+    expect(screen.getByText('Travou? Pense em: churrasco')).toBeInTheDocument()
     expect(button('Mandar')).toBeDisabled()
-    fireEvent.change(screen.getByLabelText('Seu exemplo'), { target: { value: '  Karaokê ' } })
+    fireEvent.change(screen.getByLabelText('Sua situação'), { target: { value: '  Karaokê ' } })
     fireEvent.click(button('Mandar'))
     expect(onMove).toHaveBeenCalledWith({ move: 'clue', text: 'Karaokê', moment: '1.0' })
   })
-  it('só troca a régua enquanto pode', () => {
-    const { onMove, unmount } = show('medidaClue', {}, { me: 'p0', mine: { secret, guess: null } })
-    fireEvent.click(button(/Trocar régua/))
-    expect(onMove).toHaveBeenCalledWith({ move: 'swap', moment: '1.0' })
-    unmount()
-    show('medidaClue', {}, { me: 'p0', mine: { secret: { ...secret, canSwap: false }, guess: null } })
-    expect(screen.queryByRole('button', { name: /Trocar régua/ })).toBeNull()
+  it('o ponteiro gira com a tampa fechada, e ela abre quando ele para', async () => {
+    vi.useFakeTimers()
+    const { container } = show('medidaClue', {}, { me: 'p0', mine: { secret, guess: null } })
+    expect(container.querySelector('.med-lid.is-open')).toBeNull()
+    await act(async () => { await vi.advanceTimersByTimeAsync(SPIN_MS + 20) })
+    expect(container.querySelector('.med-lid.is-open')).not.toBeNull()
+    vi.useRealTimers()
+  })
+  it('caiu, caiu: não tem como girar de novo', () => {
+    show('medidaClue', {}, { me: 'p0', mine: { secret, guess: null } })
+    expect(screen.queryByRole('button', { name: /girar|trocar/i })).toBeNull()
   })
   it('os outros já veem os opostos, sem o ponto; passar a vez pede confirmação e é só do host', () => {
     const { container, onMove, unmount } = show('medidaClue', { ruler: { ...ruler, clue: null } }, { isHost: true })
@@ -166,6 +171,6 @@ describe('revelação', () => {
       players={players} medida={{ ...base, highlights: { bullseyes: null, clearest: { playerId: 'p1', clue: 'Karaokê', points: 4 } } }} currentPlayerId="p1" isHost onReset={vi.fn()} loading={false} />)
     expect(screen.getByRole('heading', { name: 'Ana e Você' })).toBeInTheDocument()
     expect(screen.getAllByText('1º')).toHaveLength(2)
-    expect(screen.getByText('O exemplo mais claro foi o seu')).toBeInTheDocument()
+    expect(screen.getByText('A dica mais clara foi a sua')).toBeInTheDocument()
   })
 })

@@ -50,6 +50,7 @@ const bodySchema = z.object({
   pistasPowers: z.boolean().optional(),
   pistasGoal: z.union([z.literal(30), z.literal(50), z.literal(70)]).optional(),
   // na-medida
+  medidaStyle: z.enum(['situacao', 'opostos']).optional(),
   medidaLength: z.enum(['uma', 'duas', 'oito']).optional(),
 })
 
@@ -96,6 +97,7 @@ export async function POST(
       pistasJudge: parsed.data.pistasJudge,
       pistasPowers: parsed.data.pistasPowers,
       pistasGoal: parsed.data.pistasGoal,
+      medidaStyle: parsed.data.medidaStyle,
       medidaLength: parsed.data.medidaLength,
     })
 

@@ -29,7 +29,7 @@ const PUBLIC_CONFIG_KEYS = [
   'excludedCategories', 'rounds', 'impostorCount', 'livesPerPlayer', 'top10EndRule', 'teamsCount', 'playersPerTeam',
   'scoringMode', 'contentRating', 'answerTimeSec', 'qsmScoringMode',
   'oncaReaderId', 'oncaAdult', 'oncaGoal',
-  'pistasGuess', 'pistasJudge', 'pistasPowers', 'pistasGoal', 'medidaLength', 'wishes', 'hostAsks', 'summary',
+  'pistasGuess', 'pistasJudge', 'pistasPowers', 'pistasGoal', 'medidaStyle', 'medidaLength', 'wishes', 'hostAsks', 'summary',
 ] as const
 
 function publicRoomConfig(raw: unknown, isHost: boolean): Record<string, unknown> | null {

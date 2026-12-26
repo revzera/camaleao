@@ -70,6 +70,26 @@ export function Dial({ target, lid, landed, children, over, className = '' }: {
   )
 }
 
+/** Quanto dura o giro. O CSS usa o mesmo. */
+export const SPIN_MS = 1900
+
+/** O ponteiro roda, cai no ponto secreto e a tampa abre. Só na tela do Medidor. */
+export function SpinDial({ target, className = '' }: { target: number; className?: string }) {
+  const [spinning, setSpinning] = useState(() => !reducedMotion())
+  useEffect(() => {
+    if (!spinning) return
+    const timer = setTimeout(() => { setSpinning(false); buzz([12, 40, 24]) }, SPIN_MS)
+    return () => clearTimeout(timer)
+  }, [spinning])
+  return (
+    <Dial target={target} lid={spinning ? 'closed' : 'open'} className={className}>
+      <g className={`med-spin ${spinning ? 'is-spinning' : ''}`} style={{ '--at': `${turnOf(target)}deg` } as CSSProperties}>
+        <path d={`M${cx - 9} ${cy}L${cx - 2.5} ${cy - r - 2}h5L${cx + 9} ${cy}Z`} className="med-needle" />
+      </g>
+    </Dial>
+  )
+}
+
 export function Opposites({ left, right }: { left: string; right: string }) {
   return <p className="med-sides"><span>{left}</span><span>{right}</span></p>
 }
