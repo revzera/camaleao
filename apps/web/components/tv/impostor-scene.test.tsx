@@ -73,10 +73,10 @@ describe('segredo: o impostor também está vendo a TV', () => {
     expect(container.innerHTML).not.toMatch(SECRET_WORDS)
     expect(container).not.toHaveTextContent('Duda')
   })
-  it('na revelação, holofote e pergunta são iguais pra culpado e inocente', async () => {
+  it.each(['word-hint', 'hidden-name'])('na revelação de %s, holofote e pergunta são iguais pra culpado e inocente', async (modeId) => {
     const seen: string[][] = []
     for (const impostorIds of [['p1'], ['p3']]) {
-      const { container } = show({ phase: 'reveal', result: result({ impostorIds }) })
+      const { container } = show({ modeId, phase: 'reveal', result: result({ impostorIds }) })
       const mine = [container.innerHTML]
       await spin()
       mine.push(container.innerHTML)
@@ -139,7 +139,7 @@ describe('revelação', () => {
     expect(heading()).toHaveTextContent('Era impostor?')
     await wait(BEAT_MS.ask)
     expect(heading()).toHaveTextContent('Era impostor!')
-    expect(container.querySelector('.imp-mask.is-flies')).not.toBeNull()
+    expect(container.querySelector('.dsf.is-guilty .dsf-hood')).not.toBeNull()
     await wait(BEAT_MS.verdict)
     expect(heading()).toHaveTextContent('Civis venceram!')
     expect(screen.getByText('Praia')).toBeInTheDocument()
@@ -149,14 +149,32 @@ describe('revelação', () => {
     expect(groups[1]).toMatch(/1 voto em Ana.*Bia/)
     expect(sounds().filter((s) => s !== 'tique')).toEqual(['suspense', 'votacao', 'leva', 'coroa'])
   })
-  it('pegaram a pessoa errada: a máscara não cai e a TV conta quem era', async () => {
+  it('pegaram a pessoa errada: não vira camaleão, ganha auréola, e a TV conta quem era', async () => {
     const { container } = show({ phase: 'reveal', result: result({ winner: 'impostor', impostorIds: ['p3'] }) })
     await wait(BEAT_MS.spot)
     await wait(BEAT_MS.ask)
     expect(heading()).toHaveTextContent('Não era impostor!')
-    expect(container.querySelector('.is-flies')).toBeNull()
+    expect(container.querySelector('.dsf-hood')).toBeNull()
+    expect(container.querySelector('.dsf.is-clear .dsf-halo')).not.toBeNull()
     await wait(BEAT_MS.verdict)
     expect(heading()).toHaveTextContent('O impostor era Duda')
+    expect(container.querySelectorAll('.dsf.is-truth .dsf-hood')).toHaveLength(1)
+  })
+  it('no Impostor Disfarçado, o disfarce quebra e mostra o nome diferente', async () => {
+    const { container } = show({ modeId: 'hidden-name', phase: 'reveal', result: result() })
+    await wait(BEAT_MS.spot)
+    expect(container).not.toHaveTextContent('Neymar')
+    await wait(BEAT_MS.ask)
+    expect(container.querySelectorAll('.dsf.is-guilty .dsf-shard').length).toBeGreaterThan(4)
+    expect(container.querySelector('.imp-other')).toHaveTextContent('A carta diziaNeymar')
+    expect(container).not.toHaveTextContent('Messi')
+  })
+  it('se ainda falta o palpite, o nome da carta não aparece nem vindo por engano no estado', async () => {
+    const { container } = show({ modeId: 'hidden-name', phase: 'impostorGuess', guesserId: 'p1', result: result() })
+    await wait(BEAT_MS.spot)
+    await wait(BEAT_MS.ask)
+    expect(heading()).toHaveTextContent('Era impostor!')
+    expect(container.innerHTML).not.toMatch(SECRET_WORDS)
   })
   it('depois do palpite não repete o holofote', async () => {
     const guessed = result({ winner: 'impostor', reason: 'Impostor acertou o palpite' })

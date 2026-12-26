@@ -52,10 +52,15 @@
 .is-crowned .qse-front { box-shadow: 0 0 0 8px #F4B53F, 0 14px 40px rgb(0 0 0 / 0.4); }
 .is-still, .is-still * { animation: none !important; }
 
+/* O não da galera: o X cai em cima do ponto de interrogação e fica um tempo. */
+.qse-no { position: absolute; left: 50%; top: 50%; width: 88%; height: 88%; margin: -44%; color: #E14B33; opacity: 0; animation: qse-stamp 2.4s linear; }
+.is-wide .qse-no { width: 50%; margin: -25%; }
+@keyframes qse-stamp { 0% { transform: scale(2.6) rotate(24deg); opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); } 9% { transform: scale(0.9) rotate(-6deg); opacity: 1; } 14%, 85% { transform: rotate(-6deg); opacity: 1; } 100% { transform: rotate(-6deg) scale(0.9); opacity: 0; } }
+
 @keyframes qse-win { 45% { transform: translateY(-16px) scale(1.07); } }
 @keyframes qse-crown { from { transform: translateY(-220px) rotate(-30deg); opacity: 0; } }
 @keyframes qse-join { 0% { transform: translateY(60px) scale(0.5); opacity: 0; } }
 @keyframes qse-no { 20%, 60% { transform: translateX(-10px) rotate(-2deg); } 40%, 80% { transform: translateX(10px) rotate(2deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .qse-draw > div, .qse-draw .game-card, .qse-top h1, .qse-cards > li, .qse-card, .qse-card > div, .qse-back, .qse-face > svg { animation: none !important; transition: none !important; }
+  .qse-draw > div, .qse-draw .game-card, .qse-top h1, .qse-cards > li, .qse-card, .qse-card > div, .qse-back, .qse-no, .qse-face > svg { animation: none !important; transition: none !important; }
 }

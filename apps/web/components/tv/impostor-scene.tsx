@@ -12,6 +12,7 @@ import type { TvSceneProps } from './scenes'
 import { crowdSpots } from './crowd'
 import { BEAT_MS, CAUGHT_BEATS, HOP_MS, hopAt, revealBeats, type Beat } from './impostor-timing'
 import { SEAT_MEDAL, fitText, seatGrid, seatText, talkPages } from './impostor-layout'
+import { Unmask, type UnmaskState } from '@/components/game/shared/unmask'
 import { TvCrowd, TvFace, TvMedal, whoStyle } from './tv-person'
 import { fitGroups, voteGroups } from './vote-groups'
 import './impostor-scene.css'
@@ -157,32 +158,16 @@ function Voting({ game, people, resumed, onSound }: Common) {
   )
 }
 
-// ─── Holofote e máscara ───────────────────────────────────────────────────────
-
-type MaskState = 'on' | 'flies' | 'lowers'
-
-/** Máscara de vareta, segurada na frente do rosto. Ela cobre a cabeça inteira e
- *  tem olhos próprios, então serve em qualquer rosto da galeria. */
-function Mask({ state }: { state: MaskState }) {
-  return (
-    <svg className={`imp-mask is-${state}`} viewBox="0 0 200 300" aria-hidden>
-      <path className="imp-stick" d="M100 190V290" />
-      <path className="imp-shell" d="M100 6C158 6 194 42 194 98 194 160 152 206 100 206 48 206 6 160 6 98 6 42 42 6 100 6Z" />
-      <g className="imp-eyes" transform="translate(0 -26)">
-        <path d="M30 88C44 62 76 64 90 92 74 112 42 112 30 88Z" /><path d="M170 88C156 62 124 64 110 92 126 112 158 112 170 88Z" />
-        <path d="M62 146C82 172 124 174 146 138 138 186 76 190 62 146Z" />
-      </g>
-    </svg>
-  )
-}
+// ─── Holofote e disfarce ───────────────────────────────────────────────────────
 
 const FACES = { w: 1184, h: 440 }
 const BIG = 270
-/** Tamanho do rosto quando a máscara voa. */
-const HUGE = 350
+/** O capuz do camaleão é mais alto que o rosto: menor e mais embaixo. */
+const HOODED = 230
+const HOOD_DROP = 34
 
 /** A luz corre pelos rostos e para em quem levou mais votos. */
-function Spotlight({ people, chosen, beat, resumed, onSound, mask, children }: Common & { chosen: string[]; beat: Beat; mask?: MaskState; children: ReactNode }) {
+function Spotlight({ game, people, chosen, beat, resumed, onSound, unmask, card, children }: Common & { chosen: string[]; beat: Beat; unmask?: UnmaskState; card?: ReactNode; children: ReactNode }) {
   const [hop] = useSteps(HOP_MS)
   const running = beat === 'spot'
   const target = Math.max(0, people.findIndex((p) => p.id === chosen[0]))
@@ -190,6 +175,7 @@ function Spotlight({ people, chosen, beat, resumed, onSound, mask, children }: C
   useEffect(() => { if (!resumed && running && hop > 0) onSound('tique') }, [hop, running, resumed, onSound])
   const spots = crowdSpots(people.length, FACES.w, FACES.h, 160)
   const zoom = beat === 'ask' || beat === 'verdict'
+  const hooded = game.modeId === 'word-hint'
   return (
     <div className="imp-stage">
       <div className="imp-say" aria-live="polite">{children}</div>
@@ -197,10 +183,18 @@ function Spotlight({ people, chosen, beat, resumed, onSound, mask, children }: C
         {people.map((p, i) => {
           const on = running ? i === lit : chosen.includes(p.id)
           if (zoom && on) {
-            return <TvFace key={p.id} person={p} spot={{ x: FACES.w / 2, y: FACES.h / 2 - 6, size: spots[i].size }} grow={(mask === 'flies' ? HUGE : BIG) / spots[i].size} className={`is-winner ${mask === 'flies' ? 'is-burst' : ''}`}>{mask && <Mask state={mask} />}</TvFace>
+            return (
+              <TvFace
+                key={p.id} person={p} className="is-winner"
+                spot={{ x: FACES.w / 2, y: FACES.h / 2 + (hooded ? HOOD_DROP : -6), size: spots[i].size }} grow={(hooded ? HOODED : BIG) / spots[i].size}
+              >
+                {unmask && <Unmask modeId={game.modeId} state={unmask} color={p.color} />}
+              </TvFace>
+            )
           }
           return <TvFace key={p.id} person={p} spot={spots[i]} className={zoom ? 'is-gone' : on ? 'is-spot' : 'is-dark'} />
         })}
+        {card}
       </div>
     </div>
   )
@@ -209,7 +203,10 @@ function Spotlight({ people, chosen, beat, resumed, onSound, mask, children }: C
 const verdictOf = (guilty: boolean) => (guilty ? 'Era impostor!' : 'Não era impostor!')
 
 function Suspect({ beat, guilty, chosen, ...rest }: Common & { beat: Beat; guilty: boolean; chosen: Player | undefined }) {
-  const { onSound, resumed } = rest
+  const { game, onSound, resumed } = rest
+  // O nome diferente só existe no resultado. Na última chance ele ainda não veio.
+  const other = game.modeId === 'hidden-name' && beat === 'verdict' && guilty && game.phase === 'reveal' && game.result ? secretsOf(game.result, game.modeId).other.text : ''
+  const otherCard = other && <span className="imp-other"><SecretCard label="A carta dizia" text={other} modeId={game.modeId} width={220} dark /></span>
   useEffect(() => {
     if (resumed) return
     if (beat === 'spot') { if (!reducedMotion()) onSound('suspense') }
@@ -219,7 +216,7 @@ function Suspect({ beat, guilty, chosen, ...rest }: Common & { beat: Beat; guilt
   return (
     <div className={beat !== 'verdict' ? undefined : guilty ? 'imp-guilty-now' : 'imp-clear-now'}>
       {beat === 'verdict' && <div className="imp-flood" aria-hidden>{guilty && <i />}</div>}
-      <Spotlight {...rest} beat={beat} chosen={chosen ? [chosen.id] : []} mask={beat === 'spot' ? undefined : beat === 'ask' ? 'on' : guilty ? 'flies' : 'lowers'}>
+      <Spotlight {...rest} beat={beat} chosen={chosen ? [chosen.id] : []} unmask={beat === 'spot' ? undefined : beat === 'ask' ? 'ask' : guilty ? 'guilty' : 'clear'} card={otherCard}>
         {beat === 'spot' ? <h1>Quem levou mais votos foi...</h1> : (
           <>
             <p>Mais votos: {chosen?.nick ?? 'quem saiu'}</p>
@@ -307,7 +304,7 @@ function Reveal(props: Common) {
         <div className="imp-say" aria-live="polite">
           <h1 className="imp-pop">{caught ? `${names} também ${many ? 'eram' : 'era'}!` : `${many ? 'Os impostores eram' : 'O impostor era'} ${names}`}</h1>
         </div>
-        <TvCrowd people={rest} width={FACES.w} height={FACES.h} max={BIG} className={() => 'imp-unmask'} badge={() => <Mask state="flies" />} />
+        <TvCrowd people={rest} width={FACES.w} height={FACES.h} max={game.modeId === 'word-hint' ? HOODED - 40 : BIG} badge={(p) => <Unmask modeId={game.modeId} state="truth" color={p.color} />} />
         </div>
       </div>
     )
