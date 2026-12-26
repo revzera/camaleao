@@ -11,7 +11,6 @@ export type Top10Act = { key: string } & (
       valid: boolean
       /** Certa, mas já tinham falado. Só dá pra saber no fim da partida. */
       repeated?: boolean
-      /** O estado público não diz quem duvidou: aparece só quando dá pra saber. */
       challengerId: string | null
       loserId: string | null
     }
@@ -33,8 +32,7 @@ export function nextAct(before: GameState, now: GameState): Top10Act | null {
   // Se a TV ficou sem notícia e perdeu mais de um, conta só o último.
   const answer = now.answers.filter((a) => a.challenged && !before.answers.some((b) => b.order === a.order && b.challenged)).at(-1)
   if (answer) {
-    const others = losers.filter((id) => id !== answer.playerId)
-    const challengerId = answer.valid && others.length === 1 ? others[0] : null
+    const challengerId = answer.challengedBy ?? null
     return {
       kind: 'doubt', key: `doubt-${answer.order}`, order: answer.order, authorId: answer.playerId, text: answer.text,
       valid: !!answer.valid, challengerId, loserId: answer.valid ? challengerId : answer.playerId,

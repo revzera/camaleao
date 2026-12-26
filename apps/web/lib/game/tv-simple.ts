@@ -18,6 +18,7 @@ import { textOn } from '@/components/ui/text-on'
 import { defaultFace, faceUrl } from './content/player-faces'
 import { PISTAS_THEMES } from './content/library/pistas/card'
 import { lookOf } from './modes/look'
+import { top10Reason } from './modes/top10-reason'
 import { modesMeta } from './modes/meta'
 import type { FiadaState } from './modes/conversa-fiada'
 import { gainsOf } from './modes/conversa-fiada-rules'
@@ -286,7 +287,7 @@ function top10(game: GameState): Html {
   const lives = game.livesByPlayer ?? {}
   const people = players.filter((p) => p.id in lives)
   const left = (id: string) => (lives[id] > 0 ? lives[id] : 'fora')
-  const shout = (id: string, text: string) => html`<div class="meio" data-ate="${DOUBT_MS}"><h1 class="g">DUVIDO!</h1><p>${nick(id)} disse</p><h1>${text}</h1><p>Será que tá na lista?</p></div>`
+  const shout = (id: string, text: string, by: string | null = null) => html`<div class="meio" data-ate="${DOUBT_MS}"><h1 class="g">DUVIDO!</h1><p>${by && html`<b>${nick(by)}</b> duvida de `}<b>${nick(id)}</b>${!by && ' disse'}</p><h1>${text}</h1><p>Será que tá na lista?</p></div>`
 
   const reveal = result?.top10Reveal
   if (game.phase === 'reveal' && reveal) {
@@ -297,9 +298,9 @@ function top10(game: GameState): Html {
     for (const ms of listSteps(targets.length)) opened.push(opened[opened.length - 1] + ms)
     const crown = opened[opened.length - 1]
     const winners = players.filter((p) => result.winnerPlayerIds?.includes(p.id))
-    return html`${ending === 'doubt' && shout(last.playerId, last.text)}
+    return html`${ending === 'doubt' && shout(last.playerId, last.text, last.challengedBy)}
 <div data-depois="${ending === 'doubt' ? DOUBT_MS : 0}"><div class="lado"><div data-ate="${crown}">${ending === 'doubt' && html`<h2>${last.text}: ${last.valid ? 'tá na lista!' : 'não valeu!'}</h2>`}</div>
-<div data-depois="${crown}"><h1>${winners.length ? `${names(winners.map((p) => p.nick))} ${winners.length > 1 ? 'venceram' : 'venceu'}!` : 'Empate!'}</h1><div class="dono">${winners.map((p) => face(p, winners.length > 2 ? 7 : winners.length > 1 ? 11 : 18))}</div><p>${result.reason}</p></div></div>
+<div data-depois="${crown}"><h1>${winners.length ? `${names(winners.map((p) => p.nick))} ${winners.length > 1 ? 'venceram' : 'venceu'}!` : 'Empate!'}</h1><div class="dono">${winners.map((p) => face(p, winners.length > 2 ? 7 : winners.length > 1 ? 11 : 18))}</div><p>${top10Reason(result.reason, winners)}</p></div></div>
 <div class="corpo"><h2>A lista era: ${reveal.title}</h2>${targets.map((t, i) => {
     const hit = reveal.log.find((a) => a.matchedItem === t.id && a.valid)
     const who = hit && byId.get(hit.playerId)
@@ -309,7 +310,7 @@ function top10(game: GameState): Html {
 
   const doubt = lastDoubt(game)
   const said = game.answers.filter((a) => !(a.challenged && !a.valid)).slice(0, pending ? -1 : undefined).slice(-12)
-  return html`${doubt && shout(doubt.playerId, doubt.text)}
+  return html`${doubt && shout(doubt.playerId, doubt.text, doubt.challengedBy)}
 <div data-depois="${doubt ? DOUBT_MS : 0}"><div class="corpo cheio" style="width:76rem"><p>Top 10</p><h1>${game.top10Title}</h1>
 ${pending ? html`<div class="pista nova" style="font-size:5rem">${pending.text}</div><p><b>${nick(pending.playerId)}</b> disse. Alguém duvida?</p>`
     : doubt && html`<h2>${doubt.text}: ${doubt.valid ? 'tá na lista!' : 'não valeu!'}</h2>`}

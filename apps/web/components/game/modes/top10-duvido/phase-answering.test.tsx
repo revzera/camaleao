@@ -153,7 +153,7 @@ describe('PhaseAnswering', () => {
     it('na vez: responde e vê o que já falaram, sem o veredito que a TV vai mostrar', () => {
       const { container } = render(show({ answers }, 'p1'))
       expect(screen.getByPlaceholderText('Diga um item da lista...')).toBeInTheDocument()
-      expect(screen.getByText('Já falaram: Titanic')).toBeInTheDocument()
+      expect(screen.getByText('Titanic')).toBeInTheDocument()
       expect(container).not.toHaveTextContent('blefe')
     })
     it('quem pode duvidar fica com o botão; quem falou só olha pra TV', () => {
@@ -177,7 +177,39 @@ describe('PhaseAnswering', () => {
     })
   })
 
-  it('mostra respostas recentes com badge de verdade/blefe/aceito', () => {
+  it('jogar a carta longe ou dar um tapa nela duvida; esbarrar não', () => {
+    const onChallenge = vi.fn()
+    const el = (me: string) => (
+      <PhaseAnswering
+        game={makeGame({ pendingAnswer: { playerId: 'p1', text: 'Matrix' }, currentTurnPlayerId: 'p2' })}
+        currentPlayerId={me} answerInput="" setAnswerInput={vi.fn()} onSend={vi.fn()} onChallenge={onChallenge} loading={false}
+      />
+    )
+    const { container, rerender } = render(el('p2'))
+    const drag = (to: number, pause = 500) => {
+      const card = container.querySelector('.mesa-middle')!
+      const at = (type: string, clientX: number, time: number) => {
+        const e = new MouseEvent(type, { bubbles: true, clientX, clientY: 0 })
+        Object.defineProperty(e, 'timeStamp', { value: time })
+        fireEvent(card, e)
+      }
+      at('pointerdown', 0, 1)
+      if (to) at('pointermove', to, pause)
+      at('pointerup', to, pause + 200)
+    }
+    drag(30)
+    expect(onChallenge).not.toHaveBeenCalled()
+    drag(120)
+    expect(onChallenge).toHaveBeenCalledTimes(1)
+    drag(0)
+    expect(onChallenge).toHaveBeenCalledTimes(2)
+    // Quem disse não duvida de si.
+    rerender(el('p1'))
+    drag(120)
+    expect(onChallenge).toHaveBeenCalledTimes(2)
+  })
+
+  it('o que já saiu vira etiqueta, com o veredito de quem foi duvidado', () => {
     render(
       <PhaseAnswering
         game={makeGame({
@@ -194,7 +226,8 @@ describe('PhaseAnswering', () => {
         loading={false}
       />,
     )
-    expect(screen.getByText('aceito')).toBeInTheDocument()
+    expect(screen.getByText('Matrix')).toBeInTheDocument()
+    expect(screen.queryByText('verdade')).toBeNull()
     expect(screen.getByText('blefe')).toBeInTheDocument()
   })
 })

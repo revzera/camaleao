@@ -29,6 +29,8 @@ export interface Top10Answer {
   order: number
   challenged: boolean
   valid: boolean | null
+  /** Quem duvidou desta resposta. */
+  challengedBy?: string | null
 }
 
 export interface GameState {

@@ -370,7 +370,7 @@ function buildGameState(
               impostorIds: [],
               eliminatedId: null,
               winnerPlayerIds: ['p1'],
-              reason: 'Último jogador de pé venceu',
+              reason: 'Só sobrou uma pessoa',
               top10Reveal,
             }
           : modeId === 'quem-sabe-mais'
