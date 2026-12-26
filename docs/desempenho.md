@@ -34,3 +34,24 @@ ficam fora da `main` até tudo aqui passar.
 - Medir, mudar uma coisa, medir de novo na mesma máquina e nas mesmas condições.
 - Não cortar animação que a pessoa aprovou: fazer a mesma cena custar menos.
 - Só vai para a `main` com tudo passando e o ok da pessoa.
+
+## Resultado de 26/12/2026
+
+Mesma máquina, versões lado a lado, celular simulado 6x mais lento em internet ruim, salvo onde diz outra coisa.
+
+| O quê | Antes | Depois |
+|---|---|---|
+| Conteúdo ao entrar na sala | 3,8 s | 2,7 s |
+| Download ao entrar na sala | 416 KB | 224 KB |
+| Download do lobby | 984 KB | 421 KB (o som vem depois) |
+| Consulta da partida no servidor (local, banco em SP) | 512 ms | 265 ms |
+| Toque no lobby (celular 6x mais lento) | 270 a 440 ms | 200 a 350 ms |
+| Toque na partida | não medido | cerca de 50 ms |
+
+- Os 10 modos terminaram no celular 6x e na TV 4x mais lentos, a 98 quadros/s ou mais, sem erro de tela.
+- Situações 1 a 7 passaram numa partida de Amigo da Onça. A 8 passou com 20 pessoas em 5 partidas seguidas, sem a memória crescer.
+- Fora da meta: toque em trocar de jogo no lobby, tela presa ao abrir o lobby e travadas isoladas de até 0,4 s.
+- Não testado: aparelho de verdade e votos de 20 pessoas com o servidor em São Paulo nesta versão.
+
+**Armadilha:** medir quadros com `requestAnimationFrame` faz o Chrome recalcular toda animação na página e
+infla o custo. Pra medir abertura ou tela parada, desligue o contador.

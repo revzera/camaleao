@@ -22,7 +22,7 @@ const players = ids.map((id, i) => ({ id, nick: ['Ana', 'Bia', 'Caio'][i], color
 function match(rounds: number) {
   const game = {
     id: 'g', modeId: 'quem-sabe-mais', phase: 'answering', result: null, clues: [] as unknown[],
-    room: { hostPlayerId: 'p0', config: {}, players },
+    room: { hostPlayerId: 'p0', config: {}, players, games: [{ id: 'g' }] },
     configSnap: {
       turnOrder: ids, qsmRoundQuestions: Array.from({ length: rounds }, (_, i) => ({ id: `q${i}`, question: `Pergunta ${i}`, unit: 'km', answer: SECRET })),
       qsmRoundCount: rounds, qsmScoringMode: 'coins', qsmCurrentRoundIndex: 0, qsmPlayerCoins: { p0: 3, p1: 3, p2: 3 }, qsmPendingGuesses: {}, qsmPendingBets: {},
