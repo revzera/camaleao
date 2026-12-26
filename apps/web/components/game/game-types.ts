@@ -53,6 +53,8 @@ export interface GameState {
   votedPlayerIds: string[]
   eligibleVoters: number
   votingExpiresAt: number | null
+  /** 0 na primeira votação; sobe quando um empate reabre. */
+  votingRound?: number
   turnExpiresAt: number | null
   /** Última chance: quem pode palpitar e até quando. */
   guesserId?: string | null

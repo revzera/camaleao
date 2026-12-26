@@ -735,11 +735,10 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         {/* ── Fase: voting ── */}
         {game.phase === 'voting' && (
           <PhaseVoting
-            // Revota (regra D): votingExpiresAt muda a cada rodada de votação
-            // nova, mesmo que a fase continue 'voting' — usar como key força
-            // o componente a remontar (zera timer, refs de auto-fechamento
-            // etc.) em vez de arrastar estado da rodada anterior.
-            key={game.votingExpiresAt ?? 'voting'}
+            // Revota: a fase continua 'voting', então é a key que zera tempo e
+            // contagem. Não serve votingExpiresAt: o acerto de relógio mexe nele
+            // a cada consulta, e a carta sumia da mão no meio do arremesso.
+            key={game.votingRound ?? 0}
             game={game}
             currentPlayerId={currentPlayerId}
             votedFor={votedFor}

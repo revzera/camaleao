@@ -5,14 +5,13 @@ import { Check } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import type { GameState, Player } from '@/components/game/game-types'
 import { reducedMotion, useSteps } from '@/components/game/modes/amigo-da-onca/parts'
-import { CardText } from '@/components/table/card-text'
 import { GameCard, GameCardBack } from '@/components/table/game-card'
 import { listNames } from '@/lib/game/modes/amigo-da-onca-awards'
 import { useSecondsLeft } from '@/lib/hooks/use-seconds-left'
 import type { TvSceneProps } from './scenes'
 import { crowdSpots } from './crowd'
 import { BEAT_MS, CAUGHT_BEATS, HOP_MS, hopAt, revealBeats, type Beat } from './impostor-timing'
-import { TALK, cluePages, fitText, seatGrid } from './impostor-layout'
+import { SEAT_MEDAL, fitText, seatGrid, seatText, talkPages } from './impostor-layout'
 import { TvCrowd, TvFace, TvMedal, whoStyle } from './tv-person'
 import { fitGroups, voteGroups } from './vote-groups'
 import './impostor-scene.css'
@@ -55,8 +54,6 @@ function Clues({ game, people, resumed, onSound }: Common) {
   const round = game.clueRound ?? 0
   const rounds = Math.max(1, Math.round(game.turnOrder.length / Math.max(1, people.length)))
   const turn = byId(people, game.currentTurnPlayerId)
-  const seat = seatGrid(people.length, SEATS_H)
-  const medal = Math.min(116, seat.height - 22)
   const title = question ?? 'Uma dica por vez, sem entregar o que tá na sua carta'
 
   return (
@@ -68,28 +65,37 @@ function Clues({ game, people, resumed, onSound }: Common) {
       {turn && (
         <div className="imp-turn" aria-live="polite">
           <TvMedal key={turn.id} person={turn} size={104} />
-          <p>Vez de<strong style={{ fontSize: turn.nick.length > 6 ? 27 : 36 }}>{turn.nick}</strong></p>
+          <p>Vez de<strong style={{ fontSize: fitText(turn.nick, 150, 78, 38, 18).font }}>{turn.nick}</strong></p>
           {seconds !== null && <b className={seconds <= 10 ? 'is-urgent' : undefined}>{seconds}</b>}
         </div>
       )}
-      <ul className="imp-seats" style={{ height: SEATS_H }}>
-        {people.map((p) => {
-          const clue = clues.find((c) => c.playerId === p.id && (c.round ?? 0) === round)
-          const isTurn = p.id === turn?.id
-          const text = clue ? saidOf(clue.text) || 'pulou' : ''
-          const { font, lines } = fitText(text, seat.width - medal - 58, seat.height - 32, people.length <= 4 ? 54 : 40)
-          return (
-            <li key={p.id} className={isTurn ? 'is-turn' : clue ? (saidOf(clue.text) ? 'is-said' : 'is-skip') : undefined} style={{ width: seat.width, height: seat.height }}>
-              <TvMedal person={p} size={medal} />
-              <div>
-                <b style={whoStyle(p.color)}>{p.nick}</b>
-                {clue ? <p key={clue.order} style={{ fontSize: font, WebkitLineClamp: lines }}>{text}</p> : isTurn && <span className="imp-dots" aria-label="pensando"><i /><i /><i /></span>}
-              </div>
-            </li>
-          )
-        })}
-      </ul>
+      <Seats people={people} turnId={turn?.id} textOf={(id) => clues.find((c) => c.playerId === id && (c.round ?? 0) === round)?.text} />
     </>
+  )
+}
+
+/** A mesa: cada rosto com o balão do que a pessoa disse. */
+function Seats({ people, textOf, turnId }: { people: Player[]; textOf: (id: string) => string | undefined; turnId?: string }) {
+  const seat = seatGrid(people.length, SEATS_H)
+  const room = seatText(seat)
+  return (
+    <ul className="imp-seats" style={{ height: SEATS_H }}>
+      {people.map((p, i) => {
+        const raw = textOf(p.id)
+        const isTurn = p.id === turnId
+        const text = raw === undefined ? '' : saidOf(raw) || 'pulou'
+        const { font, lines } = fitText(text, room.width, room.height, people.length <= 4 ? 54 : 40)
+        return (
+          <li key={p.id} className={isTurn ? 'is-turn' : text ? (saidOf(raw!) ? 'is-said' : 'is-skip') : undefined} style={{ width: seat.width, height: seat.height, '--i': i } as CSSProperties}>
+            <TvMedal person={p} size={SEAT_MEDAL(seat.height)} />
+            <div>
+              <b style={{ ...whoStyle(p.color), fontSize: Math.min(20, (seat.width - 190) / (p.nick.length * 0.58)) }}>{p.nick}</b>
+              {text ? <p key={text} style={{ fontSize: font, WebkitLineClamp: lines }}>{text}</p> : isTurn && <span className="imp-dots" aria-label="pensando"><i /><i /><i /></span>}
+            </div>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
@@ -99,60 +105,31 @@ const PAGE_MS = 10_000
 
 function Discussion({ game, people, resumed, onSound }: Common) {
   useEffect(() => { if (!resumed) onSound('premio') }, [resumed, onSound])
-  // Não há prazo aqui: é o tempo de conversa. Quem reabriu a TV no meio não
-  // sabe quando começou, então fica sem relógio.
-  const [spent, setSpent] = useState(0)
   const [turn, setTurn] = useState(0)
   useEffect(() => {
-    const start = Date.now()
-    const id = setInterval(() => {
-      const ms = Date.now() - start
-      setSpent(Math.floor(ms / 1000))
-      setTurn(Math.floor(ms / PAGE_MS))
-    }, 500)
+    const id = setInterval(() => setTurn((t) => t + 1), PAGE_MS)
     return () => clearInterval(id)
   }, [])
 
-  const said = new Map(game.clues.map((c) => [`${c.playerId}:${c.round ?? 0}`, saidOf(c.text) || 'pulou']))
+  const said = new Map(game.clues.map((c) => [`${c.playerId}:${c.round ?? 0}`, c.text]))
   const rounds = [...new Set(game.clues.map((c) => c.round ?? 0))].sort((a, b) => a - b)
-  const questions = game.clueRoundQuestions
-  const headOf = (r: number) => questions?.[r] ?? (rounds.length > 1 ? `Rodada ${r + 1}` : 'As dicas')
-  const textOf = (id: string, r: number) => said.get(`${id}:${r}`) ?? ''
-  const pages = cluePages(people.map((p) => p.id), rounds, textOf, headOf)
+  const pages = talkPages(people.map((p) => p.id), rounds, (id, r) => said.get(`${id}:${r}`) ?? '', SEATS_H)
   const at = pages.length ? turn % pages.length : 0
   const page = pages[at]
+  const lead = page && (game.clueRoundQuestions?.[page.round] ?? (rounds.length > 1 ? `Dicas da rodada ${page.round + 1}` : 'Olhem as dicas de novo'))
 
   return (
     <>
       <header className="imp-talk">
-        <div>
-          <h1>Falem alto!</h1>
-          <p>Quem tá fingindo? O host abre a votação{pages.length > 1 && <span> · Tela {at + 1} de {pages.length}</span>}</p>
-        </div>
-        {!resumed && <b role="timer" aria-label="Tempo de conversa">{Math.floor(spent / 60)}:{String(spent % 60).padStart(2, '0')}</b>}
+        <h1>Quem tá fingindo?</h1>
+        {lead && <p key={page.round} style={{ fontSize: fitText(lead, 1040, 40, 34, 20).font }}>{lead}</p>}
       </header>
-      {page && (
-        <div key={at} className="imp-table" style={{ fontSize: page.font, '--name': `${TALK.nameWidth(page.font)}px` } as CSSProperties}>
-          {page.rounds.length === 1 && <h2>{headOf(page.rounds[0])}</h2>}
-          {page.columns.map((ids, i) => (
-            <table key={i}>
-              <colgroup><col />{page.rounds.map((r) => <col key={r} />)}</colgroup>
-              <thead hidden={page.rounds.length === 1}><tr><td />{page.rounds.map((r) => <th key={r} scope="col">{headOf(r)}</th>)}</tr></thead>
-              <tbody>
-                {ids.map((id) => {
-                  const p = byId(people, id)!
-                  return (
-                    <tr key={id}>
-                      <th scope="row" style={whoStyle(p.color)}><div><TvMedal person={p} size={Math.max(30, Math.round(page.font * 1.45))} /><b>{p.nick}</b></div></th>
-                      {page.rounds.map((r) => <td key={r} className={textOf(id, r) === 'pulou' ? 'is-skip' : undefined}>{textOf(id, r)}</td>)}
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          ))}
+      {rounds.length > 1 && page && (
+        <div className="imp-rounds" role="img" aria-label={`Rodada ${rounds.indexOf(page.round) + 1} de ${rounds.length}`}>
+          {rounds.map((r) => <i key={r} className={r === page.round ? 'is-now' : undefined} />)}
         </div>
       )}
+      {page && <Seats key={at} people={page.ids.map((id) => byId(people, id)!)} textOf={(id) => said.get(`${id}:${page.round}`)} />}
     </>
   )
 }
@@ -160,17 +137,10 @@ function Discussion({ game, people, resumed, onSound }: Common) {
 // ─── Votação ──────────────────────────────────────────────────────────────────
 
 function Voting({ game, people, resumed, onSound }: Common) {
-  const { votingExpiresAt: until, votedPlayerIds: voted } = game
-  const seconds = useSecondsLeft(until)
-  // Empate reabre a votação sem mudar de fase: só o prazo dá um salto. O acerto
-  // de relógio mexe nele por milissegundos, por isso a folga.
-  const [deadline, setDeadline] = useState(until)
-  const [again, setAgain] = useState(false)
-  if (until && until !== deadline) {
-    setDeadline(until)
-    if (deadline && until - deadline > 3000) setAgain(true)
-  }
-  useEffect(() => { if (again || !resumed) onSound(again ? 'revota' : 'votacao') }, [again, resumed, onSound])
+  const { votedPlayerIds: voted, votingRound: again = 0 } = game
+  const seconds = useSecondsLeft(game.votingExpiresAt)
+  const quiet = useRef(resumed ? again : -1)
+  useEffect(() => { if (again !== quiet.current) onSound(again ? 'revota' : 'votacao') }, [again, onSound])
   const all = voted.length >= game.eligibleVoters
   useEffect(() => { if (!all && seconds && seconds <= 10) onSound('tique') }, [all, seconds, onSound])
 
@@ -189,21 +159,30 @@ function Voting({ game, people, resumed, onSound }: Common) {
 
 // ─── Holofote e máscara ───────────────────────────────────────────────────────
 
-type MaskState = 'on' | 'falls' | 'stays'
+type MaskState = 'on' | 'flies' | 'lowers'
 
+/** Máscara de vareta, segurada na frente do rosto. Ela cobre a cabeça inteira e
+ *  tem olhos próprios, então serve em qualquer rosto da galeria. */
 function Mask({ state }: { state: MaskState }) {
   return (
-    <svg className={`imp-mask is-${state}`} viewBox="0 0 100 50" aria-hidden>
-      <path fillRule="evenodd" d="M4 8C18 1 36 7 50 14 64 7 82 1 96 8 99 30 87 47 70 47 60 47 55 39 50 34 45 39 40 47 30 47 13 47 1 30 4 8ZM17 23a12 8 0 1 0 24 0 12 8 0 1 0-24 0ZM59 23a12 8 0 1 0 24 0 12 8 0 1 0-24 0Z" />
+    <svg className={`imp-mask is-${state}`} viewBox="0 0 200 300" aria-hidden>
+      <path className="imp-stick" d="M100 190V290" />
+      <path className="imp-shell" d="M100 6C158 6 194 42 194 98 194 160 152 206 100 206 48 206 6 160 6 98 6 42 42 6 100 6Z" />
+      <g className="imp-eyes" transform="translate(0 -26)">
+        <path d="M30 88C44 62 76 64 90 92 74 112 42 112 30 88Z" /><path d="M170 88C156 62 124 64 110 92 126 112 158 112 170 88Z" />
+        <path d="M62 146C82 172 124 174 146 138 138 186 76 190 62 146Z" />
+      </g>
     </svg>
   )
 }
 
 const FACES = { w: 1184, h: 440 }
 const BIG = 270
+/** Tamanho do rosto quando a máscara voa. */
+const HUGE = 350
 
 /** A luz corre pelos rostos e para em quem levou mais votos. */
-function Spotlight({ people, chosen, beat, resumed, onSound, children }: Common & { chosen: string[]; beat: Beat; children: ReactNode }) {
+function Spotlight({ people, chosen, beat, resumed, onSound, mask, children }: Common & { chosen: string[]; beat: Beat; mask?: MaskState; children: ReactNode }) {
   const [hop] = useSteps(HOP_MS)
   const running = beat === 'spot'
   const target = Math.max(0, people.findIndex((p) => p.id === chosen[0]))
@@ -218,7 +197,7 @@ function Spotlight({ people, chosen, beat, resumed, onSound, children }: Common 
         {people.map((p, i) => {
           const on = running ? i === lit : chosen.includes(p.id)
           if (zoom && on) {
-            return <TvFace key={p.id} person={p} spot={{ x: FACES.w / 2, y: FACES.h / 2 - 6, size: spots[i].size }} grow={BIG / spots[i].size} className="is-winner" />
+            return <TvFace key={p.id} person={p} spot={{ x: FACES.w / 2, y: FACES.h / 2 - 6, size: spots[i].size }} grow={(mask === 'flies' ? HUGE : BIG) / spots[i].size} className={`is-winner ${mask === 'flies' ? 'is-burst' : ''}`}>{mask && <Mask state={mask} />}</TvFace>
           }
           return <TvFace key={p.id} person={p} spot={spots[i]} className={zoom ? 'is-gone' : on ? 'is-spot' : 'is-dark'} />
         })}
@@ -238,8 +217,9 @@ function Suspect({ beat, guilty, chosen, ...rest }: Common & { beat: Beat; guilt
     else if (beat === 'verdict') onSound(guilty ? 'leva' : 'rasgou')
   }, [beat, guilty, resumed, onSound])
   return (
-    <>
-      <Spotlight {...rest} beat={beat} chosen={chosen ? [chosen.id] : []}>
+    <div className={beat !== 'verdict' ? undefined : guilty ? 'imp-guilty-now' : 'imp-clear-now'}>
+      {beat === 'verdict' && <div className="imp-flood" aria-hidden>{guilty && <i />}</div>}
+      <Spotlight {...rest} beat={beat} chosen={chosen ? [chosen.id] : []} mask={beat === 'spot' ? undefined : beat === 'ask' ? 'on' : guilty ? 'flies' : 'lowers'}>
         {beat === 'spot' ? <h1>Quem levou mais votos foi...</h1> : (
           <>
             <p>Mais votos: {chosen?.nick ?? 'quem saiu'}</p>
@@ -247,8 +227,7 @@ function Suspect({ beat, guilty, chosen, ...rest }: Common & { beat: Beat; guilt
           </>
         )}
       </Spotlight>
-      {beat !== 'spot' && <span className="imp-mask-spot"><Mask state={beat === 'ask' ? 'on' : guilty ? 'falls' : 'stays'} /></span>}
-    </>
+    </div>
   )
 }
 
@@ -322,11 +301,14 @@ function Reveal(props: Common) {
     const names = listNames(rest.map((p) => p.nick))
     const many = rest.length > 1
     return (
-      <div className="imp-stage">
+      <div className="imp-guilty-now">
+        <div className="imp-flood" aria-hidden><i /></div>
+        <div className="imp-stage">
         <div className="imp-say" aria-live="polite">
           <h1 className="imp-pop">{caught ? `${names} também ${many ? 'eram' : 'era'}!` : `${many ? 'Os impostores eram' : 'O impostor era'} ${names}`}</h1>
         </div>
-        <TvCrowd people={rest} width={FACES.w} height={FACES.h} max={BIG} className={() => 'imp-unmask'} badge={() => <Mask state="falls" />} />
+        <TvCrowd people={rest} width={FACES.w} height={FACES.h} max={BIG} className={() => 'imp-unmask'} badge={() => <Mask state="flies" />} />
+        </div>
       </div>
     )
   }
@@ -339,7 +321,7 @@ function Reveal(props: Common) {
         guesser={guesser} shaking={!open}
         title={!open ? 'E o palpite...' : guessedRight ? 'Acertou!' : guessed ? 'Errou!' : 'Sem palpite!'}
         lead={!open ? `${nick} sabia a palavra?` : guessedRight ? `${nick} virou o jogo` : 'A palavra era essa aí'}
-        card={open ? <SecretCards result={result} modeId={game.modeId} only /> : <GameCardBack modeId={game.modeId} />}
+        card={open ? <SecretCard {...secretsOf(result, game.modeId).word} modeId={game.modeId} width={270} /> : <GameCardBack modeId={game.modeId} />}
       />
     )
   }
@@ -361,28 +343,43 @@ function TieLight(props: Common & { chosen: string[]; beat: Beat; children: Reac
   return <Spotlight {...props} />
 }
 
-/** `only`: só a palavra, sem o que o impostor recebeu. */
-function SecretCards({ result, modeId, only = false }: { result: NonNullable<GameState['result']>; modeId: string; only?: boolean }) {
-  const { civilian, impostor } = result.revealSecrets ?? {}
-  const cards = modeId === 'word-hint'
-    ? [['Palavra', civilian?.word], ['Dica do impostor', impostor?.hint]]
+type Result = NonNullable<GameState['result']>
+
+/** O que estava na carta de cada lado. */
+function secretsOf({ revealSecrets }: Result, modeId: string) {
+  const { civilian, impostor } = revealSecrets ?? {}
+  const [mine, theirs] = modeId === 'word-hint'
+    ? [['A palavra era', civilian?.word], ['A dica era', impostor?.hint]]
     : [['Todo mundo tinha', civilian?.name], ['Impostor tinha', impostor?.name]]
-  return cards.slice(0, only ? 1 : 2).map(([label, value], i) => value ? (
-    <GameCard key={String(label)} modeId={modeId} dark={i === 1} label={String(label)}><CardText>{String(value)}</CardText></GameCard>
-  ) : null)
+  return { word: { label: String(mine[0]), text: String(mine[1] ?? '') }, other: { label: String(theirs[0]), text: String(theirs[1] ?? '') } }
 }
 
-const VOTES = { w: 700, h: 452 }
+/** Carta com o texto no maior tamanho em que cabe. `width` em pixels do palco. */
+function SecretCard({ label, text, modeId, width, dark }: { label: string; text: string; modeId: string; width: number; dark?: boolean }) {
+  if (!text) return null
+  const longest = Math.max(...text.split(/\s+/).map((w) => w.length))
+  // A letra da carta é mais larga que a do resto da cena.
+  const font = Math.min(fitText(text, width * 0.76, width * 0.84, Math.round(width * 0.27), 16).font, (width * 0.82) / (longest * 0.6))
+  return <GameCard modeId={modeId} dark={dark} label={label} style={{ width }}><span className="imp-secret" style={{ fontSize: font }}>{text}</span></GameCard>
+}
+
+const VOTES = { w: 500, h: 452 }
 
 function Finish({ game, people, resumed, onSound }: Common) {
   const result = game.result!
   const { winner, impostorIds } = result
   const voided = winner === 'none'
   const civ = winner === 'civilian'
+  // Atrás das cartas e dos nomes, pra festa não tapar nada.
+  const party = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     if (resumed) return
     onSound(civ ? 'coroa' : 'fim')
-    if (!voided) confetti({ disableForReducedMotion: true, particleCount: 160, spread: 100, origin: { y: 0.45 }, colors: civ ? ['#BDF04B', '#F4B53F', '#FFFFFF', '#141414'] : ['#E14B33', '#C0418A', '#FFFFFF', '#141414'] })
+    if (voided || !party.current) return
+    const burst = confetti.create(party.current, { resize: true })
+    const colors = civ ? ['#BDF04B', '#F4B53F', '#FFFFFF', '#141414'] : ['#E14B33', '#C0418A', '#FFFFFF', '#141414']
+    for (const x of [0, 1]) burst({ disableForReducedMotion: true, particleCount: 80, angle: x ? 120 : 60, spread: 60, startVelocity: 55, origin: { x, y: 0.7 }, colors })
+    return () => burst.reset()
   }, [civ, voided, resumed, onSound])
 
   const all = new Map(game.players.map((p) => [p.id, p]))
@@ -394,16 +391,21 @@ function Finish({ game, people, resumed, onSound }: Common) {
   const fit = fitGroups(groups.map((g) => g.voterIds.map(nick)), VOTES.w, VOTES.h)
   // Letra menor que 20 não se lê do sofá: aí vai uma linha por pessoa votada.
   const tight = fit.font < 20
+  const { word, other } = secretsOf(result, game.modeId)
 
   return (
     <>
+      <canvas ref={party} className="imp-party" aria-hidden />
       <header className="imp-end" aria-live="polite">
         <h1>{voided ? 'Partida anulada' : civ ? 'Civis venceram!' : impostorIds.length > 1 ? 'Impostores venceram!' : 'Impostor venceu!'}</h1>
         <p>{voided ? result.reason.split(' — ')[0] : `${names} ${impostors.length > 1 ? 'eram os impostores' : 'era o impostor'}${guess}`}</p>
       </header>
       <section className={`imp-truth ${groups.length ? '' : 'is-alone'}`}>
-        <div className="imp-cards"><SecretCards result={result} modeId={game.modeId} /></div>
-        <TvCrowd people={impostors} width={436} height={172} max={124} badge={() => <Mask state="on" />} className={() => 'imp-guilty'} />
+        <SecretCard {...word} modeId={game.modeId} width={304} />
+        <div className="imp-culprit">
+          <TvCrowd people={impostors} width={impostors.length > 1 ? 340 : 276} height={impostors.length > 1 ? 176 : 270} max={226} />
+          <SecretCard {...other} modeId={game.modeId} width={186} dark />
+        </div>
       </section>
       {groups.length > 0 && (
         <ul className={`tv-votes imp-votes ${tight ? 'is-tight' : ''}`} aria-label="Quem votou em quem" style={{ '--votes': `${VOTES.w}px`, fontSize: tight ? 20 : fit.font, gridTemplateColumns: `repeat(${tight ? 1 : fit.cols}, minmax(0, 1fr))` } as CSSProperties}>

@@ -577,6 +577,7 @@ export async function getPublicGameState(gameId: string) {
     votedPlayerIds: votes.map((v) => v.voterId),
     eligibleVoters,
     votingExpiresAt: (snap.votingExpiresAt as number | undefined) ?? null,
+    votingRound: (snap.revoteCount as number | undefined) ?? 0,
     turnExpiresAt: (snap.turnExpiresAt as number | undefined) ?? null,
     guesserId: (snap.guesserId as string | undefined) ?? null,
     guessExpiresAt: (snap.guessExpiresAt as number | undefined) ?? null,

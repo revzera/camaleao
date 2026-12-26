@@ -12,7 +12,7 @@ import { useSecondsLeft } from '@/lib/hooks/use-seconds-left'
 import type { TvSceneProps } from './scenes'
 import { rulerOf, type Mark, type Ruler } from './quem-sabe-ruler'
 import { QSM_END_STEPS, passesOf, qsmRoundSteps, type QsmResult } from './quem-sabe-timing'
-import { TvCrowd, TvMedal, whoStyle } from './tv-person'
+import { TvCrowd, TvMedal, TvNick, whoStyle } from './tv-person'
 import { TvRanking } from './tv-ranking'
 import './quem-sabe-scene.css'
 
@@ -122,7 +122,7 @@ function Guess({ person, guess, ruler, look, drop, coins, checked }: {
         {checked && <span className="tv-crown" title="Já apostou"><Check strokeWidth={4} /></span>}
         {!!coins && <span className={`qsm-coins ${coins < 0 ? 'is-loss' : ''}`}>{signed(coins)} <Coin size={22} /></span>}
       </span>
-      <span className="tv-nick" style={whoStyle(person.color)}>{person.nick}</span>
+      <TvNick person={person} width={room - 20} font={20} lines={1} />
       <b className="qsm-number" style={{ fontSize: Math.min(28, (room - 17) / (number.length * 0.61)) }}>{number}</b>
     </div>
   )
