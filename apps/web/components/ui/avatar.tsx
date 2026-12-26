@@ -16,6 +16,8 @@ interface AvatarProps {
   connected?: boolean
   ring?: boolean
   shadow?: boolean
+  /** Sempre com o fundo na cor da pessoa. Pra rosto que aparece sem o nome. */
+  disc?: boolean
   /** Rosto da galeria. Sem isto, vale o que a pessoa escolheu na sala. */
   face?: string
 }
@@ -28,6 +30,7 @@ export function Avatar({
   connected,
   ring = false,
   shadow = true,
+  disc = false,
   face,
 }: AvatarProps) {
   const chosen = useChosenFace(nick, color)
@@ -42,7 +45,7 @@ export function Avatar({
   const showFace = src !== null && loadedSrc === src
   const initial = nick[0]?.toUpperCase() ?? '?'
   // Cabeça inteira aparece solta na mesa; busto precisa do círculo na cor da pessoa.
-  const loose = showFace && isLooseHead(faceId)
+  const loose = showFace && !disc && isLooseHead(faceId)
   const fontSize = Math.round(size * 0.42)
 
   return (

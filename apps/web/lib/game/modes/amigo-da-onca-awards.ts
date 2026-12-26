@@ -34,6 +34,11 @@ export function mostVoted(votes: Record<string, string>): string[] {
   return [...counts].filter(([, n]) => n === max).map(([id]) => id)
 }
 
+export function listNames(names: string[]): string {
+  if (names.length > 3) return `${names.length} pessoas`
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : names[0] ?? ''
+}
+
 /** Prêmio só sai se o critério aconteceu e não vale pra todo mundo. */
 export function computeAwards(
   playerIds: string[],
