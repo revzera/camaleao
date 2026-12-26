@@ -232,8 +232,9 @@
 .onca-slap .onca-card { rotate: -3deg; }
 .onca-winner-faces { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: -48px 0 8px; animation: reveal-pop 0.4s ease-out 0.3s both; }
 .onca-winner-faces.is-split { margin-top: -26px; }
-.onca-voters { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-top: 2px; }
-.onca-voters small { margin-right: 4px; }
+.onca-voters { display: flex; flex-wrap: wrap; align-items: center; row-gap: 2px; margin-top: 2px; }
+.onca-voters small { flex-basis: 100%; }
+.onca-voters > span { margin-right: var(--lap, 2px); line-height: 0; }
 .onca-award { animation: reveal-pop 0.45s ease-out both; }
 .onca-fan { position: relative; height: 176px; }
 .onca-fan button { position: absolute; left: 50%; top: 12px; margin-left: -50px; width: 100px; padding: 0; border: 0; background: none; transform-origin: 50% 130%; cursor: pointer; }

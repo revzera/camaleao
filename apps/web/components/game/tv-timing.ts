@@ -25,12 +25,15 @@ export function oncaRoundSteps(round: OncaRound): number[] {
 }
 export const oncaEndSteps = (awards: number) => (awards ? [700, ...Array(awards).fill(2400)] : [])
 
+/** A onça põe a coroa e só então entra o nome. */
+const CROWN_MS = 1400
+
 /** A resposta sozinha na tela, antes do tabuleiro. */
 export const ANSWER_MS = 2800
 
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0)
 export const oncaRoundMs = (round: OncaRound) => sum(oncaRoundSteps(round)) + LAST_LOOK_MS
-export const oncaEndMs = (awards: number) => sum(oncaEndSteps(awards)) + LAST_LOOK_MS
+export const oncaEndMs = (awards: number) => sum(oncaEndSteps(awards)) + CROWN_MS + LAST_LOOK_MS
 export const pistasBoardMs = ({ goal, scores, outcome, activePlayerIds }: PistasState) =>
   ANSWER_MS + (outcome ? walkMs(goal, scores, outcome.before, activePlayerIds, outcome.doubled ? outcome.winnerId : null) : 0) + LAST_LOOK_MS
 export const PISTAS_END_MS = 3000

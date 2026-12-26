@@ -10,10 +10,11 @@ import { fiadaRoundSteps, revealAt, revealScenes } from '@/components/tv/fiada-t
 import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
 import { gainsOf, type FiadaGain } from '@/lib/game/modes/conversa-fiada-rules'
 import { MyFate } from './bait'
-import { FiadaCard, FiadaLies, FiadaScores, FiadaWord, people, type SendFiada } from './parts'
+import { FiadaCard, FiadaLies, FiadaScores, FiadaWord, type SendFiada } from './parts'
 
 const BECAUSE: Record<FiadaGain['why'], (points: number) => string> = {
-  enganou: (n) => `enganou ${people(n)}`,
+  // Quantos caíram já está no título.
+  enganou: (n) => (n === 1 ? 'ponto' : 'pontos'),
   achou: () => 'achou a verdadeira',
   sabia: () => 'sabia e escreveu a certa',
 }
