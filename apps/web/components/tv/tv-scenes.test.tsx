@@ -216,7 +216,12 @@ describe('Pistas na TV', () => {
     const won = { ...pistas, answer: 'Banana', scores, doubledIds: ['p1', 'p2'], outcome: { ...outcome, mediatorId: null, points: 8, doubled: true } }
     update({ phase: 'clueBoard', pistas: won })
     await wait(2800)
-    expect(screen.getByLabelText('Dobro valendo').closest('li')).toHaveTextContent('Bia')
+    const row = () => screen.getByLabelText('Dobro valendo').closest('li')
+    // O placar só sobe quando o boneco chega.
+    expect(row()).toHaveTextContent(/Bia2x0$/)
+    expect(screen.getByText(/anda 4 casas em dobro:\s8!$/)).toBeInTheDocument()
+    for (let i = 0; i < 12; i++) await wait(700)
+    expect(row()).toHaveTextContent(/Bia2x8$/)
     expect(pistasBoardMs(won as never)).toBe(2800 + (700 + 7 * 290 + 650) + 1300 + 900)
   })
   it('TV que voltou no meio não repete a cena, mas mostra as marcas', () => {

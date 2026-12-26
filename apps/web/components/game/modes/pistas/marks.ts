@@ -18,6 +18,12 @@ export function doubledNow(pistas: Pick<PistasState, 'doubledIds' | 'outcome'>, 
   return phase === 'clueBoard' && outcome?.doubled && outcome.winnerId ? [outcome.winnerId] : []
 }
 
+/** "4 casas em dobro: 8!" deixa claro que o 8 já é o total. */
+export function houses(points: number, doubled = false): string {
+  const count = (n: number) => `${n} ${n === 1 ? 'casa' : 'casas'}`
+  return doubled ? `${count(points / 2)} em dobro:\u00A0${points}!` : count(points)
+}
+
 /** Quem acertou com o Dobro e quantas casas anda no total. */
 export const doubledWalk = (outcome: PistasState['outcome']) =>
   (outcome?.doubled && outcome.winnerId ? { id: outcome.winnerId, points: outcome.points } : null)

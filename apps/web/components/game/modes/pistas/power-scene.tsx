@@ -9,7 +9,7 @@ import { PowerCard } from './card-art'
 import { DoubleScene } from './double'
 import { ExtraScene } from './extra'
 import { FrostStorm } from './frost'
-import { PeekScene } from './peek'
+import { MyPeekScene, PeekScene, type PeekedClue } from './peek'
 import { POWER_NAMES } from './power-names'
 import { Face } from './stage'
 import { SwapScene } from './swap'
@@ -47,7 +47,7 @@ export function PowerScene({ cast, pistas, players, meId, size, onSound }: {
   const id = affectedId(cast.used)
   const scene = { person: players.find((p) => p.id === id) ?? GONE, mine: id === meId, size }
   switch (power) {
-    case 'congela': return <FrostStorm {...scene} ms={SCENE_MS} />
+    case 'congela': return <FrostStorm {...scene} size={Math.round(size * 1.4)} ms={SCENE_MS} />
     case 'trocar': return <SwapScene {...scene} before={cast.before} after={pistas} />
     case 'extra': return <ExtraScene {...scene} />
     case 'secreta': return <PeekScene {...scene} />
@@ -60,14 +60,21 @@ const BUZZ: Record<Power, number[]> = {
   congela: [40, 60, 40, 60, 220], trocar: [30, 40, 30, 40, 90], extra: [0, 500, 120], secreta: [25, 80, 25], dobro: [0, 550, 200, 40, 60],
 }
 
-/** No celular. Com TV o show é lá: aqui só passa pra quem o poder pegou, e a
- *  pista secreta vai direto pra revelação dela. */
-export function PhonePower({ cast, pistas, players, meId, onTv, onSound }: {
+function MyPeek({ clue, onShown, onSound }: { clue: PeekedClue | null; onShown: (spot: number) => void; onSound: (sound: GameSound) => void }) {
+  useHitSound('secreta', onSound)
+  return <MyPeekScene clue={clue} size={PHONE_FACE} onShown={onShown} />
+}
+
+/** No celular. Com TV o show é lá: aqui só passa pra quem o poder pegou. */
+export function PhonePower({ cast, pistas, players, meId, onTv, clue, onClueShown, onSound }: {
   cast: Cast
   pistas: PistasState
   players: Player[]
   meId: string
   onTv: boolean
+  /** A pista que ESTA pessoa acabou de espiar, do pedido privado dela. */
+  clue: PeekedClue | null
+  onClueShown: (spot: number) => void
   onSound: (sound: GameSound) => void
 }) {
   const { used, acting } = cast
@@ -75,12 +82,12 @@ export function PhonePower({ cast, pistas, players, meId, onTv, onSound }: {
   useEffect(() => {
     if (acting && mine) try { navigator.vibrate?.(BUZZ[used.power]) } catch { /* sem suporte */ }
   }, [acting, mine, used.power])
-  if (onTv && (!mine || !acting || used.power === 'secreta')) return null
+  if (onTv && (!mine || !acting)) return null
   const user = players.find((p) => p.id === used.playerId)
   const target = players.find((p) => p.id === used.targetId)
   return (
     <div className="pow-screen" role="status">
-      {acting ? <PowerScene cast={cast} pistas={pistas} players={players} meId={meId} size={PHONE_FACE} onSound={onSound} /> : (
+      {acting && mine && used.power === 'secreta' ? <MyPeek clue={clue} onShown={onClueShown} onSound={onSound} /> : acting ? <PowerScene cast={cast} pistas={pistas} players={players} meId={meId} size={PHONE_FACE} onSound={onSound} /> : (
         <div className="pow-screen-card">
           {user && <Face person={user} size={84} className="is-user" />}
           <PowerCard power={used.power} />

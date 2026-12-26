@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Check, Copy, Hourglass, Layers, SkipForward, Snowflake, Undo2, X } from 'lucide-react'
 import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
@@ -103,16 +103,21 @@ export function PhasePistasTable({ pistas, phase, players, mine, meId, isHost, l
   const lastPower = pistas.powerLog.at(-1)
 
   // Usaram uma carta de poder agora.
-  const cast = useCast(pistas, onTv ? CARD_MS : PHONE_CARD_MS)
+  const cast = useCast(pistas, onTv ? CARD_MS : PHONE_CARD_MS, meId)
   /** A marca só gruda no nome quando a cena termina. */
   const holdId = cast && affectedId(cast.used)
   // A pista espiada chega depois do estado. As que já estavam aqui não abrem de novo.
   const peeked = mine ? mine.peeked.map((c) => c.spot) : null
+  const [shownSpots, setShownSpots] = useState<number[]>([])
+  const showSpot = useCallback((spot: number) => setShownSpots((spots) => (spots.includes(spot) ? spots : [...spots, spot])), [])
   const [knownSpots, setKnownSpots] = useState<number[] | null>(peeked)
   if (peeked && !knownSpots) setKnownSpots(peeked)
-  if (peeked?.length === 0 && knownSpots?.length) setKnownSpots([])
+  if (peeked?.length === 0 && knownSpots?.length) { setKnownSpots([]); setShownSpots([]) }
   const freshSpots = peeked && knownSpots ? peeked.filter((spot) => !knownSpots.includes(spot)) : []
-  const peekHeld = !onTv && cast?.used.power === 'secreta'
+  // A que a cena já mostrou não precisa abrir de novo no lugar dela.
+  const peeking = cast?.used.power === 'secreta' && cast.used.playerId === meId
+  const freshClue = peeking ? mine?.peeked.findLast((c) => freshSpots.includes(c.spot)) ?? null : null
+  const peekClass = (spot: number) => (spot === freshClue?.spot ? 'is-new is-held' : freshSpots.includes(spot) && !shownSpots.includes(spot) ? 'is-new' : undefined)
 
   // O que muda quem chuta. Pro mediador é a parte que ele precisa vigiar.
   const notices: { icon: typeof Snowflake; text: string }[] = []
@@ -143,7 +148,7 @@ export function PhasePistasTable({ pistas, phase, players, mine, meId, isHost, l
   return (
     <div className="phase pis-phase">
       {frozenNow(pistas, phase).includes(meId) && <FrostEdges still />}
-      {cast && <PhonePower key={cast.key} cast={cast} pistas={pistas} players={players} meId={meId} onTv={onTv} onSound={onSound} />}
+      {cast && <PhonePower key={cast.key} cast={cast} pistas={pistas} players={players} meId={meId} onTv={onTv} clue={freshClue} onClueShown={showSpot} onSound={onSound} />}
       {!isMediator && standings}
 
       {pistas.voided && picking && (
@@ -161,7 +166,7 @@ export function PhasePistasTable({ pistas, phase, players, mine, meId, isHost, l
 
       {mine && mine.peeked.length > 0 && (
         <ul className="pis-peeked" aria-label="Só você vê">
-          {mine.peeked.map((c) => <li key={c.spot} className={freshSpots.includes(c.spot) ? `is-new ${peekHeld ? 'is-held' : ''}` : undefined}><PeekCover /><small>Só você vê</small><b>{c.spot + 1}</b><span>{c.text}</span></li>)}
+          {mine.peeked.map((c) => <li key={c.spot} className={peekClass(c.spot)}><PeekCover /><small>Só você vê</small><b>{c.spot + 1}</b><span>{c.text}</span></li>)}
         </ul>
       )}
 

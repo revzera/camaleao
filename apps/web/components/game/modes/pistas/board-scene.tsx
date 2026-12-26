@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { Avatar } from '@/components/ui/avatar'
 import type { Person } from '@/components/table/table-ring'
 import { reducedMotion } from '@/components/game/modes/amigo-da-onca/parts'
@@ -24,7 +24,7 @@ const put = ({ x, y }: Spot, size: number): CSSProperties => ({ left: x, top: y,
  * Com `before`, cada boneco sai de lá e vai casa por casa até `scores`, um de cada vez.
  * `explore` liga os botões de quem está com o celular na mão: achar alguém e arrastar.
  */
-export function PistasBoardScene({ goal, scores, before, doubled, people, pawns = {}, meId, explore = false, onHop, onDouble, onArrive }: {
+export function PistasBoardScene({ goal, scores, before, doubled, people, pawns = {}, meId, explore = false, note, onHop, onDouble, onReach, onArrive }: {
   goal: number
   scores: Record<string, number>
   before?: Record<string, number>
@@ -37,6 +37,10 @@ export function PistasBoardScene({ goal, scores, before, doubled, people, pawns 
   explore?: boolean
   onHop?: () => void
   onDouble?: () => void
+  /** Na TV: o recado do canto. O nome do cômodo entra embaixo dele, longe de quem anda. */
+  note?: ReactNode
+  /** Esta pessoa chegou na casa dela. */
+  onReach?: (id: string) => void
   onArrive?: () => void
 }) {
   const box = useRef<HTMLDivElement>(null)
@@ -75,8 +79,10 @@ export function PistasBoardScene({ goal, scores, before, doubled, people, pawns 
   const strike = now && doubled?.id === now.mover.id ? strikeAt(now.mover, doubled.points) : null
   const striking = strike !== null && now?.done === strike && hops < total
 
-  const callbacks = useRef({ onHop, onDouble, onArrive })
-  useEffect(() => { callbacks.current = { onHop, onDouble, onArrive } }, [onHop, onDouble, onArrive])
+  const callbacks = useRef({ onHop, onDouble, onReach, onArrive })
+  useEffect(() => { callbacks.current = { onHop, onDouble, onReach, onArrive } }, [onHop, onDouble, onReach, onArrive])
+  const reaching = now && now.done === now.mover.to - now.mover.from - 1 ? now.mover.id : null
+  const everyone = movers.map((m) => m.id).join()
   useEffect(() => {
     if (hops >= total) return
     const jump = reducedMotion()
@@ -85,10 +91,12 @@ export function PistasBoardScene({ goal, scores, before, doubled, people, pawns 
       setHops(next)
       if (jump) setRested(true)
       else callbacks.current.onHop?.()
+      if (jump) everyone.split(',').forEach((id) => callbacks.current.onReach?.(id))
+      else if (reaching) callbacks.current.onReach?.(reaching)
       if (next === total) callbacks.current.onArrive?.()
     }, jump ? 0 : (startsNext ? WAIT_MS : HOP_MS) + (striking ? DOUBLE_MS : 0))
     return () => clearTimeout(t)
-  }, [hops, total, startsNext, striking])
+  }, [hops, total, startsNext, striking, reaching, everyone])
   useEffect(() => { if (striking && !reducedMotion()) callbacks.current.onDouble?.() }, [striking])
   const arrived = total > 0 && hops >= total
   useEffect(() => {
@@ -142,6 +150,7 @@ export function PistasBoardScene({ goal, scores, before, doubled, people, pawns 
   if (me && !chips.includes(me)) chips[chips.length - 1] = me
   const roomAt = focus ? rooms[at.get(focus)!] : null
   const outside = focus !== null && at.get(focus) === 0
+  const room = roomAt && <span className="pis-room" key={outside ? 'fora' : roomAt}>{outside ? 'Jardim' : roomAt}</span>
   const target = walking && now && !arrived ? houses[now.mover.to] : null
 
   return (
@@ -194,7 +203,7 @@ export function PistasBoardScene({ goal, scores, before, doubled, people, pawns 
           )
         })}
       </div>
-      {roomAt && <span className="pis-room" key={outside ? 'fora' : roomAt}>{outside ? 'Jardim' : roomAt}</span>}
+      {note ? <div className="pis-corner">{note}{room}</div> : room}
       {explore && !walking && (
         <div className="pis-chips" role="group" aria-label="Quem está onde">
           {focus && <button type="button" onClick={() => look(null)}>Ver tudo</button>}

@@ -8,11 +8,9 @@ import { pistasBoardMs } from '@/components/game/tv-timing'
 import { TvHold } from '@/components/game/tv-watch'
 import type { PistasState } from '@/lib/game/modes/pistas'
 import { PistasBoardScene } from './board-scene'
-import { doubledWalk } from './marks'
+import { doubledWalk, houses } from './marks'
 import { PawnButton } from './pawn-picker'
 import type { SendMove } from './phase-table'
-
-const houses = (n: number) => `${n} ${n === 1 ? 'casa' : 'casas'}`
 
 export function PhasePistasBoard({ pistas, players, meId, isHost, loading, onMove, onSound, onTv = false }: {
   pistas: PistasState
@@ -39,7 +37,7 @@ export function PhasePistasBoard({ pistas, players, meId, isHost, loading, onMov
         <h2>{outcome.answer}</h2>
         <p>
           {outcome.winnerId
-            ? <><b>{nick(outcome.winnerId)}</b> acertou com {outcome.opened} {outcome.opened === 1 ? 'pista' : 'pistas'} e anda <b>{houses(outcome.points)}</b>{outcome.doubled ? ', em dobro' : ''}.</>
+            ? <><b>{nick(outcome.winnerId)}</b> acertou com {outcome.opened} {outcome.opened === 1 ? 'pista' : 'pistas'} e anda <b>{houses(outcome.points, outcome.doubled)}</b>{!outcome.doubled && '.'}</>
             : outcome.contestLostBy ? <>{outcome.contestLostBy === meId ? 'O seu chute' : <>O chute de <b>{nick(outcome.contestLostBy)}</b></>} não valeu. Ninguém anda.</> : 'Ninguém acertou.'}
           {outcome.mediatorId && <> <b>{nick(outcome.mediatorId)}</b>, na mediação, anda <b>{houses(outcome.mediatorPoints)}</b>.</>}
         </p>

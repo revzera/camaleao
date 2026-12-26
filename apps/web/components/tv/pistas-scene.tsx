@@ -1,17 +1,18 @@
 'use client'
 
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ThumbsDown, ThumbsUp, X } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import type { Player } from '@/components/game/game-types'
 import { useBoardImage } from '@/components/game/modes/pistas/board-image'
 import { boardArt } from '@/components/game/modes/pistas/board-layout'
+import { moversOf } from '@/components/game/modes/pistas/board-walk'
 import { PistasBoardScene } from '@/components/game/modes/pistas/board-scene'
 import { PistasCardScene, themeName } from '@/components/game/modes/pistas/card-scene'
 import { PowerCard } from '@/components/game/modes/pistas/card-art'
 import { useIce } from '@/components/game/modes/pistas/frost'
 import { frozenNow } from '@/components/game/modes/pistas/ice'
-import { doubledNow, doubledWalk, extraNow } from '@/components/game/modes/pistas/marks'
+import { doubledNow, doubledWalk, extraNow, houses } from '@/components/game/modes/pistas/marks'
 import { POWER_NAMES } from '@/components/game/modes/pistas/power-names'
 import { PowerScene, affectedId } from '@/components/game/modes/pistas/power-scene'
 import { PowerTags } from '@/components/game/modes/pistas/power-tags'
@@ -25,7 +26,6 @@ import type { TvSceneProps } from './scenes'
 import { TvMedal, whoStyle } from './tv-person'
 import { TvRanking } from './tv-ranking'
 
-const houses = (n: number) => `${n} ${n === 1 ? 'casa' : 'casas'}`
 
 function inOrder(pistas: PistasState, players: Player[]) {
   return players.filter((p) => pistas.activePlayerIds.includes(p.id)).sort((a, b) => (pistas.scores[b.id] ?? 0) - (pistas.scores[a.id] ?? 0))
@@ -178,8 +178,14 @@ function Board({ pistas, players, resumed, onSound }: Common) {
   const double = useCallback(() => onSound('raio'), [onSound])
   const people = inOrder(pistas, players)
   const ice = useIce(frozenNow(pistas, 'clueBoard'))
+  // O placar só sobe quando o boneco chega. A lista do tabuleiro não muda de ordem.
+  const [there, setThere] = useState<string[]>([])
+  const reach = useCallback((id: string) => setThere((ids) => [...ids, id]), [])
+  const walking = resumed ? [] : moversOf(pistas.goal, pistas.scores, outcome.before, people.map((p) => p.id)).filter((m) => !there.includes(m.id))
+  const shown = { ...pistas.scores, ...Object.fromEntries(walking.map((m) => [m.id, outcome.before[m.id] ?? 0])) }
+  const ranking = [...people].sort((a, b) => (shown[b.id] ?? 0) - (shown[a.id] ?? 0))
   const text = outcome.winnerId
-    ? `${nick(outcome.winnerId)} acertou com ${outcome.opened} ${outcome.opened === 1 ? 'pista' : 'pistas'} e anda ${houses(outcome.points)}${outcome.doubled ? ', em dobro' : ''}`
+    ? `${nick(outcome.winnerId)} acertou com ${outcome.opened} ${outcome.opened === 1 ? 'pista' : 'pistas'} e anda ${houses(outcome.points, outcome.doubled)}`
     : outcome.contestLostBy ? `O chute de ${nick(outcome.contestLostBy)} não valeu. Ninguém anda` : 'Ninguém acertou'
   const mediator = outcome.mediatorId ? `${nick(outcome.mediatorId)}, na mediação, anda ${houses(outcome.mediatorPoints)}` : null
 
@@ -196,9 +202,9 @@ function Board({ pistas, players, resumed, onSound }: Common) {
   }
   return (
     <div className="tv-board">
-      <PistasBoardScene pawns={pistas.pawns} goal={pistas.goal} scores={pistas.scores} before={resumed ? undefined : outcome.before} doubled={doubledWalk(outcome)} people={people} onHop={hop} onDouble={double} />
-      <div className="tv-board-note"><h2>{outcome.answer}</h2><p>{text}.</p>{mediator && <p>{mediator}.</p>}</div>
-      <div className="tv-board-rank"><TvRanking label="Posições" people={people} value={(id) => pistas.scores[id] ?? 0} mark={ice} tag={(id) => <PowerTags extra={false} doubled={doubledNow(pistas, 'clueBoard').includes(id)} />} /></div>
+      <PistasBoardScene pawns={pistas.pawns} goal={pistas.goal} scores={pistas.scores} before={resumed ? undefined : outcome.before} doubled={doubledWalk(outcome)} people={people} onHop={hop} onDouble={double} onReach={reach}
+        note={<div className="tv-board-note"><h2>{outcome.answer}</h2><p>{text}{!text.endsWith('!') && '.'}</p>{mediator && <p>{mediator}.</p>}</div>} />
+      <div className="tv-board-rank"><TvRanking label="Posições" people={ranking} value={(id) => shown[id] ?? 0} mark={ice} tag={(id) => <PowerTags extra={false} doubled={doubledNow(pistas, 'clueBoard').includes(id)} />} /></div>
     </div>
   )
 }

@@ -10,10 +10,14 @@
 .pow-tags .pow-sparks { z-index: 3; left: 0; right: 0; top: -9%; width: 100%; height: 118%; }
 @keyframes pow-tag { from { transform: scale(2.600) rotate(-30deg); opacity: 0; } }
 
-.tv-ranking.is-many .pow-tag { --tag: 25px; }
-.tv-ranking.is-many .pow-tags { gap: 1px; margin-right: -2px; }
-.tv-ranking.is-many .pow-tag:has(em) { margin-right: 0; }
-.tv-ranking.is-many .pow-tag em { display: none; }
+/* Mesa cheia: sem faísca, e as marcas vão pro canto do rosto pra sobrar nome. */
+.tv-ranking.is-many .pow-tags { position: absolute; z-index: 4; left: 0; top: 0; width: 40px; height: 100%; }
+.tv-ranking.is-many .pow-sparks, .tv-ranking.is-many .pow-tag:has(em) svg { display: none; }
+.tv-ranking.is-many .pow-tag { --tag: 23px; position: absolute; right: -2px; bottom: -3px; margin: 0; }
+.tv-ranking.is-many .pow-tag:has(em) { right: auto; left: -8px; top: -3px; width: auto; height: auto; }
+.tv-ranking.is-many .pow-tag em { position: static; display: block; font-size: 15px; line-height: 1.2; }
+/* No celular a faísca fica do lado de fora: o número é logo na borda. */
+.pis-standings .pow-sparks { top: -18%; height: 136%; }
 .pis-standings .pow-tag { --tag: 25px; }
 .pis-standings .pow-tag:has(em) { margin-right: 6px; }
 /* Do lado do que a pessoa tem que fazer, quando o placar está na TV. */
