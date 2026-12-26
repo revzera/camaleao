@@ -32,7 +32,7 @@ export function rulerOf(marks: Mark[], people: number, answer: number | null): R
   const values = [...new Set(sorted.map((m) => m.guess))]
   return {
     spots, crowd, room,
-    size: Math.min(96, room * 0.74),
+    size: Math.min(crowd ? 68 : 92, room * 0.74),
     answerX: answer === null ? null : at(before),
     stopAfter: (n) => (n <= 0 ? 36 : at(sorted.filter((m) => m.guess <= values[n - 1]).length - 0.5)),
   }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { GameState } from '@/components/game/game-types'
 import { PhaseBetting } from '@/components/game/modes/quem-sabe-mais/phase-betting'
 import { PhaseGuessing } from '@/components/game/modes/quem-sabe-mais/phase-guessing'
@@ -32,7 +32,7 @@ function reveal(step: number, { guesses = GUESSES as Record<string, number>, ans
     phase: 'roundReveal', qsmRevealOrder: ids, qsmRevealStep: step, qsmScoringMode: closest ? 'closest-farthest' : 'coins',
     qsmCurrentRoundResult: {
       questionId: 'q', questionText: 'Quantos ossos?', unit: 'ossos', answer: full ? answer : null, bets: full ? bets : null,
-      playerResults: ranked.map((r, i) => (i < step ? r : { playerId: r.playerId, guess: null, qualified: null, place: null, coins: null })),
+      playerResults: ranked.map((r, i) => (full ? r : { playerId: r.playerId, guess: i < step ? r.guess : null, qualified: null, place: null, coins: null })),
     },
   })
 }
@@ -101,6 +101,18 @@ describe('palpite e aposta na TV', () => {
   })
 })
 
+describe('pilha de fichas na aposta', () => {
+  const betting = (done: string[]) => game({ phase: 'betting', qsmCurrentRoundGuesses: { p0: 90, p1: 5, p2: 3 }, qsmBettedPlayerIds: done })
+  const chips = (c: HTMLElement) => [...c.querySelectorAll('.qsm-chip')].map((x) => [x.getAttribute('title'), x.classList.contains('is-thrown')])
+  it('cada aposta joga uma ficha, na ordem em que chegou, e o resto fica vazio', () => {
+    const { container, update } = show(betting(['p2']), true)
+    expect(chips(container)).toEqual([['Caio apostou', false]])
+    expect(container.querySelectorAll('.qsm-chip-spot')).toHaveLength(2)
+    update(betting(['p0', 'p2']))
+    expect(chips(container)).toEqual([['Caio apostou', false], ['Ana apostou', true]])
+  })
+})
+
 describe('revelação na TV', () => {
   it('cada toque do host pousa um palpite, sem entregar quem passou', () => {
     const { onRuler, update, container } = show(reveal(0))
@@ -108,7 +120,7 @@ describe('revelação na TV', () => {
     update(reveal(1))
     update(reveal(2))
     expect(onRuler()).toEqual(['Ana80', 'Bia95'])
-    expect(container.querySelector('.is-out, .is-best, .qsm-answer, .qsm-coins')).toBeNull()
+    expect(container.querySelector('.is-out, .is-best, .qsm-answer, .qsm-prize')).toBeNull()
   })
   it('a resposta anda, para, quem passou cai e só então saem as moedas, no tempo que o celular espera', async () => {
     const state = reveal(3)
@@ -119,10 +131,11 @@ describe('revelação na TV', () => {
     for (const ms of steps.slice(0, -2)) { expect(container.querySelector('.is-out')).toBeNull(); expect(container).not.toHaveTextContent('100'); await wait(ms) }
     expect(container.querySelector('.qsm-answer')).toHaveTextContent('100')
     expect(container.querySelector('.is-out')).toHaveTextContent('Caio')
-    expect(container.querySelector('.qsm-coins')).toBeNull()
+    expect(container.querySelector('.qsm-prize')).toBeNull()
     await wait(steps.at(-2)!)
     expect(screen.getByText('Bia chegou mais perto')).toBeInTheDocument()
     expect(container.querySelector('.is-best')).toHaveTextContent('Bia')
+    expect([...container.querySelectorAll('.qsm-prize')].map(textOf)).toEqual(['2º +3 ', '1º +5 '])
     expect(sounds()).toEqual(['aberto', 'aberto', 'tique', 'tique', 'suspense', 'aberto', 'leva'])
     expect(qsmRoundMs(state.qsmCurrentRoundResult!)).toBeGreaterThan(steps.reduce((a, b) => a + b, 0))
   })
@@ -139,7 +152,7 @@ describe('revelação na TV', () => {
   it('no mais perto e mais longe ninguém cai, e o mais longe perde', () => {
     const { container } = show(reveal(3, { closest: true }), true)
     expect(container.querySelector('.is-out')).toBeNull()
-    expect(container.querySelector('.is-worst')).toHaveTextContent('−1')
+    expect(container.querySelector('.is-worst')).toHaveTextContent('Longe −1')
   })
   it('quem não mandou número aparece pelo nome', () => {
     show(reveal(3, { guesses: { p0: 80 } }), true)
@@ -191,6 +204,34 @@ describe('celular com a TV ligada', () => {
     expect(screen.getByRole('button', { name: 'Revelar Caio e a resposta' })).toBeInTheDocument()
     rerender(card(reveal(2), false))
     expect(screen.queryByRole('button')).toBeNull()
+  })
+  const swipe = (el: Element, up: number, type = 'pointerUp' as 'pointerUp' | 'pointerCancel') => {
+    fireEvent.pointerDown(el, { clientX: 100, clientY: 400 })
+    fireEvent.pointerMove(el, { clientX: 100, clientY: 400 - up })
+    fireEvent[type](el, { clientX: 100, clientY: 400 - up })
+  }
+  const hand = (onAdvance: () => unknown) => render(<PhaseRoundReveal game={reveal(1)} isHost onAdvance={onAdvance} loading={false} onTv />).container
+  const topCard = (c: HTMLElement) => c.querySelector('.qsm-hand-card:not(.is-next)')!
+
+  it('a carta vai pra TV arrastando pra cima ou tocando, uma vez só', async () => {
+    for (const up of [150, 0]) {
+      const onAdvance = vi.fn(async () => true)
+      const container = hand(onAdvance)
+      expect(topCard(container)).toHaveTextContent('Bia')
+      await act(async () => { swipe(topCard(container), up); swipe(topCard(container), up) })
+      expect(onAdvance).toHaveBeenCalledTimes(1)
+      expect(topCard(container)).toHaveClass('is-gone')
+    }
+  })
+  it('pra baixo ou cancelado não joga, e a carta volta se o servidor recusar', async () => {
+    const onAdvance = vi.fn(async () => false)
+    const container = hand(onAdvance)
+    swipe(topCard(container), -150)
+    swipe(topCard(container), 150, 'pointerCancel')
+    expect(onAdvance).not.toHaveBeenCalled()
+    await act(async () => { swipe(topCard(container), 150) })
+    expect(onAdvance).toHaveBeenCalledTimes(1)
+    expect(topCard(container)).not.toHaveClass('is-gone')
   })
   it('espera a TV revelar e devolve o botão ao host', async () => {
     const state = reveal(3)

@@ -1,5 +1,6 @@
 'use client'
 
+import { TossCard } from '@/components/game/modes/quem-sabe-mais/toss-card'
 import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import { Coin } from '@/components/ui/coin'
@@ -11,7 +12,8 @@ import { qsmRoundMs } from '@/components/tv/quem-sabe-timing'
 interface Props {
   game: GameState
   isHost: boolean
-  onAdvance: () => void
+  /** Devolve `false` se o servidor recusou: a carta volta pra mão. */
+  onAdvance: () => unknown
   loading: boolean
 }
 
@@ -25,17 +27,18 @@ export function PhaseRoundReveal({ onTv = false, ...props }: Props & { onTv?: bo
 
   const order = game.qsmRevealOrder ?? []
   const step = game.qsmRevealStep ?? 0
-  const next = game.players.find((p) => p.id === order[step])?.nick ?? 'quem saiu'
+  if (!isHost) return <div className="phase phase--fill"><LookAtTv>O host está abrindo os palpites.</LookAtTv></div>
+  const last = step === order.length - 1
+  const person = (id?: string) => game.players.find((p) => p.id === id) ?? { nick: 'Quem saiu', color: '#141414' }
   return (
     <div className="phase phase--fill">
-      <LookAtTv>{isHost ? 'Você abre os palpites, um por um.' : 'O host está abrindo os palpites.'}</LookAtTv>
-      {isHost && (
-        <ActionBar>
-          <button type="button" className="cml-btn cml-btn--accent cml-btn--big" onClick={onAdvance} disabled={loading}>
-            Revelar {next}{step === order.length - 1 && ' e a resposta'}
-          </button>
-        </ActionBar>
-      )}
+      <p className="phase-round">Palpite {step + 1} de {order.length}</p>
+      <TossCard key={step} person={person(order[step])} next={last ? undefined : person(order[step + 1])} hint={last ? 'Arraste a última pra TV' : 'Arraste pra jogar na TV'} disabled={loading} onToss={onAdvance} />
+      <ActionBar>
+        <button type="button" className="cml-btn cml-btn--accent cml-btn--big" onClick={onAdvance} disabled={loading}>
+          Revelar {person(order[step]).nick}{last && ' e a resposta'}
+        </button>
+      </ActionBar>
     </div>
   )
 }

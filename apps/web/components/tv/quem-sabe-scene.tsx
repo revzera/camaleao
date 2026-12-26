@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Check, Crown, Timer } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import { Coin } from '@/components/ui/coin'
@@ -10,7 +10,7 @@ import { formatNumber } from '@/lib/format-number'
 import { listNames } from '@/lib/game/modes/amigo-da-onca-awards'
 import { useSecondsLeft } from '@/lib/hooks/use-seconds-left'
 import type { TvSceneProps } from './scenes'
-import { rulerOf, type Mark, type Ruler } from './quem-sabe-ruler'
+import { RULER_W, rulerOf, type Mark, type Ruler } from './quem-sabe-ruler'
 import { QSM_END_STEPS, passesOf, qsmRoundSteps, type QsmResult } from './quem-sabe-timing'
 import { TvCrowd, TvMedal, whoStyle } from './tv-person'
 import { TvRanking } from './tv-ranking'
@@ -92,19 +92,22 @@ function Guessing({ game, resumed, onSound }: TvSceneProps) {
 
 /** Alturas no palco: os palpites pousam em cima da linha e quem passa cai embaixo. */
 const LINE_Y = 456
+/** Com gente embaixo da linha, sobe um pouco pra caber a colocação no pé. */
+const CROWD_LINE_Y = 444
 const LINE_GAP = 42
 
 type Look = 'out' | 'best' | 'worst' | 'passed' | null
 
 /** Uma pessoa na régua: rosto, nome e o número que ela chutou. */
-function Guess({ person, guess, ruler, look, drop, coins, checked }: {
+function Guess({ person, guess, ruler, look, drop, prize, checked }: {
   person: Player
   guess: number
   ruler: Ruler
   look: Look
   /** Espera antes de pousar, em ms. Nulo: já estava aqui. */
   drop: number | null
-  coins?: number
+  /** Colocação e moedas, só depois da resposta. */
+  prize?: { label: string; coins: number } | null
   checked?: boolean
 }) {
   const { x, below } = ruler.spots[person.id]
@@ -112,18 +115,19 @@ function Guess({ person, guess, ruler, look, drop, coins, checked }: {
   const fell = look === 'out' && !crowd
   const height = size + 60
   const number = formatNumber(guess)
+  const line = crowd ? CROWD_LINE_Y : LINE_Y
   const down = below || fell
   return (
     <div
       className={`qsm-p ${below ? 'is-below' : ''} ${drop === null ? '' : 'is-landing'} ${look ? `is-${look}` : ''} ${fell ? 'is-fallen' : ''}`}
-      style={{ left: x, top: down ? LINE_Y + LINE_GAP + (fell ? 10 : 0) : LINE_Y - LINE_GAP - height, height, width: room - 6, animationDelay: `${drop ?? 0}ms` } as CSSProperties}
+      style={{ left: x, top: down ? line + LINE_GAP + (fell ? 10 : 0) : line - LINE_GAP - height, height, width: room - 6, animationDelay: `${drop ?? 0}ms` } as CSSProperties}
     >
       <span className="qsm-face"><TvMedal person={person} size={size} />
         {checked && <span className="tv-crown" title="Já apostou"><Check strokeWidth={4} /></span>}
-        {!!coins && <span className={`qsm-coins ${coins < 0 ? 'is-loss' : ''}`}>{signed(coins)} <Coin size={22} /></span>}
       </span>
       <span className="tv-nick" style={whoStyle(person.color)}>{person.nick}</span>
       <b className="qsm-number" style={{ fontSize: Math.min(28, (room - 17) / (number.length * 0.61)) }}>{number}</b>
+      {prize && <span className={`qsm-prize ${prize.coins < 0 ? 'is-loss' : ''}`} style={{ fontSize: room < (prize.label.length > 2 ? 150 : 125) ? 21 : 25 }}><b>{prize.label}</b> {signed(prize.coins)} <Coin size={20} /></span>}
     </div>
   )
 }
@@ -147,18 +151,61 @@ function Betting({ game, resumed, onSound }: TvSceneProps) {
   const [still] = useState(resumed)
   useEffect(() => { if (!resumed) onSound('votacao') }, [resumed, onSound])
   useDoneSound(done.length, onSound)
+  const line = ruler.crowd ? CROWD_LINE_Y : LINE_Y
   return (
     <>
       <Question text={text} unit={game.currentQuestionUnit} />
       <div className="qsm-verdict"><h2>Quem vence a final? Apostem no celular</h2></div>
       <div className="qsm-ruler">
-        <span className="qsm-line" style={{ top: LINE_Y }} />
+        <span className="qsm-line" style={{ top: line }} />
         {here.map((p) => (
           <Guess key={p.id} person={p} guess={guesses[p.id]} ruler={ruler} look={null} checked={done.includes(p.id)} drop={still ? null : 300 + inLine.indexOf(p.id) * 110} />
         ))}
       </div>
+      {!ruler.crowd && <ChipPile people={players} doneIds={done} startX={(id) => ruler.spots[id]?.x ?? RULER_W / 2} />}
       <p className={ruler.crowd ? 'qsm-foot' : 'qsm-bet-count'}>{doneText(players, done, 'apostaram', 'apostar')}</p>
     </>
+  )
+}
+
+const CHIP = 84
+const PILE_X = 780
+/** Fichas em cima de fichas: a fileira de baixo é a maior. */
+function pileSpots(count: number) {
+  const bottom = Math.min(count, Math.ceil((count + 1) / 2))
+  return Array.from({ length: count }, (_, i) => {
+    const up = i >= bottom
+    const inRow = up ? count - bottom : bottom
+    const k = up ? i - bottom : i
+    return { x: PILE_X + (k - (inRow - 1) / 2) * (CHIP + 10), y: up ? 530 : 606, turn: ((i * 47) % 30) - 15 }
+  })
+}
+
+/** Quem apostou joga a sua ficha. Em quem e quanto, só depois da resposta. */
+function ChipPile({ people, doneIds, startX }: { people: Player[]; doneIds: string[]; startX: (id: string) => number }) {
+  // Na ordem em que chegaram: o servidor não guarda a ordem das apostas.
+  const [order, setOrder] = useState(doneIds)
+  const fresh = doneIds.filter((id) => !order.includes(id))
+  if (fresh.length > 0) setOrder([...order, ...fresh])
+  const [already] = useState(() => new Set(doneIds))
+  const thrown = order.filter((id) => doneIds.includes(id))
+  return (
+    <div className="qsm-pile">
+      {pileSpots(people.length).map(({ x, y, turn }, i) => {
+        const person = people.find((p) => p.id === thrown[i])
+        return (
+          <Fragment key={i}>
+            {!person && <span className="qsm-chip-spot" style={{ left: x, top: y, width: CHIP, height: CHIP }} />}
+            {person && (
+              <span
+                key={person.id} className={`qsm-chip ${already.has(person.id) ? '' : 'is-thrown'}`} title={`${person.nick} apostou`}
+                style={{ ...whoStyle(person.color), left: x, top: y, width: CHIP, height: CHIP, rotate: `${turn}deg`, '--from-x': `${startX(person.id) - x}px`, '--from-y': `${300 - y}px` } as CSSProperties}
+              ><TvMedal person={person} size={CHIP - 24} /></span>
+            )}
+          </Fragment>
+        )
+      })}
+    </div>
   )
 }
 
@@ -230,6 +277,12 @@ function Reveal({ game, result, resumed, onSound }: TvSceneProps & { result: Qsm
     if (winners.includes(r)) return 'best'
     return (r.coins ?? 0) < 0 ? 'worst' : null
   }
+  const prizeOf = (id: string) => {
+    const r = resultOf.get(id)
+    if (!paid || !r?.coins) return null
+    return { label: r.place ? `${r.place}º` : r.coins > 0 ? 'Perto' : 'Longe', coins: r.coins }
+  }
+  const line = ruler.crowd ? CROWD_LINE_Y : LINE_Y
   const at = shown ? ruler.answerX! : ruler.stopAfter(passed)
 
   return (
@@ -246,23 +299,23 @@ function Reveal({ game, result, resumed, onSound }: TvSceneProps & { result: Qsm
             )}
       </div>
       <div className={`qsm-ruler ${resumed ? 'is-still' : ''}`}>
-        <span className="qsm-line" style={{ top: LINE_Y }} />
-        {traveling && <span className="qsm-line is-run" style={{ top: LINE_Y, width: at }} />}
-        {shown && <span className="qsm-cut" style={{ left: at, top: LINE_Y - 170, height: ruler.crowd ? 340 : 170 }} />}
+        <span className="qsm-line" style={{ top: line }} />
+        {traveling && <span className="qsm-line is-run" style={{ top: line, width: at }} />}
+        {shown && <span className="qsm-cut" style={{ left: at, top: line - 170, height: ruler.crowd ? 340 : 170 }} />}
         {order.map((id) => {
           const guess = resultOf.get(id)?.guess
           if (!ruler.spots[id] || guess == null) return null
           return (
             <Guess
               key={id} person={byId.get(id)!} guess={guess} ruler={ruler} look={lookOf(id)}
-              drop={already.has(id) ? null : 0} coins={paid ? resultOf.get(id)?.coins ?? 0 : 0}
+              drop={already.has(id) ? null : 0} prize={prizeOf(id)}
             />
           )
         })}
         {traveling && (
           <span
             className={`qsm-answer ${shown ? 'is-open' : hesitating ? 'is-hesitating' : ''}`}
-            style={{ left: at, top: LINE_Y, '--back': `${(-100 * at) / 1184}%` } as CSSProperties}
+            style={{ left: at, top: line, '--back': `${(-100 * at) / RULER_W}%` } as CSSProperties}
           >
             {shown ? <span><b>{formatNumber(answer!)}</b>{result.unit && <small>{result.unit}</small>}</span> : <span><b>?</b></span>}
           </span>

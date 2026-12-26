@@ -17,7 +17,6 @@
 .qsm-verdict { position: absolute; inset: 142px 48px auto; height: 64px; display: flex; align-items: center; justify-content: center; gap: 20px; }
 .qsm-verdict h2 { padding: 4px 24px 8px; border-radius: 24px; background: #fff; color: #141414; font-size: 30px; font-weight: 800; line-height: 1.15; letter-spacing: -0.035em; white-space: nowrap; animation: reveal-pop 0.35s ease-out both; }
 .qsm-verdict h2.is-big { background: var(--card); font-size: 40px; }
-.qsm-bet-count { position: absolute; inset: 530px 48px auto; font-size: 44px; font-weight: 800; letter-spacing: -0.04em; text-align: center; }
 .qsm-verdict ul { list-style: none; display: flex; gap: 7px; margin: 0; padding: 0; }
 .qsm-verdict li { animation: tv-fade 0.3s both; }
 
@@ -36,13 +35,16 @@
 .qsm-p.is-best { z-index: 3; }
 .qsm-p.is-best .qsm-number { background: var(--card); }
 .qsm-p.is-best .qsm-face { animation: qsm-jump 0.7s ease-out 2; }
-.qsm-p.is-out { opacity: 0.62; rotate: 9deg; scale: 0.8; }
+.qsm-p.is-out { opacity: 0.72; rotate: 9deg; scale: 0.8; }
 .qsm-p.is-out:nth-child(even) { rotate: -9deg; }
 .qsm-p.is-fallen { transform-origin: 50% 0; }
 .qsm-p.is-out .qsm-number { text-decoration: line-through; text-decoration-thickness: 3px; }
 .qsm-p.is-worst .qsm-face { animation: onca-shake 0.4s ease-in-out 2; }
-.qsm-coins { position: absolute; z-index: 4; right: -22px; top: -12px; display: flex; align-items: center; gap: 5px; padding: 3px 11px 5px; border-radius: 20px; background: #fff; color: #141414; font-size: 28px; font-weight: 800; line-height: 1.1; white-space: nowrap; animation: qsm-coin 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
-.qsm-coins.is-loss { background: #FF6B57; }
+.qsm-prize { position: absolute; z-index: 4; bottom: calc(100% + 5px); display: flex; align-items: center; gap: 5px; padding: 1px 9px 3px; border-radius: 16px; background: #fff; color: #141414; font-weight: 800; line-height: 1.15; letter-spacing: -0.03em; white-space: nowrap; animation: qsm-coin 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.qsm-prize b { margin-right: 3px; font-weight: 800; }
+.is-best .qsm-prize { background: var(--card); }
+.qsm-prize.is-loss { background: #FF6B57; }
+.is-below .qsm-prize { top: calc(100% + 3px); bottom: auto; }
 .qsm-answer { position: absolute; z-index: 5; transition: left 0.42s cubic-bezier(0.4, 0, 0.3, 1.15); }
 .qsm-answer > span { position: absolute; display: flex; align-items: center; justify-content: center; gap: 10px; height: 70px; min-width: 70px; border-radius: 35px; transform: translate(-50%, -50%); background: var(--card); color: #141414; box-shadow: 0 0 0 5px #fff, 0 8px 22px rgb(0 0 0 / 0.35); white-space: nowrap; }
 .qsm-answer b { font-size: 48px; font-weight: 800; line-height: 1; letter-spacing: -0.04em; translate: 0 -2px; }
@@ -50,6 +52,13 @@
 .qsm-answer.is-hesitating > span { animation: qsm-shiver 0.14s linear infinite alternate; }
 /* Na ponta da régua, cresce pra dentro da tela. */
 .qsm-answer.is-open > span { padding: 0 26px; transform: translate(var(--back), -50%); animation: qsm-flip 0.45s ease-out both; }
+
+.qsm-bet-count { position: absolute; left: 48px; top: 484px; width: 430px; height: 164px; display: flex; align-items: center; font-size: 38px; font-weight: 800; line-height: 1.12; letter-spacing: -0.04em; text-wrap: balance; }
+.qsm-pile { position: absolute; left: 48px; top: 0; }
+.qsm-pile > span { position: absolute; margin: -42px 0 0 -42px; border-radius: 50%; }
+.qsm-chip-spot { border: 4px dashed rgb(255 255 255 / 0.28); }
+.qsm-chip { display: grid; place-items: center; background: repeating-conic-gradient(from -12deg, #fff 0 24deg, var(--who) 24deg 60deg); box-shadow: 0 6px 0 rgb(0 0 0 / 0.38), 0 10px 18px rgb(0 0 0 / 0.3); }
+.qsm-chip.is-thrown { animation: qsm-chip 0.65s cubic-bezier(0.4, 0, 0.5, 1) both; }
 
 .qsm-bets { position: absolute; inset: 36px 48px 80px; display: flex; flex-direction: column; align-items: center; }
 .qsm-bets header { margin-bottom: 18px; text-align: center; font-size: 28px; }
@@ -84,9 +93,10 @@
 
 @keyframes qsm-beat { to { scale: 1.08; } }
 @keyframes qsm-hop { 40% { translate: 0 -16px; } }
-@keyframes qsm-jump { 35% { translate: 0 -30px; rotate: -6deg; } 70% { translate: 0 0; scale: 1.06 0.94; } }
+@keyframes qsm-jump { 35% { translate: 0 -16px; rotate: -6deg; } 70% { translate: 0 0; scale: 1.06 0.94; } }
 @keyframes qsm-land { 0% { translate: 0 -300px; opacity: 0; } 30% { opacity: 1; } 62% { translate: 0 0; scale: 1.1 0.86; } 80% { translate: 0 -14px; scale: 1; } }
 @keyframes qsm-coin { from { translate: 0 -90px; scale: 0.3; opacity: 0; } }
+@keyframes qsm-chip { 0% { translate: var(--from-x) var(--from-y); scale: 0.5; rotate: -200deg; } 72% { translate: 0 0; scale: 1.12 0.9; } 86% { translate: 0 -10px; scale: 1; } }
 @keyframes qsm-crown { from { translate: 0 -160px; rotate: -30deg; opacity: 0; } }
 @keyframes qsm-shiver { from { translate: -4px 0; rotate: -4deg; } to { translate: 4px 0; rotate: 4deg; } }
 @keyframes qsm-flip { from { scale: 0.2 1.25; } 60% { scale: 1.12 0.95; } }
@@ -94,5 +104,5 @@
 
 .is-still, .is-still :is(*, *::before) { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  :is(.qsm-ask, .qsm-verdict, .qsm-ruler, .qsm-bets, .qsm-podium, .qsm-people, .qsm-top) * { animation: none !important; transition: none !important; }
+  :is(.qsm-ask, .qsm-verdict, .qsm-ruler, .qsm-bets, .qsm-podium, .qsm-people, .qsm-top, .qsm-pile) * { animation: none !important; transition: none !important; }
 }
