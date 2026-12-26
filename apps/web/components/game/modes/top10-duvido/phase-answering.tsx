@@ -14,7 +14,7 @@ import { CardText } from '@/components/table/card-text'
 import { textOn } from '@/components/ui/text-on'
 import type { GameState, Player, Top10Answer } from '@/components/game/game-types'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
-import { DoubtOnPhone } from './duvido'
+import { DoubtOnPhone, useJudging } from './duvido'
 
 export function PhaseAnswering({
   game, currentPlayerId, answerInput, setAnswerInput, onSend, onChallenge, loading, onTv = false, onSound,
@@ -32,6 +32,7 @@ export function PhaseAnswering({
 }) {
   const pending = game.pendingAnswer
   const lives = game.livesByPlayer ?? {}
+  const judging = useJudging(game)
   const nickOf = (id?: string | null) => game.players.find((p) => p.id === id)?.nick ?? ''
   const isMyTurn = game.currentTurnPlayerId === currentPlayerId
 
@@ -140,7 +141,7 @@ export function PhaseAnswering({
       {!isMyTurn && <p className="phase-status" role="status">Esperando {nickOf(game.currentTurnPlayerId)}</p>}
       {canChallenge && <p className="phase-note">Duvida? Jogue a carta longe.</p>}
 
-      <Said answers={said} players={game.players} verdicts />
+      <Said answers={said} players={game.players} verdicts judging={judging} />
 
       {actions}
     </div>
@@ -148,7 +149,7 @@ export function PhaseAnswering({
 }
 
 /** O que já saiu, na cor de quem disse. */
-function Said({ answers, players, verdicts = false }: { answers: Top10Answer[]; players: Player[]; verdicts?: boolean }) {
+function Said({ answers, players, verdicts = false, judging = null }: { answers: Top10Answer[]; players: Player[]; verdicts?: boolean; /** Ordem da resposta que a cena ainda não contou. */ judging?: number | null }) {
   if (answers.length === 0) return null
   return (
     <section>
@@ -157,7 +158,7 @@ function Said({ answers, players, verdicts = false }: { answers: Top10Answer[]; 
         {answers.map((a) => {
           const p = players.find((x) => x.id === a.playerId)
           const color = p?.color ?? '#141414'
-          const known = verdicts && a.challenged
+          const known = verdicts && a.challenged && a.order !== judging
           return (
             <li key={a.order} title={a.nick} style={{ background: color, color: textOn(color) }}>
               <Avatar nick={a.nick} color={color} size={30} shadow={false} />

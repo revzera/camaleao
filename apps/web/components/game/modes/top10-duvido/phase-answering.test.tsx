@@ -231,4 +231,19 @@ describe('PhaseAnswering', () => {
     expect(screen.queryByText('verdade')).toBeNull()
     expect(screen.getByText('blefe')).toBeInTheDocument()
   })
+
+  it('sem TV, o veredito não aparece embaixo antes de a cena contar', async () => {
+    vi.useFakeTimers()
+    const said = { playerId: 'p1', nick: 'Ana', text: 'Matrix', order: 0, challenged: false, valid: null }
+    const el = (game: GameState) => <PhaseAnswering game={game} currentPlayerId="p2" answerInput="" setAnswerInput={vi.fn()} onSend={vi.fn()} onChallenge={vi.fn()} loading={false} />
+    const { rerender } = render(el(makeGame({ answers: [said], pendingAnswer: { playerId: 'p1', text: 'Matrix' } })))
+    rerender(el(makeGame({ currentTurnPlayerId: 'p2', livesByPlayer: { p1: 2, p2: 3 }, answers: [{ ...said, challenged: true, valid: false, challengedBy: 'p2' }] })))
+    expect(screen.getByText('DUVIDO!')).toBeInTheDocument()
+    expect(screen.queryByText('blefe')).toBeNull()
+    // Quem é a vez já pode escrever.
+    expect(screen.getByPlaceholderText('Diga um item da lista...')).toBeEnabled()
+    for (const ms of [1500, 2600]) { expect(screen.queryByText('blefe')).toBeNull(); await act(async () => { await vi.advanceTimersByTimeAsync(ms) }) }
+    expect(screen.getByText('blefe')).toBeInTheDocument()
+    vi.useRealTimers()
+  })
 })

@@ -635,6 +635,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           <TvHold key={game.revealKey ?? game.revealStep} on={onTv && game.revealStep > 0} ms={teamRevealMs(game)}>
           <PhaseRoundReveal
             game={game}
+            currentPlayerId={currentPlayerId}
+            onSound={playShared}
             isHost={isHost}
             onAdvance={sendAdvanceReveal}
             loading={loading}
@@ -647,6 +649,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         {game.phase === 'roundReveal' && game.modeId === 'quem-sabe-mais' && (
           <PhaseQsmRoundReveal
             game={game}
+            currentPlayerId={currentPlayerId}
             onTv={onTv}
             isHost={isHost}
             onAdvance={sendAdvanceReveal}

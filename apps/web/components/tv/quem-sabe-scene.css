@@ -23,7 +23,7 @@
 .qsm-ruler { position: absolute; left: 48px; top: 0; width: 1184px; height: 0; }
 .qsm-line { position: absolute; left: 0; width: 100%; height: 14px; margin-top: -7px; border-radius: 7px; background: rgb(0 0 0 / 0.34); }
 .qsm-line.is-run { background: var(--card); transition: width 0.42s cubic-bezier(0.4, 0, 0.3, 1.15); }
-.qsm-cut { position: absolute; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--card); animation: qsm-cut 0.3s ease-out both; }
+.qsm-cut { position: absolute; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--card); transform-origin: 50% 0; animation: qsm-cut 0.2s 0.32s cubic-bezier(0.7, 0, 1, 1) both; }
 .qsm-p { position: absolute; z-index: 1; display: flex; flex-direction: column; align-items: center; transform: translateX(-50%); transition: left 0.55s cubic-bezier(0.4, 0, 0.3, 1.1), top 0.6s cubic-bezier(0.55, 0, 0.8, 1), opacity 0.4s, scale 0.5s, rotate 0.6s; }
 .qsm-p.is-landing { animation: qsm-land 0.62s cubic-bezier(0.5, 0, 0.6, 1) both; }
 .qsm-face { position: relative; display: block; line-height: 0; }
@@ -37,10 +37,16 @@
 .qsm-p.is-best .qsm-face { animation: qsm-jump 0.7s ease-out 2; }
 .qsm-p.is-out { opacity: 0.72; rotate: 9deg; scale: 0.8; }
 .qsm-p.is-out:nth-child(even) { rotate: -9deg; }
-.qsm-p.is-fallen { transform-origin: 50% 60%; transition: left 0.55s cubic-bezier(0.4, 0, 0.3, 1.1); animation: qsm-fall 1.25s var(--slip) both; }
+.qsm-p.is-fallen { transform-origin: 50% 60%; transition: left 0.55s cubic-bezier(0.4, 0, 0.3, 1.1); animation: qsm-fall 1.25s calc(0.25s + var(--slip)) both; }
 /* O pedaço da régua depois da resposta quebra e cai. Parada, ela já acabou ali. */
-.qsm-rubble { position: absolute; height: 14px; margin-top: -7px; border-radius: 4px; background: #0A2F5C; opacity: 0; animation: qsm-rubble 0.95s calc(0.3s + var(--slip)) ease-in backwards; }
-.qsm-p.is-out .qsm-number { text-decoration: line-through; text-decoration-thickness: 3px; }
+.qsm-rubble { position: absolute; height: 14px; margin-top: -7px; border-radius: 4px; background: #0A2F5C; opacity: 0; animation: qsm-rubble 0.95s calc(0.5s + var(--slip)) ease-in backwards; }
+/* O risco espera a régua quebrar: a plaquinha ainda está virando. */
+.qsm-p.is-out .qsm-number { text-decoration: line-through; text-decoration-thickness: 3px; animation: qsm-strike 0.01s calc(0.65s + var(--slip)) backwards; }
+.qsm-p.is-out:not(.is-fallen) { transition: left 0.55s cubic-bezier(0.4, 0, 0.3, 1.1), opacity 0.4s 0.5s, scale 0.5s 0.5s, rotate 0.6s 0.5s; }
+/* Na mosca: a linha crava na pessoa, e ela pula com a estrela atrás. */
+.qsm-p.is-nailed .qsm-face > .burst { z-index: -1; }
+.qsm-p.is-nailed .qsm-face { animation: qsm-jump 0.6s 0.5s ease-out 2; }
+.qsm-p.is-nailed .qsm-number { background: var(--card); animation: qsm-nailed 0.5s 0.5s ease-out backwards; }
 .qsm-p.is-worst .qsm-face { animation: onca-shake 0.4s ease-in-out 2; }
 .qsm-prize { position: absolute; z-index: 4; bottom: calc(100% + 5px); display: flex; align-items: center; gap: 5px; padding: 1px 9px 3px; border-radius: 16px; background: #fff; color: #141414; font-weight: 800; line-height: 1.15; letter-spacing: -0.03em; white-space: nowrap; animation: qsm-coin 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
 .qsm-prize b { margin-right: 3px; font-weight: 800; }
@@ -62,24 +68,37 @@
 .qsm-chip { display: grid; place-items: center; background: repeating-conic-gradient(from -12deg, #fff 0 24deg, var(--who) 24deg 60deg); box-shadow: 0 6px 0 rgb(0 0 0 / 0.38), 0 10px 18px rgb(0 0 0 / 0.3); }
 .qsm-chip.is-thrown { animation: qsm-chip 0.65s cubic-bezier(0.4, 0, 0.5, 1) both; }
 
-.qsm-bets { position: absolute; inset: 36px 48px 80px; display: flex; flex-direction: column; align-items: center; }
-.qsm-bets header { margin-bottom: 18px; text-align: center; font-size: 28px; }
-.qsm-bets h1 { font-size: 56px; font-weight: 800; line-height: 1.05; letter-spacing: -0.05em; }
+/* A mesa das apostas: cada palpite apostado é um lugar, com as pilhas em cima. */
+.qsm-bets { position: absolute; inset: 32px 48px 32px; }
+.qsm-bets header { text-align: center; font-size: 28px; line-height: 1.2; }
+.qsm-bets h1 { font-size: 56px; font-weight: 800; line-height: 1.05; letter-spacing: -0.05em; white-space: nowrap; animation: reveal-pop 0.35s ease-out both; }
 .qsm-bets header b { font-weight: 800; }
-.qsm-bets ul { list-style: none; width: 100%; margin: 0; padding: 0; display: grid; grid-auto-flow: column; justify-content: center; gap: 6px 22px; }
-.qsm-bets li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 20px 0 6px; border-radius: 44px; background: #fff; color: #141414; animation: reveal-pop 0.35s ease-out both; }
-.qsm-bets li.is-right { background: var(--card); }
-.qsm-bets li.is-zero { background: rgb(0 0 0 / 0.26); color: #fff; }
-.qsm-bettor { max-width: 45%; padding: 1px 12px 3px; border-radius: 14px; overflow: hidden; text-overflow: ellipsis; background: var(--who); color: var(--on-who); font-weight: 800; white-space: nowrap; }
-.qsm-bet-on { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.qsm-bets li > b { font-size: 1.3em; font-weight: 800; }
-
-.qsm-bets li { position: relative; }
-.qsm-flip-coins { position: absolute; right: 26px; top: 50%; line-height: 0; }
-.qsm-flip-coins i { position: absolute; right: calc(var(--k) * 13px); top: 0; translate: 0 -50%; opacity: 0; animation: qsm-coin-in 0.6s calc(var(--in) + var(--k) * 0.09s) ease-in; }
-.is-wrong .qsm-flip-coins i { animation: qsm-coin-out 0.9s calc(var(--in) + var(--k) * 0.09s) ease-in; }
-/* O número sai de baixo das moedas. */
-.qsm-bets li > b { animation: qsm-net 0.4s calc(var(--in) + 0.5s) cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+.qsm-bets ul { list-style: none; margin: 0; padding: 0; }
+.qsm-mats { position: absolute; inset: 108px 0 auto; height: 476px; display: flex; flex-wrap: wrap; align-items: flex-end; align-content: center; justify-content: center; gap: 14px; }
+.qsm-mat { position: relative; padding: 8px; border-radius: 26px; background: rgb(0 0 0 / 0.26); transition: background 0.3s; animation: reveal-pop 0.35s var(--in) ease-out both; }
+.qsm-mat.is-right { background: var(--card); color: #141414; }
+/* Engoliu: o que cai some atrás da placa. */
+.qsm-mat-bets { display: flex; flex-wrap: wrap; justify-content: center; overflow: hidden; }
+.qsm-mat-bets li { display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-width: 0; }
+.qsm-mat-who { display: flex; flex-direction: column; align-items: center; max-width: 100%; line-height: 0; }
+.qsm-mat-who .tv-nick { position: relative; left: auto; bottom: auto; transform: none; max-width: 100%; margin-top: -8px; padding: 1px 6px 3px; font-size: calc(clamp(20px, var(--cell) * 0.17, 28px) * var(--nick-fit, 1)); line-height: 1.15; letter-spacing: -0.03em; }
+.qsm-mat-coins { position: relative; display: flex; align-items: flex-end; gap: calc(var(--cell) * 0.03); height: calc(var(--cell) * 0.44); }
+.qsm-stack { height: 100%; width: auto; animation: qsm-stack 0.5s var(--in) cubic-bezier(0.5, 0, 0.7, 1) both; }
+.qsm-stack.is-back { animation-delay: calc(0.12s + var(--out)); }
+.qsm-mat-coins b { align-self: center; padding: 0 0.32em 0.1em; border-radius: 0.5em; background: #fff; color: #141414; font-size: clamp(20px, calc(var(--cell) * 0.19), 40px); font-weight: 800; line-height: 1.2; letter-spacing: -0.04em; animation: qsm-net 0.35s calc(var(--in) + 0.35s) cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+.is-told .qsm-mat-coins b { animation-delay: calc(0.45s + var(--out)); }
+.is-right .qsm-mat-coins b { background: #141414; color: var(--card); }
+.is-wrong .qsm-mat-coins b { background: #FF6B57; }
+.is-wrong .qsm-stack { position: absolute; left: 50%; margin-left: calc(var(--cell) * -0.13); opacity: 0; animation: qsm-swallow 0.5s var(--out) ease-in backwards; }
+.qsm-mat-on { position: relative; z-index: 1; display: grid; grid-template-columns: auto 1fr; grid-template-rows: 1fr 1fr; align-items: center; column-gap: 10px; height: var(--head); padding: 0 12px 0 4px; border-radius: 20px; background: var(--who); color: var(--on-who); font-weight: 800; line-height: 1; letter-spacing: -0.035em; white-space: nowrap; }
+.qsm-mat-on .tv-medal { grid-row: span 2; }
+.qsm-mat-on > span:nth-child(2) { align-self: end; }
+.qsm-mat-on > b { justify-self: start; align-self: start; margin-top: 3px; padding: 0 0.32em 0.1em; border-radius: 0.45em; background: #fff; color: #141414; font-weight: 800; }
+.is-right .qsm-mat-on { animation: qsm-win 0.6s ease-out 2; }
+/* A placa abre a boca e fecha. */
+.is-wrong .qsm-mat-on { animation: qsm-gulp 0.7s ease-in-out; }
+.qsm-shy { position: absolute; left: 0; bottom: 0; max-width: 960px; display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 800; white-space: nowrap; }
+.qsm-shy-who { display: flex; align-items: center; gap: 6px; padding: 2px 12px 3px 3px; border-radius: 22px; background: var(--who); color: var(--on-who); font-size: 20px; letter-spacing: -0.03em; }
 .qsm-podium { position: absolute; left: 48px; top: 36px; transition: left 0.6s cubic-bezier(0.5, 0, 0.3, 1); width: 770px; height: 636px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; }
 .qsm-podium.is-alone { left: 255px; }
 .qsm-podium h1 { max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding-bottom: 6px; font-size: 62px; font-weight: 800; line-height: 1.1; letter-spacing: -0.055em; white-space: nowrap; animation: reveal-pop 0.45s ease-out both; }
@@ -111,9 +130,13 @@
 /* Percebe, balança na beirada, cai e quica. */
 @keyframes qsm-fall { 0% { translate: 0 var(--up); rotate: 0deg; scale: 1; opacity: 1; } 12%, 24% { translate: 0 calc(var(--up) - 12px); rotate: -9deg; } 34% { translate: 0 var(--up); rotate: 8deg; opacity: 1; animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6); } 66% { translate: 0 14px; rotate: 20deg; scale: 0.96 0.68; } 80% { translate: 0 -26px; rotate: 4deg; scale: 0.8; } 92% { translate: 0 0; scale: 0.86 0.72; } }
 @keyframes qsm-rubble { 0% { opacity: 1; transform: none; } 18% { transform: translateY(5px) rotate(calc(var(--turn) * 0.15)); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(290px) rotate(var(--turn)); } }
-@keyframes qsm-coin-in { 0% { transform: translate(-70px, -84px) rotate(-200deg); opacity: 0; } 25% { opacity: 1; } 85% { transform: none; opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
-@keyframes qsm-coin-out { 0% { transform: none; opacity: 1; } 30% { transform: translate(8px, -16px) rotate(30deg); opacity: 1; } 80% { opacity: 1; } 100% { transform: translate(48px, 190px) rotate(260deg); opacity: 0; } }
+@keyframes qsm-stack { 0% { transform: translateY(-190%); opacity: 0; } 25% { opacity: 1; } 68% { transform: none; } 82% { transform: translateY(-9%); } 100% { transform: none; } }
+@keyframes qsm-swallow { 0% { transform: none; opacity: 1; } 30% { transform: translateY(-14%); opacity: 1; } 99% { opacity: 1; } 100% { transform: translateY(112%); opacity: 0; } }
+@keyframes qsm-gulp { 30% { transform: translateY(5px) scale(1.02, 0.86); } 62% { transform: scale(1.05, 1.14); } 82% { transform: scale(0.99, 0.96); } }
+@keyframes qsm-win { 40% { transform: translateY(-9px) scale(1.03); } }
 @keyframes qsm-net { from { scale: 0; } }
+@keyframes qsm-strike { from { text-decoration-color: transparent; } }
+@keyframes qsm-nailed { from { background: #fff; } 40% { scale: 1.35; } }
 @keyframes qsm-cut { from { scale: 1 0; } }
 
 .is-still, .is-still :is(*, *::before) { animation: none !important; transition: none !important; }

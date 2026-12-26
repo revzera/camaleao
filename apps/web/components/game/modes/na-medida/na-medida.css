@@ -51,22 +51,30 @@
 
 .med-who { position: absolute; z-index: 1; translate: -50% -50%; line-height: 0; animation: reveal-pop 0.34s ease-out both; transition: left 0.6s ease-in-out, top 0.6s ease-in-out, opacity 0.4s, scale 0.4s 0.3s; }
 .med-who.is-far { opacity: 0.6; }
-.med-who.is-folded { animation: none; opacity: 0; scale: 0.4; }
+/* A pilha no pé da linha: menor, e atrás de quem está em cima. */
+.med-who.is-folded { z-index: 0; scale: 0.64; }
 .med-gain { position: absolute; z-index: 4; translate: -50% 35%; padding: 1px 6px 2px; border-radius: 12px; background: #fff; color: #141414; font-size: 15px; font-weight: 800; line-height: 1.15; box-shadow: 0 1px 4px rgb(0 0 0 / 0.35); animation: reveal-pop 0.35s ease-out both; }
-.med-more { position: absolute; z-index: 1; translate: -50% -50%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #141414; box-shadow: 0 0 0 2px #141414; font-size: 14px; font-weight: 800; animation: reveal-pop 0.35s 0.5s ease-out both; }
-.med-more.is-far { opacity: 0.7; }
 /* Tensão: todo mundo treme do mesmo jeito. */
 .is-tense .med-mark { animation: med-mark-in 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) both, med-tremble 0.13s linear infinite alternate; }
 .is-tense .med-who { animation: reveal-pop 0.34s ease-out both, med-tremble-face 0.13s linear infinite alternate; }
 /* Na mosca: recua, segura e crava. O mostrador inteiro sente. */
 .med-mark.is-bullseye { animation: med-nail-needle 0.8s both; }
 .med-dial.is-nailed-in { animation: med-kick 0.45s 0.43s linear; }
+/* A fatia só acende na pancada. */
+.is-nailed-in .med-band { transition-delay: 0.43s; }
+.is-nailed-in .med-number text { transition: fill 0.05s 0.43s, opacity 0.05s 0.43s, font-size 0.25s 0.43s; }
+.is-nailed-in .med-number path { animation-delay: 0.43s; }
 /* Errou feio: o ponteiro fica bambo. */
 .med-mark.is-far { animation: med-loose 1.2s 0.43s ease-in-out; }
 .med-who.is-far { animation: med-loose-face 1.2s 0.43s ease-in-out; }
+/* Ninguém chegou perto: toma um susto, desaba até a base, quica, fica um
+   instante caído e sobe tonto. O rosto cai junto. */
+.is-flopped { animation: med-thud 0.7s 0.6s linear; }
+.is-flopped .med-mark.is-far { opacity: 1; animation: med-flop 2.2s; }
+.is-flopped .med-who.is-far { opacity: 1; transform-origin: var(--hub); animation: med-flop 2.2s; }
 .med-who.is-near { animation: med-hop 0.55s var(--hop) ease-in-out 2; }
 .med-who.is-bullseye { z-index: 2; animation: med-nail-face 0.8s both, med-leap 0.62s calc(0.8s + var(--hop)) ease-in-out 3; }
-.med-still, .med-still :is(.med-mark, .med-who, .med-gain, .med-more, .med-number, .med-number path) { animation: none !important; }
+.med-still, .med-still :is(.med-mark, .med-who, .med-gain, .med-number, .med-number path) { animation: none !important; }
 .med-still :is(.med-lid, .med-who) { transition: none; }
 
 .med-sides { display: flex; justify-content: space-between; gap: 18px; margin: 0; font-family: var(--font-display); font-size: clamp(19px, 5.6vw, 23px); font-weight: 800; line-height: 1.06; letter-spacing: -0.035em; text-wrap: balance; }
@@ -125,10 +133,23 @@
 @keyframes med-kick { 15% { transform: translate(7px, 9px); } 38% { transform: translate(-5px, -5px); } 64% { transform: translate(3px, 3px); } }
 @keyframes med-loose { 18% { transform: rotate(9deg); } 42% { transform: rotate(-7deg); } 64% { transform: rotate(4deg); } 84% { transform: rotate(-2deg); } }
 @keyframes med-loose-face { 18% { transform: translate(calc(var(--tx) * 9), calc(var(--ty) * 9)); } 42% { transform: translate(calc(var(--tx) * -7), calc(var(--ty) * -7)); } 64% { transform: translate(calc(var(--tx) * 4), calc(var(--ty) * 4)); } 84% { transform: translate(calc(var(--tx) * -2), calc(var(--ty) * -2)); } }
+@keyframes med-flop {
+  0% { transform: none; }
+  9%, 13% { transform: rotate(calc(var(--side) * -15deg)); animation-timing-function: cubic-bezier(0.7, 0, 1, 0.8); }
+  27% { transform: rotate(var(--fall)); animation-timing-function: cubic-bezier(0, 0.5, 0.5, 1); }
+  35% { transform: rotate(calc(var(--fall) - var(--side) * 26deg)); animation-timing-function: cubic-bezier(0.5, 0, 1, 0.5); }
+  43% { transform: rotate(var(--fall)); animation-timing-function: cubic-bezier(0, 0.5, 0.5, 1); }
+  47% { transform: rotate(calc(var(--fall) - var(--side) * 9deg)); animation-timing-function: cubic-bezier(0.5, 0, 1, 0.5); }
+  51%, 70% { transform: rotate(var(--fall)); animation-timing-function: ease-in-out; }
+  86% { transform: rotate(calc(var(--side) * -5deg)); }
+  94% { transform: rotate(calc(var(--side) * 3deg)); }
+  100% { transform: none; }
+}
+@keyframes med-thud { 12% { transform: translateY(9px); } 32% { transform: translateY(-4px); } 50% { transform: none; } 58% { transform: translateY(5px); } 74% { transform: translateY(-2px); } }
 @keyframes med-hop { 0%, 100% { transform: none; } 45% { transform: translateY(-24%) scale(1.05, 0.98); } 85% { transform: scale(1.08, 0.92); } }
 @keyframes med-leap { 0%, 100% { transform: none; } 45% { transform: translateY(-46%) scale(1.2) rotate(-7deg); } 85% { transform: scale(1.14, 0.88); } }
 @keyframes med-write { 50% { transform: rotate(-14deg) translate(-3px, 3px); } }
 @media (prefers-reduced-motion: reduce) {
   .med-lid, .med-grip, .med-who, .med-band { transition: none; }
-  .med-dial.is-nailed-in, .med-lid.is-shaking, .med-mark, .med-who, .med-wait-face svg, .med-dial--enter, .med-verdict, .med-tally, .med-average, .med-gain, .med-more, .med-number, .med-number path, .is-nailed .med-grip { animation: none !important; }
+  .med-dial:is(.is-nailed-in, .is-flopped), .med-lid.is-shaking, .med-mark, .med-who, .med-wait-face svg, .med-dial--enter, .med-verdict, .med-tally, .med-average, .med-gain, .med-number, .med-number path, .is-nailed .med-grip { animation: none !important; }
 }

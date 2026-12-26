@@ -79,6 +79,20 @@ function useDoubt(game: GameState): Doubt | null {
   return state.act
 }
 
+/** A resposta que a cena sem TV ainda está julgando. O resto da tela segura o
+ *  veredito dela até o fim, pra não estragar o suspense. */
+export function useJudging(game: GameState): number | null {
+  const act = useDoubt(game)
+  const [told, setTold] = useState<string | null>(null)
+  const key = act?.key
+  useEffect(() => {
+    if (!key) return
+    const t = setTimeout(() => setTold(key), reducedMotion() ? 0 : PHONE_STEPS.reduce((a, b) => a + b, 0))
+    return () => clearTimeout(t)
+  }, [key])
+  return act && act.key !== told ? act.order : null
+}
+
 const buzz = (pattern: number[]) => { try { navigator.vibrate?.(pattern) } catch { /* sem suporte */ } }
 const [SHOUT_MS, TENSE_MS] = ACT_STEPS.doubt
 const PHONE_STEPS = [1500, 2600]

@@ -30,7 +30,14 @@ const QUESTION_TAGS: Record<string, string> = {
 }
 
 /** Rodada e placar dos times numa linha só. */
-export function TeamScoresRow({ game, currentPlayerId }: { game: GameState; currentPlayerId?: string }) {
+export function TeamScoresRow({ game, currentPlayerId, scores, up }: {
+  game: GameState
+  currentPlayerId?: string
+  /** Na revelação, o placar já com o que saiu nesta rodada. */
+  scores?: Record<string, number>
+  /** O time que acabou de pontuar. */
+  up?: string | null
+}) {
   const teams = game.teams ?? {}
   return (
     <div>
@@ -42,7 +49,7 @@ export function TeamScoresRow({ game, currentPlayerId }: { game: GameState; curr
         {Object.keys(teams).map((teamId) => (
           <li key={teamId} className={teams[teamId].some((m) => m.playerId === currentPlayerId) ? 'is-mine' : undefined}>
             <span><TeamDot teamId={teamId} />{teamLabel(teamId, game.teamNames)}</span>
-            <strong>{game.teamScores?.[teamId] ?? 0}</strong>
+            <strong key={up === teamId ? 'subiu' : 'placar'} className={up === teamId ? 'brx-up' : undefined}>{(scores ?? game.teamScores)?.[teamId] ?? 0}</strong>
           </li>
         ))}
       </ul>
