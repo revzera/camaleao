@@ -34,6 +34,8 @@ import { phaseLabel, phaseTitleShort } from '@/components/game/phase-copy'
 import { PhaseCardVoting } from '@/components/game/modes/amigo-da-onca/phase-card-voting'
 import { PhaseCardReveal } from '@/components/game/modes/amigo-da-onca/phase-card-reveal'
 import { PhasePistas } from '@/components/game/modes/pistas/phase-pistas'
+import { PhaseFiada } from '@/components/game/modes/conversa-fiada/phase-fiada'
+import { fiadaEndMs } from '@/components/tv/fiada-timing'
 import type { PistasPrivate } from '@/lib/game/modes/pistas'
 import { PhaseReveal } from '@/components/game/reveal-router'
 import { PhaseVoting } from '@/components/game/shared/phase-voting'
@@ -334,6 +336,9 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
       setFlagStatus('idle')
     }
   }
+
+  const endMs = game.modeId === 'pistas' ? PISTAS_END_MS
+    : game.fiada ? fiadaEndMs(!!game.fiada.bestLie) : oncaEndMs(game.result?.oncaAwards?.length ?? 0)
 
   const isMyTurn = game.currentTurnPlayerId === currentPlayerId
 
@@ -678,6 +683,21 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           />
         )}
 
+        {/* ── conversa-fiada ── */}
+        {game.fiada && game.phase !== 'reveal' && (
+          <PhaseFiada
+            gameId={gameId}
+            game={game}
+            fiada={game.fiada}
+            currentPlayerId={currentPlayerId}
+            isHost={isHost}
+            loading={loading}
+            onMove={(move) => act('fiada', move)}
+            onSound={playShared}
+            onTv={onTv}
+          />
+        )}
+
         {/* ── Fase: voting ── */}
         {game.phase === 'voting' && (
           <PhaseVoting
@@ -712,7 +732,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
 
         {/* ── Fase: reveal ── */}
         {game.phase === 'reveal' && game.result && (
-          <TvHold on={onTv} ms={game.modeId === 'pistas' ? PISTAS_END_MS : oncaEndMs(game.result.oncaAwards?.length ?? 0)}>
+          <TvHold on={onTv} ms={endMs}>
           <PhaseReveal
             settled={onTv}
             result={game.result}
@@ -733,6 +753,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             qsmScoringMode={game.qsmScoringMode}
             onca={game.onca}
             pistas={game.pistas}
+            fiada={game.fiada}
             onSound={playShared}
           />
           </TvHold>

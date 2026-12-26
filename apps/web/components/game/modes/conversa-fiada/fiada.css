@@ -1,0 +1,44 @@
+.fia-word { text-align: center; }
+.fia-word h2 { margin: 0; font-weight: 800; line-height: 1.05; letter-spacing: -0.05em; }
+.fia-word p { margin: 2px 0 0; font-size: 17px; font-weight: 600; font-style: italic; color: var(--color-ink-soft); }
+.fia-word.is-small { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
+.fia-word.is-small h2 { font-size: 29px; }
+
+.fia-form { position: relative; display: grid; gap: 10px; }
+.fia-form .cml-input { display: block; min-height: 118px; padding-bottom: 28px; font-size: 20px; line-height: 1.25; resize: none; }
+.fia-form small { position: absolute; right: 16px; top: 88px; font-size: 14px; font-weight: 700; color: #5E5E5E; font-variant-numeric: tabular-nums; }
+
+.fia-mine { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 18px; border-radius: 22px; background: var(--card); color: #141414; }
+.fia-mine p { flex: 1; min-width: 0; margin: 0; font-size: 18px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.fia-mine small { display: block; font-size: 14px; font-weight: 600; }
+.fia-mine .cml-btn { flex: none; min-height: 48px; padding: 10px 16px; background: #141414; color: #fff; }
+
+.fia-options { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.fia-def { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 16px 10px 10px; border-radius: 22px; background: rgb(0 0 0 / 0.24); color: #fff; font-size: 18px; font-weight: 700; line-height: 1.2; text-align: left; }
+.fia-def > :last-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fia-def p { margin: 0; }
+.fia-def small { display: block; margin-top: 3px; font-size: 15px; font-weight: 600; }
+.fia-number { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgb(255 255 255 / 0.18); font-size: 21px; font-weight: 800; }
+button.fia-def { cursor: pointer; transition: transform 0.12s; }
+button.fia-def:active:not(:disabled) { transform: scale(0.98); }
+button.fia-def:disabled { cursor: default; }
+button.fia-def:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.fia-def.is-picked, .fia-def.is-truth { background: var(--card); color: #141414; }
+.fia-def.is-picked .fia-number, .fia-def.is-truth .fia-number { background: #141414; color: var(--card); }
+li.fia-def { align-items: flex-start; animation: reveal-pop 0.35s ease-out both; }
+li.fia-def p { padding-top: 8px; }
+.fia-def.is-lie { background: #141414; }
+.fia-def dl { margin: 6px 0 2px; }
+.fia-def dt { margin-top: 6px; font-size: 15px; font-weight: 600; }
+.fia-def dd { margin: 3px 0 0; font-size: 16px; }
+.fia-chips { display: inline-flex; flex-wrap: wrap; gap: 5px; }
+.fia-chips > span { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 2px 11px 2px 3px; border-radius: 18px; background: var(--who); color: var(--on-who); font-size: 16px; }
+.is-lie .fia-chips > span, .fia-lie .fia-chips > span { box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.45); }
+.fia-chips b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.fia-chips .is-gone { padding: 4px 12px; background: rgb(128 128 128 / 0.35); color: inherit; }
+.fia-anchor { height: 1px; margin-top: -18px; scroll-margin-bottom: 96px; }
+.fia-gain { padding: 1px 10px 2px; border-radius: 12px; background: var(--card); color: #141414; font-size: 18px; font-weight: 800; }
+.fia-lie { display: grid; justify-items: center; gap: 10px; padding: 18px; border-radius: 24px; background: #141414; color: #fff; }
+.fia-lie p { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.fia-lie small { font-size: 16px; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { li.fia-def { animation: none; } }

@@ -5,7 +5,7 @@ import { walkMs } from '@/components/game/modes/pistas/board-walk'
 
 /** Modos com cena própria na TV. Só neles o celular vira controle; nos outros
  *  ele funciona como se não houvesse TV. */
-export const TV_SCENE_MODES = ['amigo-da-onca', 'pistas']
+export const TV_SCENE_MODES = ['amigo-da-onca', 'pistas', 'conversa-fiada']
 
 /** Os tempos da TV ficam aqui porque o celular espera por eles: ele só mostra
  *  o resultado depois que a TV terminou de revelar. */
