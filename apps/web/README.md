@@ -34,3 +34,9 @@ processos `node` órfãos — prefira sempre `pnpm dev:safe` (ou
 
 Ver `.env.local` (não versionado) pra lista
 completa (`DATABASE_URL`, `ABLY_API_KEY`, `AUTH_SECRET`, etc.).
+
+## Quais testes rodar
+
+- **Mexendo num jogo:** só os dele. `pnpm test na-medida` pega todo arquivo com esse nome no caminho.
+- **Antes de abrir o PR:** `pnpm test:mudou` roda só o que depende dos arquivos mudados. Mexer em parte comum (engine, lobby, avisos da sala) puxa mais jogos sozinho.
+- **No PR:** o GitHub roda tudo, em três partes, num banco descartável (`.github/workflows/testes.yml`). Só junta na `main` com tudo verde.
