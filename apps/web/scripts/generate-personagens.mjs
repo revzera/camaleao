@@ -98,7 +98,10 @@ const FOLK = {
     art: () =>
       line('M62 168C80 178 124 178 142 164', '#9BE3FF', 7) +
       vol('M92 146H112V176C112 183 108 186 103 186H82C74 186 74 177 84 175L92 173Z', NEGRA, -5) +
-      limb('M78 124C62 128 58 140 74 148', NEGRA) + limb('M122 124C140 130 152 122 156 104', NEGRA) + ball(157, 101, 8, NEGRA) +
+      limb('M78 124C62 128 58 140 74 148', NEGRA) + limb('M122 124C140 130 152 122 156 104', NEGRA) +
+      // Cachimbo na mão e apagado: o nosso Saci tem cara de criança.
+      line('M150 100C160 104 168 103 174 97', '#D9A05B', 5) + vol('M167 78H187L185 96C184 104 171 104 169 96Z', ['#9A5B30', '#5C3218'], -4, -2) + `<ellipse cx="177" cy="78" rx="10" ry="3.500" fill="#2A1712"/>` +
+      ball(157, 101, 8, NEGRA) +
       vol('M76 116H124L122 146H78Z', NEGRA) +
       vol('M75 137H125L124 158C116 164 108 164 102 160C94 164 84 164 76 158Z', VERMELHO) +
       line('M70 158C92 168 128 164 146 150', '#fff', 6) +
