@@ -13,21 +13,24 @@ export function standings<P extends Pick<Player, 'id'>>(medida: MedidaState, pla
 
 const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : names[0])
 
-export function highlightLines(medida: MedidaState, nick: (id: string) => string): { title: string; text: string }[] {
-  const { bullseyes, clearest } = medida.highlights ?? {}
-  const lines: { title: string; text: string }[] = []
-  // Com muita gente empatada não é destaque de ninguém.
-  if (bullseyes && bullseyes.playerIds.length <= 3) {
-    lines.push({ title: 'Mais na mosca', text: `${list(bullseyes.playerIds.map(nick))}, ${bullseyes.count} ${bullseyes.count === 1 ? 'vez' : 'vezes'}` })
-  }
-  if (clearest) lines.push({ title: 'Exemplo mais claro', text: `${nick(clearest.playerId)}: "${clearest.clue}"` })
-  return lines
+/** Quem mais acertou na mosca. Com muita gente empatada não é destaque de ninguém. */
+export function bullseyeLine(medida: MedidaState, nick: (id: string) => string): string | null {
+  const best = medida.highlights?.bullseyes
+  if (!best || best.playerIds.length > 3) return null
+  return `Mais na mosca: ${list(best.playerIds.map(nick))}, ${best.count} ${best.count === 1 ? 'vez' : 'vezes'}`
+}
+
+/** De onde vem o ponto do Medidor. */
+export function medidorLine(round: MedidaRound, nick: (id: string) => string): string | null {
+  if (round.medidorPoints === null || Object.keys(round.guesses).length === 0) return null
+  const who = nick(round.medidorId)
+  return `${who} leva a média ${who === 'Você' ? 'da galera' : 'de vocês'}: ${round.medidorPoints > 0 ? '+' : ''}${round.medidorPoints}`
 }
 
 /** O que dizer da rodada, numa frase. */
 export function verdictOf(round: MedidaRound, nick: (id: string) => string): string {
   const hits = Object.keys(round.points).filter((id) => round.points[id] === BULLSEYE)
-  if (hits.length > 3) return `Na mosca: ${hits.length} pessoas!`
+  if (hits.length > 3) return `${hits.length} na mosca!`
   if (hits.length > 0) {
     return `Na mosca: ${list(hits.map(nick))}!`
   }

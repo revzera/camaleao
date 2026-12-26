@@ -1,8 +1,8 @@
 import qrcode from 'qrcode-generator'
 import { AWARDS, formatCards } from '@/components/game/modes/amigo-da-onca/awards'
 import type { GameState, OncaState, Player } from '@/components/game/game-types'
-import { DIAL, faceSpots, ONE_ROW, slice, spot, threadPath } from '@/components/game/modes/na-medida/dial-geometry'
-import { highlightLines, standings, verdictOf } from '@/components/game/modes/na-medida/standings'
+import { bandsOf, DIAL, isCrowded, middle, needlePath, needlesOf, slice, spot } from '@/components/game/modes/na-medida/dial-geometry'
+import { bullseyeLine, medidorLine, standings, verdictOf } from '@/components/game/modes/na-medida/standings'
 import { boardArt, tokenSpot, BOARD_H, BOARD_W, UNIT } from '@/components/game/modes/pistas/board-layout'
 import { POWER_NAMES } from '@/components/game/modes/pistas/power-names'
 import { phaseLabel } from '@/components/game/phase-copy'
@@ -23,7 +23,6 @@ import { modesMeta } from './modes/meta'
 import type { FiadaState } from './modes/conversa-fiada'
 import { gainsOf } from './modes/conversa-fiada-rules'
 import type { MedidaRound, MedidaState } from './modes/na-medida'
-import { BANDS } from './modes/na-medida-rules'
 import type { PistasState } from './modes/pistas'
 import { CLUES_PER_CARD } from './modes/pistas-rules'
 import type { TvState } from './tv'
@@ -78,8 +77,12 @@ function names(list: string[]) {
   return list.length > 1 ? `${list.slice(0, -1).join(', ')} e ${list[list.length - 1]}` : list[0] ?? ''
 }
 
+/** Apelido comprido: a letra encolhe antes de cortar. */
+const rankNick = (nick: string, fits: number) =>
+  html`<span${nick.length > fits && new Html(` style="font-size:${Math.max(0.72, fits / nick.length).toFixed(2)}em"`)}>${nick}</span>`
+
 function ranking(people: Person[], value: (id: string) => Part, lit: string[] = [], many = people.length > 10): Html {
-  return html`<ol class="placar${many ? ' muitos' : ''}">${people.map((p) => html`<li${lit.includes(p.id) ? new Html(' class="aceso"') : ''}>${face(p, many ? 2.8 : 4)}<span>${p.nick}</span><b>${value(p.id)}</b></li>`)}</ol>`
+  return html`<ol class="placar${many ? ' muitos' : ''}">${people.map((p) => html`<li${lit.includes(p.id) ? new Html(' class="aceso"') : ''}>${face(p, many ? 2.8 : 4)}${rankNick(p.nick, many ? 8 : 13)}<b>${value(p.id)}</b></li>`)}</ol>`
 }
 
 export function qrDataUrl(value: string): string {
@@ -386,20 +389,32 @@ function dial(sides: { left: string; right: string }, open?: { round: MedidaRoun
   const k = DIAL_REM / DIAL.w
   const { round, people, target } = open ?? { round: null, people: [], target: false }
   const values = people.map((p) => round!.guesses[p.id])
-  const size = people.length > ONE_ROW ? 27 : 38
-  const { places, rings } = faceSpots(values, size)
+  const size = isCrowded(values, 40) ? 31 : 40
+  const needles = round ? needlesOf(values, round.target, size, target) : []
+  const bands = target ? bandsOf(round!.target).map((b) => ({ ...b, lit: values.some((v) => v >= b.from && v <= b.to) })) : []
   const at = (x: number, y: number, s: number) => `width:${(s * k).toFixed(2)}rem;height:${(s * k).toFixed(2)}rem;left:${((x - s / 2) * k).toFixed(2)}rem;top:${((y - s / 2) * k).toFixed(2)}rem`
   return html`<div style="position:absolute;left:12rem;top:23rem;width:${DIAL_REM}rem;height:${DIAL.h * k}rem">
 <svg viewBox="0 0 ${DIAL.w} ${DIAL.h}" style="position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible"><path d="${slice(0, 100, DIAL.r + 9)}" fill="#141414"/><path d="${slice(0, 100)}" fill="${target ? '#F6F2EA' : '#45E3D3'}"/>
-${target && [...BANDS].reverse().map((b) => html`<path d="${slice(round!.target - b.reach, round!.target + b.reach)}" fill="${BAND_FILL[b.points]}"/>`)}
+${bands.map((b) => {
+    const p = spot(middle(b), DIAL.r + 25)
+    return html`<path d="${slice(b.from, b.to)}" fill="${BAND_FILL[b.points]}" opacity="${b.lit ? 1 : 0.35}"/>${(b.to - b.from > 4 || b.points === 4) && html`<text x="${p.x}" y="${p.y + 10}" font-size="${b.lit ? 32 : 26}" font-weight="bold" text-anchor="middle" fill="${b.lit ? '#45E3D3' : '#D79CC1'}">${b.points}</text>`}`
+  })}
 ${!open && html`<text x="200" y="150" font-size="96" font-weight="bold" text-anchor="middle" fill="#141414">?</text>`}
-${people.map((p, i) => {
-    const path = threadPath(values[i], places[i], rings[i] - size / 2)
-    return html`<path d="${path}" fill="none" stroke="#fff" stroke-width="10"/><path d="${path}" fill="none" stroke="${safeColor(p.color)}" stroke-width="6"/>`
+${needles.map((n) => {
+    const path = needlePath(n.value)
+    return html`<path d="${path}" stroke="#fff" stroke-width="9"/><path d="${path}" stroke="${n.faces.length === 1 ? safeColor(people[n.faces[0].index].color) : '#141414'}" stroke-width="5"/>`
   })}<circle cx="${DIAL.cx}" cy="${DIAL.cy}" r="22" fill="#141414"/></svg>
-${people.map((p, i) => {
-    const s = spot(places[i], rings[i])
+${needles.map((n) => html`${n.faces.map((f) => {
+    const p = people[f.index]
+    const s = spot(n.value, f.radius)
     return html`<img class="rosto peao" alt="${p.nick}" src="${faceUrl(p.face ?? defaultFace(p.nick))}" style="${at(s.x, s.y, size)};background:${safeColor(p.color)}">`
+  })}${n.more && (() => {
+    const s = spot(n.value, n.more.radius)
+    return html`<b style="position:absolute;${at(s.x, s.y, size)};border-radius:50%;background:#fff;color:#141414;text-align:center;font-size:2rem;line-height:${(size * k).toFixed(2)}rem">+${n.more.indexes.length}</b>`
+  })()}`)}
+${target && needles.filter((n) => n.points > 0).map((n) => {
+    const s = spot(n.value, n.faces[0].radius)
+    return html`<b style="position:absolute;left:${(s.x * k - 1.7).toFixed(2)}rem;top:${(s.y * k + 0.8).toFixed(2)}rem;width:3.4rem;text-align:center;border-radius:1.4rem;background:#fff;color:#141414;font-size:2.1rem;line-height:2.5rem">+${n.points}</b>`
   })}</div>
 <div style="position:absolute;left:4rem;top:58rem;width:80rem;font-size:3.2rem;line-height:1.1;font-weight:bold"><div style="float:left;width:38rem">${sides.left}</div><div style="float:right;width:38rem;text-align:right">${sides.right}</div></div>`
 }
@@ -414,10 +429,12 @@ function medidaScreen(game: GameState, medida: MedidaState): Html {
   if (phase === 'reveal') {
     const ids = result?.winnerPlayerIds ?? []
     const winners = rows.filter((p) => ids.includes(p.id))
+    const best = medida.highlights?.clearest
     return html`<div class="corpo cheio" style="text-align:center"><p>${winners.length ? 'Na medida' : 'Fim de jogo'}</p>
 <h1>${winners.length > 3 ? `${winners.length} pessoas empatadas` : winners.length ? names(winners.map((p) => p.nick)) : 'Ninguém fez ponto'}</h1>
-${winners.length > 3 ? crowd(winners) : html`<div class="dono">${winners.map((p) => face(p, 18))}</div>`}
-${highlightLines(medida, nick).map((l) => html`<p><b>${l.title}</b><br>${l.text}</p>`)}</div><div class="lado dir">${ranking(rows, score, ids)}</div>`
+${winners.length > 3 ? crowd(winners) : html`<div class="dono">${winners.map((p) => face(p, 14))}</div>`}
+${best && html`<div class="carta"><p>O exemplo mais claro foi de ${nick(best.playerId)}</p><h2>${best.clue}</h2></div>`}
+${bullseyeLine(medida, nick) && html`<p style="margin-top:1.4rem">${bullseyeLine(medida, nick)}</p>`}</div><div class="lado dir">${ranking(rows, score, ids)}</div>`
   }
 
   const many = rows.length > 8
@@ -435,16 +452,16 @@ ${medidor && html`<div style="float:left;margin-right:2.4rem">${face(medidor, 11
     const lit = rows.filter((p) => gain(p.id) > 0).map((p) => p.id)
     return html`${head(`${nick(round.medidorId)} disse`, round.clue)}<div data-ate="${wait}">${dial(round, { round, people, target: false })}${side(html`<h1>Cadê o ponto?</h1>`)}</div>
 <div data-depois="${wait}">${dial(round, { round, people, target: true })}${side(ranking(rows, (id) => html`${!many && gain(id) > 0 && html`<small>+${gain(id)}</small> `}${score(id)}`, lit, many))}
-<p style="position:absolute;left:4rem;top:66rem;width:80rem;margin:0;text-align:center;font-size:2.8rem;line-height:1.1"><b>${verdictOf(round, nick)}</b></p></div>`
+<p style="position:absolute;left:4rem;top:63.6rem;width:80rem;margin:0;text-align:center;font-size:2.7rem;line-height:1.2"><b>${verdictOf(round, nick)}</b><br>${medidorLine(round, nick)}</p></div>`
   }
   if (phase === 'medidaGuess' && medida.ruler) {
     const people = players.filter((p) => p.id !== medida.medidorId && medida.activePlayerIds.includes(p.id))
     const done = medida.confirmedIds
-    return html`${head(`${nick(medida.medidorId)} disse`, medida.ruler.clue)}${dial(medida.ruler)}
+    return html`${head(`${nick(medida.medidorId)} disse`, medida.ruler.clue ?? '')}${dial(medida.ruler)}
 ${side(html`<h2>Parem o ponteiro no celular</h2><p>${done.length} de ${people.length} confirmaram</p>${crowd(people, (p) => done.includes(p.id) && html`<i>ok</i>`, people.length > 8 ? 3.4 : 4.6)}`)}`
   }
   const notice = medida.skipped && `${medida.skipped === 'saiu' ? 'O Medidor saiu' : 'A vez passou'}. Aquela rodada não valeu`
-  return html`${head(`Rodada ${medida.round} de ${medida.totalRounds}`, `${nick(medida.medidorId)} pensa num exemplo`)}${dial({ left: '', right: '' })}
+  return html`${head(`Rodada ${medida.round} de ${medida.totalRounds}`, `${nick(medida.medidorId)} pensa num exemplo`)}${dial(medida.ruler ?? { left: '', right: '' })}
 ${side(html`${notice && html`<p>${notice}</p>`}${ranking(rows, score, [medida.medidorId], many)}`)}`
 }
 
