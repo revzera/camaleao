@@ -116,6 +116,22 @@ describe('amigo-da-onca: empate', () => {
     await t.votes('ab', 'bb', 'cc', 'db')
     expect(t.pub().scores).toEqual({ a: 0, b: 2, c: 0, d: 0 })
     expect(t.state.snap.turnExpiresAt).toBeUndefined()
+    // O resultado leva as duas votações: a primeira vale pros prêmios.
+    expect(t.pub().lastRound).toMatchObject({
+      votes: { a: 'b', b: 'b', c: 'c', d: 'c' },
+      revote: { a: 'b', b: 'b', c: 'c', d: 'b' },
+    })
+  })
+
+  it('com a revota aberta, os votos dela não saem pra sala; sem revota, o campo não existe', async () => {
+    const t = table()
+    await t.votes('ab', 'bb', 'cc', 'dc')
+    await t.vote('a', 'c')
+    expect(t.pub().lastRound).toBeNull()
+    expect(JSON.stringify(t.pub())).not.toContain('"a":"c"')
+    const clear = table()
+    await clear.votes('ab', 'bb', 'cb', 'dc')
+    expect(clear.pub().lastRound).not.toHaveProperty('revote')
   })
 
   it('empatou de novo: meia carta pra cada', async () => {

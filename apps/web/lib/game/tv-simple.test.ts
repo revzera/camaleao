@@ -63,6 +63,13 @@ describe('TV simples', () => {
     expect(html).toContain('2 votos em Bia')
     expect(Math.max(...waits(html)) + 2500).toBeLessThan(oncaRoundMs(round as never))
   })
+  it('com revota, mostra os votos dela', () => {
+    const tied = { ...round, votes: { p0: 'p0', p1: 'p1' }, revote: { p0: 'p1', p1: 'p1' }, shares: { p1: 2 } }
+    const { html } = screen({ modeId: 'amigo-da-onca', phase: 'roundReveal', onca: { ...onca, lastRound: tied } })
+    expect(html).toContain('Na revota, Ana ficou de fora.')
+    expect(html).toContain('2 votos em Bia')
+    expect(html).not.toContain('em Ana')
+  })
   it('no fim, as cartas de quem ganhou com as frases', () => {
     const { html } = screen({
       modeId: 'amigo-da-onca', phase: 'reveal', onca,

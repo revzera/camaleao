@@ -7,7 +7,7 @@ import { Avatar } from '@/components/ui/avatar'
 import { TableRing } from '@/components/table/table-ring'
 import type { OncaRound, OncaState, Player } from '@/components/game/game-types'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
-import { mostVoted } from '@/lib/game/modes/amigo-da-onca-awards'
+import { decidingVotes, tieNote } from '@/lib/game/modes/amigo-da-onca-awards'
 import { OncaCardFace, OncaCardTorn, OncaChip, OncaScoreboard, reducedMotion, useSteps } from './parts'
 
 const SUSPENSE_MS = 2000
@@ -30,7 +30,7 @@ export function PhaseCardReveal({
   /** A TV já revelou: mostra o resultado direto. */
   settled?: boolean
 }) {
-  const votes = Object.entries(round.votes)
+  const votes = Object.entries(decidingVotes(round))
   const perVote = Math.min(PER_VOTE_MS, ALL_VOTES_MS / Math.max(1, votes.length))
   const [step, skip] = useSteps(votes.length
     ? [SUSPENSE_MS, ...votes.slice(1).map(() => perVote), LAST_LOOK_MS]
@@ -39,13 +39,13 @@ export function PhaseCardReveal({
   const byId = new Map(players.map((p) => [p.id, p]))
   const winners = Object.keys(round.shares)
   const split = winners.length > 1
-  const revoted = mostVoted(round.votes).length > 1
   useEffect(() => {
     if (done) onSound(split ? 'rasgou' : 'leva')
     else if (step > 0) onSound('aberto')
     else if (!reducedMotion()) onSound('suspense')
   }, [step, done, split, onSound])
   const nameOf = (id: string) => byId.get(id)?.nick ?? 'Quem saiu'
+  const note = tieNote(round, nameOf)
   const card = { theme: round.theme, number: onca.roundNumber }
 
   if (!done) {
@@ -83,11 +83,12 @@ export function PhaseCardReveal({
         </div>
         <h2 className="phase-title phase-title--big">{winners.map(nameOf).join(' e ')}</h2>
         <p className="phase-lead">
-          {split ? 'Empate de novo: a carta rasgou, meia pra cada.' : revoted ? 'levou a carta na revota' : 'levou a carta'}
+          {split ? 'Empate de novo: a carta rasgou, meia pra cada.' : note ? 'levou a carta na revota' : 'levou a carta'}
         </p>
+        {note && <p className="phase-note">{note}</p>}
       </div>
 
-      <OncaScoreboard onca={onca} players={players} votes={round.votes} winners={winners} />
+      <OncaScoreboard onca={onca} players={players} votes={decidingVotes(round)} votesLabel={note && round.revote && Object.keys(round.revote).length > 0 ? 'Na revota' : undefined} winners={winners} />
 
       <ActionBar>
         {isHost ? (

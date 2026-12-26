@@ -1,9 +1,11 @@
-/** Um voto de cada pessoa na primeira votação da rodada (a revota não conta). */
 export interface OncaRound {
   cardId: string
   text: string
   theme: string
+  /** Um voto de cada pessoa na primeira votação. É a que vale pros prêmios. */
   votes: Record<string, string>
+  /** Só quando houve revota: os votos dela. Vazio se ninguém votou de novo. */
+  revote?: Record<string, string>
   /** Meias cartas que cada pessoa levou: 2 = carta inteira, 1 = meia. */
   shares: Record<string, number>
 }
@@ -32,6 +34,28 @@ export function mostVoted(votes: Record<string, string>): string[] {
   if (counts.size === 0) return []
   const max = Math.max(...counts.values())
   return [...counts].filter(([, n]) => n === max).map(([id]) => id)
+}
+
+/** Os votos que decidiram a carta: os da revota, se alguém votou nela. */
+export function decidingVotes(round: Pick<OncaRound, 'votes' | 'revote'>): Record<string, string> {
+  return round.revote && Object.keys(round.revote).length > 0 ? round.revote : round.votes
+}
+
+export function listNames(names: string[]): string {
+  if (names.length > 3) return `${names.length} pessoas`
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : names[0] ?? ''
+}
+
+/** Por que a carta foi pra revota e o que ela mudou. Null se não teve revota. */
+export function tieNote(round: Pick<OncaRound, 'votes' | 'revote' | 'shares'>, nick: (id: string) => string): string | null {
+  const tied = mostVoted(round.votes)
+  if (!round.revote || tied.length < 2) return null
+  const n = tally(round.votes).get(tied[0])
+  const tie = `Empate com ${n} ${n === 1 ? 'voto' : 'votos'}: ${listNames(tied.map(nick))}.`
+  if (Object.keys(round.revote).length === 0) return `${tie} Ninguém votou na revota.`
+  const out = tied.filter((id) => !round.shares[id])
+  if (out.length === 0) return `${tie} Na revota, empatou de novo.`
+  return `${tie} Na revota, ${listNames(out.map(nick))} ${out.length === 1 ? 'ficou' : 'ficaram'} de fora.`
 }
 
 /** Prêmio só sai se o critério aconteceu e não vale pra todo mundo. */

@@ -7,6 +7,7 @@ import { Avatar } from '@/components/ui/avatar'
 import type { OncaRound, OncaState, Player } from '@/components/game/game-types'
 import { OncaCardBack, OncaCardDeal, OncaCardFace, OncaCardTorn, reducedMotion, useSteps } from '@/components/game/modes/amigo-da-onca/parts'
 import { AWARDS, formatCards } from '@/components/game/modes/amigo-da-onca/awards'
+import { decidingVotes, listNames, tieNote } from '@/lib/game/modes/amigo-da-onca-awards'
 import { oncaEndSteps, oncaRoundSteps } from '@/components/game/tv-timing'
 import { useSecondsLeft } from '@/lib/hooks/use-seconds-left'
 import type { TvSceneProps } from './scenes'
@@ -57,11 +58,6 @@ function Voting({ onca, players, expiresAt, resumed, onSound }: Common & { onca:
   )
 }
 
-function listNames(names: string[]) {
-  if (names.length > 3) return `${names.length} pessoas`
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : names[0]
-}
-
 /** Medidas da votação: o rosto sai da grade e pousa na carta, à esquerda. */
 const CROWD = { w: 800, h: 400 }
 const CARD = { x: -219, y: 153, w: 330 }
@@ -70,7 +66,7 @@ const LIST = { w: 800, h: 440 }
 function Reveal({ onca, round, players, resumed, onSound }: Common & { onca: OncaState; round: OncaRound }) {
   const winners = Object.keys(round.shares)
   const split = winners.length > 1
-  const groups = voteGroups(round.votes, winners)
+  const groups = voteGroups(decidingVotes(round), winners)
   const steps = oncaRoundSteps(round)
   const [now] = useSteps(steps)
   const step = resumed ? steps.length : now
@@ -91,8 +87,9 @@ function Reveal({ onca, round, players, resumed, onSound }: Common & { onca: Onc
   const onCard = crowdSpots(winners.length, split ? 380 : CARD.w, 400, split ? 170 : 220)
   const names = people.filter((p) => winners.includes(p.id)).map((p) => p.nick)
   const title = names.length ? listNames(names) : 'Quem saiu'
+  const note = tieNote(round, nick)
   const card = { theme: round.theme, number: onca.roundNumber }
-  const { font, cols, inline } = fitGroups(groups.map((g) => g.voterIds.map((id) => nick(id) + (id === g.targetId ? ' (em si)' : ''))), LIST.w, LIST.h)
+  const { font, cols, inline } = fitGroups(groups.map((g) => g.voterIds.map((id) => nick(id) + (id === g.targetId ? ' (em si)' : ''))), LIST.w, LIST.h - (note ? 66 : 0))
 
   return (
     <>
@@ -103,6 +100,7 @@ function Reveal({ onca, round, players, resumed, onSound }: Common & { onca: Onc
         <div className={`tv-verdict ${landed ? 'is-landed' : ''}`} aria-live="polite">
           <h1>{!landed ? round.text : split ? `${title}: meia pra cada` : `${title} levou a carta`}</h1>
           {landed && <p>{round.text}</p>}
+          {landed && note && <p className="tv-tie">{note}</p>}
         </div>
         <div className="tv-crowd" style={{ width: CROWD.w, height: CROWD.h }}>
           {people.map((p, i) => {

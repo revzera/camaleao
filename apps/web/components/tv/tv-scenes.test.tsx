@@ -74,6 +74,13 @@ describe('Amigo da Onça na TV', () => {
     expect(sounds()).toEqual(['suspense', 'leva', 'aberto', 'aberto'])
     expect(oncaRoundMs(round as never)).toBeGreaterThanOrEqual(2000 + 1900 + 2 * 1100)
   })
+  it('com revota, a lista é dos votos que decidiram a carta', () => {
+    const tied = { ...round, votes: { p0: 'p0', p1: 'p1', p2: 'p2' }, revote: { p0: 'p1', p1: 'p1', p2: 'p1' } }
+    const { container } = show('amigo-da-onca', { phase: 'roundReveal', onca: { ...onca, lastRound: tied } }, true)
+    expect(screen.getByText(/^Empate com 1 voto: .* Na revota, Ana e Caio ficaram de fora\.$/)).toBeInTheDocument()
+    expect(container.querySelectorAll('.tv-votes li')).toHaveLength(1)
+    expect(container.querySelector('.tv-votes li')).toHaveTextContent('3 votos em Bia')
+  })
   it('TV que voltou no meio mostra o final, sem animação nem som', () => {
     const { sounds, container } = show('amigo-da-onca', { phase: 'roundReveal', onca: { ...onca, lastRound: round } }, true)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bia levou a carta')

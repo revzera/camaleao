@@ -157,6 +157,8 @@ export interface OncaRound {
   theme: string
   /** Quem votou em quem na primeira votação da carta. */
   votes: Record<string, string>
+  /** Só quando houve revota: os votos dela. Vazio se ninguém votou de novo. */
+  revote?: Record<string, string>
   /** Meias cartas: 2 = inteira, 1 = meia. */
   shares: Record<string, number>
 }

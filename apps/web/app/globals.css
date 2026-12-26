@@ -831,6 +831,7 @@ button.seat:not(:disabled) { cursor: pointer; }
 .tv-verdict.is-landed { flex: 0 0 auto; }
 .tv-verdict.is-landed h1 { font-size: 56px; line-height: 1.02; letter-spacing: -0.055em; animation: reveal-pop 0.45s ease-out both; }
 .tv-verdict.is-landed p { margin-top: 4px; font-size: 26px; text-wrap: balance; }
+.tv-verdict.is-landed .tv-tie { margin-top: 8px; font-size: 22px; font-weight: 700; line-height: 1.25; }
 .tv-verdict.is-landed ~ .tv-crowd { position: absolute; left: 0; top: 158px; pointer-events: none; }
 .tv-person.is-nervous .tv-face { animation: onca-shake 0.4s ease-in-out infinite; }
 .tv-person.is-gone { opacity: 0 !important; }

@@ -1,4 +1,5 @@
 import type { OncaRound } from './game-types'
+import { decidingVotes } from '@/lib/game/modes/amigo-da-onca-awards'
 import type { PistasState } from '@/lib/game/modes/pistas'
 import { walkMs } from '@/components/game/modes/pistas/board-walk'
 
@@ -17,7 +18,7 @@ const LAST_LOOK_MS = 900
 
 /** Suspense, o pulo até a carta e, por pessoa votada, a lista de quem votou nela. */
 export function oncaRoundSteps(round: OncaRound): number[] {
-  const groups = new Set(Object.values(round.votes)).size
+  const groups = new Set(Object.values(decidingVotes(round))).size
   return [SUSPENSE_MS, JUMP_MS, ...Array(groups).fill(Math.min(PER_GROUP_MS, ALL_GROUPS_MS / Math.max(1, groups)))]
 }
 export const oncaEndSteps = (awards: number) => (awards ? [700, ...Array(awards).fill(2400)] : [])
