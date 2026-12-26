@@ -44,6 +44,9 @@ describe('cena da TV', () => {
     expect(screen.getByText('11 na mosca!')).toBeInTheDocument()
     expect(screen.getByText('Pessoa 0 leva a média de vocês: +4')).toBeInTheDocument()
     expect(container.querySelectorAll('.med-mark')).toHaveLength(1)
+    // Todo mundo aparece: ninguém vira um "+8" com cara de ponto.
+    expect(container.querySelectorAll('.med-who')).toHaveLength(11)
+    expect(container.querySelector('.tvm-side')).toHaveClass('is-packed')
     expect(container.querySelectorAll('.tvm-hits .tv-medal')).toHaveLength(11)
   })
   it('marcando: mostra o exemplo e quem confirmou, sem alvo nem ponteiro', () => {
@@ -61,11 +64,25 @@ describe('cena da TV', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(450) })
     expect(container.querySelector('.med-dial.is-tense')).toBeInTheDocument()
     expect(container.querySelector('.is-bullseye, .is-far, .is-nailed-in, .burst')).toBeNull()
+    // Crava e estoura antes; pontos e placar só depois.
+    await act(async () => { await vi.advanceTimersByTimeAsync(1900) })
+    await act(async () => { await vi.advanceTimersByTimeAsync(1300) })
+    expect(container.querySelector('.med-dial.is-nailed-in .burst')).toBeInTheDocument()
+    expect(container.querySelector('.tvm-gain, .med-gain, .tvm-verdict')).toBeNull()
     for (let i = 0; i < 6; i++) await act(async () => { await vi.advanceTimersByTimeAsync(2000) })
     expect(container.querySelectorAll('.tvm-gain')).toHaveLength(2)
     expect(container.querySelectorAll('.med-mark')).toHaveLength(2)
     expect(container.querySelector('.med-dial.is-nailed-in .burst')).toBeInTheDocument()
-    expect(sounds()).toEqual(expect.arrayContaining(['suspense', 'leva', 'crava']))
+    expect(sounds()).toEqual(['aberto', 'suspense', 'aberto', 'crava', 'leva'])
+  })
+  it('ninguém chegou perto: os ponteiros desabam, sem estrela', async () => {
+    const { container, sounds } = show('roundReveal', { lastRound: { ...lastRound, guesses: { p1: 5, p2: 20 }, points: { p1: 0, p2: 0 }, medidorPoints: 0 } })
+    for (const ms of [700, 450, 1900, 1300]) await act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+    expect(container.querySelector('.med-dial.is-flopped')).toBeInTheDocument()
+    expect(container.querySelector('.burst')).toBeNull()
+    await act(async () => { await vi.advanceTimersByTimeAsync(1100) })
+    expect(screen.getByText('Ana leva a média de vocês: 0')).toBeInTheDocument()
+    expect(sounds()).toEqual(['aberto', 'suspense', 'aberto', 'queda', 'rasgou'])
   })
   it('TV recém-aberta: tudo pronto, sem som', () => {
     const { container, sounds } = show('roundReveal', { lastRound }, true)

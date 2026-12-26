@@ -405,14 +405,15 @@ ${needles.map((n) => {
     const path = needlePath(n.value)
     return html`<path d="${path}" stroke="#fff" stroke-width="9"/><path d="${path}" stroke="${n.faces.length === 1 ? safeColor(people[n.faces[0].index].color) : '#141414'}" stroke-width="5"/>`
   })}<circle cx="${DIAL.cx}" cy="${DIAL.cy}" r="22" fill="#141414"/></svg>
-${needles.map((n) => html`${n.faces.map((f) => {
-    const p = people[f.index]
-    const s = spot(n.value, f.radius)
-    return html`<img class="rosto peao" alt="${p.nick}" src="${faceUrl(p.face ?? defaultFace(p.nick))}" style="${at(s.x, s.y, size)};background:${safeColor(p.color)}">`
-  })}${n.more && (() => {
-    const s = spot(n.value, n.more.radius)
-    return html`<b style="position:absolute;${at(s.x, s.y, size)};border-radius:50%;background:#fff;color:#141414;text-align:center;font-size:2rem;line-height:${(size * k).toFixed(2)}rem">+${n.more.indexes.length}</b>`
-  })()}`)}
+${needles.map((n) => {
+    // Quem não coube na linha: rostinhos em pilha, do pé dela pra cima.
+    const one = (f: { index: number; radius: number }, big: number) => {
+      const p = people[f.index]
+      const s = spot(n.value, f.radius)
+      return html`<img class="rosto peao" alt="${p.nick}" src="${faceUrl(p.face ?? defaultFace(p.nick))}" style="${at(s.x, s.y, big)};background:${safeColor(p.color)}">`
+    }
+    return html`${n.pile.map((f) => one(f, size * 0.64))}${n.faces.map((f) => one(f, size))}`
+  })}
 ${target && needles.filter((n) => n.points > 0).map((n) => {
     const s = spot(n.value, n.faces[0].radius)
     return html`<b style="position:absolute;left:${(s.x * k - 1.7).toFixed(2)}rem;top:${(s.y * k + 0.8).toFixed(2)}rem;width:3.4rem;text-align:center;border-radius:1.4rem;background:#fff;color:#141414;font-size:2.1rem;line-height:2.5rem">+${n.points}</b>`
