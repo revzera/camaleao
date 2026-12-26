@@ -1,8 +1,11 @@
 // Personalidades do modo Quem Sou Eu — usados só na fonte "sistema + votação"
-// (o servidor sugere 3, o grupo vota). Todas as imagens vêm da Wikimedia
+// (o servidor sugere 3, o grupo vota). As imagens
+// "/personagens/..." são desenhos nossos, feitos só a partir da lenda ou do
+// livro antigo (ver scripts/generate-personagens.mjs). As outras vêm da Wikimedia
 // Commons (licença aberta, URL estável — o path "/wikipedia/commons/" é a
 // garantia disso, diferente de "/wikipedia/en/" que seria conteúdo de uso
-// justo só da Wikipedia em inglês, não reaproveitável aqui). Três categorias:
+// justo só da Wikipedia em inglês, não reaproveitável aqui). Três categorias
+// de imagem de fora:
 // (1) gente real (fotos de verdade); (2) personagens de obras em domínio
 // público (contos de fada, literatura clássica, desenhos muito antigos) —
 // ilustrações de época, não arte oficial moderna; (3) personagens de séries
@@ -196,29 +199,44 @@ export const whoAmICharacters: WhoAmICharacter[] = [
   { name: "Nikola Tesla", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/Tesla_circa_1890.jpeg/500px-Tesla_circa_1890.jpeg" },
   { name: "Galileu Galilei", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Galileo_Galilei_%281564-1642%29_RMG_BHC2700.tiff/lossy-page1-500px-Galileo_Galilei_%281564-1642%29_RMG_BHC2700.tiff.jpg" },
 
+  // ── Folclore e clássicos com desenho nosso (public/personagens). O nome é o
+  // que a pessoa digita pra acertar, por isso "Boto" e "Frankenstein". ──
+  { name: "Saci", image: "/personagens/saci.svg" },
+  { name: "Curupira", image: "/personagens/curupira.svg" },
+  { name: "Iara", image: "/personagens/iara.svg" },
+  { name: "Boto", image: "/personagens/boto.svg" },
+  { name: "Lobisomem", image: "/personagens/lobisomem.svg" },
+  { name: "Mula sem cabeça", image: "/personagens/mula-sem-cabeca.svg" },
+  { name: "Boitatá", image: "/personagens/boitata.svg" },
+  { name: "Alice no País das Maravilhas", image: "/personagens/alice.svg" },
+  { name: "Peter Pan", image: "/personagens/peter-pan.svg" },
+  { name: "Pinóquio", image: "/personagens/pinoquio.svg" },
+  { name: "Sherlock Holmes", image: "/personagens/sherlock-holmes.svg" },
+  { name: "Dorothy (Mágico de Oz)", image: "/personagens/dorothy.svg" },
+  { name: "Rei Arthur", image: "/personagens/rei-arthur.svg" },
+  { name: "Cinderela", image: "/personagens/cinderela.svg" },
+  { name: "Capitão Gancho", image: "/personagens/capitao-gancho.svg" },
+  { name: "Chapeuzinho Vermelho", image: "/personagens/chapeuzinho-vermelho.svg" },
+  { name: "Rapunzel", image: "/personagens/rapunzel.svg" },
+  { name: "Robin Hood", image: "/personagens/robin-hood.svg" },
+  { name: "Branca de Neve", image: "/personagens/branca-de-neve.svg" },
+  { name: "Drácula", image: "/personagens/dracula.svg" },
+  { name: "Frankenstein", image: "/personagens/frankenstein.svg" },
+  { name: "Dom Quixote", image: "/personagens/dom-quixote.svg" },
+  { name: "Medusa", image: "/personagens/medusa.svg" },
+  { name: "Papai Noel", image: "/personagens/papai-noel.svg" },
+
   // ── Personagens clássicos em domínio público (contos de fada, literatura,
   // desenhos muito antigos) — ilustrações de época, não arte oficial moderna. ──
   { name: "Mickey Mouse", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Mickey_Mouse_%28poster_version%29.svg/500px-Mickey_Mouse_%28poster_version%29.svg.png" },
   { name: "Betty Boop", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Betty_Boop%2C_April_1932.svg/500px-Betty_Boop%2C_April_1932.svg.png" },
   { name: "Gato Félix", image: "https://upload.wikimedia.org/wikipedia/commons/7/7c/Felix_the_Cat.webp" },
-  { name: "Alice no País das Maravilhas", image: "https://upload.wikimedia.org/wikipedia/commons/6/63/Alice_par_John_Tenniel_04.png" },
-  { name: "Peter Pan", image: "https://upload.wikimedia.org/wikipedia/commons/0/05/Peter_pan_1911_pipes_%28cropped%29.jpg" },
-  { name: "Pinóquio", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Pinocchio.jpg/500px-Pinocchio.jpg" },
-  { name: "Sherlock Holmes", image: "https://upload.wikimedia.org/wikipedia/commons/c/cd/Sherlock_Holmes_Portrait_Paget.jpg" },
   { name: "Tarzan", image: "https://upload.wikimedia.org/wikipedia/commons/4/48/Tarzan_of_the_Apes_in_color.jpg" },
-  { name: "Dorothy (Mágico de Oz)", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Dorothy_Gale_with_silver_shoes.jpg/500px-Dorothy_Gale_with_silver_shoes.jpg" },
-  { name: "Rei Arthur", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Arth_tapestry2.jpg/500px-Arth_tapestry2.jpg" },
   { name: "Hamlet", image: "https://upload.wikimedia.org/wikipedia/commons/6/6a/Edwin_Booth_Hamlet_1870.jpg" },
-  { name: "Cinderela", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Cendrillon.jpg/500px-Cendrillon.jpg" },
-  { name: "Capitão Gancho", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Captain_Hook.PNG/500px-Captain_Hook.PNG" },
   { name: "Ebenezer Scrooge", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/03/Marley%27s_Ghost-John_Leech%2C_1843.jpg/500px-Marley%27s_Ghost-John_Leech%2C_1843.jpg" },
   { name: "Conde de Monte Cristo", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Edmond_Dant%C3%A8s.JPG/500px-Edmond_Dant%C3%A8s.JPG" },
   { name: "Huckleberry Finn", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Huckleberry-finn-with-rabbit.jpg/500px-Huckleberry-finn-with-rabbit.jpg" },
-  { name: "Chapeuzinho Vermelho", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Little_Red_Riding_Hood_-_J._W._Smith.jpg/500px-Little_Red_Riding_Hood_-_J._W._Smith.jpg" },
   { name: "Corcunda de Notre-Dame", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Quasimodo_%28Livre_I%2C_Chapitre_V%29%2C_2019.3.1.jpg/500px-Quasimodo_%28Livre_I%2C_Chapitre_V%29%2C_2019.3.1.jpg" },
-  { name: "Rapunzel", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Rapunzel-Paul-Hey.jpg/500px-Rapunzel-Paul-Hey.jpg" },
-  { name: "Robin Hood", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Robin_Hood_on_a_Horse.jpg/500px-Robin_Hood_on_a_Horse.jpg" },
-  { name: "Branca de Neve", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/Snow_White_and_the_Seven_Dwarfs_2.png/500px-Snow_White_and_the_Seven_Dwarfs_2.png" },
   { name: "Tom Sawyer", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Tom_Sawyer_1876_frontispiece.jpg/500px-Tom_Sawyer_1876_frontispiece.jpg" },
 
   // ── Personagens de séries live-action — a "foto" aqui é do ator/atriz de
