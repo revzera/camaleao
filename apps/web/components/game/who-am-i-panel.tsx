@@ -7,6 +7,8 @@ import { Input } from '@/components/ui/input'
 import { Avatar } from '@/components/ui/avatar'
 import { textOn } from '@/components/ui/text-on'
 import { GameCard, GameCardBack } from '@/components/table/game-card'
+import { fitText } from '@/components/tv/fit'
+import { useCharacterImage } from '@/components/game/use-character-image'
 import { useAblyEvent } from '@/lib/realtime/client'
 import { postAction } from '@/lib/hooks/use-game-action'
 import { ActionError } from '@/components/ui/action-error'
@@ -25,20 +27,15 @@ type WhoAmIState =
       totalVoters: number
     }
 
-/** Carta do personagem: foto e nome. Sem foto (ou se ela falhar), a inicial. */
+/** Carta do personagem: foto e nome. Sem foto (ou se ela falhar), o nome toma a
+ *  carta inteira. */
 function CharacterCard({ image, name, children }: { image?: string | null; name: string; children?: React.ReactNode }) {
-  const [failed, setFailed] = useState(false)
+  const photo = useCharacterImage(image)
   return (
     <span className="who-card">
-      <span className="who-photo">
-        {image && !failed ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt="" onError={() => setFailed(true)} />
-        ) : (
-          <span aria-hidden>{(name || '?').slice(0, 1)}</span>
-        )}
-      </span>
-      <span className="who-name" style={{ fontSize: name.length > 16 ? 16 : 19 }}>{name}</span>
+      {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+      {photo && <span className="who-photo"><img {...photo} /></span>}
+      <span className={`who-name ${photo ? '' : 'is-alone'}`} style={{ fontSize: photo ? (name.length > 16 ? 16 : 19) : fitText(name, 118, 128, 46, 15) }}>{name}</span>
       {children}
     </span>
   )
@@ -506,7 +503,7 @@ export function WhoAmIRevealView({
       <ul className="tally">
         {[...characters].sort((a, b) => (a.solvedOrder ?? 99) - (b.solvedOrder ?? 99)).map((c) => (
           <li key={c.playerId} className={c.playerId === currentPlayerId ? 'is-culprit' : undefined}>
-            <CharacterPhoto image={c.image} label={c.character ?? c.nick} />
+            <CharacterPhoto character={c} />
             <span className="tally-name">
               <small>{c.playerId === currentPlayerId ? 'Você era' : `${c.nick} era`}</small>
               <strong>{c.character ?? '—'}</strong>
@@ -525,14 +522,13 @@ export function WhoAmIRevealView({
   )
 }
 
-function CharacterPhoto({ image, label }: { image?: string | null; label: string }) {
-  const [failed, setFailed] = useState(false)
+/** Sem foto fica o rosto da pessoa: o nome do personagem já está do lado. */
+function CharacterPhoto({ character: c }: { character: WhoAmICharacterReveal }) {
+  const photo = useCharacterImage(c.image)
   return (
     <span className="who-mini">
-      {image && !failed ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={image} alt="" onError={() => setFailed(true)} />
-      ) : <span aria-hidden>{(label || '?').slice(0, 1)}</span>}
+      {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+      {photo ? <img {...photo} /> : <Avatar nick={c.nick} color={c.color} size={52} shadow={false} disc />}
     </span>
   )
 }

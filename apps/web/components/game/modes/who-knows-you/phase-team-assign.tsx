@@ -4,7 +4,7 @@ import { Repeat2, Play } from 'lucide-react'
 import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import type { GameState } from '@/components/game/game-types'
-import { teamLabel } from '@/components/game/modes/who-knows-you/phase-team-answering'
+import { TeamDot, teamLabel } from '@/components/game/modes/who-knows-you/phase-team-answering'
 
 export function PhaseTeamAssign({
   game,
@@ -37,7 +37,7 @@ export function PhaseTeamAssign({
         return (
           <section key={teamId} className={`team ${isMine ? 'team--mine' : ''}`}>
             <h3>
-              {teamLabel(teamId, game.teamNames)}
+              <span><TeamDot teamId={teamId} />{teamLabel(teamId, game.teamNames)}</span>
               {isMine && <small>Você está aqui</small>}
             </h3>
             <div className="team-heads">
