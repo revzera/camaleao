@@ -19,7 +19,7 @@ Se o host não escolher, o padrão acompanha quem entra e sai do lobby. O valor 
 
 ## Uma rodada
 
-1. **Situação:** o ponteiro gira no celular do Medidor e só ele vê onde caiu. Escreve até 60 letras. Pode girar de novo uma vez. Se travar, a tela dele sugere um assunto, que ele pode ignorar e que ninguém mais recebe.
+1. **Situação:** o ponteiro gira no celular do Medidor e só ele vê onde caiu. Escreve até 60 letras. Se travar, a tela dele sugere um assunto, que ele pode ignorar e que ninguém mais recebe.
 2. **Ponteiro:** a situação aparece pra todos. Cada um arrasta e confirma no botão, ou segurando o próprio rosto no ponteiro. Dá pra mudar até fechar. Fecha sozinho quando todos confirmam, ou quando o host manda.
 3. **Revelação:** os ponteiros entram, a tampa abre e os pontos saem.
 
@@ -48,7 +48,7 @@ No fim aparecem dois destaques: quem mais acertou na mosca (some se mais de 3 em
 - **Mexeu e não confirmou de novo:** vale o último lugar confirmado.
 - **Alguém sai enquanto os outros marcam:** se só faltava essa pessoa, a rodada fecha.
 - **Ficaram menos de 3:** a partida acaba com o placar que tiver.
-- **Toque duplo ou atrasado:** cada jogada leva o número da rodada e do giro. Se já mudou, é ignorada.
+- **Toque duplo ou atrasado:** cada jogada leva o número da rodada. Se já mudou, é ignorada.
 
 ## O segredo
 

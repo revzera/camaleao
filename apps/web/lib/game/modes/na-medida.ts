@@ -37,7 +37,6 @@ interface MedidaSnap {
   medidaStyle?: MedidaStyle
   medidaPair: MedidaPair
   medidaTarget: number
-  medidaSwapped: boolean
   medidaClue: string | null
   medidaGuesses: Record<string, number>
   medidaHistory: MedidaRound[]
@@ -53,7 +52,7 @@ type Helpers = ModeRuntimeHelpers & { gameId: string }
 /** O que só esta pessoa pode ver. */
 export interface MedidaPrivate {
   /** Só pro Medidor. */
-  secret: { left: string; right: string; idea?: string; target: number; canSwap: boolean } | null
+  secret: { left: string; right: string; idea?: string; target: number } | null
   /** Onde ela mesma confirmou. */
   guess: number | null
 }
@@ -67,8 +66,8 @@ function activeIds(snap: MedidaSnap): string[] {
 }
 const guesserIds = (snap: MedidaSnap) => activeIds(snap).filter((id) => id !== snap.medidaMedidorId)
 
-/** Muda a cada rodada e a cada vez que gira de novo. */
-const momentOf = (snap: MedidaSnap) => `${snap.medidaRound}.${snap.medidaSwapped ? 1 : 0}`
+/** Muda a cada rodada: separa um toque atrasado da rodada nova. */
+const momentOf = (snap: MedidaSnap) => String(snap.medidaRound)
 
 async function assertHost(ctx: ModeActionContext) {
   const game = await ctx.db.game.findUnique({
@@ -99,7 +98,6 @@ async function nextRound(ctx: Helpers, snap: MedidaSnap, skipped: MedidaSnap['me
     medidaQueue: queue,
     medidaPair: pair,
     medidaTarget: target,
-    medidaSwapped: false,
     medidaClue: null,
     medidaGuesses: {},
     medidaSkipped: skipped,
@@ -144,18 +142,9 @@ async function playMedida(ctx: ModeActionContext): Promise<MedidaResult> {
   if (!activeIds(snap).includes(ctx.playerId)) throw new Error('Você não está nesta partida')
   const isMedidor = ctx.playerId === snap.medidaMedidorId
 
-  if (move === 'swap') {
-    if (!isMedidor) throw new Error('Só o Medidor gira de novo')
-    if (!fresh || ctx.phase !== 'medidaClue' || snap.medidaSwapped) return NOTHING
-    const { pair, target, usedIds } = drawRuler(snap.medidaStyle ?? 'opostos', snap.medidaUsedIds, await ctx.drawMemory())
-    await ctx.updateSnap({ medidaPair: pair, medidaTarget: target, medidaSwapped: true, medidaUsedIds: usedIds })
-    await ctx.updateRoomConfig({ medidaUsedIds: usedIds })
-    return NOTHING
-  }
-
   if (move === 'clue') {
     if (!isMedidor) throw new Error('Só o Medidor dá o exemplo')
-    if (!fresh) throw new Error('O ponto mudou. Olhe de novo')
+    if (!fresh) throw new Error('Essa rodada já passou')
     if (ctx.phase !== 'medidaClue') return NOTHING
     const clue = cleanClue(String(ctx.args.text ?? ''))
     if (!clue) throw new Error('Escreva um exemplo')
@@ -185,7 +174,7 @@ async function getMyMedida(ctx: ModeActionContext): Promise<MedidaPrivate> {
   const knows = ctx.playerId === snap.medidaMedidorId && (ctx.phase === 'medidaClue' || ctx.phase === 'medidaGuess')
   return {
     secret: knows
-      ? { left: snap.medidaPair.left, right: snap.medidaPair.right, idea: snap.medidaPair.idea, target: snap.medidaTarget, canSwap: !snap.medidaSwapped }
+      ? { left: snap.medidaPair.left, right: snap.medidaPair.right, idea: snap.medidaPair.idea, target: snap.medidaTarget }
       : null,
     guess: snap.medidaGuesses[ctx.playerId] ?? null,
   }
@@ -290,8 +279,7 @@ export const naMedidaMode: GameMode = {
       medidaStyle: style,
       medidaPair: pair,
       medidaTarget: target,
-      medidaSwapped: false,
-      medidaClue: null,
+        medidaClue: null,
       medidaGuesses: {},
       medidaHistory: [],
       medidaSkipped: null,

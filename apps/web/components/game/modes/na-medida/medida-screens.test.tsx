@@ -17,7 +17,7 @@ const base = {
   skipped: null, ruler: null, confirmedIds: [], lastRound: null, highlights: null,
 } as unknown as MedidaState
 const lastRound = { medidorId: 'p0', ...ruler, target: 70, guesses: { p1: 71, p2: 5 }, points: { p1: 4, p2: 0 }, medidorPoints: 2 }
-const secret = { left: ruler.left, right: ruler.right, idea: 'churrasco', target: 73, canSwap: true }
+const secret = { left: ruler.left, right: ruler.right, idea: 'churrasco', target: 73 }
 
 function show(phase: string, medida: Partial<MedidaState>, { me = 'p1', isHost = false, mine = { secret: null, guess: null } as MedidaPrivate, onTv = false, ok = true } = {}) {
   const onMove = vi.fn(async () => ok)
@@ -47,13 +47,9 @@ describe('Medidor', () => {
     expect(container.querySelector('.med-lid.is-open')).not.toBeNull()
     vi.useRealTimers()
   })
-  it('só gira de novo enquanto pode', () => {
-    const { onMove, unmount } = show('medidaClue', {}, { me: 'p0', mine: { secret, guess: null } })
-    fireEvent.click(button(/Girar de novo/))
-    expect(onMove).toHaveBeenCalledWith({ move: 'swap', moment: '1.0' })
-    unmount()
-    show('medidaClue', {}, { me: 'p0', mine: { secret: { ...secret, canSwap: false }, guess: null } })
-    expect(screen.queryByRole('button', { name: /Girar de novo/ })).toBeNull()
+  it('caiu, caiu: não tem como girar de novo', () => {
+    show('medidaClue', {}, { me: 'p0', mine: { secret, guess: null } })
+    expect(screen.queryByRole('button', { name: /girar|trocar/i })).toBeNull()
   })
   it('os outros já veem os opostos, sem o ponto; passar a vez pede confirmação e é só do host', () => {
     const { container, onMove, unmount } = show('medidaClue', { ruler: { ...ruler, clue: null } }, { isHost: true })

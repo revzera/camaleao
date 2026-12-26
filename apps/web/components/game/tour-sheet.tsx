@@ -167,7 +167,7 @@ export const MODE_TOURS: Record<string, ModeTour> = {
     modeName: 'Na Medida',
     steps: [
       { title: 'Um ponto secreto', body: 'A cada rodada, uma pessoa é o Medidor. O ponteiro gira e cai num ponto entre péssimo e perfeito, e só ela vê onde.', art: 'ruler' },
-      { title: 'Quão bom é isso?', body: 'O Medidor conta uma situação daquele nível. No meio? "Comer pizza de ontem": nem ruim, nem um sonho. Dá pra girar de novo uma vez.', art: 'example' },
+      { title: 'Quão bom é isso?', body: 'O Medidor conta uma situação daquele nível. No meio? "Comer pizza de ontem": nem ruim, nem um sonho.', art: 'example' },
       { title: 'Pare o ponteiro', body: 'Os outros arrastam o ponteiro e confirmam. Dá pra mudar até fechar. Quanto mais perto, mais pontos.', art: 'near' },
       { title: 'Ser claro compensa', body: 'O Medidor ganha a média da galera. Todo mundo passa pela vez, e quem somar mais ganha.', art: 'average' },
     ],

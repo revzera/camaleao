@@ -78,7 +78,7 @@ describe('na-medida no engine', { timeout: 90_000 }, () => {
     const before = JSON.stringify(await seenBy(spy))
     for (const secret of [pair.id, 'medidaTarget', '"target"']) expect(before).not.toContain(secret)
     expect(((await seenBy(spy))[1].medida as MedidaState).ruler).toEqual({ left: pair.left, right: pair.right, clue: null })
-    expect((await seenBy(medida.medidorId))[0].secret).toEqual({ left: pair.left, right: pair.right, target: secretTarget, canSwap: true })
+    expect((await seenBy(medida.medidorId))[0].secret).toEqual({ left: pair.left, right: pair.right, target: secretTarget })
 
     setSessionPlayer(medida.medidorId)
     expect((await postMove(jsonRequest(url, { move: 'clue', moment: medida.moment, text: 'Exemplo' }), params)).status).toBe(200)

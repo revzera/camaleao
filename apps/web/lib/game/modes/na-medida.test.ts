@@ -91,8 +91,6 @@ describe('na-medida: jeito de jogar', () => {
     const id = () => (t.state.snap.medidaPair as { id: string }).id
     expect(t.pub().style).toBe('opostos')
     expect(known.has(id())).toBe(true)
-    await t.play('a', 'swap')
-    expect(known.has(id())).toBe(true)
     await t.play('a', 'skip')
     expect(known.has(id())).toBe(true)
   })
@@ -102,15 +100,10 @@ describe('na-medida: segredo', () => {
   it('todos veem a régua desde o começo, e só o Medidor sabe o ponto e o assunto', async () => {
     const t = table()
     const { left, right, idea } = t.state.snap.medidaPair as { left: string; right: string; idea: string }
-    expect((await t.mine('a')).secret).toEqual({ left, right, idea, target: 50, canSwap: true })
+    expect((await t.mine('a')).secret).toEqual({ left, right, idea, target: 50 })
     expect(await t.mine('b')).toEqual({ secret: null, guess: null })
     expect(t.pub().ruler).toEqual({ left, right, clue: null })
     expect(JSON.stringify(t.pub())).not.toMatch(/target|idea/i)
-    // Girou de novo: a mesa sabe, mas não o que caiu.
-    const before = t.pub().moment
-    await t.play('a', 'swap')
-    expect((t.state.snap.medidaPair as { idea: string }).idea).not.toBe(idea)
-    expect(t.pub().moment).not.toBe(before)
     expect(JSON.stringify(t.pub())).not.toMatch(/target/i)
   })
   it('o ponto não muda nada no que os outros recebem, em nenhuma fase antes da revelação', async () => {
@@ -189,20 +182,12 @@ describe('na-medida: jogadas', () => {
     expect(t.pub().ruler?.clue).toBe('Comer pizza de ontem')
     expect(cleanClue('a\u202Eb\tc')).toBe('a b c')
   })
-  it('troca a régua uma vez por rodada, e o exemplo escrito pra antiga é recusado', async () => {
+  it('caiu, caiu: ninguém gira de novo, e dica de rodada passada é recusada', async () => {
     const t = table()
-    const pairId = () => (t.state.snap.medidaPair as { id: string }).id
-    const [first, old] = [pairId(), t.pub().moment]
-    await expect(t.play('b', 'swap')).rejects.toThrow('Medidor')
-    await t.play('a', 'swap')
-    const second = pairId()
-    expect(second).not.toBe(first)
-    await t.play('a', 'swap')
-    await t.play('a', 'swap', { moment: old })
-    expect(pairId()).toBe(second)
-    expect((await t.mine('a')).secret?.canSwap).toBe(false)
-    await expect(t.play('a', 'clue', { moment: old, text: 'Oi' })).rejects.toThrow('mudou')
-    expect(t.state.room.medidaUsedIds).toEqual([first, second])
+    const before = { ...t.state.snap }
+    await expect(t.play('a', 'swap')).rejects.toThrow('inválida')
+    expect(t.state.snap).toEqual(before)
+    await expect(t.play('a', 'clue', { moment: '0', text: 'Oi' })).rejects.toThrow('já passou')
   })
   it('só o host fecha, pula e avança, e o segundo toque não pula rodada', async () => {
     const t = table()
@@ -285,7 +270,7 @@ describe('na-medida: partida', () => {
     const now = () => [{ id: (t.state.snap.medidaPair as { id: string }).id }]
     const first = now()
     expect(shown()).toEqual(first)
-    await t.play('a', 'swap')
+    await t.play('a', 'skip')
     expect(shown()).toEqual(now())
     expect(shown()).not.toEqual(first)
   })

@@ -82,7 +82,6 @@ function Clue({ text }: { text: string }) {
 const roundText = (medida: MedidaState) => `Rodada ${medida.round} de ${medida.totalRounds}`
 
 function Thinking({ medida, players, resumed, onSound }: Common) {
-  // Girou de novo: chega outra carta.
   useEffect(() => { if (!resumed) onSound('carta') }, [resumed, onSound, medida.moment])
   const medidor = players.find((p) => p.id === medida.medidorId)
   const { ruler } = medida

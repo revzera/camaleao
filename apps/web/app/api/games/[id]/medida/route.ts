@@ -11,7 +11,6 @@ const base = z.object({
   moment: z.string().min(1).max(20),
 })
 const bodySchema = z.discriminatedUnion('move', [
-  base.extend({ move: z.literal('swap') }),
   base.extend({ move: z.literal('clue'), text: z.string().trim().min(1).max(CLUE_MAX) }),
   base.extend({ move: z.literal('place'), value: z.number().int().min(0).max(100) }),
   base.extend({ move: z.literal('close') }),

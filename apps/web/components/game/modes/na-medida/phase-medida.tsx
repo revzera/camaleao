@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { Check, EyeOff, Pencil, RefreshCw } from 'lucide-react'
+import { Check, EyeOff, Pencil } from 'lucide-react'
 import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import { LookAtTv, TvHold } from '@/components/game/tv-watch'
@@ -14,7 +14,7 @@ import { Dial, DialSlider, Opposites, SpinDial } from './dial'
 import { MedidaRoundReveal } from './round-reveal'
 import { useMyMedida } from './use-my-medida'
 
-type Move = { move: 'swap' | 'close' | 'skip' | 'next' } | { move: 'clue'; text: string } | { move: 'place'; value: number }
+type Move = { move: 'close' | 'skip' | 'next' } | { move: 'clue'; text: string } | { move: 'place'; value: number }
 type Ruler = { left: string; right: string; clue: string }
 export type SendMedida = (move: Move) => Promise<boolean>
 
@@ -95,14 +95,7 @@ function WriteClue({ medida, secret, loading, send }: Shared & { secret: MedidaP
       {secret?.idea && <p className="med-idea">Travou? Pense em: {secret.idea}</p>}
       <p className="phase-note">Rodada {medida.round} de {medida.totalRounds}. Não vale dizer número.</p>
       <ActionBar>
-        <div className="med-actions">
-          {secret?.canSwap && (
-            <button type="button" className="cml-btn cml-btn--ghost cml-btn--big" disabled={loading} onClick={() => send({ move: 'swap' })}>
-              <RefreshCw size={19} strokeWidth={2.6} /> Girar de novo
-            </button>
-          )}
-          <button type="submit" className="cml-btn cml-btn--gold cml-btn--big" disabled={!ready}>Mandar</button>
-        </div>
+        <button type="submit" className="cml-btn cml-btn--gold cml-btn--big" disabled={!ready}>Mandar</button>
       </ActionBar>
     </form>
   )
