@@ -41,7 +41,9 @@ describe('ponteiros da revelação', () => {
   it('com muita gente, um ponteiro por fatia, dentro dela, com todo mundo', () => {
     expect(isCrowded(many, 40)).toBe(true)
     const needles = needlesOf(many, 70, 31, true)
-    const inside = needles.map((n) => [...n.faces.map((f) => f.index), ...(n.more?.indexes ?? [])])
+    const inside = needles.map((n) => [...n.faces.map((f) => f.index), ...n.pile.map((f) => f.index)])
+    // A pilha desce pela linha sem chegar no eixo, e ninguém vira só um número.
+    for (const n of needles) n.pile.forEach((f, i) => { expect(f.radius).toBeGreaterThan(40); if (i) expect(f.radius).toBeLessThan(n.pile[i - 1].radius) })
     expect(inside.flat().sort((a, b) => a - b)).toEqual(many.map((_, i) => i))
     needles.forEach((n, i) => {
       for (const k of inside[i]) expect(pointsFor(70, many[k])).toBe(n.points)

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { ForeheadShow } from '@/components/game/who-am-i-forehead'
 import type { GameState } from '@/components/game/game-types'
 import { PhaseRoundReveal } from '@/components/game/modes/who-knows-you/phase-round-reveal'
 import { TvHold } from '@/components/game/tv-watch'
@@ -71,15 +72,24 @@ describe('Bronexão na TV', () => {
     expect(container.querySelector('.is-hit')).toBeNull()
     await wait(1100)
     expect(container.querySelectorAll('.is-hit')).toHaveLength(2)
+    expect(container.querySelector('.burst')).toHaveTextContent('Bro!')
     expect(screen.getByRole('status')).toHaveTextContent('Todo mundo bateu! +10')
     expect(container.querySelector('.brx-board .is-lit')).toHaveTextContent('Time 220')
     await wait(1200)
     expect(container.querySelector('.brx-board .is-lit')).toHaveTextContent('Time 230')
-    expect(sounds()).toEqual(['aberto', 'aberto', 'leva', 'premio'])
+    expect(sounds()).toEqual(['aberto', 'aberto', 'bro', 'premio'])
     expect(teamRevealMs(revealing as never)).toBe(900 + 1000 + 1100 + 2600)
+  })
+  it('ninguém igual: as cartas se repelem, sem Bro', async () => {
+    const none = { ...opened, matchCount: 0, matchedIds: [], pointsAwarded: 0 }
+    const { container } = show({ ...revealing, currentRoundResult: { ...revealing.currentRoundResult, teamResults: [{ teamId: 'team-1', ...closed }, none] } })
+    for (const ms of [900, 1000, 1100]) await wait(ms)
+    expect(container.querySelectorAll('.is-apart')).toHaveLength(2)
+    expect(container.querySelector('.burst, .is-hit, .is-miss')).toBeNull()
   })
   it('TV que voltou no meio mostra o time já revelado, em silêncio', () => {
     const { sounds, container } = show(revealing, true)
+    expect(container.querySelector('.burst')).toBeNull()
     expect(container.querySelector('.brx-board .is-lit')).toHaveTextContent('Time 230')
     expect(sounds()).toEqual([])
   })
@@ -161,7 +171,7 @@ describe('Quem Sou Eu? na TV', () => {
     const state = { ...wai, whoAmI: { ...whoAmI, solved: [solvedBia], attempts: { p1: 1, p2: 3 } } }
     const { text } = show(state)
     expect(text()).toContain('Anitta')
-    expect(text()).toContain('3 chutes')
+    expect(text()).toContain('3 erros')
     expect(screen.getByText(/de 4 descobriram/)).toHaveTextContent('1 de 4')
     for (const name of ['Batman', 'Pelé', 'Xuxa']) {
       expect(text()).not.toContain(name)
@@ -177,13 +187,29 @@ describe('Quem Sou Eu? na TV', () => {
     const { update, sounds, text, container } = show(wai, true)
     update({ ...wai, whoAmI: { ...whoAmI, attempts: { p2: 1 } } })
     expect(screen.getByRole('heading')).toHaveTextContent('Caio chutou e errou')
+    expect(container.querySelector('.tst-show')).toBeNull()
+    expect(container.querySelector('.tst-slap')).toHaveTextContent(/Caio.*1 erro/)
+    expect(container.innerHTML).not.toMatch(/Batman|Pelé|Xuxa|Anitta/)
     await wait(5000)
     expect(screen.getByRole('heading')).toHaveTextContent('Quem sou eu?')
     update({ ...wai, whoAmI: { ...whoAmI, attempts: { p1: 1, p2: 1 }, solved: [solvedBia] } })
     expect(screen.getByRole('heading')).toHaveTextContent('Bia descobriu quem é!')
     expect(container.querySelectorAll('.is-open')).toHaveLength(1)
+    expect(container.querySelector('.tst-show')).toHaveTextContent(/Bia descobriu!.*Anitta/)
     expect(text()).toContain('Anitta')
-    expect(sounds()).toEqual(['rasgou', 'leva'])
+    await wait(1000)
+    expect(sounds()).toEqual(['soco', 'testa', 'premio'])
+  })
+  it('o personagem só pula da carta quando existe o desenho dele de corpo inteiro', () => {
+    const pieceOf = (image: string | null) => {
+      const { container } = render(<ForeheadShow tv party who={{ nick: 'Bia', color: '#3A47A6', character: 'Saci', image }} title="Bia descobriu!" />)
+      const src = container.querySelector('.tst-piece')?.getAttribute('src') ?? null
+      expect(container).toHaveTextContent('Saci')
+      cleanup()
+      return src
+    }
+    expect(pieceOf('/personagens/saci.svg')).toBe('/personagens/peca/saci.svg')
+    for (const image of [null, '/personagens/nao-existe.svg', 'https://upload.wikimedia.org/saci.svg']) expect(pieceOf(image)).toBeNull()
   })
   it('na votação do personagem, só diz pra quem é', () => {
     const { text } = show({ ...wai, phase: 'characterAssign', whoAmI: { ...whoAmI, assign: { method: 'vote', targetId: 'p1', left: 2, votedIds: ['p0'] } } })

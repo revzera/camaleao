@@ -5,6 +5,8 @@ import { Crown, Heart, Hourglass } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import type { GameState, Player, Top10Answer } from '@/components/game/game-types'
 import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
+import { BREAK_MS, BrokenHeart, heartSound, Lamps, provenBefore, Punch, PUNCH_MS, punchSound } from '@/components/game/modes/top10-duvido/duvido'
+import { Burst } from '@/components/game/shared/burst'
 import { GameCardBack } from '@/components/table/game-card'
 import { textOn } from '@/components/ui/text-on'
 import { listNames } from '@/lib/game/modes/amigo-da-onca-awards'
@@ -198,7 +200,7 @@ function Hearts({ left, broken = false }: { left: number; broken?: boolean }) {
   return (
     <span className="t10-hearts" role="img" aria-label={left === 1 ? '1 vida' : `${left} vidas`}>
       {Array.from({ length: left }, (_, i) => <Heart key={i} fill="currentColor" />)}
-      {broken && <span className="t10-broken"><Heart /><Heart fill="currentColor" /><Heart fill="currentColor" /></span>}
+      {broken && <BrokenHeart size={104} delay={BREAK_MS} />}
     </span>
   )
 }
@@ -222,10 +224,13 @@ function LiveAct({ act, game, onSound }: { act: Top10Act; game: GameState; onSou
 function ActView({ act, step, game, onSound }: { act: Top10Act; step: number; game: GameState; onSound: TvSceneProps['onSound'] }) {
   const { players } = game
   const valid = act.kind === 'doubt' && act.valid
+  const loserId = act.kind === 'doubt' || act.kind === 'miss' ? act.loserId : null
   useEffect(() => {
-    if (act.kind === 'doubt') onSound(step === 0 ? 'votacao' : step === 1 ? 'suspense' : valid ? 'leva' : 'rasgou')
+    if (act.kind === 'doubt' && step === 0) return punchSound(onSound)
+    if (act.kind === 'doubt') onSound(step === 1 ? 'suspense' : valid ? 'leva' : 'rasgou')
     else onSound(act.kind === 'miss' ? 'rasgou' : act.kind === 'newList' ? 'premio' : 'leva')
-  }, [act.kind, step, valid, onSound])
+    if (loserId && (act.kind === 'miss' || step === 2)) return heartSound(onSound)
+  }, [act.kind, loserId, step, valid, onSound])
 
   if (act.kind === 'newList') {
     return (
@@ -263,28 +268,40 @@ function ActView({ act, step, game, onSound }: { act: Top10Act; step: number; ga
       <div className="t10-act is-shout" role="alert">
         <h1>DUVIDO!</h1>
         <div className="t10-duel">
-          {challenger && <TvMedal person={challenger} size={170} />}
-          <p>{challenger ? <><b>{challenger.nick}</b> duvida de <b>{author.nick}</b></> : <>Duvidaram de <b>{author.nick}</b></>}</p>
-          <TvMedal person={author} size={170} />
+          {challenger && <TvMedal person={challenger} size={200} />}
+          <Burst size={400} delay={PUNCH_MS} style={{ left: challenger ? 590 : '50%' }} />
+          {challenger && <Punch color={challenger.color} />}
+          <div className="t10-hit">
+            <div style={plate(author.color)}>
+              <TvMedal person={author} size={130} />
+              <strong style={{ fontSize: fitText(act.text, 230, 150, 52) }}>{act.text}</strong>
+            </div>
+          </div>
         </div>
+        <p>{challenger ? <><b>{challenger.nick}</b> duvida de <b>{author.nick}</b></> : <>Duvidaram de <b>{author.nick}</b></>}</p>
       </div>
     )
   }
-  const text = <h1 style={{ fontSize: fitText(act.text, 1100, 240, 130) }}>{act.text}</h1>
+  const lit = provenBefore(game, act.order)
+  const text = <h1 style={{ fontSize: fitText(act.text, 1100, 210, 120) }}>{act.text}</h1>
   if (step === 1) {
     return (
       <div className="t10-act is-tense">
-        <TvMedal person={author} size={170} />
+        <TvMedal person={author} size={140} />
         <p>{author.nick} disse</p>
         {text}
         <p>{challenger ? `${challenger.nick} duvida. Será que tá na lista?` : 'Será que tá na lista?'}</p>
+        <Lamps lit={lit} seeking size={62} />
       </div>
     )
   }
+  const why = valid ? '' : act.repeated === undefined ? ': fora da lista ou repetida' : act.repeated ? ': já tinham falado' : ': fora da lista'
   return (
     <div className={`t10-act is-verdict ${valid ? 'is-true' : 'is-false'}`} aria-live="polite">
-      <h1 style={{ fontSize: 150 }}>{valid ? 'Tá na lista!' : 'Não valeu!'}</h1>
-      <p><b>{act.text}</b>{valid ? '' : act.repeated === undefined ? ': fora da lista ou repetida' : act.repeated ? ': já tinham falado' : ': fora da lista'}</p>
+      <h1 style={{ fontSize: 140 }}>{valid ? 'Tá na lista!' : 'Não valeu!'}</h1>
+      {/* Numa linha só: a resposta comprida encolhe. */}
+      <p className="t10-said-it" style={{ fontSize: Math.min(38, 1100 / ((act.text.length + why.length + 2) * 0.55)) }}><b>{act.text}</b>{why}</p>
+      <Lamps lit={lit + (valid ? 1 : 0)} hit={valid} size={52} />
       <div className="t10-result">
         {act.loserId && <Loser id={act.loserId} game={game} did={valid ? 'Duvidou, errou e' : 'Errou e'} />}
         {(valid || challenger) && <Right person={valid ? author : challenger!} text={valid ? 'Falou certo' : 'Duvidou certo'} />}
@@ -309,7 +326,7 @@ function Loser({ id, game, did }: { id: string; game: GameState; did?: string })
     <div className={`t10-loser ${left <= 0 ? 'is-last' : ''}`} style={plate(p.color)}>
       <TvMedal person={p} size={150} />
       <div>
-        <strong>{p.nick}</strong>
+        <strong style={{ fontSize: fitText(p.nick, 430, 60, 54, 30) }}>{p.nick}</strong>
         <Hearts left={left} broken />
         <span>{left <= 0 ? (did ? `${did} tá fora` : 'Perdeu a última vida e tá fora') : did ? `${did} perdeu uma vida` : 'Perdeu uma vida'}</span>
       </div>

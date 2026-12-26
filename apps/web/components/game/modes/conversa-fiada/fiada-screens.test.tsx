@@ -9,6 +9,7 @@ import { TV_SCENES } from '@/components/tv/scenes'
 import { fiadaEndMs, fiadaRoundMs, fiadaRoundSteps, revealAt, revealScenes } from '@/components/tv/fiada-timing'
 import { layCards } from '@/components/tv/fiada-layout'
 import { MAX_TEXT, fitDraft } from '@/lib/game/modes/conversa-fiada-rules'
+import { fooledAll, hungSpots } from './bait'
 import { PhaseFiada } from './phase-fiada'
 import { FiadaRevealView } from './reveal-view'
 
@@ -173,6 +174,19 @@ describe('Conversa Fiada no celular', () => {
     expect(screen.getByText('Você e quem saiu não enganaram ninguém')).toBeInTheDocument()
   })
 
+  it('no resultado, quem mentiu fica narigudo e quem caiu aparece fisgado', () => {
+    const fate = (me: string) => {
+      const { container, unmount } = render(<PhaseFiada gameId="g" game={gameOf('roundReveal', reveal)} fiada={reveal} currentPlayerId={me} isHost={false} loading={false} onMove={vi.fn()} onSound={vi.fn()} onTv={false} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Mostrar tudo' }))
+      const seen = [!!container.querySelector('.fia-nose'), !!container.querySelector('.is-hooked')]
+      unmount()
+      return seen
+    }
+    expect(fate('p0')).toEqual([true, false])
+    expect(fate('p1')).toEqual([false, true])
+    expect(fate('p2')).toEqual([false, false])
+  })
+
   it('com TV, espera ela terminar de revelar', async () => {
     phone('roundReveal', reveal, { onTv: true, me: 'p0' })
     expect(screen.getByText('Olhe pra TV')).toBeInTheDocument()
@@ -180,7 +194,7 @@ describe('Conversa Fiada no celular', () => {
     expect(screen.queryByText('É a verdadeira!')).toBeNull()
     await wait(200)
     expect(screen.getByText('Sua mentira enganou 2')).toBeInTheDocument()
-    expect(screen.getByText('enganou 2 pessoas')).toHaveTextContent('+2 enganou 2 pessoas')
+    expect(screen.getByText('pontos')).toHaveTextContent('+2 pontos')
     expect(screen.getByText('achou a verdadeira')).toHaveTextContent('+2 achou a verdadeira')
     expect(screen.getByRole('button', { name: /Próxima palavra/ })).toBeInTheDocument()
   })
@@ -240,10 +254,14 @@ describe('Conversa Fiada na TV', () => {
     expect(text()).not.toContain('Bia')
     await step(1)
     expect(text()).toMatch(/Bia.*Mentira!Ninguém caiu nessa/)
+    expect(container.querySelector('.fia-nose')).toBeNull()
+    expect(container.querySelector('.fia-boot')).not.toBeNull()
     await step(2)
     expect(text()).toContain('2 votos! De quem é essa?')
     await step(3)
     expect(container.querySelector('.tvf-author')).toHaveTextContent('Ana+2')
+    expect(container.querySelector('.tvf-author .fia-nose:not(.is-huge)')).not.toBeNull()
+    expect(container.querySelectorAll('.tvf-fell .fia-caught')).toHaveLength(2)
     expect(container.querySelector('.tvf-fell')).toHaveTextContent(/Caíram nessa.*Bia.*Duda/)
     await step(4)
     await step(5)
@@ -268,6 +286,34 @@ describe('Conversa Fiada na TV', () => {
     for (const ms of steps.slice(2, 6)) await wait(ms + 50)
     expect(container.querySelector('.tvf-found')).toHaveTextContent(/Sabia e escreveu.*Duda/)
     expect(container.querySelector('.tvf-found')).not.toHaveTextContent('Achou')
+  })
+
+  it('enganou a sala inteira: o nariz atravessa a carta', async () => {
+    const all: FiadaRound = { ...round, options: round.options.map((o) => ({ ...o, voterIds: o.number === 1 ? ['p1', 'p2', 'p3'] : [] })) }
+    expect(all.options.map((o) => fooledAll(all, o))).toEqual([true, false, false])
+    expect(round.options.some((o) => fooledAll(round, o))).toBe(false)
+    const { container } = tv('roundReveal', { ...reveal, lastRound: all })
+    for (const ms of fiadaRoundSteps(all).slice(0, 4)) await wait(ms + 50)
+    expect(container.querySelector('.tvf-fell')).toHaveTextContent('Todo mundo caiu!')
+    // Um tranco por pessoa; só no último ele atravessa.
+    expect(container.querySelector('.fia-nose.is-out')).toBeNull()
+    await wait(1200)
+    expect(container.querySelector('.fia-nose.is-huge.is-out')).not.toBeNull()
+    expect(container.querySelector('.fia-nose svg')).toBeNull()
+    await wait(600)
+    expect(container.querySelector('.fia-nose svg')).not.toBeNull()
+  })
+
+  it('muita gente fisgada: ninguém se cobre nem passa da altura', () => {
+    for (let n = 1; n <= 19; n++) {
+      const spots = hungSpots(n, 716, 240, 150)
+      for (const [i, a] of spots.entries()) {
+        expect(a.y - a.size / 2).toBeGreaterThanOrEqual(0)
+        expect(a.y + a.size / 2).toBeLessThanOrEqual(240)
+        for (const b of spots.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(a.size)
+      }
+    }
+    expect(hungSpots(7, 716, 240, 150)[0].size).toBeGreaterThan(90)
   })
 
   it('reaberta no meio, mostra o final sem som', async () => {

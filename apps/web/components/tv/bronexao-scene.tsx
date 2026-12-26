@@ -6,8 +6,11 @@ import { Check, Target } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import type { GameState } from '@/components/game/game-types'
 import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
+import { Burst } from '@/components/game/shared/burst'
 import { teamLabel } from '@/components/game/modes/who-knows-you/phase-team-answering'
+import { ruleNote, sideGroups } from '@/components/game/modes/who-knows-you/groups'
 import { teamColor } from '@/components/game/modes/who-knows-you/team-color'
+import { soundAt } from '@/lib/hooks/use-game-sounds'
 import { TEAMS_END_STEPS, teamRevealSteps } from './equipes-timing'
 import { cardSpots, fitPeople, fitText, flowCards, ringSpots, teamGrid, type CardSpot } from './fit'
 import { Podium } from './podium'
@@ -173,6 +176,8 @@ type Answer = NonNullable<TeamResult['playerAnswers']>[number]
 /** Daqui pra cima as respostas iguais viram uma carta só, com os rostos em volta. */
 const BIG_TEAM = 6
 const BLANK = 'em branco'
+/** Quando as cartas iguais se batem, contado do passo da batida. O CSS usa o mesmo. */
+const CLASH_MS = 780
 
 function TeamReveal({ game, resumed, onSound, team }: TvSceneProps & {
   team: TeamResult & { playerAnswers: Answer[] }
@@ -189,7 +194,10 @@ function TeamReveal({ game, resumed, onSound, team }: TvSceneProps & {
   useEffect(() => {
     if (resumed || step === 0) return
     if (step <= total) onSound('aberto')
-    else if (step === total + 1) onSound(points > 0 ? 'leva' : 'rasgou')
+    else if (step === total + 1) {
+      if (points > 0) return soundAt(onSound, 'bro', CLASH_MS)
+      onSound('rasgou')
+    }
     else if (points > 0) onSound('premio')
   }, [step, total, points, resumed, onSound])
 
@@ -210,7 +218,9 @@ function TeamReveal({ game, resumed, onSound, team }: TvSceneProps & {
 
   const verdict = matched.length > 1 ? (matched.length === total ? 'Todo mundo bateu!' : `${matched.length} de ${total} bateram`)
     : total === 1 ? 'Só uma pessoa no time' : total === 0 ? 'Ninguém respondeu' : 'Ninguém bateu'
-  const shared = { answers, matched, step, clashed, resumed, who, area }
+  const sides = clashed ? sideGroups(answers, matched, game.currentRoundResult?.type) : []
+  const note = clashed ? ruleNote(team, sides) : null
+  const shared = { answers, matched, sides, paying: points > 0, step, clashed, resumed, who, area }
   return (
     <div style={teamStyle(team.teamId)}>
       <ol className={`brx-board ${rows > 1 ? 'is-many' : ''}`} aria-label="Placar" style={{ height: board, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
@@ -230,6 +240,7 @@ function TeamReveal({ game, resumed, onSound, team }: TvSceneProps & {
           {verdict} <b>+{points}</b>
         </p>
       )}
+      {note && <p className={`brx-note ${resumed ? 'is-still' : ''}`}>{note}</p>}
     </div>
   )
 }
@@ -237,6 +248,9 @@ function TeamReveal({ game, resumed, onSound, team }: TvSceneProps & {
 interface CardsProps {
   answers: Answer[]
   matched: string[]
+  /** Quem respondeu igual fora do grupo que valeu. */
+  sides: Answer[][]
+  paying: boolean
   step: number
   clashed: boolean
   resumed: boolean
@@ -245,19 +259,20 @@ interface CardsProps {
 }
 
 /** Uma resposta: vira de costas (rosto) pra frente (texto). */
-function AnswerCard({ answer, person, spot, size, open, className = '', dir = 1 }: {
+function AnswerCard({ answer, person, spot, size, open, className = '', pull = [0, 0] }: {
   answer: Answer
   person: TvPerson
   spot: CardSpot
   size: number
   open: boolean
   className?: string
-  dir?: number
+  /** Pra que lado fica o meio da batida, de -1 a 1. */
+  pull?: [x: number, y: number]
 }) {
   const { x, y, w, h } = spot
   const small = h < 170
   return (
-    <article className={`brx-card ${open ? 'is-open' : ''} ${className}`} style={{ ...whoStyle(person.color), left: x, top: y, width: w, height: h, '--dir': dir } as CSSProperties}>
+    <article className={`brx-card ${open ? 'is-open' : ''} ${className}`} style={{ ...whoStyle(person.color), left: x, top: y, width: w, height: h, '--ux': pull[0], '--uy': pull[1] } as CSSProperties}>
       <div>
         <div className="brx-back"><TvMedal person={person} size={Math.min(130, h * 0.52)} /><b>{person.nick}</b></div>
         <div className={`brx-front ${small ? 'is-small' : ''}`}>
@@ -269,25 +284,49 @@ function AnswerCard({ answer, person, spot, size, open, className = '', dir = 1 
   )
 }
 
-function Cards({ answers, matched, step, clashed, resumed, who, area }: CardsProps) {
+/** O meio de um grupo de cartas. */
+const middleOf = (spots: CardSpot[]) => ({
+  x: spots.reduce((sum, s) => sum + s.x + s.w / 2, 0) / spots.length,
+  y: spots.reduce((sum, s) => sum + s.y + s.h / 2, 0) / spots.length,
+})
+function pullOf(spot: CardSpot, middle: { x: number; y: number }): [number, number] {
+  const [dx, dy] = [middle.x - spot.x - spot.w / 2, middle.y - spot.y - spot.h / 2]
+  const far = Math.hypot(dx, dy)
+  return far < 1 ? [0, 0] : [+(dx / far).toFixed(3), +(dy / far).toFixed(3)]
+}
+
+function Cards({ answers, matched, sides, paying, step, clashed, resumed, who, area }: CardsProps) {
   const spots = cardSpots(answers.length, area.w, area.h)
   // Na batida, as respostas iguais se juntam na frente.
-  const order = clashed ? [...answers].sort((a, b) => Number(matched.includes(b.playerId)) - Number(matched.includes(a.playerId))) : answers
-  return answers.map((a, i) => {
+  const together = matched.length > 1
+  const placed = [...answers.filter((a) => matched.includes(a.playerId)), ...sides.flat()]
+  const order = clashed && together ? [...placed, ...answers.filter((a) => !placed.includes(a))] : answers
+  const middle = middleOf(together ? spots.slice(0, matched.length) : spots)
+  // As iguais se atraem e batem. As outras se repelem, como ímã do lado errado.
+  const mood = (id: string) => (!clashed || answers.length < 2 ? '' : !together ? 'is-apart' : matched.includes(id) ? 'is-hit' : sideOf(id) ? 'is-near' : 'is-miss')
+  // Iguais entre si, mas fora do maior grupo: só se encostam.
+  const sideOf = (id: string) => (together ? sides.find((g) => g.some((a) => a.playerId === id)) : undefined)
+  const middleFor = (a: Answer) => {
+    const side = sideOf(a.playerId)
+    return side ? middleOf(side.map((o) => spots[order.indexOf(o)])) : middle
+  }
+  return <>{answers.map((a, i) => {
     const at = order.indexOf(a)
     const { w, h } = spots[at]
     return (
       <AnswerCard
-        key={a.playerId} answer={a} person={who(a)} spot={spots[at]} open={i < step} dir={at % 2 ? -1 : 1}
+        key={a.playerId} answer={a} person={who(a)} spot={spots[at]} open={i < step} pull={pullOf(spots[at], middleFor(a))}
         size={fitText(a.value || BLANK, w - 30, h - (h < 170 ? 50 : 72), 52)}
-        className={`${clashed && matched.includes(a.playerId) ? 'is-hit' : clashed && matched.length > 0 ? 'is-miss' : ''} ${resumed ? 'is-still' : ''}`}
+        className={`${mood(a.playerId)} ${resumed ? 'is-still' : ''}`}
       />
     )
-  })
+  })}
+  {clashed && together && paying && !resumed && <Burst size={300} delay={CLASH_MS} style={{ left: middle.x, top: middle.y, zIndex: 3, fontSize: 82 }}>Bro!</Burst>}
+  </>
 }
 
 /** Time grande: abre uma carta por pessoa e, na batida, junta as iguais. */
-function BigTeam({ answers, matched, step, clashed, resumed, who, area }: CardsProps) {
+function BigTeam({ answers, matched, paying, step, clashed, resumed, who, area }: CardsProps) {
   const open = flowCards(answers.map((a) => ({ text: a.value || BLANK, min: 74 + who(a).nick.length * 13 })), area.w, clashed && matched.length < 2 ? area.h : area.h + 62, { max: 40, head: 42, pad: 26, gap: 12 })
   if (!clashed || matched.length < 2) {
     return answers.map((a, i) => (
@@ -322,11 +361,12 @@ function BigTeam({ answers, matched, step, clashed, resumed, who, area }: CardsP
             </div>
           )
         })}
+        {paying && !resumed && <Burst size={400} delay={560} style={{ zIndex: 3, fontSize: 108 }}>Bro!</Burst>}
       </div>
       {others.map((g, i) => {
         const { x, y, w, h } = rest.spots[i]
         return (
-          <article key={g[0].playerId} className={`brx-rest ${resumed ? 'is-still' : ''}`} style={{ left: mainW + 18 + x, top: y, width: w, height: h }}>
+          <article key={g[0].playerId} className={`brx-rest ${g.length > 1 && g[0].value.trim() ? 'is-pair' : ''} ${resumed ? 'is-still' : ''}`} style={{ left: mainW + 18 + x, top: y, width: w, height: h }}>
             <div>
               {g.length === 1
                 ? <span className="brx-one" style={whoStyle(who(g[0]).color)}><TvMedal person={who(g[0])} size={28} /><b>{who(g[0]).nick}</b></span>

@@ -35,27 +35,19 @@
 .imp-stage { position: absolute; left: 48px; top: 40px; width: 1184px; height: 606px; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .imp-stage h1 { font-size: 78px; font-weight: 800; line-height: 1.04; letter-spacing: -0.055em; text-wrap: balance; }
 .imp-lead { display: flex; align-items: center; justify-content: center; gap: 16px; height: 74px; font-size: 34px; font-weight: 800; }
-.imp-say { height: 152px; display: flex; flex-direction: column; justify-content: center; font-size: 32px; }
+.imp-say { position: relative; z-index: 7; height: 152px; display: flex; flex-direction: column; justify-content: center; font-size: 32px; }
 .imp-pop { animation: reveal-pop 0.45s ease-out both; }
 .tv-person:is(.is-dark, .is-spot) { transition: opacity 0.12s, transform 0.12s; }
 .tv-person.is-dark { opacity: 0.3 !important; }
 .tv-person.is-spot { z-index: 2; transform: translate(-50%, -50%) scale(1.16); }
 .tv-person.is-spot .tv-medal::after { content: ''; position: absolute; inset: -14%; z-index: -1; border-radius: 50%; background: var(--card); }
 
-/* A máscara mede pelo rosto em que está e cobre ele todo. */
-.imp-mask { position: absolute; z-index: 4; left: -13%; top: -16%; width: 126%; overflow: visible; }
-.imp-shell { fill: #141414; stroke: #fff; stroke-width: 6; }
-.imp-stick { fill: none; stroke: #fff; stroke-width: 15; stroke-linecap: round; }
-.imp-eyes { fill: var(--card); }
-.tv-person:has(> .imp-mask) .tv-nick { z-index: 5; }
-.is-burst { z-index: 6; }
-.is-winner .imp-mask.is-on { animation: imp-wear 0.55s 0.6s cubic-bezier(0.3, 1.3, 0.5, 1) backwards; }
-.imp-mask.is-flies { animation: imp-fly 0.7s cubic-bezier(0.2, 0.6, 0.6, 1) forwards; }
-.imp-unmask .imp-mask.is-flies { animation-delay: 0.6s; }
-.imp-mask.is-lowers { transform-origin: 50% 100%; animation: imp-lower 0.9s 0.25s cubic-bezier(0.6, 0, 0.8, 0.5) forwards; }
-@keyframes imp-wear { from { opacity: 0; transform: translateY(150%) rotate(24deg); } }
-@keyframes imp-fly { 12% { transform: scale(1.25) rotate(-8deg); } 85% { opacity: 1; } to { opacity: 0; transform: translate(250%, -170%) rotate(320deg) scale(0.9); } }
-@keyframes imp-lower { 30% { transform: rotate(-7deg); } 90% { opacity: 1; } to { opacity: 0; transform: translateY(190%) rotate(30deg); } }
+/* A carta que entregou o disfarce, do lado do rosto. */
+.imp-other { position: absolute; z-index: 5; rotate: 4deg; animation: dsf-tell 0.4s 0.95s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; }
+.imp-other .game-card-body small { font-size: 26px; line-height: 1.05; }
+.imp-big ~ .imp-other { animation-delay: 1.45s; }
+.imp-big ~ .imp-other .game-card-body small { font-size: 21px; }
+.tv-person.imp-big { transform: translate(-50%, -50%) scale(var(--grow)); transition: none; }
 
 /* Veredito: a mesa inteira troca de cor de uma vez. */
 .imp-flood { position: absolute; inset: -2000px; }
@@ -96,8 +88,7 @@
 .imp-votes.is-tight li > div > span { gap: 6px; padding: 2px 11px 2px 2px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .imp-pop, .imp-end h1, .imp-truth .game-card, .imp-word .game-card, .imp-seats p, .imp-seats .is-turn .tv-medal, .imp-turn .tv-medal, .imp-dots i, .imp-talk p, .imp-say h1, .imp-flood i, b.is-urgent { animation: none !important; }
+  .imp-pop, .imp-end h1, .imp-truth .game-card, .imp-word .game-card, .imp-seats p, .imp-seats .is-turn .tv-medal, .imp-turn .tv-medal, .imp-dots i, .imp-talk p, .imp-say h1, .imp-flood i, .imp-other, b.is-urgent { animation: none !important; }
   .imp-flood i { opacity: 0; }
-  .imp-mask { animation-duration: 0.01s !important; animation-delay: 0s !important; }
   .tv-person.is-spot, .tv-person.is-dark { transition: none; }
 }

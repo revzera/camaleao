@@ -1,0 +1,4 @@
+/* Quem Sabe Mais? no celular, sem TV: o palpite que passou se solta, balança e quica. */
+.clue.qsm-bust { transform-origin: 8% 0; animation: qsm-bust 1s calc(0.25s + var(--slip)) ease-in-out both; }
+@keyframes qsm-bust { 0% { transform: none; } 22% { transform: rotate(13deg); } 40% { transform: rotate(5deg); } 56% { transform: translateY(26px) rotate(9deg) scale(1.02, 0.94); } 76% { transform: translateY(-7px) rotate(-2deg); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .clue.qsm-bust { animation: none; } }

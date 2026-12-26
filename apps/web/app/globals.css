@@ -232,8 +232,9 @@
 .onca-slap .onca-card { rotate: -3deg; }
 .onca-winner-faces { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: -48px 0 8px; animation: reveal-pop 0.4s ease-out 0.3s both; }
 .onca-winner-faces.is-split { margin-top: -26px; }
-.onca-voters { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-top: 2px; }
-.onca-voters small { margin-right: 4px; }
+.onca-voters { display: flex; flex-wrap: wrap; align-items: center; row-gap: 2px; margin-top: 2px; }
+.onca-voters small { flex-basis: 100%; }
+.onca-voters > span { margin-right: var(--lap, 2px); line-height: 0; }
 .onca-award { animation: reveal-pop 0.45s ease-out both; }
 .onca-fan { position: relative; height: 176px; }
 .onca-fan button { position: absolute; left: 50%; top: 12px; margin-left: -50px; width: 100px; padding: 0; border: 0; background: none; transform-origin: 50% 130%; cursor: pointer; }
@@ -706,9 +707,10 @@ button.seat:not(:disabled) { cursor: pointer; }
 .pis-power:active:not(:disabled) .onca-card { transform: translateY(-10px) rotate(-3deg); }
 .pis-power .onca-card { width: 100%; transition: transform 0.16s ease-out; }
 @keyframes pis-dealt { from { transform: translateY(90px) rotate(10deg); opacity: 0; } }
-.pis-pcard .onca-card-in { justify-content: center; gap: 5cqw; padding: 5cqw; }
-.pis-pcard-art { width: 74cqw; height: 74cqw; flex-shrink: 0; }
-.pis-pcard strong { display: grid; place-items: center; min-height: 28cqw; font-family: var(--font-display); font-size: 14.5cqw; font-weight: 800; line-height: 1; letter-spacing: -0.03em; text-align: center; color: var(--onca-text); }
+.onca-card.pis-pcard { background: #fff; }
+.pis-pcard .onca-card-in { inset: 3.4cqw; padding: 0; border: 0; border-radius: 5.5cqw; background: var(--plate); }
+.pis-pcard img { display: block; width: 100%; height: auto; }
+.pis-pcard strong { flex: 1; display: grid; place-items: center; padding-bottom: 1.5cqw; font-family: var(--font-display); font-size: 13.6cqw; font-weight: 800; line-height: 1; letter-spacing: -0.045em; white-space: nowrap; color: #fff; }
 .pis-power small { font-size: 15px; font-weight: 600; line-height: 1.22; text-wrap: balance; }
 .pis-power:disabled { cursor: default; }
 .pis-power:disabled .onca-card { filter: grayscale(0.85) brightness(0.6); }
@@ -764,7 +766,7 @@ button.seat:not(:disabled) { cursor: pointer; }
 .pawn-grid .pawn { width: 78px; margin-bottom: 4px; }
 .pis-hop-a { animation: pis-hop-a 0.26s ease-out; }
 .pis-hop-b { animation: pis-hop-b 0.26s ease-out; }
-.pis-room { position: absolute; left: 50%; top: 12px; translate: -50%; padding: 5px 16px 7px; border-radius: 18px; background: #141414; color: #fff; font-size: 17px; font-weight: 800; white-space: nowrap; pointer-events: none; animation: reveal-pop 0.25s ease-out both; }
+.pis-room { position: absolute; left: 12px; top: 12px; padding: 5px 16px 7px; border-radius: 18px; background: #141414; color: #fff; font-size: 17px; font-weight: 800; white-space: nowrap; pointer-events: none; animation: reveal-pop 0.25s ease-out both; }
 .pis-chips { position: absolute; left: 8px; right: 8px; bottom: 10px; display: flex; justify-content: center; gap: 6px; }
 .pis-chips button { display: flex; align-items: center; gap: 5px; min-height: 46px; padding: 3px 12px 3px 5px; border: 0; border-radius: 23px; background: #141736; color: #fff; font: 800 17px/1 var(--font-body); cursor: pointer; }
 .pis-chips button:only-child { padding: 3px 20px 4px; background: #fff; color: #141414; }
@@ -980,7 +982,9 @@ button.seat:not(:disabled) { cursor: pointer; }
 .tv-contest div span { display: flex; align-items: center; gap: 12px; padding: 10px 24px 12px; border-radius: 28px; background: #fff; color: #141414; font-size: 46px; font-weight: 800; line-height: 1; }
 .tv-board { position: absolute; inset: 0; display: flex; }
 .tv-board .pis-board { flex: 1; height: 100%; border-radius: 0; }
-.tv-board .pis-room { top: auto; bottom: 48px; padding: 8px 28px 12px; border-radius: 30px; font-size: 32px; }
+.tv-board .pis-corner { position: absolute; z-index: 2; left: 48px; top: 40px; display: grid; justify-items: start; gap: 10px; pointer-events: none; }
+.tv-board .pis-corner > * { position: static; }
+.tv-board .pis-room { padding: 6px 24px 9px; border-radius: 26px; font-size: 28px; }
 .tv-board-note { position: absolute; z-index: 2; left: 48px; top: 40px; width: 330px; padding: 18px 24px 22px; border-radius: 30px; background: rgb(20 20 20 / 0.86); font-size: 23px; line-height: 1.22; }
 .tv-board-note h2 { font-size: 42px; font-weight: 800; line-height: 1.02; letter-spacing: -0.05em; overflow-wrap: anywhere; }
 .tv-board-note p { margin-top: 10px; }

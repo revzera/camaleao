@@ -1,13 +1,14 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowRight, Crown } from 'lucide-react'
 import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import { TableRing } from '@/components/table/table-ring'
 import type { OncaRound, OncaState, Player } from '@/components/game/game-types'
-import type { GameSound } from '@/lib/hooks/use-game-sounds'
-import { decidingVotes, tieNote } from '@/lib/game/modes/amigo-da-onca-awards'
+import { soundAt, type GameSound } from '@/lib/hooks/use-game-sounds'
+import { decidingVotes, isUnanimous, tieNote } from '@/lib/game/modes/amigo-da-onca-awards'
+import { CLAW_HIT_MS, OncaBandage, OncaCostume, OncaSwipe } from './costume'
 import { OncaCardFace, OncaCardTorn, OncaChip, OncaScoreboard, reducedMotion, useSteps } from './parts'
 
 const SUSPENSE_MS = 2000
@@ -15,6 +16,8 @@ const PER_VOTE_MS = 550
 /** Com muita gente os votos aceleram, pra não cansar. */
 const ALL_VOTES_MS = 6000
 const LAST_LOOK_MS = 900
+/** A fantasia primeiro, a patada depois. */
+const CLAW_MS = 1500
 
 /** Suspense, os votos voando um de cada vez, e a carta na testa de quem levou. */
 export function PhaseCardReveal({
@@ -44,6 +47,15 @@ export function PhaseCardReveal({
     else if (step > 0) onSound('aberto')
     else if (!reducedMotion()) onSound('suspense')
   }, [step, done, split, onSound])
+  const unanimous = isUnanimous(round)
+  const [hit, setHit] = useState(false)
+  const clawed = unanimous && (settled || hit)
+  useEffect(() => {
+    if (!done || !unanimous || settled) return
+    const t = setTimeout(() => setHit(true), CLAW_MS)
+    const quiet = reducedMotion() ? undefined : soundAt(onSound, 'patada', CLAW_MS + CLAW_HIT_MS)
+    return () => { clearTimeout(t); quiet?.() }
+  }, [done, unanimous, settled, onSound])
   const nameOf = (id: string) => byId.get(id)?.nick ?? 'Quem saiu'
   const note = tieNote(round, nameOf)
   const card = { theme: round.theme, number: onca.roundNumber }
@@ -74,11 +86,17 @@ export function PhaseCardReveal({
       <div className="onca-winner" aria-live="polite">
         {split
           ? <OncaCardTorn {...card} text={round.text} />
-          : <div className="onca-slap"><OncaCardFace {...card} text={round.text} /></div>}
+          : <div className="onca-clawed"><div className="onca-slap"><OncaCardFace {...card} text={round.text} /></div>{clawed && <OncaSwipe still={settled} />}</div>}
         <div className={`onca-winner-faces ${split ? 'is-split' : ''}`}>
           {winners.map((id) => {
             const p = byId.get(id)
-            return p && <Avatar key={id} nick={p.nick} color={p.color} size={winners.length > 3 ? 64 : split ? 92 : 150} />
+            return p && (
+              <span key={id} className="onca-dressed">
+                <Avatar nick={p.nick} color={p.color} size={winners.length > 3 ? 64 : split ? 92 : 150} disc />
+                <OncaCostume theme={round.theme} person={p} still={settled} />
+                {clawed && <OncaBandage still={settled} />}
+              </span>
+            )
           })}
         </div>
         <h2 className="phase-title phase-title--big">{winners.map(nameOf).join(' e ')}</h2>

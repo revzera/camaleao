@@ -130,7 +130,7 @@ p{margin-bottom:1.2rem}.p{font-size:2.3rem;margin-bottom:.8rem}.g{font-size:8rem
 .placar{list-style:none;text-align:left;margin-top:1rem;overflow:hidden}
 .placar li{line-height:4rem;padding:.5rem 1.6rem .5rem .5rem;border-radius:3rem;margin-bottom:.3rem;height:4rem;overflow:hidden}
 .placar li span{display:inline-block;max-width:58%;margin-left:1.2rem;vertical-align:middle;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.placar li b{float:right}.placar .aceso{background:#fff;color:#141414}
+.placar li b{float:right}.placar .aceso{background:#fff;color:#141414}.placar .gelo{background:#C9EEFF;color:#0B2A55;box-shadow:inset 0 .7rem 0 #fff,inset 0 -.25rem 0 #7CC4EE}
 .muitos li{float:left;width:50%;box-sizing:border-box;font-size:1.9rem;line-height:2.8rem;height:3.8rem}.muitos li span{margin-left:.6rem}
 .casa{position:absolute;left:4rem;top:1rem}.casa>img:first-child{width:100%;height:100%}
 .peao{position:absolute;border:.2rem solid #fff;box-sizing:border-box}

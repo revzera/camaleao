@@ -1,0 +1,27 @@
+/* Marcas de poder no nome. Convivem com o gelo, que usa o fundo e as bordas da linha. */
+:is(.tv-ranking, .pis-standings) li { position: relative; }
+.pow-tags { flex: none; display: inline-flex; align-items: center; gap: 4px; line-height: 0; }
+.tv-ranking li > .pow-tags { flex: none; overflow: visible; }
+.pow-tag { --tag: 40px; position: relative; z-index: 4; flex: none; width: var(--tag); height: var(--tag); margin: -4px 0; font-style: normal; animation: pow-tag 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+.pow-tag svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pow-tag svg:first-child:not(:last-child) { inset: -34% 0 auto -4%; width: 108%; height: 120%; transform-origin: 50% 100%; animation: pow-lick 0.32s ease-in-out infinite alternate; }
+.pow-tag em { position: absolute; right: -28%; bottom: -12%; padding: 0 0.28em; border-radius: 0.6em; background: #160F2B; color: #fff; font-size: calc(var(--tag) * 0.42); font-style: normal; font-weight: 800; line-height: 1.3; letter-spacing: -0.04em; }
+.pow-tag:has(em) { margin-right: 8px; }
+.pow-tags .pow-sparks { z-index: 3; left: 0; right: 0; top: -9%; width: 100%; height: 118%; }
+@keyframes pow-tag { from { transform: scale(2.600) rotate(-30deg); opacity: 0; } }
+
+/* Mesa cheia: sem faísca, e as marcas vão pro canto do rosto pra sobrar nome. */
+.tv-ranking.is-many .pow-tags { position: absolute; z-index: 4; left: 0; top: 0; width: 40px; height: 100%; }
+.tv-ranking.is-many .pow-sparks, .tv-ranking.is-many .pow-tag:has(em) svg { display: none; }
+.tv-ranking.is-many .pow-tag { --tag: 23px; position: absolute; right: -2px; bottom: -3px; margin: 0; }
+.tv-ranking.is-many .pow-tag:has(em) { right: auto; left: -8px; top: -3px; width: auto; height: auto; }
+.tv-ranking.is-many .pow-tag em { position: static; display: block; font-size: 15px; line-height: 1.2; }
+/* No celular a faísca fica do lado de fora: o número é logo na borda. */
+.pis-standings .pow-sparks { top: -18%; height: 136%; }
+.pis-standings .pow-tag { --tag: 25px; }
+.pis-standings .pow-tag:has(em) { margin-right: 6px; }
+/* Do lado do que a pessoa tem que fazer, quando o placar está na TV. */
+.phase-status .pow-tags { vertical-align: middle; margin-left: 8px; }
+.phase-status .pow-tag { --tag: 30px; }
+.phase-status .pow-sparks { display: none; }
+@media (prefers-reduced-motion: reduce) { .pow-tag, .pow-tag svg { animation: none !important; } }

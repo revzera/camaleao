@@ -5,6 +5,8 @@ import { Check, Crown } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import type { Player } from '@/components/game/game-types'
 import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
+import { baitSounds } from '@/components/game/modes/conversa-fiada/bait'
+import { CROWDED, Fished, LiarNose, fooledAll } from '@/components/game/modes/conversa-fiada/bait'
 import type { FiadaRound, FiadaState } from '@/lib/game/modes/conversa-fiada'
 import { gainsOf } from '@/lib/game/modes/conversa-fiada-rules'
 import { listNames } from '@/lib/game/modes/amigo-da-onca-awards'
@@ -134,25 +136,41 @@ function Duds({ duds, open, players }: { duds: Option[]; open: boolean; players:
   )
 }
 
-/** A mentira aberta: o dono pula de trás da carta e quem caiu voa pra perto. */
-function LieOpen({ option, players }: { option: Option; players: Player[] }) {
+const FELL = { height: 206, max: 150 }
+/** Muita gente: a carta sobe e encolhe, pra sobrar altura até os botões da TV. */
+const FELL_CROWDED = { height: 240, max: 150 }
+/** A carta encolhe quando o nariz atravessa, pra ponta aparecer. */
+const LIE = { width: 792, pierced: 716 }
+/** Até onde vai o nariz do dono sozinho, em rostos: a carta, ou depois dela. */
+const NOSE_REACH = 1.27
+const NOSE_THROUGH = 4.36
+
+/** A mentira aberta: o dono pula de trás da carta, o nariz dele cresce e quem
+ *  caiu sobe fisgado. `all`: caiu a sala inteira. */
+function LieOpen({ option, all, players }: { option: Option; all: boolean; players: Player[] }) {
   const authors = present(option.authorIds, players)
   const fooled = present(option.voterIds, players)
   const count = option.voterIds.length
+  const huge = all && authors.length === 1
+  const crowded = fooled.length >= CROWDED
+  const width = huge ? LIE.pierced : LIE.width
   return (
-    <div className="tvf-quake" aria-live="polite">
+    <div className={`tvf-quake ${crowded ? 'is-crowded' : ''}`} aria-live="polite">
       <div className={`tvf-author ${authors.length === 1 ? 'is-alone' : ''}`}>
-        <TvCrowd people={authors} width={360} height={470} max={264} badge={() => count > 0 && <b className="tv-score">+{count}</b>} />
+        <TvCrowd
+          people={authors} width={360} height={470} max={264}
+          badge={(p) => count > 0 && <><b className="tv-score">+{count}</b><LiarNose person={p} fooled={count} huge={huge} reach={huge ? NOSE_THROUGH : NOSE_REACH} /></>}
+        />
         {authors.length === 0 && <p>Quem inventou já saiu</p>}
       </div>
-      <article className="tvf-card is-lie">
+      <article className="tvf-card is-lie" style={{ width }}>
         <b className="tvf-number">{option.number}</b>
-        <p style={{ fontSize: fitText(option.text, 590, 180, 60, 32) }}>{option.text}</p>
+        <p style={{ fontSize: fitText(option.text, width - 202, crowded ? 150 : 180, 60, 32) }}>{option.text}</p>
         <strong className="tvf-stamp">Mentira!</strong>
       </article>
-      <section className="tvf-fell">
-        <h2>{!count ? 'Ninguém caiu nessa' : count === 1 ? 'Caiu nessa' : 'Caíram nessa'}</h2>
-        <TvCrowd people={fooled} width={792} height={206} max={150} />
+      <section className="tvf-fell" style={{ width }}>
+        <h2>{!count ? 'Ninguém caiu nessa' : all ? 'Todo mundo caiu!' : count === 1 ? 'Caiu nessa' : 'Caíram nessa'}</h2>
+        <Fished people={fooled} width={width} {...(crowded ? FELL_CROWDED : FELL)} />
       </section>
     </div>
   )
@@ -222,8 +240,11 @@ function Reveal({ fiada, round, players, resumed, onSound }: Common & { round: F
     if (resumed || done) return
     if (step === 0) onSound('suspense')
     else if (!open) onSound(truth ? 'suspense' : 'carta')
-    else onSound(truth ? 'leva' : 'rasgou')
-  }, [step, open, done, truth, resumed, onSound])
+    else {
+      onSound(truth ? 'leva' : 'rasgou')
+      if (!truth) return baitSounds(fooled, onSound)
+    }
+  }, [step, open, done, truth, fooled, resumed, onSound])
   const party = truth && open && !done && !resumed
   useEffect(() => {
     if (!party) return
@@ -245,7 +266,7 @@ function Reveal({ fiada, round, players, resumed, onSound }: Common & { round: F
           {round.options.map((o) => <li key={o.number} className={o === option ? 'is-now' : past.has(o.number) ? 'is-out' : undefined}>{o.number}</li>)}
         </ol>
       </header>
-      {open ? <LieOpen key={option.number} option={option} players={players} /> : (
+      {open ? <LieOpen key={option.number} option={option} all={fooledAll(round, option)} players={players} /> : (
         <>
           <article key={option.number} className="tvf-card" aria-live="polite">
             <b className="tvf-number">{option.number}</b>
@@ -293,7 +314,7 @@ function End({ fiada, players, resumed, onSound, winnerIds, reason }: Common & {
       <div className="tvf-night" aria-live="polite">
         <p>A mentira da noite, na palavra <b>{bestLie.word}</b></p>
         <h1 style={{ fontSize: fitText(bestLie.text, 1080, 170, 84, 44) }}>{bestLie.text}</h1>
-        <div className="tvf-night-author"><TvCrowd people={authors} width={420} height={360} max={260} /></div>
+        <div className="tvf-night-author"><TvCrowd people={authors} width={420} height={360} max={260} badge={(p) => <LiarNose person={p} fooled={count} first={1400} />} /></div>
         <section>
           <h2>Enganou {count} {count === 1 ? 'pessoa' : 'pessoas'}</h2>
           <TvCrowd people={present(bestLie.fooledIds, players)} width={700} height={260} max={150} />

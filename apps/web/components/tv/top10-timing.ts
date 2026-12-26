@@ -8,8 +8,8 @@ export type Top10Ending = 'doubt' | 'complete' | 'miss'
 
 /** Quanto dura cada passo dos avisos em tela cheia. */
 export const ACT_STEPS = {
-  /** O grito, a resposta em suspense e o veredito. */
-  doubt: [1300, 1700, 2300],
+  /** O soco com o grito, a resposta em suspense e o veredito. */
+  doubt: [1700, 1700, 2600],
   /** Não respondeu a tempo. */
   miss: [2800],
   /** Saíram os 10 e veio outra lista. */

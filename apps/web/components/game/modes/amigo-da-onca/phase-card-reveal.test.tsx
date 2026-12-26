@@ -51,6 +51,19 @@ describe('PhaseCardReveal: som e animação andam juntos', () => {
     expect(rows).toEqual([['Bia', ['Ana', 'Bia']], ['Ana', ['Caio']], ['Caio', []]])
   })
 
+  it('votação unânime: a patada vem depois de quem levou, sem segurar o botão', async () => {
+    const onSound = vi.fn()
+    const round = { cardId: 'x', text: 'Quem some?', theme: 'caos', votes: { p0: 'p1', p1: 'p1', p2: 'p1' }, shares: { p1: 2 } }
+    render(<PhaseCardReveal onca={onca as never} round={round as never} players={players as never} isHost loading={false} onNext={vi.fn()} onSound={onSound} />)
+    await act(async () => { screen.getByRole('button', { name: 'Mostrar tudo' }).click() })
+    expect(screen.getByText('Próxima carta')).toBeInTheDocument()
+    expect(screen.queryByText('Unanimidade!')).toBeNull()
+    await wait(1500)
+    expect(screen.getByText('Unanimidade!')).toBeInTheDocument()
+    await wait(300)
+    expect(onSound.mock.calls.map((c) => c[0])).toEqual(['suspense', 'leva', 'patada'])
+  })
+
   it('empate final rasga a carta', async () => {
     const sounds = show({ p0: 1, p1: 1 })
     for (const ms of [2000, 550, 550, 900]) await wait(ms)

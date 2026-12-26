@@ -8,7 +8,8 @@ import { PhaseRoundReveal } from '@/components/game/modes/quem-sabe-mais/phase-r
 import { rankRound, rankRoundClosestFarthest } from '@/lib/game/modes/quem-sabe-mais'
 import { RULER_W, rulerOf } from './quem-sabe-ruler'
 import { TvQuemSabe } from './quem-sabe-scene'
-import { QSM_END_MS, passesOf, qsmRoundMs, qsmRoundSteps, type QsmResult } from './quem-sabe-timing'
+import { betsFit, matWidth } from './quem-sabe-bets'
+import { BETS_STEPS, QSM_END_MS, passesOf, qsmRoundMs, qsmRoundSteps, type QsmResult } from './quem-sabe-timing'
 
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }))
 
@@ -70,7 +71,11 @@ describe('régua', () => {
             expect(xs.at(-1)).toBeLessThanOrEqual(RULER_W - room / 2 + 0.01)
           }
         }
-        if (answer !== null) for (const m of marks) expect(spots[m.id].x < answerX!).toBe(m.guess <= answer)
+        if (answer === null) continue
+        const exact = marks.filter((m) => m.guess === answer).map((m) => spots[m.id].x)
+        for (const m of marks.filter((o) => o.guess !== answer)) expect(spots[m.id].x < answerX!).toBe(m.guess < answer)
+        // Acertou em cheio: a resposta para em quem acertou, sem abrir lugar.
+        if (exact.length) expect(answerX).toBeCloseTo((Math.min(...exact) + Math.max(...exact)) / 2)
       }
     }
   })
@@ -114,6 +119,10 @@ describe('pilha de fichas na aposta', () => {
 })
 
 describe('revelação na TV', () => {
+  it('ninguém passou, ou no modo de mais perto: a régua fica inteira', () => {
+    expect(show(reveal(3, { guesses: { p0: 1, p1: 2, p2: 3 } }), true).container.querySelector('.qsm-rubble')).toBeNull()
+    expect(show(reveal(3, { closest: true }), true).container.querySelector('.qsm-rubble')).toBeNull()
+  })
   it('cada toque do host pousa um palpite, sem entregar quem passou', () => {
     const { onRuler, update, container } = show(reveal(0))
     expect(onRuler()).toEqual([])
@@ -131,12 +140,15 @@ describe('revelação na TV', () => {
     for (const ms of steps.slice(0, -2)) { expect(container.querySelector('.is-out')).toBeNull(); expect(container).not.toHaveTextContent('100'); await wait(ms) }
     expect(container.querySelector('.qsm-answer')).toHaveTextContent('100')
     expect(container.querySelector('.is-out')).toHaveTextContent('Caio')
+    // A régua quebra na resposta, e quem passou cai.
+    expect(container.querySelector('.qsm-p.is-fallen')).toHaveTextContent('Caio')
+    expect(container.querySelectorAll('.qsm-rubble').length).toBeGreaterThan(0)
     expect(container.querySelector('.qsm-prize')).toBeNull()
     await wait(steps.at(-2)!)
     expect(screen.getByText('Bia chegou mais perto')).toBeInTheDocument()
     expect(container.querySelector('.is-best')).toHaveTextContent('Bia')
     expect([...container.querySelectorAll('.qsm-prize')].map(textOf)).toEqual(['2º +3 ', '1º +5 '])
-    expect(sounds()).toEqual(['aberto', 'aberto', 'tique', 'tique', 'suspense', 'aberto', 'leva'])
+    expect(sounds()).toEqual(['aberto', 'aberto', 'tique', 'tique', 'suspense', 'aberto', 'queda', 'leva'])
     expect(qsmRoundMs(state.qsmCurrentRoundResult!)).toBeGreaterThan(steps.reduce((a, b) => a + b, 0))
   })
   it.each([
@@ -164,13 +176,46 @@ describe('revelação na TV', () => {
     const landing = [...container.querySelectorAll('.qsm-p.is-landing')].map(textOf)
     expect(landing).toEqual(['Bia95'])
   })
-  it('na final, as apostas vêm depois das moedas', async () => {
+  it('acerto exato: a festa é no rosto de quem acertou, e só dela', async () => {
+    const state = reveal(3, { answer: 95 })
+    const { container } = show(state)
+    for (const ms of qsmRoundSteps(state.qsmCurrentRoundResult!).slice(0, -2)) { expect(container.querySelector('.burst')).toBeNull(); await wait(ms) }
+    expect(container.querySelectorAll('.burst')).toHaveLength(1)
+    expect(container.querySelector('.qsm-p.is-nailed .burst')).toBeInTheDocument()
+    expect(container.querySelector('.qsm-p.is-nailed')).toHaveTextContent('Bia')
+  })
+  it('na final, as apostas vêm depois das moedas, e a mesa só entrega o resultado no fim', async () => {
     const bets = [{ bettorId: 'p0', targetPlayerId: 'p1', amount: 4, correct: true }, { bettorId: 'p2', targetPlayerId: 'p2', amount: 2, correct: false }, { bettorId: 'p1', targetPlayerId: 'p1', amount: 0, correct: true }]
     const state = reveal(3, { bets })
     const { container } = show(state)
     const steps = qsmRoundSteps(state.qsmCurrentRoundResult!)
     for (const ms of steps.slice(0, -1)) { expect(screen.queryByText('Hora das apostas')).toBeNull(); await wait(ms) }
-    expect([...container.querySelectorAll('.qsm-bets li')].map(textOf)).toEqual(['Ana4 em Bia+4', 'Caio2 em si−2', 'Bianão arriscou nada'])
+    // Primeiro as moedas de cada um em cima do palpite. Ninguém ganhou nem perdeu ainda.
+    const mats = () => [...container.querySelectorAll('.qsm-mat')].map((m) => [textOf(m.querySelector('.qsm-mat-on')!), [...m.querySelectorAll('.qsm-mat-bets li')].map(textOf)])
+    const piles = (mat: string) => [...container.querySelectorAll(`${mat} .qsm-stack`)].map((s) => s.getAttribute('data-coins'))
+    expect(mats()).toEqual([['Bia95', ['Ana4']], ['Caio777', ['Caio2']]])
+    expect(piles('.qsm-mat')).toEqual(['4', '2'])
+    expect(container.querySelector('.is-right, .is-wrong')).toBeNull()
+    expect(screen.getByText('Não arriscou:').parentElement).toHaveTextContent('Bia')
+    await wait(BETS_STEPS[0])
+    expect(screen.getByText('Ana dobrou a aposta!')).toBeInTheDocument()
+    expect(mats()).toEqual([['Bia95', ['Ana+4']], ['Caio777', ['Caio−2']]])
+    expect(piles('.is-right')).toEqual(['4', '4'])
+    expect(BETS_STEPS[0]).toBeLessThan(steps.at(-1)!)
+  })
+  it('a mesa das apostas cabe de 1 a 20 apostas, juntas ou espalhadas', () => {
+    for (let n = 1; n <= 20; n++) {
+      for (const counts of [[n], Array<number>(n).fill(1), [Math.ceil(n / 2), ...Array<number>(Math.floor(n / 2)).fill(1)]]) {
+        const { cell, lines } = betsFit(counts, 1184, 476)
+        expect(cell).toBeGreaterThanOrEqual(76)
+        for (const c of counts) expect(matWidth(c, cell, lines)).toBeLessThanOrEqual(1184)
+      }
+    }
+  })
+  it('mais moedas do que a pilha aguenta: o número diz quantas', () => {
+    const { container } = show(reveal(3, { bets: [{ bettorId: 'p0', targetPlayerId: 'p1', amount: 23, correct: true }] }), true)
+    expect(container.querySelector('.qsm-stack')).toHaveAttribute('data-coins', '10')
+    expect(container.querySelector('.qsm-mat-bets')).toHaveTextContent('+23')
   })
 })
 

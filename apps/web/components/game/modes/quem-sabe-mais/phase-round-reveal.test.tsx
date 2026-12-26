@@ -165,4 +165,17 @@ describe('PhaseRoundReveal (quem-sabe-mais)', () => {
     )
     expect(screen.getByText('187')).toBeInTheDocument()
   })
+
+  it('no fim, quem pontuou vem antes de quem estourou, e a própria pessoa é "Você"', () => {
+    const result = makeGame().qsmCurrentRoundResult!
+    const game = makeGame({
+      qsmRevealStep: 2, qsmRevealOrder: ['p2', 'p1'],
+      qsmCurrentRoundResult: { ...result, answer: 187, playerResults: [{ playerId: 'p2', guess: 200, qualified: false, place: null, coins: 0 }, { playerId: 'p1', guess: 180, qualified: true, place: 1, coins: 5 }] },
+    })
+    const { container } = render(<PhaseRoundReveal game={game} currentPlayerId="p2" isHost={false} onAdvance={vi.fn()} loading={false} />)
+    const cards = [...container.querySelectorAll('.clue')]
+    expect(cards[0]).toHaveTextContent('Ana')
+    expect(cards[1]).toHaveTextContent('Você')
+    expect(cards[1]).toHaveClass('clue--empty')
+  })
 })

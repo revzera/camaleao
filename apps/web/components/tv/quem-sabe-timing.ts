@@ -11,7 +11,9 @@ const ALL_PASSES_MS = 5000
 const HESITATE_MS = 1300
 const OPEN_MS = 1700
 const COINS_MS = 1900
-const BETS_MS = 2600
+/** As moedas caem na mesa; aí o certo devolve em dobro e o errado engole. */
+export const BETS_STEPS = [1700]
+const BETS_MS = 3300
 const LAST_LOOK_MS = 900
 
 /** Por quantos palpites a resposta passa até parar. Iguais contam uma vez. */

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { existsSync } from 'node:fs'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { GameState } from '@/components/game/game-types'
@@ -10,7 +10,9 @@ import { PistasBoardScene } from './board-scene'
 import { PistasRevealView } from './reveal-view'
 import { BOARD_H, BOARD_W, UNIT, boardArt, closeCamera, tokenSpot, wideCamera } from './board-layout'
 import { PAWN_IDS, pawnUrl } from '@/lib/game/content/pistas-pawns'
-import { PISTAS_GOALS } from '@/lib/game/modes/pistas-rules'
+import { PISTAS_THEMES } from '@/lib/game/content/library/pistas/card'
+import { walkMs } from './board-walk'
+import { PISTAS_GOALS, POWERS, type Power } from '@/lib/game/modes/pistas-rules'
 
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }))
 
@@ -244,6 +246,7 @@ it('fim: destaca quem ganhou e quem empata divide a posição', () => {
     .map((li) => `${li.firstElementChild!.textContent} ${li.querySelector('strong')!.textContent} ${li.lastElementChild!.textContent}`)
   expect(rows).toEqual(['1º Caio 52', '2º Você 20', '2º Bia 20', '4º Duda 3'])
   expect(screen.getByText('Jogar de novo')).toBeInTheDocument()
+  expect(document.querySelector(`.pis-final img[src="${pawnUrl('boto')}"]`)).not.toBeNull()
 })
 
 describe('bonecos do tabuleiro', () => {
@@ -257,4 +260,204 @@ describe('bonecos do tabuleiro', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Curupira' }))
     expect(onMove).toHaveBeenCalledWith({ move: 'pawn', pawn: 'curupira', moment: '1.0.1' })
   })
+})
+
+describe('Congela no celular', () => {
+  const log = [{ playerId: 'p1', power: 'congela' as const, targetId: 'p2' }]
+  const el = (me: string, pistas: Partial<PistasState>, onTv = false) => (
+    <PhasePistas
+      gameId="g" game={{ phase: 'clueGuessing', players, turnExpiresAt: null } as unknown as GameState} pistas={{ ...base, ...pistas }} currentPlayerId={me}
+      isHost={false} loading={false} onMove={vi.fn()} onSound={vi.fn()} onExpire={vi.fn()} preview={hand} onTv={onTv}
+    />
+  )
+  const freeze = (me: string, onTv = false) => {
+    const view = render(el(me, {}, onTv))
+    view.rerender(el(me, { powerLog: log, freezeNextIds: ['p2'] }, onTv))
+    return view
+  }
+  it('sem TV, a nevasca passa pra todo mundo e quem levou fica com gelo na tela', async () => {
+    const other = freeze('p3')
+    expect(await screen.findByText('Bia congelou!', {}, { timeout: 2000 })).toBeInTheDocument()
+    expect(other.container.querySelector('.frost-edges.is-still')).toBeNull()
+    other.unmount()
+    const mine = freeze('p2')
+    expect(await screen.findByText('Congelaram você!', {}, { timeout: 2000 })).toBeInTheDocument()
+    expect(mine.container.querySelector('.frost-edges.is-still')).not.toBeNull()
+  })
+  it('com TV, só o celular de quem levou congela', async () => {
+    const other = freeze('p3', true)
+    await new Promise((done) => setTimeout(done, 1900))
+    expect(screen.queryByText('Bia congelou!')).toBeNull()
+    other.unmount()
+    freeze('p2', true)
+    expect(await screen.findByText('Congelaram você!', {}, { timeout: 2500 })).toBeInTheDocument()
+  })
+  it('entrar no meio não repete a nevasca', () => {
+    render(el('p3', { powerLog: log, freezeNextIds: ['p2'] }))
+    expect(screen.queryByText('Bia congelou!')).toBeNull()
+  })
+})
+
+describe('os outros poderes no celular', () => {
+  const el = (me: string, pistas: Partial<PistasState>, { onTv = false, mine = hand } = {}) => (
+    <PhasePistas
+      gameId="g" game={{ phase: pistas.swapped ? 'cluePicking' : 'clueGuessing', players, turnExpiresAt: null } as unknown as GameState} pistas={{ ...base, ...pistas }} currentPlayerId={me}
+      isHost={false} loading={false} onMove={vi.fn()} onSound={vi.fn()} onExpire={vi.fn()} preview={mine} onTv={onTv}
+    />
+  )
+  const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+  const by = (power: Power) => ({ usedPowerIds: ['p1'], powerLog: [{ playerId: 'p1', power, targetId: null }] })
+  const scene = () => document.querySelector('.pow-screen')
+  beforeEach(() => { vi.unstubAllGlobals(); vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers() })
+
+  it('Trocar: a carta velha fica na mesa até o redemoinho cobrir', async () => {
+    const view = render(el('p2', {}))
+    view.rerender(el('p2', { ...by('trocar'), theme: 'lugar', clues: [], swapped: true, moment: '1.1.0', guessesLeft: {} }))
+    const table = () => screen.getByRole('region', { name: 'Carta da mesa' })
+    expect(table()).toHaveTextContent('Visto casaco amarelo.')
+    await wait(800)
+    expect(table()).not.toHaveTextContent('Visto casaco amarelo.')
+    expect(scene()).toHaveTextContent('Carta nova!')
+    expect(scene()).toHaveTextContent('Ana trocou a carta da mesa')
+    await wait(2800)
+    expect(scene()).toBeNull()
+  })
+  it('Chute extra: a marca só gruda no nome depois da cena, e some quando a pessoa gasta', async () => {
+    const view = render(el('p2', {}))
+    view.rerender(el('p2', { ...by('extra'), guessesLeft: { p1: 2 } }))
+    expect(screen.queryByLabelText('Tem um chute a mais')).toBeNull()
+    await wait(800)
+    expect(scene()).toHaveTextContent('Mais um chute pra Ana!')
+    await wait(2800)
+    expect(screen.getByLabelText('Tem um chute a mais')).toBeInTheDocument()
+    view.rerender(el('p2', { ...by('extra'), guessesLeft: { p1: 0 } }))
+    expect(screen.queryByLabelText('Tem um chute a mais')).toBeNull()
+  })
+  it('Pista secreta: quem espiou vê a dele se abrir; os outros só sabem que ele espiou', async () => {
+    const mine = { ...hand, peeked: [{ spot: 4, text: 'Sou azedo.' }] }
+    const view = render(el('p1', {}))
+    view.rerender(el('p1', by('secreta'), { mine }))
+    const row = () => document.querySelector('.pis-peeked li')!
+    expect(row()).toHaveClass('is-new', 'is-held')
+    await wait(800)
+    expect(scene()).not.toHaveTextContent('Sou azedo.')
+    await wait(1800)
+    expect(scene()).toHaveTextContent('Só você vê5Sou azedo.')
+    // Sobra tempo de ler antes de ela descer pro lugar.
+    await wait(2500)
+    expect(scene()).toHaveTextContent('Sou azedo.')
+    await wait(900)
+    expect(scene()).toBeNull()
+    expect(row()).toHaveTextContent('Sou azedo.')
+    expect(row()).not.toHaveClass('is-new')
+    view.unmount()
+
+    const other = render(el('p2', {}))
+    other.rerender(el('p2', by('secreta')))
+    await wait(800)
+    expect(scene()).toHaveTextContent(/^\?{5}A?Ana espiou uma pista!Só Ana viu qual$/)
+  })
+  it('Pista secreta que demora pra chegar: abre no lugar dela quando a cena acaba', async () => {
+    const view = render(el('p1', {}))
+    view.rerender(el('p1', by('secreta')))
+    await wait(6000)
+    expect(scene()).toBeNull()
+    view.rerender(el('p1', by('secreta'), { mine: { ...hand, peeked: [{ spot: 4, text: 'Sou azedo.' }] } }))
+    expect(document.querySelector('.pis-peeked li')).toHaveClass('is-new')
+    expect(document.querySelector('.pis-peeked li')).not.toHaveClass('is-held')
+  })
+  it('com TV, a pista secreta também aparece grande pra quem usou', async () => {
+    const mine = { ...hand, peeked: [{ spot: 4, text: 'Sou azedo.' }] }
+    const view = render(el('p1', {}, { onTv: true }))
+    view.rerender(el('p1', by('secreta'), { onTv: true, mine }))
+    await wait(1200)
+    await wait(1800)
+    expect(scene()).toHaveTextContent('Sou azedo.')
+  })
+  it('entrar no meio mostra a pista espiada já aberta', () => {
+    render(el('p1', by('secreta'), { mine: { ...hand, peeked: [{ spot: 4, text: 'Sou azedo.' }] } }))
+    expect(screen.getByText('Sou azedo.').closest('li')).not.toHaveClass('is-new')
+    expect(scene()).toBeNull()
+  })
+  it.each(['trocar', 'extra', 'secreta', 'dobro'] as const)('com TV, %s não passa no celular de quem não usou', async (power) => {
+    const view = render(el('p2', {}, { onTv: true }))
+    view.rerender(el('p2', by(power), { onTv: true }))
+    await wait(1500)
+    expect(scene()).toBeNull()
+  })
+  it('com TV, quem usou o Dobro sente junto com a TV e fica com a moeda do lado do chute', async () => {
+    const view = render(el('p1', {}, { onTv: true }))
+    view.rerender(el('p1', { ...by('dobro'), doubledIds: ['p1'] }, { onTv: true }))
+    expect(scene()).toBeNull()
+    await wait(1200)
+    expect(scene()).toHaveTextContent('Você está valendo em dobro!')
+    await wait(2800)
+    expect(scene()).toBeNull()
+    expect(screen.getByLabelText('Dobro valendo')).toBeInTheDocument()
+  })
+  it('com "reduzir movimento", vai direto pro resultado', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
+    const view = render(el('p2', {}))
+    view.rerender(el('p2', { ...by('dobro'), doubledIds: ['p1'] }))
+    await wait(1)
+    expect(scene()).toHaveTextContent('Ana está valendo em dobro!')
+  })
+  it('gelo, bola e moeda ficam juntos no mesmo nome', () => {
+    render(el('p2', { ...by('extra'), guessesLeft: { p1: 1 }, doubledIds: ['p1'], freezeNextIds: ['p1'] }))
+    const row = screen.getByLabelText('Dobro valendo').closest('li')!
+    expect(row).toHaveClass('is-iced')
+    // Já tinha chutado: o único que sobrou é o extra.
+    expect(within(row).getByLabelText('Tem um chute a mais')).toBeInTheDocument()
+  })
+})
+
+describe('Dobro no tabuleiro', () => {
+  const walk = (to: number, points: number, goal = 30) => {
+    const [onHop, onDouble, onArrive] = [vi.fn(), vi.fn(), vi.fn()]
+    render(<PistasBoardScene goal={goal} scores={{ p1: to }} before={{ p1: 0 }} doubled={{ id: 'p1', points }} people={players.slice(0, 1)} onHop={onHop} onDouble={onDouble} onArrive={onArrive} />)
+    return { onHop, onDouble, onArrive }
+  }
+  const tick = (ms: number) => act(() => { vi.advanceTimersByTime(ms) })
+  beforeEach(() => { vi.unstubAllGlobals(); vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers() })
+
+  it('conta metade, cai o raio, conta a outra metade, no tempo que o celular espera', () => {
+    const { onHop, onDouble, onArrive } = walk(4, 4)
+    const count = () => document.querySelector('.pis-left')?.textContent
+    expect(count()).toBe('2')
+    tick(700)
+    expect(count()).toBe('1')
+    tick(290)
+    expect(document.querySelector('.pis-strike')).not.toBeNull()
+    expect(onDouble).toHaveBeenCalledTimes(1)
+    tick(290 + 650)
+    expect(count()).toBe('1')
+    tick(290)
+    expect(onHop).toHaveBeenCalledTimes(4)
+    expect(onArrive).toHaveBeenCalledTimes(1)
+    expect(onDouble).toHaveBeenCalledTimes(1)
+    expect(walkMs(30, { p1: 4 }, { p1: 0 }, ['p1'], 'p1')).toBe(700 + 290 + (290 + 650) + 290 + 1300)
+  })
+  it('avisa quando cada um chega, na ordem', () => {
+    const onReach = vi.fn()
+    render(<PistasBoardScene goal={30} scores={{ p1: 2, p2: 1 }} before={{ p1: 0, p2: 0 }} people={players.slice(0, 2)} onReach={onReach} />)
+    tick(700)
+    expect(onReach).not.toHaveBeenCalled()
+    tick(290)
+    expect(onReach.mock.calls).toEqual([['p1']])
+    tick(700)
+    expect(onReach.mock.calls).toEqual([['p1'], ['p2']])
+  })
+  it('quem para no fim do tabuleiro ainda leva o raio antes de chegar', () => {
+    const { onDouble, onArrive } = walk(1, 18, 1 + 29)
+    tick(1)
+    expect(onDouble).toHaveBeenCalledTimes(1)
+    tick(700 + 650)
+    expect(onArrive).toHaveBeenCalledTimes(1)
+  })
+})
+
+it('toda carta de poder e todo tema têm desenho', () => {
+  for (const name of [...POWERS, ...Object.keys(PISTAS_THEMES)]) expect(existsSync(`public/cartas/pistas/${name}.svg`), name).toBe(true)
 })

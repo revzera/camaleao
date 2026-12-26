@@ -1,0 +1,50 @@
+/* O nariz de quem mentiu e o anzol de quem caiu. */
+.fia-nose { position: absolute; z-index: 1; width: 12%; aspect-ratio: 1; margin: -6% 0 0 -5%; rotate: -4deg; transform-origin: 0 50%; pointer-events: none; opacity: 0; }
+.fia-nose.is-out { opacity: 1; }
+/* A base redonda cobre o nariz do rosto; o cano sai de dentro dela. */
+.fia-nose > b { position: absolute; z-index: 1; left: -16%; top: -18%; width: 136%; height: 136%; border: 3px solid #141414; border-radius: 50%; background: radial-gradient(circle at 36% 30%, color-mix(in srgb, var(--skin) 80%, #fff) 22%, var(--skin) 23%); }
+.fia-nose > span { position: absolute; left: 60%; top: 0; height: 100%; clip-path: inset(-700% -100px -400% 0); }
+.fia-nose i { position: absolute; inset: 0; border: 3px solid #141414; border-radius: 0 99px 99px 0; background: linear-gradient(color-mix(in srgb, var(--skin) 80%, #fff) 34%, var(--skin) 34%); transition: transform 0.2s cubic-bezier(0.3, 2.2, 0.5, 1); }
+.fia-nose.is-huge i { transition-duration: 0.24s; }
+.fia-nose.is-huge:has(svg) i { transition: transform 0.5s cubic-bezier(0.6, 0, 0.3, 1.1); }
+.fia-nose svg { position: absolute; right: 0; bottom: 82%; width: 62px; height: 62px; overflow: visible; transform-origin: 40% 100%; animation: fia-leaf 0.4s 0.55s cubic-bezier(0.3, 1.8, 0.5, 1) both; }
+@keyframes fia-leaf { from { transform: scale(0); } }
+.fia-fate .fia-nose :is(b, i) { border-width: 2px; }
+
+/* A linha sai de baixo da carta, não do teto. */
+.fia-lines { position: absolute; inset: 0; clip-path: inset(-60px -60px -300px); pointer-events: none; }
+.fia-lines > i { position: absolute; width: 0; height: 0; }
+.fia-lines > i::before { content: ''; position: absolute; left: -1.5px; bottom: -2px; width: 3px; height: 760px; background: #E6EBF0; }
+.fia-lines:not(.is-empty) > i { animation: fia-reel 0.6s cubic-bezier(0.3, 1.2, 0.5, 1) both; }
+@keyframes fia-reel { from { translate: 0 420px; } }
+.fia-fish { animation: fia-bite 0.6s cubic-bezier(0.3, 1.2, 0.5, 1) both; }
+@keyframes fia-bite { from { translate: 0 420px; scale: 0.6; rotate: -40deg; } }
+.fia-fish .tv-nick { max-width: none; font-size: calc(var(--nick) * var(--nick-fit, 1)); }
+.fia-hook { position: absolute; left: -17px; top: -24px; width: 34px; height: 44px; overflow: visible; }
+.fia-caught { position: absolute; z-index: 1; left: 50%; top: -14%; width: 30%; height: 39%; margin-left: -15%; }
+.fia-caught .fia-hook { left: 0; top: 0; width: 100%; height: 100%; }
+
+/* Pescou uma bota. */
+.fia-lines.is-empty { position: relative; }
+.fia-lines.is-empty > i { transform-origin: 0 -120px; animation: fia-dangle 2.1s 0.75s ease-in-out both; }
+.fia-lines.is-empty > i::before { bottom: 6px; }
+.fia-lines.is-empty .fia-hook { z-index: 1; left: -34px; top: -14px; width: 68px; height: 88px; }
+.fia-boot { position: absolute; left: -96px; top: 34px; width: 176px; height: 167px; overflow: visible; rotate: 9deg; }
+@keyframes fia-dangle { 0% { transform: translateY(400px); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); } 30% { transform: translateY(-16px) rotate(11deg); } 50% { transform: rotate(-9deg); } 68% { transform: rotate(6deg); } 85% { transform: rotate(-3deg); } 100% { transform: none; } }
+.fia-drips path { animation: fia-drip 0.75s 1.2s ease-in 3 backwards; }
+.fia-drips path:nth-child(2) { animation-delay: 1.45s; }
+.fia-drips path:nth-child(3) { animation-delay: 1.7s; }
+@keyframes fia-drip { 0% { transform: none; opacity: 0; } 20% { transform: none; opacity: 1; } 100% { transform: translateY(70px); opacity: 0; } }
+
+.fia-fate { position: relative; display: flex; justify-content: center; height: 104px; margin-top: 2px; }
+.fia-fate > span { position: relative; display: block; width: 92px; height: 92px; line-height: 0; }
+.fia-fate.is-hooked > span { transform-origin: 50% -30px; animation: fia-caught 1.3s 0.15s ease-in-out both; }
+.fia-line { position: absolute; z-index: 1; left: 50%; top: 2px; }
+/* Comprida de sobra: o cartão corta, então ela sempre desce do topo dele. */
+.fia-line::before { content: ''; position: absolute; left: -1.5px; bottom: 14px; width: 3px; height: 400px; background: #7C8791; }
+.fia-me:has(.is-hooked) { overflow: hidden; }
+@keyframes fia-caught { 0% { transform: translateY(150px); } 35% { transform: translateY(-9px) rotate(9deg); } 58% { transform: rotate(-7deg); } 80% { transform: rotate(3deg); } 100% { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fia-nose *, .fia-lines > i, .fia-fish, .fia-drips path, .fia-fate.is-hooked > span { animation: none !important; transition: none !important; }
+}

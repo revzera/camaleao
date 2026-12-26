@@ -44,7 +44,7 @@
 /* A batida do carimbo treme a TV: os dois tempos andam juntos. */
 .tvf-quake { position: absolute; inset: 0; animation: tvf-quake 0.42s 0.62s linear; }
 .tvf-stamp { position: absolute; z-index: 3; right: -14px; top: -60px; padding: 4px 26px 12px; border: 6px solid #fff; border-radius: 20px; background: #D6242F; color: #fff; font-size: 66px; font-weight: 800; letter-spacing: -0.045em; line-height: 1.1; text-transform: uppercase; rotate: 6deg; box-shadow: 0 10px 22px rgb(0 0 0 / 0.4); animation: tvf-stamp 0.26s 0.4s cubic-bezier(0.7, 0, 1, 0.6) both; }
-.tvf-card.is-lie { left: 440px; top: 174px; width: 792px; height: 230px; padding: 0 50px 0 146px; background: #141414; color: #fff; box-shadow: 0 16px 34px rgb(0 0 0 / 0.34); z-index: 2; animation: tvf-flip 0.36s ease-out both; }
+.tvf-card.is-lie { left: 440px; top: 174px; height: 230px; padding: 0 50px 0 146px; background: #141414; color: #fff; box-shadow: 0 16px 34px rgb(0 0 0 / 0.34); z-index: 2; animation: tvf-flip 0.36s ease-out both; }
 .tvf-card.is-lie .tvf-number { left: 32px; width: 88px; height: 88px; font-size: 50px; background: rgb(255 255 255 / 0.18); color: #fff; }
 .tvf-author { position: absolute; z-index: 1; left: 48px; top: 146px; }
 .tvf-author .tv-person { animation: tvf-leap 0.8s 0.18s cubic-bezier(0.35, 0, 0.4, 1) both; }
@@ -52,11 +52,13 @@
 .tvf-author .tv-score { font-size: 34px; }
 .tvf-author.is-alone .tv-score { right: -4%; padding: 2px 20px 6px; font-size: 56px; }
 .tvf-author > p { position: absolute; left: 0; top: 200px; width: 360px; font-size: 34px; font-weight: 800; text-align: center; }
-.tvf-fell { position: absolute; z-index: 3; left: 440px; top: 414px; width: 792px; }
-.tvf-fell h2 { font-size: 40px; font-weight: 800; line-height: 1.1; letter-spacing: -0.04em; text-align: center; animation: tv-fade 0.3s 0.7s both; }
-.tvf-fell .tv-person { animation: tvf-fly 0.6s 0.75s cubic-bezier(0.3, 1.2, 0.5, 1) both; }
-.tvf-fell .tv-person:nth-child(3n + 2) { animation-delay: 0.87s; }
-.tvf-fell .tv-person:nth-child(3n) { animation-delay: 0.99s; }
+.tvf-fell { position: absolute; z-index: 1; left: 440px; top: 414px; }
+/* Plaquinha pendurada na carta: é dela que saem as linhas. */
+.tvf-fell h2 { position: relative; z-index: 1; width: fit-content; margin: -26px auto 0; padding: 24px 24px 8px; border-radius: 0 0 22px 22px; background: #141414; font-size: 36px; font-weight: 800; line-height: 1.1; letter-spacing: -0.04em; text-align: center; animation: tv-fade 0.3s 0.7s both; }
+.is-crowded .tvf-card.is-lie { top: 152px; height: 190px; }
+.is-crowded .tvf-author { top: 88px; }
+.is-crowded .tvf-fell { top: 352px; }
+.is-crowded .tvf-stamp { top: -54px; font-size: 54px; }
 
 /* A verdadeira: a mesa troca de cor com a carta. */
 .tvf-truth { position: absolute; inset: 0; color: #141414; }
@@ -122,5 +124,5 @@
 @keyframes tvf-rise { from { transform: translateY(420px); } }
 @media (prefers-reduced-motion: reduce) {
   .tvf-giant h1, .tvf-board li, .tvf-card, .tvf-stamp, .tvf-quake, .tvf-flood, .tvf-crown, .tvf-night h1, .tvf-podium li.is-up,
-  :is(.tvf-author, .tvf-fell, .tvf-found, .tvf-night) .tv-person { animation: none !important; }
+  :is(.tvf-author, .tvf-found, .tvf-night) .tv-person { animation: none !important; }
 }

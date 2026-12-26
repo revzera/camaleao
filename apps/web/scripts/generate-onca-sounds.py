@@ -68,6 +68,18 @@ def growl(d):
     return body * rattle * np.sin(np.pi * np.minimum(1, t(d) / d)) ** 0.6
 
 
+def crack(): return noise(0.06) * decay(0.06, 0.008) + band(noise(0.06), 2400, 5) * decay(0.06, 0.015)
+def clap(): return band(noise(0.12), 1300, 1.5) * decay(0.12, 0.025)
+def heart(): return mix(0.32, (0, sweep(95, 50, 0.13) * decay(0.13, 0.05), 1), (0.15, sweep(85, 45, 0.13) * decay(0.13, 0.05), 0.7))
+def pluck(f): return (tone(f, 0.3) + 0.4 * tone(2 * f, 0.3)) * decay(0.3, 0.07)
+
+
+def creak(d, a, b):
+    """Madeira rangendo: estalinhos cada vez mais juntos e mais agudos."""
+    ph = np.cumsum(np.geomspace(a, b, int(d * SR))) / SR
+    return band((ph % 1 < 0.12) * 1.0 - 0.12, np.geomspace(a * 5, b * 5, int(d * SR)), 6) * np.sin(np.pi * t(d) / d) ** 0.5
+
+
 def roll():
     d, parts, at = 1.95, [], 0.0
     while at < d - 0.05:
@@ -96,6 +108,39 @@ SOUNDS = {
                  (1.15, brass(392, 0.12), 0.4), (1.3, brass(392, 0.12), 0.4),
                  *[(1.45, brass(f, 0.75), 0.24) for f in (261.6, 392, 523.3, 659.3)],
                  (2.1, growl(1.25), 0.75)),
+    # Pistas: o vento passa, o gelo estala e fecha com um tinido.
+    "congela": mix(2.6, (0, whoosh(1.7, 380, 1500), 1), (0.25, whoosh(1.3, 1100, 2600), 0.55),
+                   *[(0.75 + i * 0.055, flick(), 0.5 + 0.1 * (i % 3)) for i in range(7)],
+                   (1.12, thud(), 0.7), (1.13, tear(0.22), 0.8), (1.3, bell(1975.5, 1.1), 0.22), (1.42, bell(2637, 1.1), 0.18)),
+    # Suga girando, engole e cospe a carta nova.
+    "redemoinho": mix(1.6, (0, whoosh(1.15, 300, 2600) * (0.6 + 0.4 * np.sin(2 * np.pi * 7 * t(1.15))), 1),
+                      (0.95, sweep(520, 130, 0.14) * decay(0.14, 0.07), 0.9), (1.2, flick(), 1), (1.2, thud(), 0.6)),
+    "bola": mix(1.1, (0, whoosh(0.52, 700, 2600), 0.8), (0, tear(0.5), 0.35), (0.5, thud(), 1.2), (0.95, thud(), 0.45)),
+    "espiada": mix(1.8, (0, creak(0.4, 190, 300), 0.6), (0.42, pluck(587.3), 0.6), (0.62, pluck(784), 0.6),
+                   (0.95, flick(), 1), (1.01, flick(), 0.8), (1.05, whoosh(0.6, 500, 1500), 0.4)),
+    "raio": mix(1.2, (0, tear(0.5) * np.linspace(0.1, 0.6, int(0.5 * SR)), 0.6), (0.55, noise(0.12) * decay(0.12, 0.03), 1),
+                (0.55, thud(), 1.2), (0.57, tear(0.5) * decay(0.5, 0.2), 0.9), (0.65, brass(110, 0.45) * decay(0.45, 0.2), 0.25)),
+    # Top 10 & Duvido, Quem Sabe Mais?, Bronexão e Na Medida.
+    "soco": mix(0.45, (0, whoosh(0.14, 600, 2200), 0.5), (0.13, thud(), 1.2), (0.13, noise(0.05) * decay(0.05, 0.012), 0.6)),
+    "coracao": mix(1.2, (0, heart(), 0.8), (0.42, heart(), 0.9), (0.8, crack(), 1), (0.86, bell(1760, 0.3), 0.15)),
+    "queda": mix(1.1, (0, crack(), 0.9), (0.09, crack(), 0.7), (0.15, sweep(1400, 320, 0.6) * np.linspace(0.8, 0.4, int(0.6 * SR)), 0.35),
+                 (0.8, sweep(420, 140, 0.12) * decay(0.12, 0.05), 1)),
+    "bro": mix(0.55, (0, clap(), 1), (0.012, clap(), 0.8), (0, thud(), 1), (0.05, brass(392, 0.25), 0.25), (0.05, brass(523.3, 0.25), 0.25)),
+    "crava": mix(0.5, (0, flick(), 1), (0, thud(), 0.9), (0.02, tone(185, 0.45) * np.sin(2 * np.pi * 24 * t(0.45)) * decay(0.45, 0.13), 0.6)),
+    # Amigo da Onça e Conversa Fiada.
+    "patada": mix(1.0, (0, whoosh(0.3, 500, 2400), 0.8), (0.24, thud(), 1.2), (0.24, clap(), 0.7),
+                  *[(0.36 + i * 0.09, tear(0.12), 0.8) for i in range(3)], (0.3, growl(0.65), 0.45)),
+    "nariz": mix(1.05, *[(i * 0.32, creak(0.26, 170 + 70 * i, 260 + 110 * i), 0.8 + 0.1 * i) for i in range(3)]),
+    "fisgou": mix(0.65, *[(i * 0.035, flick(), 0.5) for i in range(8)], (0.3, pluck(1174.7), 0.8)),
+    "fantasia": mix(0.35, (0, whoosh(0.12, 800, 2400), 0.5), (0.08, sweep(260, 620, 0.12) * decay(0.12, 0.05), 1)),
+    # Camaleão, Impostor Disfarçado e Quem Sou Eu?.
+    "lingua": mix(0.55, (0, sweep(300, 1300, 0.09), 0.6), (0.1, sweep(900, 210, 0.09) * decay(0.09, 0.04), 1), (0.32, sweep(330, 150, 0.16) * decay(0.16, 0.07), 0.7)),
+    "disfarce": mix(1.1, (0, crack(), 0.5), (0.1, crack(), 0.6), (0.17, crack(), 0.7), (0.4, crack(), 1.2), (0.4, noise(0.2) * decay(0.2, 0.05), 0.7),
+                    *[(0.5 + i * 0.075, bell(f, 0.2), 0.22) for i, f in enumerate((2349, 1760, 2794, 1480, 2093, 1319))]),
+    "aureola": mix(0.75, (0, bell(1568, 0.25), 0.7), (0.24, bell(1480, 0.5) + bell(1397, 0.5), 0.45)),
+    "testa": mix(0.95, *[(i * 0.05, flick(), 0.35) for i in range(7)], (0.4, whoosh(0.3, 700, 2800), 0.8), (0.72, thud(), 1), (0.73, bell(1046.5, 0.2), 0.3)),
+    # A bota velha sai da água.
+    "bota": mix(0.75, (0, sweep(240, 760, 0.1) * decay(0.1, 0.06), 1), (0.08, whoosh(0.25, 900, 2600), 0.5), (0.42, pluck(1318.5), 0.25), (0.56, pluck(1174.7), 0.2)),
 }
 
 if __name__ == "__main__":

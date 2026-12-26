@@ -145,7 +145,8 @@ export function OncaScoreboard({ onca, players, votes, votesLabel = 'Votos de', 
               <span className="tally-name">
                 <strong>{player.nick}</strong>
                 {voters.length > 0 && (
-                  <span className="onca-voters">
+                  // Muita gente se encosta, pra ninguém cair sozinho na outra linha.
+                  <span className="onca-voters" style={{ '--lap': `${Math.max(-12, Math.min(2, Math.floor(172 / Math.max(1, voters.length - 1)) - 30))}px` } as CSSProperties}>
                     <small>{votesLabel}</small>
                     {voters.map(([id]) => {
                       const v = byId.get(id)

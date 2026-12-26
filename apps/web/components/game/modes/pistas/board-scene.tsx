@@ -1,13 +1,15 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { Avatar } from '@/components/ui/avatar'
 import type { Person } from '@/components/table/table-ring'
 import { reducedMotion } from '@/components/game/modes/amigo-da-onca/parts'
 import type { PawnId } from '@/lib/game/content/pistas-pawns'
 import { textOn } from '@/components/ui/text-on'
 import { Pawn } from './pawn-picker'
-import { HOP_MS, REST_MS, WAIT_MS, moversOf } from './board-walk'
+import { DOUBLE_MS, HOP_MS, REST_MS, WAIT_MS, moversOf, strikeAt } from './board-walk'
+import { Coin, Sparks, Strike } from './shapes'
+import './board-double.css'
 import { useBoardImage } from './board-image'
 import { BOARD_H, BOARD_W, LIGHTS, UNIT, boardArt, clampCamera, closeCamera, tokenSpot, wideCamera, type Camera, type Spot } from './board-layout'
 
@@ -22,16 +24,23 @@ const put = ({ x, y }: Spot, size: number): CSSProperties => ({ left: x, top: y,
  * Com `before`, cada boneco sai de lá e vai casa por casa até `scores`, um de cada vez.
  * `explore` liga os botões de quem está com o celular na mão: achar alguém e arrastar.
  */
-export function PistasBoardScene({ goal, scores, before, people, pawns = {}, meId, explore = false, onHop, onArrive }: {
+export function PistasBoardScene({ goal, scores, before, doubled, people, pawns = {}, meId, explore = false, note, onHop, onDouble, onReach, onArrive }: {
   goal: number
   scores: Record<string, number>
   before?: Record<string, number>
+  /** Quem anda em dobro e quantas casas: o raio cai na metade do caminho. */
+  doubled?: { id: string; points: number } | null
   people: Person[]
   /** Boneco de cada um. Sem ele, o rosto da pessoa faz de peão. */
   pawns?: Record<string, PawnId>
   meId?: string
   explore?: boolean
   onHop?: () => void
+  onDouble?: () => void
+  /** Na TV: o recado do canto. O nome do cômodo entra embaixo dele, longe de quem anda. */
+  note?: ReactNode
+  /** Esta pessoa chegou na casa dela. */
+  onReach?: (id: string) => void
   onArrive?: () => void
 }) {
   const box = useRef<HTMLDivElement>(null)
@@ -67,9 +76,13 @@ export function PistasBoardScene({ goal, scores, before, people, pawns = {}, meI
   }
   const now = progress(hops)
   const startsNext = now?.done === 0
+  const strike = now && doubled?.id === now.mover.id ? strikeAt(now.mover, doubled.points) : null
+  const striking = strike !== null && now?.done === strike && hops < total
 
-  const callbacks = useRef({ onHop, onArrive })
-  useEffect(() => { callbacks.current = { onHop, onArrive } }, [onHop, onArrive])
+  const callbacks = useRef({ onHop, onDouble, onReach, onArrive })
+  useEffect(() => { callbacks.current = { onHop, onDouble, onReach, onArrive } }, [onHop, onDouble, onReach, onArrive])
+  const reaching = now && now.done === now.mover.to - now.mover.from - 1 ? now.mover.id : null
+  const everyone = movers.map((m) => m.id).join()
   useEffect(() => {
     if (hops >= total) return
     const jump = reducedMotion()
@@ -78,10 +91,13 @@ export function PistasBoardScene({ goal, scores, before, people, pawns = {}, meI
       setHops(next)
       if (jump) setRested(true)
       else callbacks.current.onHop?.()
+      if (jump) everyone.split(',').forEach((id) => callbacks.current.onReach?.(id))
+      else if (reaching) callbacks.current.onReach?.(reaching)
       if (next === total) callbacks.current.onArrive?.()
-    }, jump ? 0 : startsNext ? WAIT_MS : HOP_MS)
+    }, jump ? 0 : (startsNext ? WAIT_MS : HOP_MS) + (striking ? DOUBLE_MS : 0))
     return () => clearTimeout(t)
-  }, [hops, total, startsNext])
+  }, [hops, total, startsNext, striking, reaching, everyone])
+  useEffect(() => { if (striking && !reducedMotion()) callbacks.current.onDouble?.() }, [striking])
   const arrived = total > 0 && hops >= total
   useEffect(() => {
     if (!arrived) return
@@ -134,6 +150,7 @@ export function PistasBoardScene({ goal, scores, before, people, pawns = {}, meI
   if (me && !chips.includes(me)) chips[chips.length - 1] = me
   const roomAt = focus ? rooms[at.get(focus)!] : null
   const outside = focus !== null && at.get(focus) === 0
+  const room = roomAt && <span className="pis-room" key={outside ? 'fora' : roomAt}>{outside ? 'Jardim' : roomAt}</span>
   const target = walking && now && !arrived ? houses[now.mover.to] : null
 
   return (
@@ -160,6 +177,7 @@ export function PistasBoardScene({ goal, scores, before, people, pawns = {}, meI
           return (
             <span key={p.id} className={`pis-token ${moves ? 'is-moving' : ''}`} style={{ transform: `translate(${x}px, ${y}px) scale(${scale})`, zIndex: moves ? 9999 : Math.round(y) }}>
               <span className="pis-token-shadow" />
+              {walking && now?.mover.id === p.id && strike !== null && now.done >= strike && <Sparks round className="pis-charged" />}
               {/* Dois nomes pra mesma animação: trocar de um pro outro recomeça o pulo. */}
               <span className={`pis-pawn ${moves && now.done > 0 ? (now.done % 2 ? 'pis-hop-a' : 'pis-hop-b') : ''}`}>
                 {pawn ? <Pawn id={pawn} color={p.color} /> : <><svg viewBox="0 0 100 84" aria-hidden="true">
@@ -177,13 +195,15 @@ export function PistasBoardScene({ goal, scores, before, people, pawns = {}, meI
               </span>
               {pawn && people.length <= CROWD && <b className="pis-name" style={{ background: p.color, color: textOn(p.color) }}>{p.nick}</b>}
               {moves
-                ? <b className="pis-left">{now.mover.to - spot}</b>
+                ? striking
+                  ? <span className="pis-strike" aria-hidden><Strike /><Coin text="2x" /></span>
+                  : <b className="pis-left">{strike !== null && now.done < strike ? strike - now.done : now.mover.to - spot}</b>
                 : p.id === meId && spot !== goal && <b className="pis-you">Você</b>}
             </span>
           )
         })}
       </div>
-      {roomAt && <span className="pis-room" key={outside ? 'fora' : roomAt}>{outside ? 'Jardim' : roomAt}</span>}
+      {note ? <div className="pis-corner">{note}{room}</div> : room}
       {explore && !walking && (
         <div className="pis-chips" role="group" aria-label="Quem está onde">
           {focus && <button type="button" onClick={() => look(null)}>Ver tudo</button>}

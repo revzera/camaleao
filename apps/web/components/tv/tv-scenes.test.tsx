@@ -87,7 +87,7 @@ describe('Amigo da Onça na TV', () => {
     await wait(1100)
     expect(groups()[1]).toMatch(/1 voto em Ana.*Caio/)
     await wait(1100)
-    expect(sounds()).toEqual(['suspense', 'leva', 'aberto', 'aberto'])
+    expect(sounds()).toEqual(['suspense', 'leva', 'fantasia', 'aberto', 'aberto'])
     expect(oncaRoundMs(round as never)).toBeGreaterThanOrEqual(2000 + 1900 + 2 * 1100)
   })
   it('com revota, a lista é dos votos que decidiram a carta', () => {
@@ -96,6 +96,34 @@ describe('Amigo da Onça na TV', () => {
     expect(screen.getByText(/^Empate com 1 voto: .* Na revota, Ana e Caio ficaram de fora\.$/)).toBeInTheDocument()
     expect(container.querySelectorAll('.tv-votes li')).toHaveLength(1)
     expect(container.querySelector('.tv-votes li')).toHaveTextContent('3 votos em Bia')
+  })
+  it('quem leva se veste do tema da carta', async () => {
+    const { container } = show('amigo-da-onca', { phase: 'roundReveal', onca: { ...onca, lastRound: round } })
+    expect(container.querySelector('.onca-costume')).toBeNull()
+    await wait(2000)
+    expect(container.querySelectorAll('.onca-costume')).toHaveLength(1)
+    expect(container.querySelector('.is-winner .onca-costume')).toHaveAttribute('data-theme', 'caos')
+    expect(container.querySelector('.onca-swipe')).toBeNull()
+  })
+  it('votação unânime: depois da lista vem a patada, e o celular espera por ela', async () => {
+    const all = { ...round, votes: { p0: 'p1', p1: 'p1', p2: 'p1' } }
+    const { sounds, container } = show('amigo-da-onca', { phase: 'roundReveal', onca: { ...onca, lastRound: all } })
+    for (const ms of [2000, 1900]) await wait(ms)
+    expect(container.querySelectorAll('.tv-votes li')).toHaveLength(1)
+    expect(screen.queryByText('Unanimidade!')).toBeNull()
+    await wait(1100)
+    expect(screen.getByText('Unanimidade!')).toBeInTheDocument()
+    expect(container.querySelector('.onca-paw')).not.toBeNull()
+    await wait(300)
+    expect(sounds()).toEqual(['suspense', 'leva', 'fantasia', 'aberto', 'patada'])
+    expect(oncaRoundMs(all as never)).toBe(2000 + 1900 + 1100 + 1500 + 900)
+  })
+  it('na volta, a votação unânime mostra só a marca', () => {
+    const all = { ...round, votes: { p0: 'p1', p1: 'p1', p2: 'p1' } }
+    const { sounds, container } = show('amigo-da-onca', { phase: 'roundReveal', onca: { ...onca, lastRound: all } }, true)
+    expect(screen.getByText('Unanimidade!')).toBeInTheDocument()
+    expect(container.querySelector('.onca-paw')).toBeNull()
+    expect(sounds()).toEqual([])
   })
   it('TV que voltou no meio mostra o final, sem animação nem som', () => {
     const { sounds, container } = show('amigo-da-onca', { phase: 'roundReveal', onca: { ...onca, lastRound: round } }, true)
@@ -114,7 +142,8 @@ describe('fim do Amigo da Onça: as cartas com as frases', () => {
   const result = { winnerPlayerIds: ['p1'], oncaCards: cards, oncaAwards: [] }
 
   it('na TV, o baralho de quem ganhou entra depois da coroa', async () => {
-    show('amigo-da-onca', { phase: 'reveal', onca, result })
+    const { container } = show('amigo-da-onca', { phase: 'reveal', onca, result })
+    expect(container.querySelector('.is-crowned .onca-paw')).not.toBeNull()
     await wait(3000)
     await wait(3000)
     await wait(6000)
@@ -140,6 +169,65 @@ describe('Pistas na TV', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Bia usou Pista secreta')
     await wait(4000)
     expect(screen.queryByText('Pista secreta')).toBeNull()
+  })
+  it('Congela: a carta estoura, a nevasca prende a pessoa e o gelo fica no nome', async () => {
+    const used = { ...pistas, freezeNextIds: ['p2'], powerLog: [{ playerId: 'p1', power: 'congela', targetId: 'p2' }] }
+    const { update, sounds, container } = show('pistas', { phase: 'clueGuessing', pistas })
+    update({ phase: 'clueGuessing', pistas: used })
+    expect(screen.getByRole('status')).toHaveTextContent('Bia usou Congela em Caio')
+    expect(container.querySelector('.is-iced')).toHaveTextContent('Caio')
+    await wait(1200)
+    expect(screen.getByRole('status')).toHaveTextContent('Caio congelou!')
+    await wait(1)
+    expect(sounds()).toContain('congela')
+    await wait(2800)
+    expect(screen.queryByRole('status')).toBeNull()
+    // Vale a pista em que a pessoa fica sem chutar; na escolha seguinte quebra.
+    update({ phase: 'clueGuessing', pistas: { ...used, freezeNextIds: [], frozenIds: ['p2'] } })
+    expect(container.querySelectorAll('.is-iced')).toHaveLength(1)
+    update({ phase: 'cluePicking', pistas: { ...used, freezeNextIds: [], frozenIds: ['p2'] } })
+    expect(container.querySelector('.is-iced')).toBeNull()
+    expect(container.querySelector('.is-thawing')).toHaveTextContent('Caio')
+    await wait(900)
+    expect(container.querySelector('.is-thawing')).toBeNull()
+  })
+  it.each([
+    ['trocar', 'Carta nova!Bia trocou a carta da mesa'], ['extra', 'Mais um chute pra Bia!'],
+    ['secreta', 'Bia espiou uma pista!Só Bia viu qual'], ['dobro', 'Bia está valendo em dobro!'],
+  ])('%s: a carta, a cena com quem usou e some em 4s', async (power, text) => {
+    const { update } = show('pistas', { phase: 'clueGuessing', pistas })
+    update({ phase: 'clueGuessing', pistas: { ...pistas, powerLog: [{ playerId: 'p1', power, targetId: null }] } })
+    await wait(1200)
+    expect(screen.getByRole('status')).toHaveTextContent(text)
+    await wait(2800)
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+  it('Trocar: a TV só mostra a carta nova quando o redemoinho cobre a mesa', async () => {
+    const { update, container } = show('pistas', { phase: 'clueGuessing', pistas })
+    update({ phase: 'cluePicking', pistas: { ...pistas, theme: 'lugar', clues: [], swapped: true, powerLog: [{ playerId: 'p1', power: 'trocar', targetId: null }] } })
+    expect(container.querySelector('.pis-card')).toHaveTextContent('Visto casaco amarelo.')
+    await wait(1200)
+    expect(container.querySelector('.pis-card')).not.toHaveTextContent('Visto casaco amarelo.')
+  })
+  it('Dobro fica no nome até a carta acabar; no tabuleiro, só com quem acertou', async () => {
+    const { update } = show('pistas', { phase: 'clueGuessing', pistas: { ...pistas, doubledIds: ['p1', 'p2'] } })
+    expect(screen.getAllByLabelText('Dobro valendo')).toHaveLength(2)
+    const scores = { p0: 0, p1: 8, p2: 0 }
+    const won = { ...pistas, answer: 'Banana', scores, doubledIds: ['p1', 'p2'], outcome: { ...outcome, mediatorId: null, points: 8, doubled: true } }
+    update({ phase: 'clueBoard', pistas: won })
+    await wait(2800)
+    const row = () => screen.getByLabelText('Dobro valendo').closest('li')
+    // O placar só sobe quando o boneco chega.
+    expect(row()).toHaveTextContent(/Bia2x0$/)
+    expect(screen.getByText(/anda 4 casas em dobro:\s8!$/)).toBeInTheDocument()
+    for (let i = 0; i < 12; i++) await wait(700)
+    expect(row()).toHaveTextContent(/Bia2x8$/)
+    expect(pistasBoardMs(won as never)).toBe(2800 + (700 + 7 * 290 + 650) + 1300 + 900)
+  })
+  it('TV que voltou no meio não repete a cena, mas mostra as marcas', () => {
+    show('pistas', { phase: 'clueGuessing', pistas: { ...pistas, doubledIds: ['p2'], powerLog: [{ playerId: 'p2', power: 'dobro', targetId: null }] } }, true)
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.getByLabelText('Dobro valendo')).toBeInTheDocument()
   })
   it('a resposta sozinha, depois o tabuleiro andando', async () => {
     const scores = { p0: 1, p1: 4, p2: 0 }
