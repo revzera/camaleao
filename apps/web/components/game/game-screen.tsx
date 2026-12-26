@@ -112,6 +112,19 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   useEffect(() => { clearError() }, [game.phase, clearError])
 
   const [isNews] = useState(createChangeCheck)
+  const newest = useRef(0)
+  /** Põe na tela, se não for mais velha que a que já está. */
+  const show = useCallback((body: string): boolean => {
+    const data = JSON.parse(body)
+    if (data.asOf < newest.current) return false
+    newest.current = data.asOf ?? 0
+    if (!isNews(body)) return true
+    // Rede de segurança do Ably: o aviso pode ter se perdido com o celular bloqueado.
+    if (data.over) { router.refresh(); isNews('') }
+    adjustExpiryTimestampsForClockOffset(data)
+    setGame(data)
+    return true
+  }, [isNews, router])
   const refetch = useLiveRefresh(async (signal) => {
     const res = await fetch(`/api/games/${gameId}`, { signal, cache: 'no-store' }).catch(() => null)
     setOffline(res === null)
@@ -119,14 +132,15 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     // Saiu da sala, sala apagada ou sessão perdida: a página decide pra onde ir.
     if ([401, 403, 404].includes(res.status)) return router.refresh()
     if (!res.ok) return
-    const body = await res.text()
-    if (!isNews(body)) return
-    const data = JSON.parse(body)
-    // Rede de segurança do Ably: o aviso pode ter se perdido com o celular bloqueado.
-    if (data.over) { router.refresh(); isNews('') }
-    adjustExpiryTimestampsForClockOffset(data)
-    setGame(data)
+    show(await res.text())
   }, { everyMs: 6000, on: !_devAssignment })
+
+  /** O aviso já traz a partida. Sem ela, ou se veio fora de ordem, consulta. */
+  const onNews = useCallback((msg: { data?: { state?: { id?: string } } }) => {
+    const state = msg.data?.state
+    if (state?.id === gameId && show(JSON.stringify(state))) return
+    refetch()
+  }, [gameId, show, refetch])
 
   useEffect(() => {
     if (_devAssignment) return
@@ -167,20 +181,22 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     // não mudou, então o voto antigo (já apagado no servidor) ficaria preso
     // marcado na tela. Zera na mão sempre que a votação (re)abre.
     if (msg.data?.phase === 'voting') setVotedFor(null)
-    refetch()
+    onNews(msg)
   })
-  useAblyEvent(`room:${roomCode}`, 'turn:changed', refetch)
-  useAblyEvent(`room:${roomCode}`, 'vote:cast', refetch)
-  useAblyEvent(`room:${roomCode}`, 'answer:submitted', refetch)
-  useAblyEvent(`room:${roomCode}`, 'answer:resolved', refetch)
-  useAblyEvent(`room:${roomCode}`, 'team-answer:submitted', refetch)
-  useAblyEvent(`room:${roomCode}`, 'team:switched', refetch)
-  useAblyEvent(`room:${roomCode}`, 'team:renamed', refetch)
-  useAblyEvent(`room:${roomCode}`, 'character:assigned', refetch)
-  useAblyEvent(`room:${roomCode}`, 'character:vote-cast', refetch)
-  useAblyEvent(`room:${roomCode}`, 'player:left', refetch)
-  useAblyEvent(`room:${roomCode}`, 'tv:changed', refetch)
-  useAblyEvent(`room:${roomCode}`, 'player:joined', refetch)
+  useAblyEvent(`room:${roomCode}`, 'turn:changed', onNews)
+  useAblyEvent(`room:${roomCode}`, 'vote:cast', onNews)
+  useAblyEvent(`room:${roomCode}`, 'answer:submitted', onNews)
+  useAblyEvent(`room:${roomCode}`, 'answer:resolved', onNews)
+  useAblyEvent(`room:${roomCode}`, 'team-answer:submitted', onNews)
+  useAblyEvent(`room:${roomCode}`, 'guess:submitted', onNews)
+  useAblyEvent(`room:${roomCode}`, 'bet:submitted', onNews)
+  useAblyEvent(`room:${roomCode}`, 'team:switched', onNews)
+  useAblyEvent(`room:${roomCode}`, 'team:renamed', onNews)
+  useAblyEvent(`room:${roomCode}`, 'character:assigned', onNews)
+  useAblyEvent(`room:${roomCode}`, 'character:vote-cast', onNews)
+  useAblyEvent(`room:${roomCode}`, 'player:left', onNews)
+  useAblyEvent(`room:${roomCode}`, 'tv:changed', onNews)
+  useAblyEvent(`room:${roomCode}`, 'player:joined', onNews)
   useAblyEvent(`room:${roomCode}`, 'player:kicked', (msg) => {
     if (msg.data?.playerId === currentPlayerId) {
       resetRealtime()

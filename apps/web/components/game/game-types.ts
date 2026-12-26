@@ -69,6 +69,8 @@ export interface GameState {
    * dispositivo — ver `refetch` em game-screen.tsx). Ausente no estado inicial
    * (SSR) e em mocks de teste; nesses casos não há ajuste a fazer. */
   serverNow?: number
+  /** De quando é esta foto da partida: a mais nova vence. */
+  asOf?: number
   livesByPlayer: Record<string, number> | null
   pendingAnswer: { playerId: string; text: string } | null
   answers: Top10Answer[]

@@ -57,8 +57,8 @@ export function useAblyEvent(
   }, [channelName, eventName])
 }
 
-/** A TV só quer saber que algo mudou: ouve tudo, com o token dela. */
-export function useTvChannel(channelName: string, onChange: () => void) {
+/** A TV ouve tudo que acontece na sala, com o token dela. */
+export function useTvChannel(channelName: string, onChange: (msg: Message) => void) {
   const changeRef = useRef(onChange)
   useLayoutEffect(() => {
     changeRef.current = onChange
@@ -66,7 +66,7 @@ export function useTvChannel(channelName: string, onChange: () => void) {
 
   useEffect(() => {
     const channel = getClient(channelName, '/api/tv/token').channels.get(channelName)
-    const stable = () => changeRef.current()
+    const stable = (msg: Message) => changeRef.current(msg)
     channel.subscribe(stable)
     return () => {
       channel.unsubscribe(stable)

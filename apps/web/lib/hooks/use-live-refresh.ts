@@ -67,11 +67,11 @@ export function useLiveRefresh(work: (signal: AbortSignal) => Promise<void>, { e
   return refresh
 }
 
-/** A resposta trouxe algo novo? O relógio do servidor muda sempre e não conta. */
+/** A resposta trouxe algo novo? Os relógios do servidor mudam sempre e não contam. */
 export function createChangeCheck(): (body: string) => boolean {
   let last = ''
   return (body) => {
-    const key = body.replace(/"serverNow":\d+/g, '')
+    const key = body.replace(/"(serverNow|asOf)":\d+/g, '')
     if (key === last) return false
     last = key
     return true
