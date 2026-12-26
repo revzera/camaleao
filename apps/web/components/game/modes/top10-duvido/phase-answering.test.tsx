@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { act, render, screen, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PhaseAnswering } from './phase-answering'
 import type { GameState } from '@/components/game/game-types'
@@ -142,6 +142,39 @@ describe('PhaseAnswering', () => {
     )
     fireEvent.keyDown(screen.getByPlaceholderText('Diga um item da lista...'), { key: 'Enter' })
     expect(onSend).toHaveBeenCalledTimes(1)
+  })
+
+  describe('com cena na TV', () => {
+    const show = (game: Partial<GameState>, me: string, onTv = true) => (
+      <PhaseAnswering game={makeGame(game)} currentPlayerId={me} answerInput="" setAnswerInput={vi.fn()} onSend={vi.fn()} onChallenge={vi.fn()} loading={false} onTv={onTv} />
+    )
+    const answers = [{ playerId: 'p2', nick: 'Bia', text: 'Titanic', order: 1, challenged: true, valid: false }]
+
+    it('na vez: responde e vê o que já falaram, sem o veredito que a TV vai mostrar', () => {
+      const { container } = render(show({ answers }, 'p1'))
+      expect(screen.getByPlaceholderText('Diga um item da lista...')).toBeInTheDocument()
+      expect(screen.getByText('Já falaram: Titanic')).toBeInTheDocument()
+      expect(container).not.toHaveTextContent('blefe')
+    })
+    it('quem pode duvidar fica com o botão; quem falou só olha pra TV', () => {
+      const game = { pendingAnswer: { playerId: 'p1', text: 'Matrix' }, currentTurnPlayerId: 'p2' }
+      const { rerender } = render(show(game, 'p2'))
+      expect(screen.getByRole('button', { name: /Duvido!/ })).toBeEnabled()
+      rerender(show(game, 'p1'))
+      expect(screen.queryByRole('button')).toBeNull()
+      expect(screen.getByText('Você disse Matrix')).toBeInTheDocument()
+    })
+    it('quem perdeu a última vida descobre pela TV, e na hora se ela cair', () => {
+      vi.useFakeTimers()
+      const lost = { livesByPlayer: { p1: 1, p2: 0 } }
+      const { rerender } = render(show(lost, 'p2'))
+      expect(screen.queryByText(/Suas vidas acabaram/)).toBeNull()
+      act(() => { vi.advanceTimersByTime(5300) })
+      expect(screen.getByText(/Suas vidas acabaram/)).toBeInTheDocument()
+      rerender(show(lost, 'p2', false))
+      expect(screen.getByText('fora')).toBeInTheDocument()
+      vi.useRealTimers()
+    })
   })
 
   it('mostra respostas recentes com badge de verdade/blefe/aceito', () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { oncaRoundMs, pistasBoardMs } from '@/components/game/tv-timing'
 import { impostorRevealMs } from '@/components/tv/impostor-timing'
+import { top10EndMs } from '@/components/tv/top10-timing'
 import { SIMPLE_PAGE, SIMPLE_SCRIPT } from '@/app/tv/simples/page-html'
 import { simpleScreen } from './tv-simple'
 import type { TvState } from './tv'
@@ -110,6 +111,36 @@ describe('TV simples', () => {
     expect(end).toContain('Praia')
     expect(end).toContain('1 voto em Bia')
     expect(Math.max(...waits(end)) + 2500).toBeLessThan(impostorRevealMs({ result } as never))
+  describe('Top 10', () => {
+    const top10 = {
+      modeId: 'top10-duvido', phase: 'answering', top10Title: 'filmes', currentTurnPlayerId: 'p1', livesByPlayer: { p0: 2, p1: 1, p2: 0 },
+      pendingAnswer: { playerId: 'p0', text: 'Avatar' },
+      answers: [{ playerId: 'p0', nick: 'Ana', text: 'Avatar', order: 0, challenged: false, valid: null }],
+    }
+    it('mostra o tema, a resposta da vez e as vidas', () => {
+      const { html } = screen(top10)
+      expect(html).toContain('filmes')
+      expect(html).toContain('Avatar')
+      expect(html).toContain('<span>Ana</span><b>2</b>')
+      expect(html).toContain('fora')
+      expect(html).not.toMatch(/DUVIDO|Olhem pro celular/)
+    })
+    it('duvidaram: suspense antes do veredito, e a contagem recomeça', () => {
+      const s = screen({ ...top10, pendingAnswer: null, answers: [{ ...top10.answers[0], challenged: true, valid: true }] })
+      expect(s.key).not.toBe(screen(top10).key)
+      expect(s.html).toMatch(/data-ate="3000".*DUVIDO!/)
+      expect(s.html).toMatch(/data-depois="3000"[\s\S]*tá na lista!/)
+    })
+    it('no fim a lista abre antes de o celular mostrar', () => {
+      const top10Reveal = {
+        title: 'filmes', valueLabel: null, targets: [{ rank: 1, id: 'a', names: ['Avatar'], value: null }, { rank: 2, id: 'b', names: ['Titanic'], value: null }],
+        log: [{ playerId: 'p0', nick: 'Ana', text: 'Avatar', matchedItem: 'a', valid: true, challengedBy: 'p1', order: 0 }],
+      }
+      const { html } = screen({ ...top10, phase: 'reveal', pendingAnswer: null, result: { winnerPlayerIds: ['p0'], reason: 'Fim', top10Reveal } })
+      expect(html).toContain('Ana venceu!')
+      expect(html.indexOf('2. Titanic')).toBeLessThan(html.indexOf('1. Avatar'))
+      expect(Math.max(...waits(html))).toBeLessThanOrEqual(top10EndMs(top10Reveal))
+    })
   })
   it('nos outros jogos, manda olhar pro celular', () => {
     expect(screen({ modeId: 'who-am-i', phase: 'discussion' }).html).toContain('Olhem pro celular')

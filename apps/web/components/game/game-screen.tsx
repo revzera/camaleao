@@ -22,6 +22,7 @@ import { TV_SCENE_MODES, PISTAS_END_MS, oncaEndMs, oncaRoundMs } from '@/compone
 import { LookAtTv, TvHold, useTvTelling } from '@/components/game/tv-watch'
 import { QSM_END_MS } from '@/components/tv/quem-sabe-timing'
 import { caughtMs, impostorRevealMs } from '@/components/tv/impostor-timing'
+import { top10EndMs } from '@/components/tv/top10-timing'
 import { TvNotice, useTvOn } from '@/components/ui/tv-notice'
 import { SoundToggle } from '@/components/ui/sound-toggle'
 import { PlayerFaces } from '@/components/ui/player-faces'
@@ -558,6 +559,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             onSend={sendAnswer}
             onChallenge={sendChallenge}
             loading={loading}
+            onTv={onTv}
           />
         )}
 

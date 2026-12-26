@@ -7,6 +7,7 @@ import { phaseLabel } from '@/components/game/phase-copy'
 import { decidingVotes, tieNote } from '@/lib/game/modes/amigo-da-onca-awards'
 import { ANSWER_MS, oncaEndSteps, oncaRoundSteps } from '@/components/game/tv-timing'
 import { BEAT_MS, revealBeats } from '@/components/tv/impostor-timing'
+import { ACT_STEPS, actMs, endingOf, listSteps } from '@/components/tv/top10-timing'
 import { roundOf } from '@/components/tv/round-of'
 import { voteGroups } from '@/components/tv/vote-groups'
 import { textOn } from '@/components/ui/text-on'
@@ -264,6 +265,45 @@ ${groups.map((g) => html`<div class="votos"><h3 style="font-size:${size * 0.55}r
   const [first] = revealBeats(game)
   if (first === 'guess') return html`<div class="meio" data-ate="${BEAT_MS.guess}"><h1 class="g">E o palpite...</h1></div><div data-depois="${BEAT_MS.guess}">${end}</div>`
   return first ? suspense(end) : end
+const DOUBT_MS = ACT_STEPS.doubt[0] + ACT_STEPS.doubt[1]
+const lastDoubt = (game: GameState) => game.answers.filter((a) => a.challenged).pop()
+
+function top10(game: GameState): Html {
+  const { players, pendingAnswer: pending, result } = game
+  const byId = new Map(players.map((p) => [p.id, p]))
+  const nick = (id: string | null) => (id && byId.get(id)?.nick) || 'Quem saiu'
+  const lives = game.livesByPlayer ?? {}
+  const people = players.filter((p) => p.id in lives)
+  const left = (id: string) => (lives[id] > 0 ? lives[id] : 'fora')
+  const shout = (id: string, text: string) => html`<div class="meio" data-ate="${DOUBT_MS}"><h1 class="g">DUVIDO!</h1><p>${nick(id)} disse</p><h1>${text}</h1><p>Será que tá na lista?</p></div>`
+
+  const reveal = result?.top10Reveal
+  if (game.phase === 'reveal' && reveal) {
+    const targets = reveal.targets.slice().sort((a, b) => b.rank - a.rank)
+    const ending = endingOf(reveal)
+    const last = reveal.log[reveal.log.length - 1]
+    const opened = [actMs(ending)]
+    for (const ms of listSteps(targets.length)) opened.push(opened[opened.length - 1] + ms)
+    const crown = opened[opened.length - 1]
+    const winners = players.filter((p) => result.winnerPlayerIds?.includes(p.id))
+    return html`${ending === 'doubt' && shout(last.playerId, last.text)}
+<div data-depois="${ending === 'doubt' ? DOUBT_MS : 0}"><div class="lado"><div data-ate="${crown}">${ending === 'doubt' && html`<h2>${last.text}: ${last.valid ? 'tá na lista!' : 'não valeu!'}</h2>`}</div>
+<div data-depois="${crown}"><h1>${winners.length ? `${names(winners.map((p) => p.nick))} ${winners.length > 1 ? 'venceram' : 'venceu'}!` : 'Empate!'}</h1><div class="dono">${winners.map((p) => face(p, winners.length > 2 ? 7 : winners.length > 1 ? 11 : 18))}</div><p>${result.reason}</p></div></div>
+<div class="corpo"><h2>A lista era: ${reveal.title}</h2>${targets.map((t, i) => {
+    const hit = reveal.log.find((a) => a.matchedItem === t.id && a.valid)
+    const who = hit && byId.get(hit.playerId)
+    return html`<p class="p" data-depois="${opened[i + 1]}"><b>${t.rank}. ${t.names[0]}</b> ${who && chip(who, 3.6)}</p>`
+  })}</div></div>`
+  }
+
+  const doubt = lastDoubt(game)
+  const said = game.answers.filter((a) => !(a.challenged && !a.valid)).slice(0, pending ? -1 : undefined).slice(-12)
+  return html`${doubt && shout(doubt.playerId, doubt.text)}
+<div data-depois="${doubt ? DOUBT_MS : 0}"><div class="corpo cheio" style="width:76rem"><p>Top 10</p><h1>${game.top10Title}</h1>
+${pending ? html`<div class="pista nova" style="font-size:5rem">${pending.text}</div><p><b>${nick(pending.playerId)}</b> disse. Alguém duvida?</p>`
+    : doubt && html`<h2>${doubt.text}: ${doubt.valid ? 'tá na lista!' : 'não valeu!'}</h2>`}
+${said.length > 0 && html`<p class="p">Já disseram: ${said.map((a) => a.text).join(', ')}</p>`}</div>
+<div class="lado dir"><h2>Vez de ${nick(game.currentTurnPlayerId)} <b id="seg"></b></h2><p class="p">Vidas de cada um</p>${ranking(people, left, game.currentTurnPlayerId ? [game.currentTurnPlayerId] : [])}</div></div>`
 }
 
 /** Os outros jogos acontecem nos celulares: a TV só acompanha. */
@@ -289,8 +329,9 @@ export function simpleScreen(state: TvState | null, siteUrl: string): SimpleScre
     : game.modeId === 'pistas' && game.pistas ? pistasScreen(withFaces, game.pistas)
       : IMPOSTOR_MODES.includes(game.modeId) ? impostor(withFaces) : plain(withFaces)
   const endsAt = game.phase === 'voting' ? game.votingExpiresAt : game.phase === 'impostorGuess' ? game.guessExpiresAt : game.turnExpiresAt
+      : game.modeId === 'top10-duvido' ? top10(withFaces) : plain(withFaces)
   return {
-    key: [game.id, game.phase, game.onca?.ballot ?? game.pistas?.outcome?.cardNumber ?? ''].join(':'),
+    key: [game.id, game.phase, game.onca?.ballot ?? game.pistas?.outcome?.cardNumber ?? (game.modeId === 'top10-duvido' ? lastDoubt(game)?.order : null) ?? ''].join(':'),
     html: body.raw,
     color: lookOf(game.modeId).table,
     endsIn: endsAt ? Math.max(0, endsAt - serverNow) : null,
