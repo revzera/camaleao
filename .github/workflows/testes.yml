@@ -1,0 +1,69 @@
+name: Testes
+
+# Tudo roda aqui, em todo PR. No computador basta `pnpm test:mudou`.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codigo:
+    name: Tipos e lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.5.0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prisma generate
+        working-directory: apps/web
+        env: { DATABASE_URL: "postgresql://x:x@localhost:5432/x" }
+      - run: pnpm exec tsc --noEmit
+        working-directory: apps/web
+      - run: pnpm lint
+
+  testes:
+    name: Testes (${{ matrix.parte }} de 3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: { parte: [1, 2, 3] }
+    # Banco descartável: nasce vazio e some no fim. Nunca o do site.
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: camaleao_testes }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-timeout 3s --health-retries 20
+      # O app fala com o Neon por WebSocket. Isto traduz pro Postgres comum.
+      wsproxy:
+        image: ghcr.io/neondatabase/wsproxy:latest
+        env: { APPEND_PORT: "postgres:5432", ALLOW_ADDR_REGEX: ".*" }
+        ports: ["5433:80"]
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/camaleao_testes
+      NEON_WSPROXY: localhost:5433
+      ABLY_API_KEY: fake.fake:fake
+      AUTH_SECRET: so-pra-teste-0123456789abcdef
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.5.0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prisma generate && pnpm exec prisma migrate deploy
+        working-directory: apps/web
+      - run: pnpm exec vitest run --shard=${{ matrix.parte }}/3
+        working-directory: apps/web

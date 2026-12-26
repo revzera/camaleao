@@ -13,6 +13,7 @@
     "icons": "node scripts/generate-icons.mjs",
     "faces": "node scripts/generate-faces.mjs",
     "test": "vitest run",
+    "test:mudou": "vitest run --changed origin/main",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed"
