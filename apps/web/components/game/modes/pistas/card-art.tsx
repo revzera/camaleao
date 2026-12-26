@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- SVG nosso, já no tamanho certo */
 import type { CSSProperties } from 'react'
 import type { Power } from '@/lib/game/modes/pistas-rules'
-import type { PistasTheme } from '@/lib/game/content/library/pistas/card'
+import { PISTAS_THEMES, type PistasTheme } from '@/lib/game/content/library/pistas/card'
 import { POWER_NAMES } from './power-names'
 
 // Os desenhos saem de scripts/generate-pistas-cards.mjs.
@@ -22,6 +22,7 @@ export function PowerCard({ power, className = '' }: { power: Power; className?:
   )
 }
 
+export { PISTAS_THEMES as THEME_NAMES }
 const THEME_COLOR: Record<PistasTheme, string> = {
   personalidade: '#FF9BD2', lugar: '#7ADCE6', objeto: '#FFC845', historia: '#EBCB98', tela: '#C8AAFF', comida: '#FFA36C',
 }

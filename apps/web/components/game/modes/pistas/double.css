@@ -1,0 +1,20 @@
+/* Dobro: 0 a 0,55 céu fechado, 0,55 o raio, 1,0 a moeda. */
+.pow-double { --pow-bg: #C81B55; --pow-ray: #E02F6A; --say: 1.15s; }
+.pow-double::before { content: ''; z-index: -1; position: absolute; inset: 0; background: #2B0416; opacity: 0; animation: dbl-dark 0.6s linear; }
+.pow-double .pow-flash { animation: none; }
+.pow-double .pow-art { animation: dbl-shake 0.35s 0.58s linear; }
+.dbl-flash { width: 300vmax; height: 300vmax; background: #FFF9D6; opacity: 0; animation: dbl-flash 0.32s 0.55s steps(1); }
+.dbl-bolt { width: calc(var(--u) * 27); bottom: calc(var(--u) * 28); margin-left: calc(var(--u) * 3.400); overflow: visible; opacity: 0; transform-origin: 43% 100%; animation: dbl-strike 0.55s 0.55s linear; }
+.dbl-far { width: calc(var(--u) * 16); opacity: 0; margin-top: calc(var(--u) * -40); animation: dbl-far 0.3s 0.1s steps(1); }
+.dbl-far.is-left { margin-left: calc(var(--u) * -70); }
+.dbl-far.is-right { margin-left: calc(var(--u) * 74); margin-top: calc(var(--u) * -18); animation-delay: 0.28s; }
+.dbl-face { animation: dbl-wait 0.08s 6 linear alternate, dbl-zap 0.5s 0.56s ease-out; }
+.dbl-arc { width: calc(var(--u) * 52); height: calc(var(--u) * 52); animation: pow-in 0.01s 0.6s backwards; }
+.dbl-coin { width: calc(var(--u) * 23); margin: calc(var(--u) * 28) 0 0 calc(var(--u) * 36); animation: pow-coin 0.4s 1s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+@keyframes dbl-dark { 0% { opacity: 0; } 25%, 92% { opacity: 0.9; } }
+@keyframes dbl-flash { 0% { opacity: 1; } 30% { opacity: 0; } 55% { opacity: 0.65; } 80% { opacity: 0; } }
+@keyframes dbl-strike { 0% { transform: translateY(-60%); opacity: 1; } 12%, 60% { transform: none; opacity: 1; } 70% { opacity: 0; } 78% { opacity: 1; } to { transform: scale(0.7, 1); opacity: 0; } }
+@keyframes dbl-far { 0%, 60% { opacity: 1; } 35%, 100% { opacity: 0; } }
+@keyframes dbl-wait { from { transform: translateX(-3px); } to { transform: translateX(3px); } }
+@keyframes dbl-zap { 0%, 24% { transform: scale(1.14, 0.8); } 50% { transform: scale(0.94, 1.09); } 75% { transform: scale(1.03, 0.98); } }
+@keyframes dbl-shake { 20% { transform: translate(10px, 8px); } 40% { transform: translate(-9px, -5px); } 60% { transform: translate(6px, -4px); } 80% { transform: translate(-3px, 2px); } }

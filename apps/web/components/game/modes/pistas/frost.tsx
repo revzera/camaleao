@@ -3,10 +3,8 @@
 import './frost.css'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Avatar } from '@/components/ui/avatar'
-import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
-import type { GameSound } from '@/lib/hooks/use-game-sounds'
-
-type Person = { nick: string; color: string }
+import { chance } from './shapes'
+import type { Person } from './stage'
 
 /** Gelo no nome: `is-iced` enquanto está preso e `is-thawing` quando quebra. */
 const THAW_MS = 900
@@ -21,9 +19,6 @@ export function useIce(ids: string[]): (id: string) => string {
   }, [thawing])
   return (id) => (ids.includes(id) ? 'is-iced' : thawing.includes(id) ? 'is-thawing' : '')
 }
-
-/** Sorteio fixo: a nevasca é a mesma no servidor e em todo celular. */
-const chance = (i: number, salt: number) => { const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453; return x - Math.floor(x) }
 
 /** Cristais de gelo saindo do canto (0,0), num quadro de 200. */
 const FERN = (() => {
@@ -50,14 +45,36 @@ export function FrostEdges({ still = false }: { still?: boolean }) {
   )
 }
 
-const FLAKES = Array.from({ length: 90 }, (_, i) => ({
-  '--y': `${Math.round(chance(i, 1) * 130 - 30)}cqh`, '--s': `${(0.5 + chance(i, 2) ** 2 * 2.6).toFixed(2)}cqmax`,
-  '--t': `${(0.55 + chance(i, 3) * 0.7).toFixed(2)}s`, '--d': `${(-chance(i, 4) * 1.6).toFixed(2)}s`,
+/** Punhados de neve num quadro de 100: cada elemento da tela leva vários flocos. */
+const crystal = (x: number, y: number, r: number) => [0, 1, 2].map((i) => {
+  const [c, s] = [Math.cos(i * 1.047 + x), Math.sin(i * 1.047 + x)]
+  return `M${(x - c * r).toFixed(1)} ${(y - s * r).toFixed(1)}L${(x + c * r).toFixed(1)} ${(y + s * r).toFixed(1)}`
+}).join('')
+const CLUMPS = [0, 1, 2].map((n) => ({
+  dots: Array.from({ length: 9 }, (_, i) => ({ x: Math.round(chance(i, n + 20) * 94), y: Math.round(chance(i, n + 30) * 94), r: +(1.6 + chance(i, n + 40) ** 2 * 5).toFixed(1) })),
+  stars: [0, 1].map((i) => crystal(16 + chance(i, n + 50) * 68, 16 + chance(i, n + 60) * 68, 7 + chance(i, n + 70) * 5)).join(''),
+}))
+const SNOW = Array.from({ length: 26 }, (_, i) => ({
+  '--y': `${Math.round((i / 26) * 125 - 38 + chance(i, 1) * 8)}cqh`, '--s': `${(13 + chance(i, 2) * 19).toFixed(1)}cqmax`,
+  '--t': `${(0.42 + chance(i, 3) * 0.5).toFixed(2)}s`, '--d': `${(-chance(i, 4) * 1.2).toFixed(2)}s`,
 }) as CSSProperties)
-const GUSTS = Array.from({ length: 16 }, (_, i) => ({
-  '--y': `${Math.round(i * 7 - 10 + chance(i, 5) * 8)}cqh`, '--w': `${Math.round(30 + chance(i, 6) * 50)}cqw`,
-  '--t': `${(0.5 + chance(i, 7) * 0.5).toFixed(2)}s`, '--d': `${(-chance(i, 8)).toFixed(2)}s`,
+const GUSTS = Array.from({ length: 12 }, (_, i) => ({
+  '--y': `${Math.round(i * 9 - 14 + chance(i, 5) * 8)}cqh`, '--w': `${Math.round(40 + chance(i, 6) * 60)}cqw`,
+  '--t': `${(0.36 + chance(i, 7) * 0.36).toFixed(2)}s`, '--d': `${(-chance(i, 8)).toFixed(2)}s`,
 }) as CSSProperties)
+
+/** A rajada que passa na frente de tudo e some com a tela por um instante: uma
+ *  mancha branca com as duas pontas rasgadas pelo vento. */
+const FINGERS = 7
+const squall = (salt: number, inset: number) => {
+  const step = 100 / FINGERS
+  const tip = (i: number, s: number) => 22 + chance(i, s) ** 1.5 * 72 - inset * 0.8
+  const y = (i: number) => +(i * step + (i > 0.5 && i < FINGERS - 0.5 ? (chance(Math.round(i), salt + 5) - 0.5) * step * 0.9 : 0)).toFixed(1)
+  const right = Array.from({ length: FINGERS }, (_, i) => `Q${200 + tip(i, salt) * 0.4} ${y(i + 0.15)} ${200 + tip(i, salt)} ${y(i + 0.55)}Q${200 + tip(i, salt) * 0.3} ${y(i + 0.75)} ${196 - inset} ${y(i + 1)}`).join('')
+  const left = Array.from({ length: FINGERS }, (_, k) => { const i = FINGERS - k; return `Q${100 - tip(i, salt + 9) * 0.4} ${y(i - 0.15)} ${100 - tip(i, salt + 9)} ${y(i - 0.55)}Q${100 - tip(i, salt + 9) * 0.3} ${y(i - 0.75)} ${104 + inset} ${y(i - 1)}` }).join('')
+  return `M104 0H196${right}L104 100${left}Z`
+}
+const SQUALLS = [80, 95].map((salt) => [squall(salt, 0), squall(salt, 12)])
 
 /** Quem congelou, preso no bloco. */
 function IceBlock({ person, size }: { person: Person; size: number }) {
@@ -84,26 +101,19 @@ export function FrostStorm({ person, mine = false, size, ms }: { person: Person;
       <FrostEdges />
       <div className="frost-wind" aria-hidden>
         {GUSTS.map((style, i) => <b key={i} style={style} />)}
-        {FLAKES.map((style, i) => <i key={i} style={style} />)}
+        {SNOW.map((style, i) => (
+          <svg key={i} style={style} viewBox="0 0 100 100">
+            {CLUMPS[i % 3].dots.map((c, k) => <circle key={k} cx={c.x} cy={c.y} r={c.r} />)}
+            <path d={CLUMPS[i % 3].stars} />
+          </svg>
+        ))}
       </div>
       <div className="frost-victim">
         <IceBlock person={person} size={size} />
         <strong>{mine ? 'Congelaram você!' : `${person.nick} congelou!`}</strong>
         <span>{mine ? 'Você não chuta na próxima pista' : 'Não chuta na próxima pista'}</span>
       </div>
+      <div className="frost-squalls" aria-hidden>{SQUALLS.map(([ice, snow]) => <svg key={ice} viewBox="0 0 300 100" preserveAspectRatio="none"><path d={ice} fill="#BFE6FA" /><path d={snow} fill="#fff" /></svg>)}</div>
     </div>
   )
-}
-
-const PHONE_MS = 3200
-/** No celular, por cima da carta e sem travar nenhum toque. */
-export function PhoneStorm({ person, mine, delay, onSound }: { person: Person; mine: boolean; delay: number; onSound: (sound: GameSound) => void }) {
-  const [step] = useSteps([delay, PHONE_MS])
-  const blowing = step === 1
-  useEffect(() => {
-    if (!blowing) return
-    onSound('congela')
-    if (mine) try { navigator.vibrate?.([40, 60, 40, 60, 220]) } catch { /* sem suporte */ }
-  }, [blowing, mine, onSound])
-  return blowing ? <div className="frost-screen" role="status"><FrostStorm person={person} mine={mine} size={210} ms={PHONE_MS} /></div> : null
 }

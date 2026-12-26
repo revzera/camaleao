@@ -8,6 +8,7 @@ import { pistasBoardMs } from '@/components/game/tv-timing'
 import { TvHold } from '@/components/game/tv-watch'
 import type { PistasState } from '@/lib/game/modes/pistas'
 import { PistasBoardScene } from './board-scene'
+import { doubledWalk } from './marks'
 import { PawnButton } from './pawn-picker'
 import type { SendMove } from './phase-table'
 
@@ -28,6 +29,7 @@ export function PhasePistasBoard({ pistas, players, meId, isHost, loading, onMov
   const scored = !!outcome.winnerId
   useEffect(() => { onSound(scored ? 'leva' : 'rasgou') }, [scored, onSound])
   const hop = useCallback(() => onSound('tique'), [onSound])
+  const double = useCallback(() => onSound('premio'), [onSound])
 
   return (
     <TvHold on={onTv} ms={pistasBoardMs(pistas)}>
@@ -43,7 +45,7 @@ export function PhasePistasBoard({ pistas, players, meId, isHost, loading, onMov
         </p>
       </div>
       <PistasBoardScene
-        goal={pistas.goal} scores={pistas.scores} before={onTv ? undefined : outcome.before} pawns={pistas.pawns} meId={meId} explore onHop={hop}
+        goal={pistas.goal} scores={pistas.scores} before={onTv ? undefined : outcome.before} doubled={doubledWalk(outcome)} onDouble={double} pawns={pistas.pawns} meId={meId} explore onHop={hop}
         people={players.filter((p) => pistas.activePlayerIds.includes(p.id))}
       />
       <ActionBar>

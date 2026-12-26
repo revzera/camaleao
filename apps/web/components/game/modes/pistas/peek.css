@@ -1,0 +1,42 @@
+/* Pista secreta: 0,2 o olho abre, 0,95 entra na fechadura, 1,75 quem espiou. */
+.pow-peek { --pow-bg: #5628A8; --pow-ray: #6A38C2; --say: 1.35s; }
+.pow-peek::before { content: ''; z-index: -1; position: absolute; inset: 0; background: #1A0A42; animation: pow-in 0.3s 0.85s ease-out both; }
+.pek-eye { overflow: visible; }
+.pow-peek .pek-eye { width: calc(var(--u) * 74); opacity: 0; transform-origin: 50% 58%; animation: pek-enter 1.2s linear; }
+.pek-lid { transform: translateY(-112px); animation: pek-lid 0.95s ease-in-out both; }
+.pek-lashes { transform-origin: 0 0; animation: pek-lashes 0.95s ease-in-out both; }
+.pek-iris { animation: pek-look 0.95s ease-in-out both; }
+.pek-plate, .pek-hole { width: calc(var(--u) * 53); height: calc(var(--u) * 56); }
+.pek-plate { background: #FFD23F; transform: scale(1.09); animation: pek-plate 0.35s 0.95s cubic-bezier(0.3, 1.3, 0.5, 1) backwards; }
+.pek-hole { position: absolute; overflow: hidden; background: #7A45D8; animation: pek-hole 0.35s 0.95s cubic-bezier(0.3, 1.3, 0.5, 1) backwards; }
+.pek-cards { position: absolute; top: 14%; left: 0; display: flex; gap: calc(var(--u) * 4); transform: translateX(calc(var(--u) * -200)); animation: pek-pan 0.75s 1.05s cubic-bezier(0.5, 0, 0.6, 1) backwards; }
+.pek-cards b { flex: none; width: calc(var(--u) * 26); height: calc(var(--u) * 36); display: grid; place-items: center; border: calc(var(--u) * 1.200) solid #fff; border-radius: calc(var(--u) * 3.500); background: #31127A; color: #D2B0FF; font-family: var(--font-display); font-size: calc(var(--u) * 24); font-weight: 800; }
+.pek-face { position: absolute; left: calc(var(--u) * 9.500); top: calc(var(--u) * 3.700); --face: calc(var(--u) * 34); animation: pek-face 0.4s 1.7s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; }
+@keyframes pek-lid { 0%, 14% { transform: translateY(0); } 38%, 74% { transform: translateY(-112px); } 79% { transform: translateY(-30px); } 86% { transform: translateY(-112px); } }
+@keyframes pek-lashes { 0%, 14% { transform: scaleY(0.45); } 38% { transform: scaleY(1.12); } 46% { transform: none; } }
+@keyframes pek-look { 0%, 36% { transform: none; } 46%, 54% { transform: translateX(-24px); } 64%, 72% { transform: translateX(24px); } 84% { transform: none; } }
+@keyframes pek-enter { 0% { transform: scale(0.7); opacity: 0; } 9% { transform: scale(1.06); opacity: 1; } 14%, 78% { transform: scale(1); opacity: 1; animation-timing-function: ease-in; } 96% { opacity: 1; } 100% { transform: scale(5); opacity: 0; } }
+@keyframes pek-plate { from { transform: scale(0); } }
+@keyframes pek-hole { from { transform: scale(0); } }
+@keyframes pek-pan { from { transform: translateX(calc(var(--u) * 40)); } }
+@keyframes pek-face { from { transform: translateX(calc(var(--u) * 56)); } }
+
+/* A pista secreta no celular de quem espiou. */
+.pis-peeked li { position: relative; overflow: hidden; border: 0; background: #31127A; color: #fff; }
+.pis-peeked li b { color: #FFD23F; }
+.pis-peeked li.is-new:not(.is-held) > :not(.pek-cover) { animation: pek-text 0.45s 0.85s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+.pis-peeked li.is-held > :not(.pek-cover) { visibility: hidden; }
+.pek-cover { position: absolute; inset: 0; display: grid; place-items: center; background: #5628A8; visibility: hidden; }
+.pek-cover .pek-eye { position: absolute; inset: 6% 0; width: 100%; height: 88%; }
+.pis-peeked li.is-new { min-height: 84px; align-content: center; }
+.is-new:not(.is-held) > .pek-cover { visibility: visible; animation: pek-uncover 1.25s ease-in both; }
+.is-held > .pek-cover { visibility: visible; }
+.is-held > .pek-cover * { animation: none; }
+.is-held .pek-lid { transform: none; }
+.is-held .pek-lashes { transform: scaleY(0.45); }
+@keyframes pek-uncover { 0%, 66% { transform: none; opacity: 1; } 99% { transform: scale(2.600); opacity: 0; } 100% { opacity: 0; visibility: hidden; } }
+@keyframes pek-text { from { transform: scale(0.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .pis-peeked li > *, .pek-cover, .pek-cover * { animation: none !important; }
+  .is-new > .pek-cover { visibility: hidden; }
+}
