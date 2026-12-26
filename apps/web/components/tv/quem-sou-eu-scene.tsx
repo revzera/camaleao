@@ -1,5 +1,6 @@
 'use client'
 
+import { soundAt } from '@/lib/hooks/use-game-sounds'
 import './quem-sou-eu-scene.css'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Check, Crown, X } from 'lucide-react'
@@ -164,9 +165,12 @@ function Cards({ game, resumed, onSound }: TvSceneProps) {
   }
   useEffect(() => {
     if (!news) return
-    const hit = setTimeout(() => onSound(news.right ? 'leva' : 'rasgou'), reducedMotion() ? 0 : HIT_MS[news.right ? 'right' : 'wrong'])
+    const still = reducedMotion()
+    const quiet = news.right
+      ? [soundAt(onSound, 'testa', still ? 0 : HIT_MS.right - 720), soundAt(onSound, 'premio', still ? 0 : HIT_MS.right + 60)]
+      : [soundAt(onSound, 'soco', still ? 0 : HIT_MS.wrong - 130)]
     const t = setTimeout(() => setNews(null), NEWS_MS)
-    return () => { clearTimeout(hit); clearTimeout(t) }
+    return () => { quiet.forEach((stop) => stop()); clearTimeout(t) }
   }, [news, onSound])
 
   useEffect(() => {

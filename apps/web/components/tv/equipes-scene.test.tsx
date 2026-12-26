@@ -198,7 +198,7 @@ describe('Quem Sou Eu? na TV', () => {
     expect(container.querySelector('.tst-show')).toHaveTextContent(/Bia descobriu!.*Anitta/)
     expect(text()).toContain('Anitta')
     await wait(1000)
-    expect(sounds()).toEqual(['rasgou', 'leva'])
+    expect(sounds()).toEqual(['soco', 'testa', 'premio'])
   })
   it('o personagem só pula da carta quando existe o desenho dele de corpo inteiro', () => {
     const pieceOf = (image: string | null) => {

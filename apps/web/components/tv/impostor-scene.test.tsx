@@ -148,7 +148,7 @@ describe('revelação', () => {
     const groups = [...container.querySelectorAll('.tv-votes li')].map((li) => li.textContent)
     expect(groups[0]).toMatch(/2 votos em Bia.*Ana.*Caio/)
     expect(groups[1]).toMatch(/1 voto em Ana.*Bia/)
-    expect(sounds().filter((s) => s !== 'tique')).toEqual(['suspense', 'votacao', 'leva', 'coroa'])
+    expect(sounds().filter((s) => s !== 'tique')).toEqual(['suspense', 'votacao', 'leva', 'lingua', 'coroa'])
   })
   it('pegaram a pessoa errada: não vira camaleão, ganha auréola, e a TV conta quem era', async () => {
     const { container } = show({ phase: 'reveal', result: result({ winner: 'impostor', impostorIds: ['p3'] }) })

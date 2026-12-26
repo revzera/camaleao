@@ -12,7 +12,7 @@ import type { TvSceneProps } from './scenes'
 import { crowdSpots } from './crowd'
 import { BEAT_MS, CAUGHT_BEATS, HOP_MS, hopAt, revealBeats, type Beat } from './impostor-timing'
 import { SEAT_MEDAL, fitText, seatGrid, seatText, talkPages } from './impostor-layout'
-import { Unmask, type UnmaskState } from '@/components/game/shared/unmask'
+import { Unmask, unmaskSound, type UnmaskState } from '@/components/game/shared/unmask'
 import { TvCrowd, TvFace, TvMedal, whoStyle } from './tv-person'
 import { fitGroups, voteGroups } from './vote-groups'
 import './impostor-scene.css'
@@ -250,8 +250,8 @@ function Suspect({ beat, guilty, chosen, ...rest }: Common & { beat: Beat; guilt
     if (resumed) return
     if (beat === 'spot') { if (!reducedMotion()) onSound('suspense') }
     else if (beat === 'ask') onSound('votacao')
-    else if (beat === 'verdict') onSound(guilty ? 'leva' : 'rasgou')
-  }, [beat, guilty, resumed, onSound])
+    else if (beat === 'verdict') return unmaskSound(game.modeId, guilty ? 'guilty' : 'clear', onSound)
+  }, [beat, guilty, game.modeId, resumed, onSound])
   return (
     <div className={beat !== 'verdict' ? undefined : guilty ? 'imp-guilty-now' : 'imp-clear-now'}>
       {beat === 'verdict' && <div className="imp-flood" aria-hidden>{guilty && <i />}</div>}
@@ -325,8 +325,8 @@ function Reveal(props: Common) {
     if (beat === 'guess') { if (!reducedMotion()) onSound('suspense') }
     else if (beat === 'answer') onSound(guessedRight ? 'leva' : 'rasgou')
     else if (beat === 'tie') onSound('rasgou')
-    else if (beat === 'truth') onSound('leva')
-  }, [beat, guessedRight, resumed, onSound])
+    else if (beat === 'truth') return unmaskSound(game.modeId, 'truth', onSound)
+  }, [beat, guessedRight, game.modeId, resumed, onSound])
 
   if (!beat) return <Finish {...props} />
 

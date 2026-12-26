@@ -83,7 +83,7 @@ describe('quem era, no celular', () => {
     await wait(PHONE_BEAT_MS.guilty)
     expect(screen.getByText('Civis venceram!')).toBeInTheDocument()
     expect(container.querySelector('.dsf-screen')).toBeNull()
-    expect(sounds()).toEqual(['votacao', 'leva', 'fim'])
+    expect(sounds()).toEqual(['votacao', 'leva', 'lingua', 'fim'])
   })
   it('não era: auréola, e quem escapou aparece logo depois', async () => {
     const { container } = phone({ winner: 'impostor', impostorIds: ['p3'] })

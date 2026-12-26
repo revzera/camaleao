@@ -10,11 +10,20 @@ import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
 import { useFacePoints } from '@/components/game/shared/face-points'
 import { listNames } from '@/lib/game/modes/amigo-da-onca-awards'
 import type { GameState } from '@/components/game/game-types'
-import type { GameSound } from '@/lib/hooks/use-game-sounds'
+import { soundAt, type GameSound } from '@/lib/hooks/use-game-sounds'
 
 /** `ask`: ninguém sabe ainda, então é igual pra culpado e inocente.
  *  `truth`: quem escapou, contado depois. */
 export type UnmaskState = 'ask' | 'guilty' | 'clear' | 'truth'
+
+/** Junto com a auréola (`dsf-halo`), a rachadura e a língua (`--go`). Só depois do
+ *  veredito: na pergunta, o som é igual pra todo mundo. */
+export function unmaskSound(modeId: string, state: 'guilty' | 'clear' | 'truth', onSound: (sound: GameSound) => void) {
+  if (state === 'clear') return soundAt(onSound, 'aureola', 700)
+  if (modeId !== 'word-hint') return soundAt(onSound, 'disfarce', state === 'truth' ? 500 : 0)
+  if (state === 'guilty') onSound('leva')
+  return soundAt(onSound, 'lingua', state === 'truth' ? 950 : 750)
+}
 
 /** Desenho por cima do rosto. Mede pelo elemento em que está, que precisa ter a
  *  largura do rosto. São duas camadas: a plaquinha do nome fica entre elas. No
@@ -205,9 +214,11 @@ export function PhoneUnmask({ modeId, beats, suspect, impostors, otherName, mine
   const beat = beats[step] as PhoneBeat | undefined
   useEffect(() => {
     if (!beat) { onDone(); return }
-    onSound?.(beat === 'ask' ? 'votacao' : beat === 'clear' ? 'rasgou' : 'leva')
+    const quiet = beat !== 'ask' && onSound ? unmaskSound(modeId, beat, onSound) : undefined
+    if (beat === 'ask') onSound?.('votacao')
     // Igual pra culpado e inocente.
     if (mine && (beat === 'guilty' || beat === 'clear')) try { navigator.vibrate?.([60, 40, 160]) } catch { /* sem suporte */ }
+    return quiet
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat])
   if (!beat) return null
