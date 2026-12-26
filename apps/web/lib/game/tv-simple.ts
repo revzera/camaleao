@@ -7,7 +7,7 @@ import { boardArt, tokenSpot, BOARD_H, BOARD_W, UNIT } from '@/components/game/m
 import { POWER_NAMES } from '@/components/game/modes/pistas/power-names'
 import { phaseLabel } from '@/components/game/phase-copy'
 import { ANSWER_MS, oncaEndSteps, oncaRoundSteps } from '@/components/game/tv-timing'
-import { fiadaEndSteps, fiadaRoundSteps, revealOrder } from '@/components/tv/fiada-timing'
+import { fiadaEndSteps, fiadaRoundSteps, revealScenes } from '@/components/tv/fiada-timing'
 import { medidaRoundMs } from '@/components/tv/na-medida-timing'
 import { roundOf } from '@/components/tv/round-of'
 import { voteGroups } from '@/components/tv/vote-groups'
@@ -17,6 +17,7 @@ import { PISTAS_THEMES } from './content/library/pistas/card'
 import { lookOf } from './modes/look'
 import { modesMeta } from './modes/meta'
 import type { FiadaState } from './modes/conversa-fiada'
+import { gainsOf } from './modes/conversa-fiada-rules'
 import type { MedidaRound, MedidaState } from './modes/na-medida'
 import { BANDS } from './modes/na-medida-rules'
 import type { PistasState } from './modes/pistas'
@@ -237,28 +238,35 @@ function fiadaScreen(game: GameState, fiada: FiadaState): Html {
     const wait = lie ? fiadaEndSteps(true)[0] : 0
     const ids = result?.winnerPlayerIds ?? []
     const winners = people.filter((p) => ids.includes(p.id))
-    return html`${lie && html`<div class="meio" data-ate="${wait}"><p>A mentira da noite</p><h1>${lie.text}</h1><p>Enganou ${lie.fooled} ${lie.fooled === 1 ? 'pessoa' : 'pessoas'} na palavra ${lie.word}</p>${chips(lie.authorIds, 8)}</div>`}
+    return html`${lie && html`<div class="meio" data-ate="${wait}"><p>A mentira da noite</p><h1>${lie.text}</h1><div>${chips(lie.authorIds, 9)}</div><p>Enganou ${lie.fooledIds.length} ${lie.fooledIds.length === 1 ? 'pessoa' : 'pessoas'} na palavra ${lie.word}</p>${chips(lie.fooledIds, 6)}</div>`}
 <div data-depois="${wait}"><div class="lado"><p>${result?.reason}</p><h1>${winners.length ? names(winners.map((p) => p.nick)) : 'Ninguém ganhou'}</h1><div class="dono">${winners.slice(0, 4).map((p) => face(p, winners.length > 1 ? 10 : 18))}</div></div>
 <div class="corpo">${ranking(people, (id) => scores[id], ids)}</div></div>`
   }
 
   if (phase === 'roundReveal' && round) {
     const steps = fiadaRoundSteps(round)
-    const order = revealOrder(round)
+    const scenes = revealScenes(round)
+    const truth = round.options.find((o) => o.truth)
     const end = sum(steps)
+    const why = (id: string) => gainsOf(round, id).map((gain) => `+${gain.points} ${gain.why}`).join(', ')
     return html`<div class="meio" data-ate="${steps[0]}"><h1 class="g">${round.word}</h1><p>Quem caiu em quê?</p></div>
-${order.map((o, i) => {
+${scenes.map((scene, i) => {
     const look = sum(steps.slice(0, 1 + i * 2))
     const open = look + steps[1 + i * 2]
     const next = open + steps[2 + i * 2]
-    // Uma definição por vez: aparece em look, abre em open e sai em next.
+    const [o] = scene
+    // Uma cena por vez: aparece em look, abre em open e sai em next.
+    if (scene.length > 1) {
+      return html`<div data-ate="${next}"><div class="meio" data-depois="${look}"><h1><span data-ate="${open}">E estas aqui?</span><span data-depois="${open}">Essas não enganaram ninguém</span></h1>
+${scene.map((dud) => html`<div class="frase">${dud.number}. ${dud.text} <span data-depois="${open}">${chips(dud.authorIds, 4)}</span></div>`)}</div></div>`
+    }
     return html`<div data-ate="${next}"><div class="meio" data-depois="${look}"><p>${round.word}</p><h1>${o.number}. ${o.text}</h1>
 <div data-depois="${open}"><p class="g">${o.truth ? 'Verdadeira!' : 'Mentira!'}</p>
-${o.authorIds.length > 0 && html`<p>${o.truth ? 'Sabia e escreveu' : 'Quem inventou'}</p>${chips(o.authorIds, 5)}`}
-<p>${o.voterIds.length ? (o.truth ? 'Quem achou' : 'Quem caiu') : o.truth ? 'Ninguém achou' : 'Ninguém caiu'}</p>${chips(o.voterIds, 5)}</div></div></div>`
+${o.authorIds.length > 0 && html`<p>${o.truth ? 'Sabia e escreveu' : 'Quem inventou'}</p>${chips(o.authorIds, 9)}`}
+<p>${o.voterIds.length ? (o.truth ? 'Achou' : 'Caiu nessa') : o.truth ? 'Ninguém achou' : 'Ninguém caiu'}</p>${chips(o.voterIds, 6)}</div></div></div>`
   })}
-<div data-depois="${end}"><div class="lado"><p>${round.word}</p><h2>${order[order.length - 1].text}</h2></div>
-<div class="corpo">${ranking(people, (id) => html`${round.gains[id] ? `+${round.gains[id]} = ` : ''}${scores[id]}`, Object.keys(round.gains))}</div></div>`
+<div data-depois="${end}"><div class="lado"><p>${round.word}</p><h2>${truth?.text}</h2></div>
+<div class="corpo">${ranking(people, (id) => html`<small>${why(id)}</small> ${scores[id]}`, Object.keys(round.gains), false)}</div></div>`
   }
 
   const done = (p: Person) => fiada.doneIds.includes(p.id) && html`<i>ok</i>`

@@ -304,7 +304,7 @@ describe('conversa-fiada: palavras e fim', () => {
     expect(words.size).toBe(3)
     expect(t.state.phase).toBe('reveal')
     expect(t.state.result).toMatchObject({ winner: 'players', winnerPlayerIds: ['a', 'b'] })
-    expect(t.pub().bestLie).toMatchObject({ fooled: 2 })
+    expect(t.pub().bestLie).toMatchObject({ fooledIds: [expect.any(String), expect.any(String)] })
     expect(t.state.room.fiadaUsedWordIds).toHaveLength(3)
   })
 

@@ -6,7 +6,9 @@ import type { FiadaRound, FiadaState } from '@/lib/game/modes/conversa-fiada'
 import { simpleScreen } from '@/lib/game/tv-simple'
 import type { TvState } from '@/lib/game/tv'
 import { TV_SCENES } from '@/components/tv/scenes'
-import { fiadaEndMs, fiadaRoundMs, fiadaRoundSteps, revealAt, revealOrder } from '@/components/tv/fiada-timing'
+import { fiadaEndMs, fiadaRoundMs, fiadaRoundSteps, revealAt, revealScenes } from '@/components/tv/fiada-timing'
+import { layCards } from '@/components/tv/fiada-layout'
+import { MAX_TEXT, fitDraft } from '@/lib/game/modes/conversa-fiada-rules'
 import { PhaseFiada } from './phase-fiada'
 import { FiadaRevealView } from './reveal-view'
 
@@ -28,9 +30,19 @@ const round: FiadaRound = {
     { number: 3, text: texts[2], truth: false, authorIds: ['p1', 'saiu'], voterIds: [] },
   ],
 }
+/** Três mentiras sem voto: caem juntas. */
+const dudsRound: FiadaRound = {
+  ...round, gains: { p3: 2 },
+  options: [
+    { number: 1, text: 'Tempero', truth: false, authorIds: ['p0'], voterIds: [] },
+    { number: 2, text: texts[1], truth: true, authorIds: ['p3'], voterIds: [] },
+    { number: 3, text: 'Dor', truth: false, authorIds: ['p1'], voterIds: [] },
+    { number: 4, text: 'Peixe', truth: false, authorIds: ['p2'], voterIds: ['p3'] },
+  ],
+}
 const reveal: FiadaState = { ...base, moment: '0:roundReveal', expectedIds: [], scores: { p0: 4, p1: 0, p2: 2, p3: 0 }, lastRound: round }
 const result = { winner: 'players', impostorIds: [], eliminatedId: null, reason: 'A melhor lábia da mesa', winnerPlayerIds: ['p0'] }
-const ended: FiadaState = { ...reveal, moment: '0:reveal', lastRound: null, bestLie: { word: 'alfarrábio', text: texts[0], authorIds: ['p0'], fooled: 2 } }
+const ended: FiadaState = { ...reveal, moment: '0:reveal', lastRound: null, bestLie: { word: 'alfarrábio', text: texts[0], authorIds: ['p0'], fooledIds: ['p1', 'p3'] } }
 
 let mine: unknown
 beforeEach(() => {
@@ -93,12 +105,35 @@ describe('Conversa Fiada no celular', () => {
     expect(screen.getByRole('textbox')).toHaveValue('Peixe de rio')
   })
 
-  it('só o host fecha sem esperar', () => {
+  it('só o host fecha sem esperar, e só depois de mandar a dele', () => {
+    const closing = () => screen.queryByRole('button', { name: /Fechar sem esperar/ })
     phone('answering', { ...base, doneIds: ['p1'] }, { me: 'p1' })
-    expect(screen.queryByRole('button', { name: /Fechar sem esperar/ })).toBeNull()
-    const { onMove } = phone('answering', { ...base, doneIds: ['p1'] }, { me: 'p0' })
+    expect(closing()).toBeNull()
+    phone('answering', { ...base, doneIds: ['p1'] }, { me: 'p0' })
+    expect(closing()).toBeNull()
+    const { onMove } = phone('answering', { ...base, doneIds: ['p0'] }, { me: 'p0' })
     fireEvent.click(screen.getByRole('button', { name: /Fechar sem esperar/ }))
     expect(onMove).toHaveBeenCalledWith({ move: 'close', moment: '0:answering' })
+  })
+
+  it('texto colado grande demais entra até a última palavra inteira; tecla a mais não entra', () => {
+    const long = `${'palavra '.repeat(12)}fim`
+    expect(fitDraft('', long)).toBe('palavra '.repeat(10).trim())
+    expect(fitDraft('', 'x'.repeat(200))).toHaveLength(MAX_TEXT)
+    const full = 'a'.repeat(MAX_TEXT)
+    expect(fitDraft(full, `${full}b`)).toBe(full)
+    // Colado no meio: não come o fim do que já estava lá.
+    expect(fitDraft('começo e fim', `começo ${long} e fim`)).toBe('começo e fim')
+  })
+
+  it('o host só fecha a votação depois de votar', async () => {
+    mine = { text: null, mine: null, vote: null }
+    phone('cardVoting', voting, { me: 'p0' })
+    await wait(0)
+    expect(screen.queryByRole('button', { name: /Fechar sem/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Dor no pé/ }))
+    expect(screen.getByRole('button', { name: /Fechar sem/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Dor no pé/ })).toHaveTextContent('Seu voto')
   })
 
   it('na votação, a própria fica travada, e a recusa do servidor desfaz a escolha', async () => {
@@ -134,8 +169,8 @@ describe('Conversa Fiada no celular', () => {
     expect(screen.queryByText('Inventou')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Mostrar tudo' }))
     expect(screen.getByText('É a verdadeira!')).toBeInTheDocument()
-    expect(screen.getByText('Você não pontuou nesta')).toBeInTheDocument()
-    expect(screen.getByText('Quem saiu')).toBeInTheDocument()
+    expect(screen.getByText('Você caiu na de Ana')).toBeInTheDocument()
+    expect(screen.getByText('Você e quem saiu não enganaram ninguém')).toBeInTheDocument()
   })
 
   it('com TV, espera ela terminar de revelar', async () => {
@@ -144,7 +179,9 @@ describe('Conversa Fiada no celular', () => {
     await wait(fiadaRoundMs(round) - 100)
     expect(screen.queryByText('É a verdadeira!')).toBeNull()
     await wait(200)
-    expect(screen.getByText('Você fez 4 pontos')).toBeInTheDocument()
+    expect(screen.getByText('Sua mentira enganou 2')).toBeInTheDocument()
+    expect(screen.getByText('enganou 2 pessoas')).toHaveTextContent('+2 enganou 2 pessoas')
+    expect(screen.getByText('achou a verdadeira')).toHaveTextContent('+2 achou a verdadeira')
     expect(screen.getByRole('button', { name: /Próxima palavra/ })).toBeInTheDocument()
   })
 
@@ -176,29 +213,61 @@ describe('Conversa Fiada na TV', () => {
     expect(screen.getByTitle('Caio já votou')).toBeInTheDocument()
   })
 
-  it('revelação: falsas primeiro, da que enganou menos pra mais, e o placar só no fim', async () => {
-    expect(revealOrder(round).map((o) => o.number)).toEqual([3, 1, 2])
+  it('as cartas cabem na mesa, sem uma cobrir a outra, com letra de ler do sofá', () => {
+    for (let n = 2; n <= 13; n++) {
+      const { font, spots } = layCards(Array.from({ length: n }, () => 'palavra '.repeat(10).trim()), 1184, 508)
+      expect(font).toBeGreaterThanOrEqual(20)
+      for (const a of spots) {
+        expect(a.x).toBeGreaterThanOrEqual(0)
+        expect(a.x + a.w).toBeLessThanOrEqual(1184.01)
+        expect(a.y + a.h).toBeLessThanOrEqual(508.01)
+        for (const b of spots) if (a !== b) expect(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y).toBe(true)
+      }
+    }
+  })
+
+  it('revelação: a mentira que mais enganou por último, depois a verdadeira e o placar', async () => {
+    expect(revealScenes(round).map((scene) => scene.map((o) => o.number))).toEqual([[3], [1], [2]])
     const steps = fiadaRoundSteps(round)
-    expect(steps).toHaveLength(revealOrder(round).length * 2 + 1)
     expect(revealAt(steps.length, 3)).toEqual({ shown: 2, open: false, done: true })
 
     const { container } = tv('roundReveal', reveal)
-    const card = () => container.querySelector('.tvf-card')
-    expect(card()).toBeNull()
-    await wait(steps[0])
-    expect(card()).toHaveTextContent('Dor no pé')
-    expect(card()).not.toHaveTextContent('Mentira!')
-    await wait(steps[1])
-    expect(card()).toHaveTextContent('Bia')
-    expect(card()).toHaveTextContent('Mentira!')
-    await wait(steps[2] + steps[3] + 200)
-    expect(card()).toHaveTextContent('Tempero do deserto')
+    const text = () => container.textContent
+    const step = (n: number) => wait(steps[n] + 50)
+    expect(container.querySelector('.tvf-card')).toBeNull()
+    await step(0)
+    expect(text()).toContain('Dor no pé')
+    expect(text()).not.toContain('Bia')
+    await step(1)
+    expect(text()).toMatch(/Bia.*Mentira!Ninguém caiu nessa/)
+    await step(2)
+    expect(text()).toContain('2 votos! De quem é essa?')
+    await step(3)
+    expect(container.querySelector('.tvf-author')).toHaveTextContent('Ana+2')
     expect(container.querySelector('.tvf-fell')).toHaveTextContent(/Caíram nessa.*Bia.*Duda/)
-    await wait(steps[4] + steps[5])
-    expect(card()).toHaveTextContent('Verdadeira!')
+    await step(4)
+    await step(5)
+    expect(text()).toContain('Verdadeira!')
     expect(container.querySelector('.tv-ranking')).toBeNull()
-    await wait(steps[6])
-    expect(container.querySelector('.tv-ranking')).toHaveTextContent(/Ana\+44/)
+    await step(6)
+    expect(container.querySelector('.tv-ranking')).toHaveTextContent(/Ana\+2 enganou\+2 achou4/)
+  })
+
+  it('mentiras sem nenhum voto caem numa cena só, com o dono em cada carta', async () => {
+    expect(revealScenes(dudsRound).map((scene) => scene.map((o) => o.number))).toEqual([[1, 3], [4], [2]])
+    const steps = fiadaRoundSteps(dudsRound)
+    expect(steps).toHaveLength(7)
+    const { container } = tv('roundReveal', { ...reveal, lastRound: dudsRound })
+    await wait(steps[0] + 50)
+    expect(container.querySelectorAll('.tvf-board li')).toHaveLength(2)
+    expect(container.textContent).not.toContain('Bia')
+    await wait(steps[1] + 50)
+    expect(screen.getByRole('heading')).toHaveTextContent('Essas não enganaram ninguém')
+    expect([...container.querySelectorAll('.tvf-board em u')].map((u) => u.textContent)).toEqual(['Ana', 'Bia'])
+    // Quem escreveu a certa aparece separado de quem achou.
+    for (const ms of steps.slice(2, 6)) await wait(ms + 50)
+    expect(container.querySelector('.tvf-found')).toHaveTextContent(/Sabia e escreveu.*Duda/)
+    expect(container.querySelector('.tvf-found')).not.toHaveTextContent('Achou')
   })
 
   it('reaberta no meio, mostra o final sem som', async () => {
@@ -210,7 +279,7 @@ describe('Conversa Fiada na TV', () => {
 
   it('fim: a mentira da noite, depois o pódio e a coroa no tempo que o celular espera', async () => {
     const { container, sounds } = tv('reveal', ended, { extra: { result } })
-    expect(screen.getByText('A mentira da noite')).toBeInTheDocument()
+    expect(screen.getByText(/^A mentira da noite/)).toBeInTheDocument()
     expect(sounds()).toEqual(['premio'])
     await wait(fiadaEndMs(true))
     expect(container.querySelectorAll('.tvf-podium li.is-up')).toHaveLength(3)
@@ -225,6 +294,8 @@ describe('Conversa Fiada na TV', () => {
     expect(simple('answering', base).html).toContain('alfarrábio')
     expect(simple('cardVoting', { ...voting, options: [{ number: 1, text: '<b>oi</b>' }] }).html).toContain('&lt;b&gt;oi&lt;/b&gt;')
     expect(simple('roundReveal', reveal).html).toMatch(/Mentira![\s\S]*Verdadeira!/)
+    expect(simple('roundReveal', reveal).html).toContain('+2 enganou, +2 achou')
+    expect(simple('roundReveal', { ...reveal, lastRound: dudsRound }).html).toContain('Essas não enganaram ninguém')
     expect(simple('reveal', ended, { result }).html).toContain('A mentira da noite')
     expect(simple('answering', base).key).not.toBe(simple('answering', { ...base, moment: '1:answering' }).key)
   })

@@ -1,6 +1,8 @@
 import type { FiadaRound, FiadaState } from '@/lib/game/modes/conversa-fiada'
+import { gainsOf } from '@/lib/game/modes/conversa-fiada-rules'
 import type { Player } from '@/components/game/game-types'
 import { Avatar } from '@/components/ui/avatar'
+import { listNames } from '@/lib/game/modes/amigo-da-onca-awards'
 import { whoStyle } from '@/components/tv/tv-person'
 
 export type SendFiada = (move: Record<string, unknown>) => Promise<boolean>
@@ -61,11 +63,35 @@ export function FiadaCard({ option, open, players, meId }: {
   )
 }
 
-export function FiadaScores({ fiada, players, meId, gains, winnerIds = [] }: {
+/** As mentiras numa linha cada: quem inventou e quem caiu. */
+export function FiadaLies({ options, players, meId }: { options: FiadaRound['options']; players: Player[]; meId: string }) {
+  const nameOf = (id: string) => (id === meId ? 'você' : players.find((p) => p.id === id)?.nick ?? 'quem saiu')
+  const names = (ids: string[]) => listNames(ids.map(nameOf))
+  return (
+    <ul className="fia-lies">
+      {options.map((o) => {
+        const author = players.find((p) => p.id === o.authorIds[0])
+        const who = names(o.authorIds)
+        return (
+          <li key={o.number}>
+            {author && <Avatar nick={author.nick} color={author.color} size={40} shadow={false} disc />}
+            <p>
+              {o.number}. {o.text}
+              <small>{who[0].toUpperCase() + who.slice(1)} {!o.voterIds.length && 'não '}{o.authorIds.length > 1 ? 'enganaram' : 'enganou'} {o.voterIds.length ? names(o.voterIds) : 'ninguém'}</small>
+            </p>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+export function FiadaScores({ fiada, players, meId, round, winnerIds = [] }: {
   fiada: FiadaState
   players: Player[]
   meId: string
-  gains?: Record<string, number>
+  /** A palavra que acabou: mostra de onde veio cada ponto. */
+  round?: FiadaRound
   winnerIds?: string[]
 }) {
   const { scores } = fiada
@@ -77,9 +103,11 @@ export function FiadaScores({ fiada, players, meId, gains, winnerIds = [] }: {
         {rows.map((p) => (
           <li key={p.id} className={winnerIds.includes(p.id) ? 'is-culprit' : undefined}>
             <span className="tally-score">{rows.filter((o) => scores[o.id] > scores[p.id]).length + 1}º</span>
-            <Avatar nick={p.nick} color={p.color} size={44} shadow={false} />
-            <span className="tally-name"><strong>{p.id === meId ? 'Você' : p.nick}</strong></span>
-            {!!gains?.[p.id] && <span className="fia-gain">+{gains[p.id]}</span>}
+            <Avatar nick={p.nick} color={p.color} size={44} shadow={false} disc />
+            <span className="tally-name">
+              <strong>{p.id === meId ? 'Você' : p.nick}</strong>
+              {round && gainsOf(round, p.id).map(({ why, points: n }) => <span key={why} className="fia-gain">+{n} {why}</span>)}
+            </span>
             <span className="tally-score">{scores[p.id]}</span>
           </li>
         ))}
