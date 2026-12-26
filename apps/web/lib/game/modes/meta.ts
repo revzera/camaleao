@@ -319,7 +319,7 @@ export const modesMeta: ModeMeta[] = [
     tags: ['festa', 'opinião'],
     icon: '🎯',
     color: 'teal',
-    phases: ['Situação', 'Ponteiro', 'Revelação'],
+    phases: ['Dica', 'Ponteiro', 'Revelação'],
     hostCustomFields: [],
     supportedWinRules: [],
     usesImpostors: false,
