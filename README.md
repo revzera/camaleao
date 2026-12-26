@@ -23,6 +23,8 @@ de baixar nada.
   menos pistas, mais casas você anda no tabuleiro.
 - **Conversa Fiada** (3 a 12): invente a definição de uma palavra rara, ache a
   verdadeira no meio das inventadas e engane a galera com a sua.
+- **Na Medida** (3 a 16): uma pessoa dá um exemplo, os outros param o ponteiro
+  onde acham que ele cabe. Quem chega mais perto pontua.
 - **Amigo da Onça** (3 a 20): quem da roda faria isso? O mais votado leva a
   carta.
 

@@ -26,3 +26,6 @@ O dicionário falso virou o modo **Conversa Fiada** e a mesma régua virou o **N
 Nomes provisórios e próprios. Vários existem como jogos de caixa: a mecânica inspira; nome, textos e visual são nossos.
 
 A ideia de adivinhar com o menor número de dicas virou o modo **Pistas**: ver [pistas.md](pistas.md). O dicionário falso virou o **Conversa Fiada**: ver [conversa-fiada.md](conversa-fiada.md).
+A ideia de adivinhar com o menor número de dicas virou o modo **Pistas**: ver [pistas.md](pistas.md).
+
+A **Mesma régua** virou o modo **Na Medida**, sem duplas: ver [na-medida.md](na-medida.md).

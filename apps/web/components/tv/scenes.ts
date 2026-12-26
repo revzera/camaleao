@@ -7,6 +7,7 @@ import { TvOnca } from './onca-scene'
 import { TvPistas } from './pistas-scene'
 import { TvQuemSabe } from './quem-sabe-scene'
 import { TvTop10 } from './top10-scene'
+import { TvMedida } from './na-medida-scene'
 
 export interface TvSceneProps {
   game: GameState
@@ -25,4 +26,5 @@ export const TV_SCENES: Record<string, ComponentType<TvSceneProps>> = {
   'hidden-name': TvImpostor,
   'top10-duvido': TvTop10,
   'conversa-fiada': TvFiada,
+  'na-medida': TvMedida,
 }

@@ -1,6 +1,8 @@
 import qrcode from 'qrcode-generator'
 import { AWARDS, formatCards } from '@/components/game/modes/amigo-da-onca/awards'
 import type { GameState, OncaState, Player } from '@/components/game/game-types'
+import { DIAL, faceSpots, ONE_ROW, slice, spot, threadPath } from '@/components/game/modes/na-medida/dial-geometry'
+import { highlightLines, standings, verdictOf } from '@/components/game/modes/na-medida/standings'
 import { boardArt, tokenSpot, BOARD_H, BOARD_W, UNIT } from '@/components/game/modes/pistas/board-layout'
 import { POWER_NAMES } from '@/components/game/modes/pistas/power-names'
 import { phaseLabel } from '@/components/game/phase-copy'
@@ -9,6 +11,7 @@ import { ANSWER_MS, oncaEndSteps, oncaRoundSteps } from '@/components/game/tv-ti
 import { BEAT_MS, revealBeats } from '@/components/tv/impostor-timing'
 import { ACT_STEPS, actMs, endingOf, listSteps } from '@/components/tv/top10-timing'
 import { fiadaEndSteps, fiadaRoundSteps, revealOrder } from '@/components/tv/fiada-timing'
+import { medidaRoundMs } from '@/components/tv/na-medida-timing'
 import { roundOf } from '@/components/tv/round-of'
 import { voteGroups } from '@/components/tv/vote-groups'
 import { textOn } from '@/components/ui/text-on'
@@ -17,6 +20,8 @@ import { PISTAS_THEMES } from './content/library/pistas/card'
 import { lookOf } from './modes/look'
 import { modesMeta } from './modes/meta'
 import type { FiadaState } from './modes/conversa-fiada'
+import type { MedidaRound, MedidaState } from './modes/na-medida'
+import { BANDS } from './modes/na-medida-rules'
 import type { PistasState } from './modes/pistas'
 import { CLUES_PER_CARD } from './modes/pistas-rules'
 import type { TvState } from './tv'
@@ -69,8 +74,7 @@ function names(list: string[]) {
   return list.length > 1 ? `${list.slice(0, -1).join(', ')} e ${list[list.length - 1]}` : list[0] ?? ''
 }
 
-function ranking(people: Person[], value: (id: string) => Part, lit: string[] = []): Html {
-  const many = people.length > 10
+function ranking(people: Person[], value: (id: string) => Part, lit: string[] = [], many = people.length > 10): Html {
   return html`<ol class="placar${many ? ' muitos' : ''}">${people.map((p) => html`<li${lit.includes(p.id) ? new Html(' class="aceso"') : ''}>${face(p, many ? 2.8 : 4)}<span>${p.nick}</span><b>${value(p.id)}</b></li>`)}</ol>`
 }
 
@@ -357,6 +361,74 @@ ${crowd(players.filter((p) => fiada.expectedIds.includes(p.id)), done, 4)}</div>
   }
   return html`<div class="meio"><p>Palavra ${fiada.roundNumber} de ${fiada.roundCount}</p><h1 class="g">${fiada.word}</h1><p>${fiada.kind}</p>
 <h2>Inventem a definição no celular <b id="seg"></b></h2>${crowd(people, done)}</div>`
+const DIAL_REM = 62
+const BAND_FILL: Record<number, string> = { 1: '#E8C3DA', 2: '#D27FB4', 3: '#A81C78', 4: '#141414' }
+
+/** O mostrador do Na Medida. Fechado, ou aberto com o alvo e os ponteiros de todo mundo. */
+function dial(sides: { left: string; right: string }, open?: { round: MedidaRound; people: Person[]; target: boolean }): Html {
+  const k = DIAL_REM / DIAL.w
+  const { round, people, target } = open ?? { round: null, people: [], target: false }
+  const values = people.map((p) => round!.guesses[p.id])
+  const size = people.length > ONE_ROW ? 27 : 38
+  const { places, rings } = faceSpots(values, size)
+  const at = (x: number, y: number, s: number) => `width:${(s * k).toFixed(2)}rem;height:${(s * k).toFixed(2)}rem;left:${((x - s / 2) * k).toFixed(2)}rem;top:${((y - s / 2) * k).toFixed(2)}rem`
+  return html`<div style="position:absolute;left:12rem;top:23rem;width:${DIAL_REM}rem;height:${DIAL.h * k}rem">
+<svg viewBox="0 0 ${DIAL.w} ${DIAL.h}" style="position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible"><path d="${slice(0, 100, DIAL.r + 9)}" fill="#141414"/><path d="${slice(0, 100)}" fill="${target ? '#F6F2EA' : '#45E3D3'}"/>
+${target && [...BANDS].reverse().map((b) => html`<path d="${slice(round!.target - b.reach, round!.target + b.reach)}" fill="${BAND_FILL[b.points]}"/>`)}
+${!open && html`<text x="200" y="150" font-size="96" font-weight="bold" text-anchor="middle" fill="#141414">?</text>`}
+${people.map((p, i) => {
+    const path = threadPath(values[i], places[i], rings[i] - size / 2)
+    return html`<path d="${path}" fill="none" stroke="#fff" stroke-width="10"/><path d="${path}" fill="none" stroke="${safeColor(p.color)}" stroke-width="6"/>`
+  })}<circle cx="${DIAL.cx}" cy="${DIAL.cy}" r="22" fill="#141414"/></svg>
+${people.map((p, i) => {
+    const s = spot(places[i], rings[i])
+    return html`<img class="rosto peao" alt="${p.nick}" src="${faceUrl(p.face ?? defaultFace(p.nick))}" style="${at(s.x, s.y, size)};background:${safeColor(p.color)}">`
+  })}</div>
+<div style="position:absolute;left:4rem;top:58rem;width:80rem;font-size:3.2rem;line-height:1.1;font-weight:bold"><div style="float:left;width:38rem">${sides.left}</div><div style="float:right;width:38rem;text-align:right">${sides.right}</div></div>`
+}
+
+function medidaScreen(game: GameState, medida: MedidaState): Html {
+  const { players, phase, result } = game
+  const byId = new Map(players.map((p) => [p.id, p]))
+  const nick = (id: string) => byId.get(id)?.nick ?? 'Quem saiu'
+  const rows = standings(medida, players).map((r) => r.player)
+  const score = (id: string) => medida.scores[id] ?? 0
+
+  if (phase === 'reveal') {
+    const ids = result?.winnerPlayerIds ?? []
+    const winners = rows.filter((p) => ids.includes(p.id))
+    return html`<div class="corpo cheio" style="text-align:center"><p>${winners.length ? 'Na medida' : 'Fim de jogo'}</p>
+<h1>${winners.length > 3 ? `${winners.length} pessoas empatadas` : winners.length ? names(winners.map((p) => p.nick)) : 'Ninguém fez ponto'}</h1>
+${winners.length > 3 ? crowd(winners) : html`<div class="dono">${winners.map((p) => face(p, 18))}</div>`}
+${highlightLines(medida, nick).map((l) => html`<p><b>${l.title}</b><br>${l.text}</p>`)}</div><div class="lado dir">${ranking(rows, score, ids)}</div>`
+  }
+
+  const many = rows.length > 8
+  const medidor = byId.get(medida.medidorId)
+  const head = (title: string, text: string) => html`<div style="position:absolute;left:4rem;top:3rem;width:120rem;height:13rem;overflow:hidden">
+${medidor && html`<div style="float:left;margin-right:2.4rem">${face(medidor, 11)}</div>`}<p style="margin:0">${title}</p><h1 style="margin:0;font-size:${text.length <= 36 ? 5.6 : 4}rem">${text}</h1></div>`
+  const side = (body: Part) => html`<div class="lado dir" style="top:19rem;width:36rem">${body}</div>`
+
+  const round = phase === 'roundReveal' ? medida.lastRound : null
+  if (round) {
+    const people = players.filter((p) => p.id in round.guesses)
+    // A TV só pergunta a cada 2,5 s: abre com folga, antes de o celular mostrar.
+    const wait = medidaRoundMs(people.length) - 2500
+    const gain = (id: string) => (id === round.medidorId ? round.medidorPoints ?? 0 : round.points[id] ?? 0)
+    const lit = rows.filter((p) => gain(p.id) > 0).map((p) => p.id)
+    return html`${head(`${nick(round.medidorId)} disse`, round.clue)}<div data-ate="${wait}">${dial(round, { round, people, target: false })}${side(html`<h1>Cadê o ponto?</h1>`)}</div>
+<div data-depois="${wait}">${dial(round, { round, people, target: true })}${side(ranking(rows, (id) => html`${!many && gain(id) > 0 && html`<small>+${gain(id)}</small> `}${score(id)}`, lit, many))}
+<p style="position:absolute;left:4rem;top:66rem;width:80rem;margin:0;text-align:center;font-size:2.8rem;line-height:1.1"><b>${verdictOf(round, nick)}</b></p></div>`
+  }
+  if (phase === 'medidaGuess' && medida.ruler) {
+    const people = players.filter((p) => p.id !== medida.medidorId && medida.activePlayerIds.includes(p.id))
+    const done = medida.confirmedIds
+    return html`${head(`${nick(medida.medidorId)} disse`, medida.ruler.clue)}${dial(medida.ruler)}
+${side(html`<h2>Parem o ponteiro no celular</h2><p>${done.length} de ${people.length} confirmaram</p>${crowd(people, (p) => done.includes(p.id) && html`<i>ok</i>`, people.length > 8 ? 3.4 : 4.6)}`)}`
+  }
+  const notice = medida.skipped && `${medida.skipped === 'saiu' ? 'O Medidor saiu' : 'A vez passou'}. Aquela rodada não valeu`
+  return html`${head(`Rodada ${medida.round} de ${medida.totalRounds}`, `${nick(medida.medidorId)} pensa num exemplo`)}${dial({ left: '', right: '' })}
+${side(html`${notice && html`<p>${notice}</p>`}${ranking(rows, score, [medida.medidorId], many)}`)}`
 }
 
 /** Os outros jogos acontecem nos celulares: a TV só acompanha. */
@@ -388,6 +460,9 @@ export function simpleScreen(state: TvState | null, siteUrl: string): SimpleScre
       : game.fiada ? fiadaScreen(withFaces, game.fiada) : plain(withFaces)
   return {
     key: [game.id, game.phase, game.onca?.ballot ?? game.pistas?.outcome?.cardNumber ?? game.fiada?.moment ?? ''].join(':'),
+      : game.modeId === 'na-medida' && game.medida ? medidaScreen(withFaces, game.medida) : plain(withFaces)
+  return {
+    key: [game.id, game.phase, game.onca?.ballot ?? game.pistas?.outcome?.cardNumber ?? game.medida?.moment ?? ''].join(':'),
     html: body.raw,
     color: lookOf(game.modeId).table,
     endsIn: endsAt ? Math.max(0, endsAt - serverNow) : null,

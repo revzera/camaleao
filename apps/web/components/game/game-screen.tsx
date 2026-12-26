@@ -40,6 +40,9 @@ import { PhasePistas } from '@/components/game/modes/pistas/phase-pistas'
 import { PhaseFiada } from '@/components/game/modes/conversa-fiada/phase-fiada'
 import { fiadaEndMs } from '@/components/tv/fiada-timing'
 import type { PistasPrivate } from '@/lib/game/modes/pistas'
+import { PhaseMedida } from '@/components/game/modes/na-medida/phase-medida'
+import { MEDIDA_END_MS } from '@/components/tv/na-medida-timing'
+import type { MedidaPrivate } from '@/lib/game/modes/na-medida'
 import { PhaseReveal } from '@/components/game/reveal-router'
 import { PhaseVoting } from '@/components/game/shared/phase-voting'
 import { PhaseGuess } from '@/components/game/shared/phase-impostor-guess'
@@ -62,9 +65,10 @@ interface Props {
   sessionMode?: 'local' | 'online'
   _devAssignment?: MyAssignment
   _devPistas?: PistasPrivate
+  _devMedida?: MedidaPrivate
 }
 
-export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, isHost, sessionMode = 'local', _devAssignment, _devPistas }: Props) {
+export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, isHost, sessionMode = 'local', _devAssignment, _devPistas, _devMedida }: Props) {
   const router = useRouter()
   const [game, setGame] = useState<GameState>(initialState)
   const [myAssignment, setMyAssignment] = useState<MyAssignment | null>(_devAssignment ?? null)
@@ -381,6 +385,9 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     (game.phase === 'answering' && game.modeId === 'top10-duvido' && isMyTurn) ||
     (game.phase === 'impostorGuess' && !tvTelling && game.guesserId === currentPlayerId) ||
     (game.phase === 'cluePicking' && game.pistas?.pickerId === currentPlayerId)
+    (game.phase === 'impostorGuess' && game.guesserId === currentPlayerId) ||
+    (game.phase === 'cluePicking' && game.pistas?.pickerId === currentPlayerId) ||
+    (game.phase === 'medidaClue' && game.medida?.medidorId === currentPlayerId)
 
   useEffect(() => {
     if (!mustAct) return
@@ -706,6 +713,19 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             loading={loading}
             onMove={(move) => act('fiada', move)}
             onSound={playShared}
+        {/* ── na-medida ── */}
+        {game.medida && game.phase !== 'reveal' && (
+          <PhaseMedida
+            gameId={gameId}
+            phase={game.phase}
+            medida={game.medida}
+            players={game.players}
+            currentPlayerId={currentPlayerId}
+            isHost={isHost}
+            loading={loading}
+            onMove={(move) => act('medida', move)}
+            onSound={playShared}
+            preview={_devMedida}
             onTv={onTv}
           />
         )}
@@ -768,6 +788,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             onca={game.onca}
             pistas={game.pistas}
             fiada={game.fiada}
+            medida={game.medida}
             onSound={playShared}
           />
           </TvHold>

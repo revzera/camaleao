@@ -29,6 +29,7 @@ const bodySchema = z.object({
   pistasJudge: z.enum(['mediador', 'app']).nullable().optional(),
   pistasPowers: z.boolean().optional(),
   pistasGoal: z.union([z.literal(30), z.literal(50), z.literal(70)]).optional(),
+  medidaLength: z.enum(['uma', 'duas', 'oito']).nullable().optional(),
   /** As regras escolhidas numa linha, pra TV mostrar. */
   summary: z.string().max(300).optional(),
   customFieldValues: z.record(z.string().max(60), z.string().max(2000)).optional(),

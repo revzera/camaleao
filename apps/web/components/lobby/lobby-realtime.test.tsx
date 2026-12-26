@@ -403,6 +403,36 @@ describe('LobbyRealtime', () => {
     })
   })
 
+  describe('opções do Na Medida', () => {
+    const lobby = (count: number, isHost = true, config: Record<string, unknown> = {}) => render(
+      <LobbyRealtime
+        roomCode="AB12" initialPlayers={Array.from({ length: count }, (_, i) => ({ id: `p${i + 1}`, nick: `P${i + 1}`, color: '#111', isHost: i === 0, connected: true }))}
+        initialStats={{}} currentPlayerId={isHost ? 'p1' : 'p2'} currentNick="x" isHost={isHost} initialModeId="na-medida" initialConfig={config}
+      />,
+    )
+    it('o padrão segue o tanto de gente, e o host pode trocar', async () => {
+      lobby(4)
+      expect(screen.getByRole('button', { name: /^Tamanho/ })).toHaveTextContent('Duas voltas')
+      await userEvent.click(screen.getByRole('button', { name: /^Tamanho/ }))
+      expect(screen.queryByText('8 rodadas')).toBeNull()
+      await userEvent.click(screen.getByText('Uma volta'))
+      await userEvent.click(screen.getByText('Começar com 4'))
+      await waitFor(() => {
+        const call = vi.mocked(fetch).mock.calls.find((c) => c[0] === '/api/rooms/AB12/start')
+        expect(JSON.parse(String(call![1]!.body))).toMatchObject({ modeId: 'na-medida', medidaLength: 'uma' })
+      })
+    })
+    it('com muita gente tem a partida de 8 rodadas', () => {
+      lobby(12)
+      expect(screen.getByRole('button', { name: /^Tamanho/ })).toHaveTextContent('8 rodadas')
+    })
+    it('convidado só lê o resumo', () => {
+      lobby(5, false, { medidaLength: 'duas' })
+      expect(screen.queryByRole('button', { name: /^Tamanho/ })).toBeNull()
+      expect(screen.getByText(/duas voltas, 10 rodadas/)).toBeInTheDocument()
+    })
+  })
+
   describe('trocar o host', () => {
     const lobby = (me: string, isHost: boolean, hostAsks: Record<string, number> = {}, people = players) => (
       <LobbyRealtime roomCode="AB12" initialPlayers={people} initialStats={{}} currentPlayerId={me} currentNick="x" isHost={isHost} initialConfig={{ hostAsks }} />
