@@ -19,7 +19,8 @@ import { Sheet } from '@/components/ui/sheet'
 import { Table } from '@/components/ui/table'
 import { useGameSounds, type GameSound } from '@/lib/hooks/use-game-sounds'
 import { TV_SCENE_MODES, PISTAS_END_MS, oncaEndMs, oncaRoundMs } from '@/components/game/tv-timing'
-import { TvHold } from '@/components/game/tv-watch'
+import { LookAtTv, TvHold, useTvTelling } from '@/components/game/tv-watch'
+import { caughtMs, impostorRevealMs } from '@/components/tv/impostor-timing'
 import { TvNotice, useTvOn } from '@/components/ui/tv-notice'
 import { SoundToggle } from '@/components/ui/sound-toggle'
 import { PlayerFaces } from '@/components/ui/player-faces'
@@ -82,6 +83,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const tvOn = useTvOn(game.tv)
   // Só com cena própria na TV o celular vira controle.
   const onTv = tvOn && TV_SCENE_MODES.includes(game.modeId)
+  // A TV ainda está contando quem foi pego: nada aqui pode entregar antes.
+  const tvTelling = useTvTelling(onTv, game.phase === 'impostorGuess', caughtMs())
 
   // Abre o tour automaticamente na primeira vez que este jogador encontra este
   // modo. PRECISA ser useEffect (não o padrão de ajuste-durante-o-render usado
@@ -369,7 +372,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   const mustAct =
     (game.phase === 'clueGiving' && isMyTurn && !alreadyClued) ||
     (game.phase === 'answering' && game.modeId === 'top10-duvido' && isMyTurn) ||
-    (game.phase === 'impostorGuess' && game.guesserId === currentPlayerId) ||
+    (game.phase === 'impostorGuess' && !tvTelling && game.guesserId === currentPlayerId) ||
     (game.phase === 'cluePicking' && game.pistas?.pickerId === currentPlayerId)
 
   useEffect(() => {
@@ -405,6 +408,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   // Só estes dois modos têm segredo da própria pessoa; no Quem Sou Eu? é o
   // contrário (ela nunca pode ver o seu) e nos outros a carta é pública.
   const hasSecret = game.modeId === 'word-hint' || game.modeId === 'hidden-name'
+  const shownPhase = tvTelling ? 'voting' : game.phase
   const secretCard = hasSecret && myAssignment ? (
     <SecretCard
       role={myAssignment.role}
@@ -422,8 +426,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
       <ActionError message={actionError} onClose={clearError} />
       <TvNotice on={tvOn} />
       <GameHeader
-        eyebrow={`${roomCode} · ${phaseLabel(game.phase, game.modeId)}`}
-        title={mustAct ? 'Sua vez!' : phaseTitleShort(game.phase, game.modeId)}
+        eyebrow={`${roomCode} · ${phaseLabel(shownPhase, game.modeId)}`}
+        title={mustAct ? 'Sua vez!' : phaseTitleShort(shownPhase, game.modeId)}
         alert={mustAct}
         action={
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -504,6 +508,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             loading={loading}
             isHost={isHost}
             card={secretCard}
+            onTv={onTv}
           />
         )}
 
@@ -538,6 +543,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             loading={loading}
             onNext={nextPhase}
             card={secretCard}
+            onTv={onTv}
           />
         )}
 
@@ -698,7 +704,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         )}
 
         {/* ── Fase: impostorGuess ── */}
-        {game.phase === 'impostorGuess' && (
+        {tvTelling && <LookAtTv />}
+        {game.phase === 'impostorGuess' && !tvTelling && (
           <PhaseGuess
             isImpostor={game.guesserId ? game.guesserId === currentPlayerId : myAssignment?.role === 'impostor'}
             isHost={isHost}
@@ -707,12 +714,13 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             setGuessInput={setGuessInput}
             onGuess={sendGuess}
             loading={loading}
+            onTv={onTv}
           />
         )}
 
         {/* ── Fase: reveal ── */}
         {game.phase === 'reveal' && game.result && (
-          <TvHold on={onTv} ms={game.modeId === 'pistas' ? PISTAS_END_MS : oncaEndMs(game.result.oncaAwards?.length ?? 0)}>
+          <TvHold on={onTv} ms={hasSecret ? impostorRevealMs(game) : game.modeId === 'pistas' ? PISTAS_END_MS : oncaEndMs(game.result.oncaAwards?.length ?? 0)}>
           <PhaseReveal
             settled={onTv}
             result={game.result}

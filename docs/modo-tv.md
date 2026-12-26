@@ -43,7 +43,11 @@ celulares funcionam como sempre. Pra dar uma cena:
 4. Em cada revelação, embrulhe a tela do celular em `TvHold` com a duração da
    animação da TV, calculada em `tv-timing.ts`. É o que impede o celular de
    estragar a surpresa. Se a TV cair, ele mostra na hora.
-5. Teste com 3, 8 e 20 pessoas.
+5. O celular não sabe se a TV é a completa ou a simples: dê uma tela também em
+   `lib/game/tv-simple.ts`, senão ele espera uma revelação que não aparece.
+6. Se o modo tem segredo, teste que a tela é a mesma seja qual for o segredo. Título,
+   som e vibração do celular também entregam (`useTvTelling`).
+7. Teste com 3, 8 e 20 pessoas.
 
 ## TVs antigas
 

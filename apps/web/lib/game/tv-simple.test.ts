@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { oncaRoundMs, pistasBoardMs } from '@/components/game/tv-timing'
+import { impostorRevealMs } from '@/components/tv/impostor-timing'
 import { SIMPLE_PAGE, SIMPLE_SCRIPT } from '@/app/tv/simples/page-html'
 import { simpleScreen } from './tv-simple'
 import type { TvState } from './tv'
@@ -88,7 +89,29 @@ describe('TV simples', () => {
     expect(Math.max(...waits(board)) + 2500).toBeLessThanOrEqual(pistasBoardMs({ ...pistas, outcome } as never) + 2500)
     expect(screen({ modeId: 'pistas', phase: 'reveal', pistas, result: { winnerPlayerIds: ['p1'], reason: 'Chegou' } }).html).toContain('Chegou ao baú')
   })
+  it('modos de impostor: dicas, voto sem dizer em quem, e o segredo só no fim', () => {
+    const game = {
+      modeId: 'word-hint', turnOrder: ids, clueRound: 0, currentTurnPlayerId: 'p1', currentClueQuestion: 'Que barulho se ouve?', clueRoundQuestions: ['Que barulho se ouve?'],
+      clues: [{ playerId: 'p0', nick: 'Ana', text: 'Ondas', order: 0, round: 0 }], votedPlayerIds: ['p0'], voteCount: 1, eligibleVoters: 3, votingExpiresAt: 21_000,
+    }
+    expect(screen({ ...game, phase: 'clueGiving' }).html).toContain('Ondas')
+    expect(screen({ ...game, phase: 'discussion' }).html).toContain('Ondas')
+    const voting = screen({ ...game, phase: 'voting' })
+    expect(voting.html).toContain('1 de 3 votaram')
+    expect(voting.endsIn).toBe(20_000)
+    const result = {
+      winner: 'civilian', impostorIds: ['p1'], eliminatedId: 'p1', reason: 'Impostor foi eliminado', voteLog: [{ voterId: 'p0', targetId: 'p1' }],
+      revealSecrets: { civilian: { word: 'Praia' }, impostor: { hint: 'Lugar de sol' } },
+    }
+    for (const phase of ['clueGiving', 'discussion', 'voting', 'impostorGuess']) {
+      expect(screen({ ...game, phase, guesserId: 'p1', result }).html).not.toMatch(/Praia|Lugar de sol/)
+    }
+    const end = screen({ ...game, phase: 'reveal', result }).html
+    expect(end).toContain('Praia')
+    expect(end).toContain('1 voto em Bia')
+    expect(Math.max(...waits(end)) + 2500).toBeLessThan(impostorRevealMs({ result } as never))
+  })
   it('nos outros jogos, manda olhar pro celular', () => {
-    expect(screen({ modeId: 'word-hint', phase: 'voting' }).html).toContain('Olhem pro celular')
+    expect(screen({ modeId: 'who-am-i', phase: 'discussion' }).html).toContain('Olhem pro celular')
   })
 })

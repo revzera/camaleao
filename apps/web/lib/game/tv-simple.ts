@@ -6,6 +6,7 @@ import { POWER_NAMES } from '@/components/game/modes/pistas/power-names'
 import { phaseLabel } from '@/components/game/phase-copy'
 import { decidingVotes, tieNote } from '@/lib/game/modes/amigo-da-onca-awards'
 import { ANSWER_MS, oncaEndSteps, oncaRoundSteps } from '@/components/game/tv-timing'
+import { BEAT_MS, revealBeats } from '@/components/tv/impostor-timing'
 import { roundOf } from '@/components/tv/round-of'
 import { voteGroups } from '@/components/tv/vote-groups'
 import { textOn } from '@/components/ui/text-on'
@@ -220,6 +221,51 @@ ${pistas.guesses.slice(-3).map((g) => html`<p class="p"><b>${nick(g.playerId)}:<
 ${ranking(people, score, turn ? [turn] : [])}</div>`
 }
 
+const IMPOSTOR_MODES = ['word-hint', 'hidden-name']
+
+/** Camaleão e Impostor Disfarçado: com TV, os celulares param de listar as
+ *  dicas e esperam a revelação, então a TV simples também precisa mostrar. */
+function impostor(game: GameState): Html {
+  const { players, phase, result, clues } = game
+  const byId = new Map(players.map((p) => [p.id, p]))
+  const people = Array.from(new Set(game.turnOrder)).map((id) => byId.get(id)).filter((p): p is Player => !!p)
+  const nick = (id: string | null | undefined) => (id && byId.get(id)?.nick) || 'Quem saiu'
+  const suspense = (after: Html) => html`<div class="meio" data-ate="${BEAT_MS.spot}"><h1 class="g">Quem levou mais votos foi...</h1></div><div data-depois="${BEAT_MS.spot}">${after}</div>`
+
+  if (phase === 'clueGiving' || phase === 'discussion') {
+    const talking = phase === 'discussion'
+    const turn = byId.get(game.currentTurnPlayerId ?? '')
+    // Na conversa, uma linha por pessoa com tudo que ela disse, na ordem das rodadas.
+    const said = (id: string) => clues.filter((c) => c.playerId === id && (talking || (c.round ?? 0) === game.clueRound)).map((c) => (c.text === '—' || !c.text ? 'pulou' : c.text))
+    const size = people.length <= 8 ? 4.6 : 3.8
+    return html`<div class="lado">${turn ? html`${face(turn, 14)}<p>Vez de</p><h1>${turn.nick}</h1><p class="g" id="seg"></p>` : html`<h1>Falem alto!</h1><p>Quem tá fingindo? O host abre a votação</p>`}</div>
+<div class="corpo">${!talking && html`<h1>${game.currentClueQuestion ?? 'Uma dica por vez'}</h1>`}${people.filter((p) => said(p.id).length).map((p) => html`<p style="margin-bottom:.2em;font-size:${size * 0.56}rem">${chip(p, size)} ${said(p.id).join(' / ')}</p>`)}</div>`
+  }
+  if (phase === 'voting') {
+    return html`<div class="meio"><h1 class="g">Quem é o impostor?</h1><p>Votem no celular <b id="seg"></b></p>${crowd(people, (p) => game.votedPlayerIds.includes(p.id) && html`<i>votou</i>`)}<p>${game.voteCount} de ${game.eligibleVoters} votaram</p></div>`
+  }
+  const guesser = byId.get(game.guesserId ?? '')
+  if (phase === 'impostorGuess' || !result) {
+    return suspense(html`<div class="meio">${guesser && face(guesser, 18)}<h1>${nick(game.guesserId)} era impostor!</h1><p>Última chance: se acertar a palavra, vira o jogo <b id="seg"></b></p></div>`)
+  }
+  const { civilian, impostor: other } = result.revealSecrets ?? {}
+  const cards = game.modeId === 'word-hint' ? [['Palavra', civilian?.word], ['Dica do impostor', other?.hint]] : [['Todo mundo tinha', civilian?.name], ['Impostor tinha', other?.name]]
+  const guilty = people.filter((p) => result.impostorIds.includes(p.id))
+  const log = result.voteLog ?? []
+  const groups = voteGroups(Object.fromEntries(log.map((v) => [v.voterId, v.targetId])), result.eliminatedId ? [result.eliminatedId] : [])
+  const size = log.length + groups.length * 2 <= 16 ? 4.2 : 3
+  const end = html`<div class="lado"><div class="dono">${guilty.map((p) => face(p, guilty.length > 1 ? 9 : 13))}</div><h2>${guilty.length ? names(guilty.map((p) => p.nick)) : 'Quem saiu'} ${guilty.length > 1 ? 'eram os impostores' : 'era o impostor'}</h2>
+${cards.map(([label, value]) => !!value && html`<div class="carta"><small>${String(label)}</small><h2>${String(value)}</h2></div>`)}</div>
+<div class="corpo"><h1>${result.winner === 'none' ? 'Partida anulada' : result.winner === 'civilian' ? 'Civis venceram!' : 'Impostor venceu!'}</h1>
+${groups.map((g) => html`<div class="votos"><h3 style="font-size:${size * 0.55}rem">${g.voterIds.length === 1 ? '1 voto' : `${g.voterIds.length} votos`} em ${nick(g.targetId)}</h3>${g.voterIds.map((id) => {
+    const p = byId.get(id)
+    return p ? chip(p, size) : html`<span class="gente">Quem saiu</span>`
+  })}</div>`)}</div>`
+  const [first] = revealBeats(game)
+  if (first === 'guess') return html`<div class="meio" data-ate="${BEAT_MS.guess}"><h1 class="g">E o palpite...</h1></div><div data-depois="${BEAT_MS.guess}">${end}</div>`
+  return first ? suspense(end) : end
+}
+
 /** Os outros jogos acontecem nos celulares: a TV só acompanha. */
 function plain(game: GameState): Html {
   const round = roundOf(game)
@@ -240,11 +286,13 @@ export function simpleScreen(state: TvState | null, siteUrl: string): SimpleScre
   const withFaces = { ...game, players: game.players.map((p) => ({ ...p, face: p.face ?? faces.get(p.id) })) }
   const body = game.modeId === 'amigo-da-onca' && (game.phase === 'reveal' || game.onca)
     ? (game.phase === 'reveal' ? oncaEnd(withFaces) : onca(withFaces, game.onca!))
-    : game.modeId === 'pistas' && game.pistas ? pistasScreen(withFaces, game.pistas) : plain(withFaces)
+    : game.modeId === 'pistas' && game.pistas ? pistasScreen(withFaces, game.pistas)
+      : IMPOSTOR_MODES.includes(game.modeId) ? impostor(withFaces) : plain(withFaces)
+  const endsAt = game.phase === 'voting' ? game.votingExpiresAt : game.phase === 'impostorGuess' ? game.guessExpiresAt : game.turnExpiresAt
   return {
     key: [game.id, game.phase, game.onca?.ballot ?? game.pistas?.outcome?.cardNumber ?? ''].join(':'),
     html: body.raw,
     color: lookOf(game.modeId).table,
-    endsIn: game.turnExpiresAt ? Math.max(0, game.turnExpiresAt - serverNow) : null,
+    endsIn: endsAt ? Math.max(0, endsAt - serverNow) : null,
   }
 }

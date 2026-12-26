@@ -8,7 +8,7 @@ import type { GameState } from '@/components/game/game-types'
 import { TurnReel, ClueList } from '@/components/game/shared/clue-turn-ui'
 
 export function PhaseClue({
-  game, currentPlayerId, isMyTurn, alreadyClued, clueInput, setClueInput, onSend, onSkip, loading, isHost, card,
+  game, currentPlayerId, isMyTurn, alreadyClued, clueInput, setClueInput, onSend, onSkip, loading, isHost, card, onTv = false,
 }: {
   game: GameState
   currentPlayerId: string
@@ -22,6 +22,8 @@ export function PhaseClue({
   isHost: boolean
   /** Carta secreta de quem está nesta tela: fica no meio da mesa. */
   card?: ReactNode
+  /** As dicas estão na TV: aqui só aparecem pra quem está escrevendo a sua. */
+  onTv?: boolean
 }) {
   const turnNick = game.players.find((p) => p.id === game.currentTurnPlayerId)?.nick ?? ''
   const isQuestionMode = game.modeId === 'word-hint'
@@ -42,12 +44,12 @@ export function PhaseClue({
         </p>
       )}
 
-      <ClueList
+      {(!onTv || writing) && <ClueList
         clues={game.clues}
         players={game.players}
         questions={isQuestionMode ? game.clueRoundQuestions : null}
         uniquePlayerCount={new Set(game.turnOrder).size || game.players.length}
-      />
+      />}
 
       {writing && (
         <ActionBar>
