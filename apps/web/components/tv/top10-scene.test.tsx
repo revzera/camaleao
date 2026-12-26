@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import type { GameState } from '@/components/game/game-types'
+import { ONE_LEFT } from '@/lib/game/modes/top10-reason'
 import { nextAct } from './top10-acts'
 import { fitSaid, TvTop10 } from './top10-scene'
 import { actMs, endingOf, listSteps, top10EndMs } from './top10-timing'
@@ -9,7 +10,8 @@ import { actMs, endingOf, listSteps, top10EndMs } from './top10-timing'
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }))
 
 const players = ['Ana', 'Bia', 'Caio'].map((nick, i) => ({ id: `p${i}`, nick, color: '#3A47A6', isHost: i === 0, connected: true }))
-const answer = (order: number, playerId: string, text: string, valid: boolean | null = null) => ({ playerId, nick: playerId, text, order, challenged: valid !== null, valid })
+const answer = (order: number, playerId: string, text: string, valid: boolean | null = null, challengedBy: string | null = valid === null ? null : 'p2') =>
+  ({ playerId, nick: playerId, text, order, challenged: valid !== null, valid, challengedBy })
 const base = {
   id: 'g', phase: 'answering', modeId: 'top10-duvido', players, top10Title: 'filmes', top10ListNumber: 1, currentTurnPlayerId: 'p1',
   livesByPlayer: { p0: 2, p1: 2, p2: 1 }, answers: [answer(0, 'p0', 'Avatar')], pendingAnswer: { playerId: 'p0', text: 'Avatar' }, turnExpiresAt: null, result: null,
@@ -23,7 +25,7 @@ const said = (order: number, playerId: string, text: string, matchedItem: string
 const finished = (log: ReturnType<typeof said>[], patch: Record<string, unknown> = {}) => state({
   phase: 'reveal', pendingAnswer: null, currentTurnPlayerId: null, livesByPlayer: { p0: 2, p1: 0, p2: 0 },
   answers: log.map((a) => answer(a.order, a.playerId, a.text, a.challengedBy ? a.valid : null)),
-  result: { winner: 'players', reason: 'Fim', winnerPlayerIds: ['p0'], top10Reveal: { title: 'filmes', valueLabel: null, targets, log } }, ...patch,
+  result: { winner: 'players', reason: ONE_LEFT, winnerPlayerIds: ['p0'], top10Reveal: { title: 'filmes', valueLabel: null, targets, log } }, ...patch,
 })
 
 function show(game: GameState, resumed = false) {
@@ -40,11 +42,16 @@ describe('o que ganha a tela inteira', () => {
   it('duvidou de resposta certa: quem perdeu a vida foi quem duvidou', () => {
     expect(nextAct(base as never, doubted(true, { p0: 2, p1: 2, p2: 0 }))).toMatchObject({ kind: 'doubt', valid: true, challengerId: 'p2', loserId: 'p2' })
   })
-  it('duvidou de blefe: perde quem respondeu, e não inventa quem duvidou', () => {
-    expect(nextAct(base as never, doubted(false, { p0: 1, p1: 2, p2: 1 }))).toMatchObject({ valid: false, challengerId: null, loserId: 'p0' })
+  it('duvidou de blefe: perde quem respondeu', () => {
+    expect(nextAct(base as never, doubted(false, { p0: 1, p1: 2, p2: 1 }))).toMatchObject({ valid: false, challengerId: 'p2', loserId: 'p0' })
   })
-  it('se duas pessoas perderam vida entre uma consulta e outra, não chuta quem duvidou', () => {
-    expect(nextAct(base as never, doubted(true, { p0: 2, p1: 1, p2: 0 }))).toMatchObject({ loserId: null })
+  it('estado sem quem duvidou não quebra, e a TV só não diz o nome', () => {
+    const old = doubted(true, { p0: 2, p1: 2, p2: 0 })
+    old.answers = old.answers.map((a) => ({ ...a, challengedBy: undefined }))
+    expect(nextAct(base as never, old)).toMatchObject({ loserId: null, challengerId: null })
+    const { update } = show(state())
+    update(old)
+    expect(screen.getByRole('alert')).toHaveTextContent('Duvidaram de Ana')
   })
   it('tempo esgotado, lista nova, e nada quando ninguém errou ou alguém saiu da sala', () => {
     expect(nextAct(base as never, state({ livesByPlayer: { p0: 2, p1: 1, p2: 1 } }))).toMatchObject({ kind: 'miss', loserId: 'p1' })
@@ -57,8 +64,9 @@ describe('o que ganha a tela inteira', () => {
 describe('Top 10 na TV', () => {
   it('a resposta que ninguém duvidou não ocupa lugar na lista', () => {
     const { container, sounds } = show(state({ answers: [answer(0, 'p2', 'Titanic'), answer(1, 'p0', 'Avatar')] }))
-    expect(screen.getByText('Na lista, com certeza: 0 de 10')).toBeInTheDocument()
+    expect(screen.getByText('Top 10 · 0 de 10 provadas')).toBeInTheDocument()
     expect(container.querySelectorAll('.t10-slots li')).toHaveLength(10)
+    expect(container.querySelector('.t10-slots .is-open')).toBeNull()
     expect(container.querySelector('.t10-said')).toHaveTextContent('Titanic')
     expect(sounds()).toEqual(['carta'])
   })
@@ -66,14 +74,16 @@ describe('Top 10 na TV', () => {
     const { update, container, sounds } = show(state(), true)
     update(doubted(true, { p0: 2, p1: 2, p2: 0 }))
     expect(screen.getByRole('alert')).toHaveTextContent('DUVIDO!')
+    expect(screen.getByRole('alert')).toHaveTextContent('Caio duvida de Ana')
     await wait(1300)
-    expect(screen.getByText('Será que tá na lista?')).toBeInTheDocument()
+    expect(screen.getByText('Caio duvida. Será que tá na lista?')).toBeInTheDocument()
     expect(container).not.toHaveTextContent('Tá na lista!')
     await wait(1700)
     expect(screen.getByRole('heading')).toHaveTextContent('Tá na lista!')
-    expect(screen.getByText('Perdeu a última vida e tá fora')).toBeInTheDocument()
+    expect(screen.getByText('Duvidou, errou e tá fora')).toBeInTheDocument()
+    expect(container.querySelector('.t10-right')).toHaveTextContent('AnaFalou certo')
     await wait(2300)
-    expect(screen.getByText('Na lista, com certeza: 1 de 10')).toBeInTheDocument()
+    expect(screen.getByText('Top 10 · 1 de 10 provadas')).toBeInTheDocument()
     expect(container.querySelector('.is-leaving')).toHaveTextContent('Caio')
     expect(sounds()).toEqual(['votacao', 'suspense', 'leva'])
   })
@@ -112,6 +122,7 @@ describe('Top 10 na TV', () => {
     expect(container).not.toHaveTextContent('Ana venceu!')
     await wait(steps[2])
     expect(screen.getByRole('heading')).toHaveTextContent('Ana venceu!')
+    expect(screen.getByText('Só sobrou Ana')).toBeInTheDocument()
     expect(sounds()).toEqual(['votacao', 'suspense', 'leva', 'aberto', 'aberto', 'coroa'])
   })
   it('TV que abriu no resultado mostra tudo, sem som', () => {
@@ -140,7 +151,7 @@ it('o celular espera pelo menos o tempo da TV', () => {
 })
 
 it('respostas já ditas: diminui a letra antes de esconder', () => {
-  expect(fitSaid(['Avatar'])).toEqual({ font: 27, shown: 1 })
+  expect(fitSaid(['Avatar'])).toEqual({ font: 34, shown: 1 })
   expect(fitSaid(Array(9).fill('Avatar')).shown).toBe(9)
   const many = fitSaid(Array(40).fill('Vingadores: Ultimato'))
   expect(many.font).toBe(20)

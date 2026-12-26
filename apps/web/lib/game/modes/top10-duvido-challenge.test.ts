@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { prisma } from '@/lib/db/prisma'
+import { actMs } from '@/components/tv/top10-timing'
 import { startGame, submitAnswer, submitChallenge, getPublicGameState } from '../engine'
 import { createTestRoom, cleanupTestRoom } from '../testing/db-helpers'
 
@@ -59,6 +60,60 @@ describe('top10-duvido — duvidar (challenge)', () => {
     const finalState = await getPublicGameState(game.id)
     expect(finalState!.livesByPlayer?.[answerer]).toBe(1) // perdeu por blefar
     expect(finalState!.livesByPlayer?.[challenger]).toBe(2) // intacto
+  })
+
+  it('quem duvidou só aparece no estado público depois do duvido, e nada mais vaza', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, { modeId: 'top10-duvido', contentSource: 'library', livesPerPlayer: 3 })
+    const [first, second] = await getTop10Targets(game.id)
+    const answerer = (await getPublicGameState(game.id))!.currentTurnPlayerId!
+    await submitAnswer(game.id, answerer, first.names[0])
+    expect((await getPublicGameState(game.id))!.answers[0]).toMatchObject({ challenged: false, valid: null, challengedBy: null })
+
+    const challenger = players.find((p) => p.id !== answerer)!.id
+    await submitChallenge(game.id, challenger)
+    const state = (await getPublicGameState(game.id))!
+    expect(state.answers[0]).toMatchObject({ challenged: true, valid: true, challengedBy: challenger })
+    expect(Object.keys(state.answers[0]).sort()).toEqual(['challenged', 'challengedBy', 'nick', 'order', 'playerId', 'text', 'valid'])
+    expect(JSON.stringify(state)).not.toMatch(/matchedItem|top10Targets/)
+    expect(JSON.stringify(state)).not.toContain(JSON.stringify(second.names[0]))
+  })
+
+  it.each([
+    ['ligada', () => ({ tv: true, tvSeenAt: Date.now() }), actMs('doubt')],
+    ['desligada', () => ({ tv: true, tvSeenAt: 0 }), 0],
+    ['nenhuma', () => ({}), 0],
+  ])('TV %s: o prazo de quem está na vez depois do duvido', async (_name, tv, extra) => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, { modeId: 'top10-duvido', contentSource: 'library', livesPerPlayer: 3, answerTimeSec: 45 })
+    const { config } = await prisma.room.findUniqueOrThrow({ where: { id: room.id } })
+    await prisma.room.update({ where: { id: room.id }, data: { config: { ...(config as object), ...tv() } } })
+    const answerer = (await getPublicGameState(game.id))!.currentTurnPlayerId!
+    await submitAnswer(game.id, answerer, 'blefe inventado xyz123')
+    const before = (await getPublicGameState(game.id))!
+    // Duvida quem não está na vez: o prazo de quem está continua, só com o acréscimo.
+    const other = players.find((p) => p.id !== answerer && p.id !== before.currentTurnPlayerId)!.id
+    await submitChallenge(game.id, other)
+    const after = (await getPublicGameState(game.id))!
+    expect(after.currentTurnPlayerId).toBe(before.currentTurnPlayerId)
+    expect(after.turnExpiresAt! - before.turnExpiresAt!).toBe(extra)
+  })
+
+  it('TV ligada: se quem duvidou era a vez, a próxima pessoa também ganha o tempo da cena', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, { modeId: 'top10-duvido', contentSource: 'library', livesPerPlayer: 3, answerTimeSec: 45 })
+    const { config } = await prisma.room.findUniqueOrThrow({ where: { id: room.id } })
+    await prisma.room.update({ where: { id: room.id }, data: { config: { ...(config as object), tv: true, tvSeenAt: Date.now() } } })
+    await submitAnswer(game.id, (await getPublicGameState(game.id))!.currentTurnPlayerId!, 'blefe inventado xyz123')
+    const turn = (await getPublicGameState(game.id))!.currentTurnPlayerId!
+    const start = Date.now()
+    await submitChallenge(game.id, turn)
+    const after = (await getPublicGameState(game.id))!
+    expect(after.currentTurnPlayerId).not.toBe(turn)
+    expect(after.turnExpiresAt!).toBeGreaterThanOrEqual(start + 45_000 + actMs('doubt'))
   })
 
   it('não pode duvidar da própria resposta', async () => {

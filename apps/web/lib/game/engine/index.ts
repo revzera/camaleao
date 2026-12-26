@@ -592,6 +592,8 @@ export async function getPublicGameState(gameId: string) {
       order: a.order,
       challenged: a.challengedBy !== null,
       valid: a.challengedBy !== null ? a.valid : null,
+      // Duvidar é público: só existe depois que alguém duvidou.
+      challengedBy: a.challengedBy,
     })),
     result: game.result as {
       winner: string

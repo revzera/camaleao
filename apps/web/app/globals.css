@@ -378,10 +378,18 @@ button.lobby-card { cursor: pointer; }
 .is-struck { text-decoration: line-through; text-decoration-thickness: 2px; }
 .round-line { display: flex; align-items: center; justify-content: space-between; font-size: 16px; font-weight: 700; }
 
-/* Tapa na carta */
-.slap .game-card { width: var(--middle); box-shadow: 0 14px 30px rgb(0 0 0 / 0.35); animation: slap-down 0.3s cubic-bezier(0.3, 1.4, 0.5, 1); }
-.slap--on { cursor: pointer; }
-.slap--on:active { transform: scale(0.9) rotate(3deg); }
+/* Top 10: a carta que se joga longe pra duvidar */
+.doubt-card { animation: slap-down 0.3s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.game-card.doubt-card .onca-index { display: none; }
+.doubt-card .game-card-body small { font-size: max(12px, 8.5cqw); line-height: 1; }
+.doubt-face { display: block; margin-bottom: 3cqw; line-height: 0; }
+.doubt-solo { flex: 1; display: flex; flex-direction: column; }
+.doubt-solo .toss-card { width: min(58vw, 240px, 29dvh); }
+.doubt-solo.is-short .toss-card { width: 22dvh; }
+.said-tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 7px; }
+.said-tags li { display: flex; align-items: center; gap: 6px; max-width: 100%; min-height: 34px; padding: 2px 12px 2px 3px; border-radius: 18px; font-size: 16px; font-weight: 700; line-height: 1.1; box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.45); }
+.said-tags li > span { min-width: 0; overflow-wrap: anywhere; }
+.said-tags b { padding: 1px 7px 2px; border-radius: 9px; background: #141414; color: #fff; font-size: 13px; }
 @keyframes slap-down { from { transform: translateY(-60px) rotate(-14deg) scale(1.3); opacity: 0; } }
 .clue--short { min-height: 92px; }
 .clue-tag { flex-shrink: 0; margin-left: auto; padding: 2px 8px 3px; border-radius: 9px; background: #141414; color: #fff; font-size: 13px; font-weight: 700; }

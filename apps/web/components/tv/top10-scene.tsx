@@ -1,12 +1,16 @@
 'use client'
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Check, Crown, Hand, Heart, Hourglass } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Crown, Heart, Hourglass } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import type { GameState, Player, Top10Answer } from '@/components/game/game-types'
 import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
+import { GameCardBack } from '@/components/table/game-card'
+import { textOn } from '@/components/ui/text-on'
 import { listNames } from '@/lib/game/modes/amigo-da-onca-awards'
+import { top10Reason } from '@/lib/game/modes/top10-reason'
 import { useSecondsLeft } from '@/lib/hooks/use-seconds-left'
+import { fitText } from './fit'
 import type { TvSceneProps } from './scenes'
 import { lastAct, nextAct, type Top10Act } from './top10-acts'
 import { ACT_STEPS, actMs, listSteps } from './top10-timing'
@@ -16,8 +20,8 @@ import './top10-scene.css'
 const SLOTS = 10
 const GONE = { nick: 'Quem saiu', color: '#141414' }
 const personOf = (players: Player[], id: string | null) => players.find((p) => p.id === id) ?? GONE
-/** Letra que diminui com o tamanho do texto. */
-const sizeFor = (text: string, [short, mid, long]: [number, number, number]) => (text.length <= 16 ? short : text.length <= 34 ? mid : long)
+/** Fundo na cor da pessoa. Com letra escura, clareia: verde com preto não se lê do sofá. */
+const plate = (color: string) => (textOn(color) === '#141414' ? { ...whoStyle(color), '--who': `color-mix(in oklab, ${color} 82%, #fff)` } : whoStyle(color))
 
 export function TvTop10(props: TvSceneProps) {
   return <Match key={props.game.id} {...props} />
@@ -63,18 +67,18 @@ function Match({ game, resumed, onSound }: TvSceneProps) {
 
 /* ── A mesa ── */
 
-const SAID = { w: 592, h: 166, gap: 8 }
+const SAID = { w: 940, h: 78, gap: 6 }
 /** As respostas mais novas que couberem, na maior letra em que cabem todas. */
 export function fitSaid(texts: string[]): { font: number; shown: number } {
   let shown = 0
-  for (const font of [27, 23, 20]) {
-    const lines = Math.floor((SAID.h + SAID.gap) / (font * 1.75 + SAID.gap))
+  for (const font of [34, 28, 24, 20]) {
+    const lines = Math.floor((SAID.h + SAID.gap) / (font * 1.7 + SAID.gap))
     let line = 1
     let x = 0
     shown = 0
     for (const text of texts) {
       // Rosto, folga e o texto; o "+3" do fim também precisa de lugar.
-      const w = Math.min(SAID.w, font * 1.75 + 22 + text.length * font * 0.56) + SAID.gap
+      const w = Math.min(SAID.w, font * 1.7 + 22 + text.length * font * 0.56) + SAID.gap
       if (x + w > SAID.w + SAID.gap) { line++; x = 0 }
       if (line > lines || (line === lines && shown < texts.length - 1 && x + w > SAID.w - 60)) break
       x += w
@@ -103,53 +107,53 @@ function Round({ game, played, onSound }: { game: GameState; played: Top10Act | 
   return (
     <>
       <header className="t10-head">
-        <p>Top 10{(game.top10ListNumber ?? 1) > 1 && ` · Lista ${game.top10ListNumber}`}</p>
-        <h1 style={{ fontSize: title.length <= 24 ? 72 : title.length <= 34 ? 58 : 50 }}>{title}</h1>
+        <p>Top 10{(game.top10ListNumber ?? 1) > 1 && `, lista ${game.top10ListNumber}`} · {proven.length} de {SLOTS} provadas</p>
+        <h1 style={{ fontSize: fitText(title, 830, 104, 78) }}>{title}</h1>
       </header>
-      <div className={`t10-turn ${hurry ? 'is-hurry' : ''}`} key={game.currentTurnPlayerId} style={whoStyle(turn.color)}>
-        <TvMedal person={turn} size={84} />
-        <p>Vez de<strong>{turn.nick}</strong></p>
+      <div className={`t10-turn ${hurry ? 'is-hurry' : ''}`} key={game.currentTurnPlayerId} style={plate(turn.color)}>
+        <TvMedal person={turn} size={76} />
+        <p>Vez de<strong style={{ fontSize: fitText(turn.nick, seconds === null ? 190 : 126, 40, 34) }}>{turn.nick}</strong></p>
         {seconds !== null && <b role="timer">{seconds}</b>}
       </div>
 
-      <section className="t10-slots">
-        <h2>Na lista, com certeza: {proven.length} de {SLOTS}</h2>
-        <ul>
-          {Array.from({ length: SLOTS }, (_, i) => {
-            const a = proven[i]
-            if (!a) return <li key={i} aria-hidden>?</li>
-            const p = personOf(players, a.playerId)
-            return (
-              <li key={i} className={`is-open ${a.order === fresh ? 'is-new' : ''}`} style={whoStyle(p.color)}>
-                <TvMedal person={p} size={42} /><span>{a.text}</span><Check size={26} strokeWidth={4} aria-hidden />
-              </li>
-            )
-          })}
-        </ul>
-      </section>
+      <ul className="t10-slots" aria-label="A lista">
+        {Array.from({ length: SLOTS }, (_, i) => {
+          const a = proven[i]
+          const p = a && personOf(players, a.playerId)
+          return (
+            <li key={i} className={a ? `is-open ${a.order === fresh ? 'is-new' : ''}` : undefined}>
+              <GameCardBack modeId="top10-duvido" />
+              {p && (
+                <div style={plate(p.color)}>
+                  <TvMedal person={p} size={54} />
+                  <span style={{ fontSize: fitText(a.text, 122, 82, 28) }}>{a.text}</span>
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
 
       <section className="t10-now" aria-live="polite">
         {pending && author ? (
           <div className="t10-card" key={answers.at(-1)?.order}>
-            <TvMedal person={author} size={120} />
-            <div>
-              <p><b>{author.nick}</b> disse</p>
-              <h2 style={{ fontSize: sizeFor(pending.text, [56, 40, 30]) }}>{pending.text}</h2>
-              <p>Alguém duvida?</p>
-            </div>
+            <header><TvMedal person={author} size={104} /><p><b>{author.nick}</b> disse</p></header>
+            <h2 style={{ fontSize: fitText(pending.text, 390, 128, 70) }}>{pending.text}</h2>
+            <p>Alguém duvida?</p>
           </div>
         ) : (
           <div className="t10-card is-empty" key={`vez-${game.currentTurnPlayerId}`}>
-            <h2 style={{ fontSize: 44 }}>{turn.nick}, diz um item da lista</h2>
+            <h2 style={{ fontSize: fitText(`${turn.nick}, diz um item da lista`, 380, 230, 58) }}>{turn.nick}, diz um item da lista</h2>
           </div>
         )}
-        {others.length > 0 && (
-          <ul className="t10-said" style={{ fontSize: font }} aria-label="Já disseram">
-            {others.slice(0, shown).map((a) => <Said key={a.order} answer={a} players={players} size={Math.round(font * 1.5)} />)}
-            {shown < others.length && <li className="is-more">+{others.length - shown}</li>}
-          </ul>
-        )}
       </section>
+
+      {others.length > 0 && (
+        <ul className="t10-said" style={{ fontSize: font }} aria-label="Já disseram">
+          {others.slice(0, shown).map((a) => <Said key={a.order} answer={a} players={players} size={Math.round(font * 1.5)} />)}
+          {shown < others.length && <li className="is-more">+{others.length - shown}</li>}
+        </ul>
+      )}
 
       <Seats
         people={Object.keys(lives).map((id) => players.find((p) => p.id === id)).filter((p): p is Player => !!p)}
@@ -163,7 +167,7 @@ function Round({ game, played, onSound }: { game: GameState; played: Top10Act | 
 function Said({ answer, players, size }: { answer: Top10Answer; players: Player[]; size: number }) {
   const p = personOf(players, answer.playerId)
   return (
-    <li className={answer.challenged ? 'is-bluff' : undefined} style={whoStyle(p.color)}>
+    <li className={answer.challenged ? 'is-bluff' : undefined} style={plate(p.color)}>
       <TvMedal person={p} size={size} /><span>{answer.text}</span>
     </li>
   )
@@ -177,7 +181,7 @@ function Seats({ people, lives, turnId, hurtId }: { people: Player[]; lives: Rec
         const left = lives[p.id] ?? 0
         const state = left <= 0 ? `is-out ${p.id === hurtId ? 'is-leaving' : ''}` : p.id === turnId ? 'is-turn' : ''
         return (
-          <li key={p.id} className={state} style={whoStyle(p.color)}>
+          <li key={p.id} className={state} style={plate(p.color)}>
             <TvMedal person={p} size={people.length > 6 ? 50 : people.length > 4 ? 68 : 76} />
             <div>
               <strong style={people.length > 4 && people.length <= 6 && p.nick.length > 8 ? { fontSize: 21 } : undefined}>{p.nick}</strong>
@@ -209,8 +213,8 @@ function LiveAct({ act, game, onSound }: { act: Top10Act; game: GameState; onSou
   return (
     <>
       <ActView act={act} step={step} game={game} onSound={onSound} />
-      {/* O relógio não para enquanto a TV revela. */}
-      <div className="t10-next" style={whoStyle(turn.color)}><TvMedal person={turn} size={48} /> Vez de {turn.nick}{seconds !== null && <b>{seconds}</b>}</div>
+      {/* A resposta já está liberada no celular: o tempo aparece aqui também. */}
+      <div className="t10-next" style={plate(turn.color)}><TvMedal person={turn} size={48} /> Vez de {turn.nick}{seconds !== null && <b>{seconds}</b>}</div>
     </>
   )
 }
@@ -227,7 +231,7 @@ function ActView({ act, step, game, onSound }: { act: Top10Act; step: number; ga
     return (
       <div className="t10-act is-true" aria-live="polite">
         <p>Saíram os 10! A próxima lista é</p>
-        <h1 style={{ fontSize: 84 }} className="t10-theme">{game.top10Title}</h1>
+        <h1 style={{ fontSize: fitText(game.top10Title ?? '', 1100, 300, 100) }} className="t10-theme">{game.top10Title}</h1>
       </div>
     )
   }
@@ -237,7 +241,7 @@ function ActView({ act, step, game, onSound }: { act: Top10Act; step: number; ga
       <div className="t10-act is-true" aria-live="polite">
         <TvMedal person={p} size={190} />
         <p>{p.nick} disse</p>
-        <h1 style={{ fontSize: sizeFor(act.text, [120, 84, 60]) }}>{act.text}</h1>
+        <h1 style={{ fontSize: fitText(act.text, 1100, 230, 120) }}>{act.text}</h1>
         <p>Saíram os 10 da lista!</p>
       </div>
     )
@@ -257,19 +261,23 @@ function ActView({ act, step, game, onSound }: { act: Top10Act; step: number; ga
   if (step === 0) {
     return (
       <div className="t10-act is-shout" role="alert">
-        <Hand size={150} strokeWidth={2.4} aria-hidden />
         <h1>DUVIDO!</h1>
+        <div className="t10-duel">
+          {challenger && <TvMedal person={challenger} size={170} />}
+          <p>{challenger ? <><b>{challenger.nick}</b> duvida de <b>{author.nick}</b></> : <>Duvidaram de <b>{author.nick}</b></>}</p>
+          <TvMedal person={author} size={170} />
+        </div>
       </div>
     )
   }
-  const text = <h1 style={{ fontSize: sizeFor(act.text, [130, 88, 60]) }}>{act.text}</h1>
+  const text = <h1 style={{ fontSize: fitText(act.text, 1100, 240, 130) }}>{act.text}</h1>
   if (step === 1) {
     return (
       <div className="t10-act is-tense">
         <TvMedal person={author} size={170} />
         <p>{author.nick} disse</p>
         {text}
-        <p>Será que tá na lista?</p>
+        <p>{challenger ? `${challenger.nick} duvida. Será que tá na lista?` : 'Será que tá na lista?'}</p>
       </div>
     )
   }
@@ -277,21 +285,33 @@ function ActView({ act, step, game, onSound }: { act: Top10Act; step: number; ga
     <div className={`t10-act is-verdict ${valid ? 'is-true' : 'is-false'}`} aria-live="polite">
       <h1 style={{ fontSize: 150 }}>{valid ? 'Tá na lista!' : 'Não valeu!'}</h1>
       <p><b>{act.text}</b>{valid ? '' : act.repeated === undefined ? ': fora da lista ou repetida' : act.repeated ? ': já tinham falado' : ': fora da lista'}</p>
-      {act.loserId && <Loser id={act.loserId} game={game} did={challenger && valid ? 'duvidou e perdeu' : 'perdeu'} />}
+      <div className="t10-result">
+        {act.loserId && <Loser id={act.loserId} game={game} did={valid ? 'Duvidou, errou e' : 'Errou e'} />}
+        {(valid || challenger) && <Right person={valid ? author : challenger!} text={valid ? 'Falou certo' : 'Duvidou certo'} />}
+      </div>
     </div>
   )
 }
 
-function Loser({ id, game, did = 'perdeu' }: { id: string; game: GameState; did?: string }) {
+function Right({ person, text }: { person: Pick<Player, 'nick' | 'color'>; text: string }) {
+  return (
+    <div className="t10-right" style={plate(person.color)}>
+      <TvMedal person={person} size={96} />
+      <div><strong style={{ fontSize: fitText(person.nick, 200, 42, 36) }}>{person.nick}</strong><span>{text}</span></div>
+    </div>
+  )
+}
+
+function Loser({ id, game, did }: { id: string; game: GameState; did?: string }) {
   const p = personOf(game.players, id)
   const left = game.livesByPlayer?.[id] ?? 0
   return (
-    <div className={`t10-loser ${left <= 0 ? 'is-last' : ''}`} style={whoStyle(p.color)}>
+    <div className={`t10-loser ${left <= 0 ? 'is-last' : ''}`} style={plate(p.color)}>
       <TvMedal person={p} size={150} />
       <div>
         <strong>{p.nick}</strong>
         <Hearts left={left} broken />
-        <span>{left <= 0 ? 'Perdeu a última vida e tá fora' : `${did[0].toUpperCase()}${did.slice(1)} uma vida`}</span>
+        <span>{left <= 0 ? (did ? `${did} tá fora` : 'Perdeu a última vida e tá fora') : did ? `${did} perdeu uma vida` : 'Perdeu uma vida'}</span>
       </div>
     </div>
   )
@@ -300,6 +320,7 @@ function Loser({ id, game, did = 'perdeu' }: { id: string; game: GameState; did?
 /* ── O fim ── */
 
 const NO_STEPS: number[] = []
+const crown = () => <Crown className="t10-crown" fill="var(--card)" color="#141414" strokeWidth={1.8} aria-hidden />
 
 function End({ game, result, opening, resumed, onSound }: {
   game: GameState
@@ -343,15 +364,14 @@ function End({ game, result, opening, resumed, onSound }: {
       <section className="t10-end" aria-live="polite">
         {crowned ? (
           <div className="t10-winner">
-            {hasWinner && <Crown size={74} fill="#FFD02B" color="#FFD02B" aria-hidden />}
-            {hasWinner && <TvCrowd people={winners} width={430} height={290} max={210} />}
-            <h1 style={{ fontSize: names.length <= 12 ? 62 : 44 }}>{hasWinner ? `${names} ${winners.length > 1 ? 'venceram' : 'venceu'}!` : 'Empate!'}</h1>
-            <p>{result.reason}</p>
+            {hasWinner && <TvCrowd people={winners} width={430} height={300} max={220} badge={crown} />}
+            <h1 style={{ fontSize: fitText(`${names} venceram!`, 420, 150, 66) }}>{hasWinner ? `${names} ${winners.length > 1 ? 'venceram' : 'venceu'}!` : 'Empate!'}</h1>
+            <p>{top10Reason(result.reason, winners)}</p>
           </div>
         ) : (
           <>
             <p>A lista era</p>
-            <h2>{reveal?.title}</h2>
+            <h2 style={{ fontSize: fitText(reveal?.title ?? '', 420, 160, 54) }}>{reveal?.title}</h2>
             {current && (
               <div className="t10-item" key={current.id}>
                 <b>{current.rank}º</b>
@@ -366,9 +386,9 @@ function End({ game, result, opening, resumed, onSound }: {
           if (i < targets.length - open) return <li key={t.id}><b>{t.rank}</b></li>
           const p = finderOf(t.id)
           return (
-            <li key={t.id} className={`is-open ${p ? 'is-found' : ''}`} style={p ? whoStyle(p.color) : undefined}>
+            <li key={t.id} className={`is-open ${p ? 'is-found' : ''}`} style={p ? plate(p.color) : undefined}>
               <b>{t.rank}</b>
-              <div><strong style={{ '--fit': t.names[0].length > 30 ? '22px' : '26px' } as CSSProperties}>{t.names[0]}</strong>{t.value && <small>{t.value}</small>}</div>
+              <div><strong style={{ fontSize: fitText(t.names[0], p ? 410 : 610, 30, 26) }}>{t.names[0]}</strong>{t.value && <small>{t.value}</small>}</div>
               {p && <span><TvMedal person={p} size={42} />{p.nick}</span>}
             </li>
           )
