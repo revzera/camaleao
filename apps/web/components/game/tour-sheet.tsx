@@ -18,6 +18,7 @@ export interface ModeTour {
 }
 
 type ArtKind =
+  | 'word' | 'pickdef' | 'fooled' | 'knew'
   | 'clue' | 'picks' | 'judges' | 'powers' | 'houses'
   | 'cover' | 'heads' | 'split' | 'names' | 'mine' | 'turns' | 'chat' | 'types' | 'points' | 'give' | 'openone'
   | 'list' | 'claim' | 'doubt' | 'lives' | 'guess' | 'coins' | 'bet' | 'forehead' | 'methods' | 'notes' | 'podium' | 'halves' | 'crown'
@@ -33,6 +34,10 @@ function StepArt({ kind, modeId }: { kind: ArtKind; modeId: string }) {
   const cover = <GameCard art modeId={modeId} />
   const says = (text: string) => <span className="tour-say">{text}</span>
   switch (kind) {
+    case 'word': return <>{cover}{says('Alfarrábio?')}</>
+    case 'pickdef': return <>{card(<><small>1</small>Tempero árabe</>)}{card(<><small>2</small>Livro velho</>, true)}{card(<><small>3</small>Dor no pé</>)}</>
+    case 'fooled': return <>{card(<><small>Achou</small>+2</>)}{card(<><small>Enganou</small>+1</>, true)}</>
+    case 'knew': return <>{head(BIA, 96)}{says('Livro velho!')}{card('+2')}</>
     case 'cover': return <>{cover}</>
     case 'heads': return <>{head(BIA)}{head(LEO, 96)}{head(ANA)}</>
     case 'split': return <>{card('O lugar')}{card('Só a dica', true)}</>
@@ -139,6 +144,16 @@ export const MODE_TOURS: Record<string, ModeTour> = {
       { title: 'Quem confere', body: 'Com mediador, um de vocês vê a resposta e diz quem acertou. Sem ele, todos digitam, o app confere e dá pra contestar.', art: 'judges' },
       { title: 'Cartas de poder', body: 'Uma por pista. Quem não pontua numa carta ganha mais uma. O host pode jogar sem elas.', art: 'powers' },
       { title: 'Corrida no tabuleiro', body: 'Menos pistas, mais casas: 9 com uma pista, 8 com duas... O mediador anda mais quando a galera demora. Quem chegar primeiro ganha.', art: 'houses' },
+    ],
+  },
+  'conversa-fiada': {
+    modeId: 'conversa-fiada',
+    modeName: 'Conversa Fiada',
+    steps: [
+      { title: 'Uma palavra esquisita', body: 'Ela existe de verdade, mas quase ninguém conhece. Invente no celular uma definição com cara de dicionário.', art: 'word' },
+      { title: 'Ache a verdadeira', body: 'Ela entra no meio das inventadas, sem nome de ninguém. Vote na que parece certa. Na sua não vale.', art: 'pickdef' },
+      { title: 'Achou: 2. Enganou: 1', body: 'São 2 pontos pra quem acha a verdadeira. E cada pessoa que cair na sua invenção te dá 1.', art: 'fooled' },
+      { title: 'Sabia a palavra?', body: 'Escreva a definição certa mesmo. Ninguém fica sabendo na hora, e você leva 2 pontos na revelação.', art: 'knew' },
     ],
   },
   'amigo-da-onca': {

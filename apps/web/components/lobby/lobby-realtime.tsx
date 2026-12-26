@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input'
 import { Avatar } from '@/components/ui/avatar'
 import { modesMeta, type ModeMeta } from '@/lib/game/modes/meta'
 import type { WinRuleId } from '@/lib/game/types'
+import { DEFAULT_ROUNDS, DEFAULT_TIME, FIADA_ROUNDS } from '@/lib/game/modes/conversa-fiada-rules'
 import { defaultJudge, type GuessRule, type JudgeRule } from '@/lib/game/modes/pistas-rules'
 import { CircleCheckBig, TriangleAlert, Wifi, MapPin, Volume2, Clock, HelpCircle, Flag, BookOpen, Flame, MessageCircle, Scale, Layers } from 'lucide-react'
 import { Table } from '@/components/ui/table'
@@ -42,7 +43,7 @@ const WIN_RULES: { id: WinRuleId; name: string; desc: string }[] = [
   { id: 'TIE_NO_ELIMINATION',              name: 'Empate',         desc: 'Empate na votação → ninguém sai, revota.' },
 ]
 
-type PickerKey = 'mode' | 'face' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'endRule' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'sound' | 'answerTime' | 'qsmScoring' | 'oncaReader' | 'oncaDeck' | 'oncaGoal' | 'pistasGuess' | 'pistasJudge' | 'pistasPowers' | 'pistasGoal' | null
+type PickerKey = 'mode' | 'face' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'endRule' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'sound' | 'answerTime' | 'qsmScoring' | 'oncaReader' | 'oncaDeck' | 'oncaGoal' | 'pistasGuess' | 'pistasJudge' | 'pistasPowers' | 'pistasGoal' | 'fiadaRounds' | null
 
 const SCORING_MODES = [
   { id: 'mamao', name: 'Mamão com açúcar', desc: '2 de 3 respostas iguais = 5 pts. As 3 iguais = 10 pts.' },
@@ -78,6 +79,19 @@ const PISTAS_GOAL_OPTIONS = [
   { id: 30, name: '30 casas', desc: 'Partida rápida.' },
   { id: 50, name: '50 casas', desc: 'O padrão.' },
   { id: 70, name: '70 casas', desc: 'Partida longa.' },
+] as const
+
+const FIADA_ROUND_OPTIONS = [
+  { id: 3, name: '3 palavras', desc: 'Partida rápida.' },
+  { id: 5, name: '5 palavras', desc: 'O padrão.' },
+  { id: 7, name: '7 palavras', desc: 'Partida longa.' },
+] as const
+
+const FIADA_TIME_OPTIONS = [
+  { id: 60, name: '1min', desc: 'Só pra quem inventa rápido.' },
+  { id: 90, name: '1min30s', desc: 'O padrão. O voto tem 1 minuto.' },
+  { id: 120, name: '2min', desc: 'Dá tempo de caprichar na mentira.' },
+  { id: 0, name: 'Sem limite', desc: 'Espera todo mundo. O host fecha quando quiser.' },
 ] as const
 
 const ONCA_DECKS = [
@@ -127,6 +141,7 @@ const TOP10_ANSWER_TIME_OPTIONS = [
 function answerTimeOptionsFor(modeId: string) {
   if (modeId === 'quem-sabe-mais') return QSM_ANSWER_TIME_OPTIONS
   if (modeId === 'top10-duvido') return TOP10_ANSWER_TIME_OPTIONS
+  if (modeId === 'conversa-fiada') return FIADA_TIME_OPTIONS
   return ANSWER_TIME_OPTIONS
 }
 
@@ -381,7 +396,7 @@ export function LobbyRealtime({
   )
   const [answerTimeSec, setAnswerTimeSec] = useState(
     (cfg.answerTimeSec as number) ??
-      (initialMode.id === 'quem-sabe-mais' ? 15 : initialMode.id === 'top10-duvido' ? 60 : 45),
+      (initialMode.id === 'quem-sabe-mais' ? 15 : initialMode.id === 'top10-duvido' ? 60 : initialMode.id === 'conversa-fiada' ? DEFAULT_TIME : 45),
   )
   const [top10EndRule, setTop10EndRule] = useState<'lives' | 'list'>(cfg.top10EndRule === 'list' ? 'list' : 'lives')
   const [qsmScoringMode, setQsmScoringMode] = useState<'coins' | 'closest-farthest'>(
@@ -625,7 +640,7 @@ export function LobbyRealtime({
     setContentSource('library')
     setCategory('')
     setImpostorCount(mode.defaultImpostors)
-    setRounds(mode.teamsConfig ? 10 : 3)
+    setRounds(mode.teamsConfig ? 10 : mode.id === 'conversa-fiada' ? DEFAULT_ROUNDS : 3)
     setLivesPerPlayer(mode.livesConfig?.defaultValue ?? 1)
     setTop10EndRule('lives')
     setTeamsCount(mode.teamsConfig?.defaultValue ?? 2)
@@ -634,7 +649,7 @@ export function LobbyRealtime({
     setContentGranularity('random')
     setSelectedListId(null)
     setExcludedCategories([])
-    setAnswerTimeSec(mode.id === 'quem-sabe-mais' ? 15 : 45)
+    setAnswerTimeSec(mode.id === 'quem-sabe-mais' ? 15 : mode.id === 'conversa-fiada' ? DEFAULT_TIME : 45)
     setQsmScoringMode('coins')
     setOncaReaderId(null)
     setOncaAdult(false)
@@ -666,6 +681,9 @@ export function LobbyRealtime({
   const isWhoAmI = selectedMode.id === 'who-am-i'
   const isOnca = selectedMode.id === 'amigo-da-onca'
   const isPistas = selectedMode.id === 'pistas'
+  const isFiada = selectedMode.id === 'conversa-fiada'
+  const hasAnswerTime = isTop10 || isFiada || selectedMode.id === 'word-hint' || selectedMode.id === 'quem-sabe-mais'
+  const fiadaRounds = FIADA_ROUNDS.includes(rounds) ? rounds : DEFAULT_ROUNDS
   const judge = pistasJudge ?? defaultJudge(sessionMode)
   const specificListValid =
     !isTop10 || contentSource !== 'library' || contentGranularity !== 'specific' || !!selectedListId
@@ -677,7 +695,9 @@ export function LobbyRealtime({
   // jogadores ainda podem trocar de time manualmente antes de começar (fase
   // teamAssign), então isso aqui só bloqueia o caso realmente inviável.
   const teamsValid = !selectedMode.teamsConfig || players.length >= teamsCount * 2
-  const canStart = players.length >= selectedMode.minPlayers && customFieldsValid && specificListValid && teamsValid
+  // Cada pessoa vira uma definição na tela: com mais gente não dá pra ler.
+  const extraPeople = isFiada ? Math.max(0, players.length - selectedMode.maxPlayers) : 0
+  const canStart = players.length >= selectedMode.minPlayers && extraPeople === 0 && customFieldsValid && specificListValid && teamsValid
 
   // Quem ia ler pode ter saído da sala: volta pra "todo mundo".
   const oncaReader = players.find((p) => p.id === oncaReaderId)
@@ -700,12 +720,13 @@ export function LobbyRealtime({
     if (selectedMode.livesConfig) modeFields.livesPerPlayer = livesPerPlayer
     if (isTop10) modeFields.top10EndRule = top10EndRule
     if (selectedMode.teamsConfig) { modeFields.teamsCount = teamsCount; modeFields.playersPerTeam = playersPerTeam; modeFields.scoringMode = scoringMode; modeFields.rounds = rounds; modeFields.contentRating = contentRating }
-    if (selectedMode.id === 'word-hint' || selectedMode.id === 'quem-sabe-mais' || selectedMode.id === 'top10-duvido') modeFields.answerTimeSec = answerTimeSec
+    if (hasAnswerTime) modeFields.answerTimeSec = answerTimeSec
     if (selectedMode.id === 'quem-sabe-mais') { modeFields.rounds = rounds; modeFields.qsmScoringMode = qsmScoringMode }
     try {
       const body: Record<string, unknown> = { modeId: selectedMode.id, contentSource, ...modeFields }
       if (isOnca) { body.oncaReaderId = oncaReader?.id ?? null; body.oncaAdult = oncaAdult; body.oncaGoal = oncaGoal }
       if (isPistas) { body.pistasGuess = pistasGuess; body.pistasJudge = judge; body.pistasPowers = pistasPowers; body.pistasGoal = pistasGoal }
+      if (isFiada) body.rounds = fiadaRounds
       if (usesImpostors) { body.impostorCount = impostorCount; body.rounds = rounds }
       if (selectedMode.supportedWinRules.length > 0) body.winRule = winRule
       const res = await fetch(`/api/rooms/${roomCode}/start`, {
@@ -765,7 +786,8 @@ export function LobbyRealtime({
       { picker: 'pistasGoal', icon: Flag, label: 'Tabuleiro', value: `${pistasGoal} casas`, short: `${pistasGoal} casas` },
     )
   }
-  if (!selectedMode.teamsConfig && !isOnca && !isPistas) settings.push({ picker: 'content', icon: LinkIcon, label: 'Conteúdo', value: contentLabel, short: contentSource === 'library' && contentGranularity === 'random' ? '' : isWhoAmI ? 'vocês escrevem os personagens' : contentSource === 'library' ? `lista “${contentLabel}”` : 'o host escreve' })
+  if (!selectedMode.teamsConfig && !isOnca && !isPistas && !isFiada) settings.push({ picker: 'content', icon: LinkIcon, label: 'Conteúdo', value: contentLabel, short: contentSource === 'library' && contentGranularity === 'random' ? '' : isWhoAmI ? 'vocês escrevem os personagens' : contentSource === 'library' ? `lista “${contentLabel}”` : 'o host escreve' })
+  if (isFiada) settings.push({ picker: 'fiadaRounds', icon: Repeat2, label: 'Palavras', value: `${fiadaRounds}`, short: `${fiadaRounds} palavras` })
   if (showRounds) settings.push({ picker: 'rounds', icon: Repeat2, label: 'Rodadas', value: roundsLabel, short: count(rounds, 'rodada', 'rodadas') })
   if (usesImpostors) settings.push({ picker: 'impostors', icon: Users, label: 'Impostores', value: impostorsLabel, short: count(impostorCount, 'impostor', 'impostores') })
   if (selectedMode.livesConfig) settings.push({ picker: 'lives', icon: Users, label: 'Vidas', value: livesLabel, short: count(livesPerPlayer, 'vida', 'vidas') })
@@ -777,7 +799,7 @@ export function LobbyRealtime({
       { picker: 'contentRating', icon: VenetianMask, label: 'Conteúdo', value: contentRatingLabel, short: contentRating === 'family' ? 'perguntas leves' : 'perguntas pesadas' },
     )
   }
-  if (selectedMode.id === 'word-hint' || selectedMode.id === 'quem-sabe-mais' || isTop10) settings.push({ picker: 'answerTime', icon: Clock, label: 'Tempo por resposta', value: answerTimeLabel, short: answerTimeSec ? `${answerTimeLabel} por resposta` : 'sem limite de tempo' })
+  if (hasAnswerTime) settings.push({ picker: 'answerTime', icon: Clock, label: isFiada ? 'Tempo pra escrever' : 'Tempo por resposta', value: answerTimeLabel, short: answerTimeSec ? `${answerTimeLabel} ${isFiada ? 'pra escrever' : 'por resposta'}` : 'sem limite de tempo' })
   if (selectedMode.id === 'quem-sabe-mais') settings.push({ picker: 'qsmScoring', icon: VenetianMask, label: 'Pontuação', value: qsmScoringLabel, short: qsmScoringMode === 'coins' ? 'com moedas' : 'ganha quem chega mais perto' })
 
   // Quem não é host e a TV leem isto.
@@ -998,6 +1020,8 @@ export function LobbyRealtime({
             >
               {starting
                 ? 'Iniciando...'
+                : extraPeople > 0
+                ? `Este jogo vai até ${selectedMode.maxPlayers} pessoas`
                 : players.length < selectedMode.minPlayers
                 ? selectedMode.minPlayers - players.length === 1 ? 'Falta 1 pessoa' : `Faltam ${selectedMode.minPlayers - players.length} pessoas`
                 : !teamsValid
@@ -1420,8 +1444,8 @@ export function LobbyRealtime({
       )}
 
       {/* ── Answer time sheet ── */}
-      {(selectedMode.id === 'word-hint' || selectedMode.id === 'quem-sabe-mais' || selectedMode.id === 'top10-duvido') && (
-        <Sheet open={picker === 'answerTime'} onClose={() => setPicker(null)} title="Tempo por resposta">
+      {hasAnswerTime && (
+        <Sheet open={picker === 'answerTime'} onClose={() => setPicker(null)} title={isFiada ? 'Tempo pra escrever' : 'Tempo por resposta'}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
             {answerTimeOptionsFor(selectedMode.id).map((t) => (
               <PickerRow
@@ -1490,6 +1514,17 @@ export function LobbyRealtime({
             </div>
           </Sheet>
         </>
+      )}
+
+      {/* ── Conversa Fiada ── */}
+      {isFiada && (
+        <Sheet open={picker === 'fiadaRounds'} onClose={() => setPicker(null)} title="Palavras">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {FIADA_ROUND_OPTIONS.map((o) => (
+              <PickerRow key={o.id} name={o.name} desc={o.desc} on={fiadaRounds === o.id} onClick={() => { setRounds(o.id); setPicker(null) }} />
+            ))}
+          </div>
+        </Sheet>
       )}
 
       {/* ── Pistas ── */}
