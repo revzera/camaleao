@@ -18,12 +18,11 @@ import { SecretCard } from '@/components/ui/secret-card'
 import { Sheet } from '@/components/ui/sheet'
 import { Table } from '@/components/ui/table'
 import { useGameSounds, type GameSound } from '@/lib/hooks/use-game-sounds'
-import { TV_SCENE_MODES, PISTAS_END_MS, oncaEndMs, oncaRoundMs } from '@/components/game/tv-timing'
+import { TV_SCENE_MODES, oncaRoundMs } from '@/components/game/tv-timing'
 import { LookAtTv, TvHold, useTvTelling } from '@/components/game/tv-watch'
-import { QSM_END_MS } from '@/components/tv/quem-sabe-timing'
-import { caughtMs, impostorRevealMs } from '@/components/tv/impostor-timing'
-import { top10EndMs } from '@/components/tv/top10-timing'
-import { TEAMS_END_MS, characterEndMs, teamRevealMs } from '@/components/tv/equipes-timing'
+import { caughtMs } from '@/components/tv/impostor-timing'
+import { tvEndMs } from '@/components/tv/end-timing'
+import { teamRevealMs } from '@/components/tv/equipes-timing'
 import { TvNotice, useTvOn } from '@/components/ui/tv-notice'
 import { SoundToggle } from '@/components/ui/sound-toggle'
 import { PlayerFaces } from '@/components/ui/player-faces'
@@ -39,10 +38,8 @@ import { PhaseCardVoting } from '@/components/game/modes/amigo-da-onca/phase-car
 import { PhaseCardReveal } from '@/components/game/modes/amigo-da-onca/phase-card-reveal'
 import { PhasePistas } from '@/components/game/modes/pistas/phase-pistas'
 import { PhaseFiada } from '@/components/game/modes/conversa-fiada/phase-fiada'
-import { fiadaEndMs } from '@/components/tv/fiada-timing'
 import type { PistasPrivate } from '@/lib/game/modes/pistas'
 import { PhaseMedida } from '@/components/game/modes/na-medida/phase-medida'
-import { MEDIDA_END_MS } from '@/components/tv/na-medida-timing'
 import type { MedidaPrivate } from '@/lib/game/modes/na-medida'
 import { PhaseReveal } from '@/components/game/reveal-router'
 import { PhaseVoting } from '@/components/game/shared/phase-voting'
@@ -347,9 +344,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     }
   }
 
-  const endMs = game.modeId === 'pistas' ? PISTAS_END_MS
-    : game.fiada ? fiadaEndMs(!!game.fiada.bestLie) : oncaEndMs(game.result?.oncaAwards?.length ?? 0)
-
   const isMyTurn = game.currentTurnPlayerId === currentPlayerId
 
   // alreadyClued verifica só a rodada atual (não o histórico total)
@@ -385,8 +379,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     (game.phase === 'clueGiving' && isMyTurn && !alreadyClued) ||
     (game.phase === 'answering' && game.modeId === 'top10-duvido' && isMyTurn) ||
     (game.phase === 'impostorGuess' && !tvTelling && game.guesserId === currentPlayerId) ||
-    (game.phase === 'cluePicking' && game.pistas?.pickerId === currentPlayerId)
-    (game.phase === 'impostorGuess' && game.guesserId === currentPlayerId) ||
     (game.phase === 'cluePicking' && game.pistas?.pickerId === currentPlayerId) ||
     (game.phase === 'medidaClue' && game.medida?.medidorId === currentPlayerId)
 
@@ -719,6 +711,10 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             loading={loading}
             onMove={(move) => act('fiada', move)}
             onSound={playShared}
+            onTv={onTv}
+          />
+        )}
+
         {/* ── na-medida ── */}
         {game.medida && game.phase !== 'reveal' && (
           <PhaseMedida

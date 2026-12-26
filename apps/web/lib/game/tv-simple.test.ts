@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { oncaRoundMs, pistasBoardMs } from '@/components/game/tv-timing'
 import { impostorRevealMs } from '@/components/tv/impostor-timing'
+import { qsmRoundMs } from '@/components/tv/quem-sabe-timing'
 import { top10EndMs } from '@/components/tv/top10-timing'
 import { SIMPLE_PAGE, SIMPLE_SCRIPT } from '@/app/tv/simples/page-html'
 import { simpleScreen } from './tv-simple'
@@ -111,6 +112,7 @@ describe('TV simples', () => {
     expect(end).toContain('Praia')
     expect(end).toContain('1 voto em Bia')
     expect(Math.max(...waits(end)) + 2500).toBeLessThan(impostorRevealMs({ result } as never))
+  })
   describe('Top 10', () => {
     const top10 = {
       modeId: 'top10-duvido', phase: 'answering', top10Title: 'filmes', currentTurnPlayerId: 'p1', livesByPlayer: { p0: 2, p1: 1, p2: 0 },
@@ -142,7 +144,23 @@ describe('TV simples', () => {
       expect(Math.max(...waits(html))).toBeLessThanOrEqual(top10EndMs(top10Reveal))
     })
   })
-  it('nos outros jogos, manda olhar pro celular', () => {
-    expect(screen({ modeId: 'who-am-i', phase: 'discussion' }).html).toContain('Olhem pro celular')
+  describe('Quem Sabe Mais?', () => {
+    const qsm = { modeId: 'quem-sabe-mais', currentQuestionText: 'Quantos ossos?', currentQuestionUnit: 'ossos', qsmAnsweredPlayerIds: ['p0'], qsmPlayerCoins: { p0: 5, p1: 0, p2: 3 } }
+    it('pergunta e quem já mandou, sem o palpite de ninguém', () => {
+      const { html } = screen({ ...qsm, phase: 'answering' })
+      expect(html).toContain('Quantos ossos?')
+      expect(html).not.toContain('Olhem pro celular')
+    })
+    it('a resposta só sai depois do suspense, e antes de o celular mostrar', () => {
+      const result = {
+        questionId: 'q', questionText: 'Quantos ossos?', unit: 'ossos', answer: 206, bets: null,
+        playerResults: [{ playerId: 'p0', guess: 200, qualified: true, place: 1, coins: 5 }, { playerId: 'p1', guess: 300, qualified: false, place: null, coins: 0 }],
+      }
+      const game = { ...qsm, phase: 'roundReveal', qsmRevealOrder: ['p0', 'p1'], qsmRevealStep: 2, qsmCurrentRoundResult: result }
+      const { html, key } = screen(game)
+      expect(html).toMatch(/data-depois="\d+"[\s\S]*206/)
+      expect(Math.max(...waits(html))).toBeLessThan(qsmRoundMs(result))
+      expect(screen({ ...game, qsmRevealStep: 1, qsmCurrentRoundResult: { ...result, answer: null } }).key).not.toBe(key)
+    })
   })
 })

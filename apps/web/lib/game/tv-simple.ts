@@ -25,6 +25,7 @@ import { BANDS } from './modes/na-medida-rules'
 import type { PistasState } from './modes/pistas'
 import { CLUES_PER_CARD } from './modes/pistas-rules'
 import type { TvState } from './tv'
+import { qsmScreen } from './tv-simple-quem-sabe'
 import { charactersScreen, teamsScreen } from './tv-simple-equipes'
 
 // A TV simples: o servidor monta o HTML pronto e a TV só troca o conteúdo.
@@ -272,6 +273,8 @@ ${groups.map((g) => html`<div class="votos"><h3 style="font-size:${size * 0.55}r
   const [first] = revealBeats(game)
   if (first === 'guess') return html`<div class="meio" data-ate="${BEAT_MS.guess}"><h1 class="g">E o palpite...</h1></div><div data-depois="${BEAT_MS.guess}">${end}</div>`
   return first ? suspense(end) : end
+}
+
 const DOUBT_MS = ACT_STEPS.doubt[0] + ACT_STEPS.doubt[1]
 const lastDoubt = (game: GameState) => game.answers.filter((a) => a.challenged).pop()
 
@@ -311,6 +314,8 @@ ${pending ? html`<div class="pista nova" style="font-size:5rem">${pending.text}<
     : doubt && html`<h2>${doubt.text}: ${doubt.valid ? 'tá na lista!' : 'não valeu!'}</h2>`}
 ${said.length > 0 && html`<p class="p">Já disseram: ${said.map((a) => a.text).join(', ')}</p>`}</div>
 <div class="lado dir"><h2>Vez de ${nick(game.currentTurnPlayerId)} <b id="seg"></b></h2><p class="p">Vidas de cada um</p>${ranking(people, left, game.currentTurnPlayerId ? [game.currentTurnPlayerId] : [])}</div></div>`
+}
+
 function fiadaScreen(game: GameState, fiada: FiadaState): Html {
   const { players, phase, result } = game
   const { scores, lastRound: round, bestLie: lie } = fiada
@@ -362,6 +367,8 @@ ${crowd(players.filter((p) => fiada.expectedIds.includes(p.id)), done, 4)}</div>
   }
   return html`<div class="meio"><p>Palavra ${fiada.roundNumber} de ${fiada.roundCount}</p><h1 class="g">${fiada.word}</h1><p>${fiada.kind}</p>
 <h2>Inventem a definição no celular <b id="seg"></b></h2>${crowd(people, done)}</div>`
+}
+
 const DIAL_REM = 62
 const BAND_FILL: Record<number, string> = { 1: '#E8C3DA', 2: '#D27FB4', 3: '#A81C78', 4: '#141414' }
 
@@ -453,20 +460,19 @@ export function simpleScreen(state: TvState | null, siteUrl: string): SimpleScre
   const body = game.modeId === 'amigo-da-onca' && (game.phase === 'reveal' || game.onca)
     ? (game.phase === 'reveal' ? oncaEnd(withFaces) : onca(withFaces, game.onca!))
     : game.modeId === 'pistas' && game.pistas ? pistasScreen(withFaces, game.pistas)
-      : IMPOSTOR_MODES.includes(game.modeId) ? impostor(withFaces) : plain(withFaces)
+      : IMPOSTOR_MODES.includes(game.modeId) ? impostor(withFaces)
+        : game.modeId === 'top10-duvido' ? top10(withFaces)
+          : game.modeId === 'quem-sabe-mais' ? qsmScreen(withFaces)
+            : game.fiada ? fiadaScreen(withFaces, game.fiada)
+              : game.medida ? medidaScreen(withFaces, game.medida)
+                : game.modeId === 'who-knows-you' ? teamsScreen(withFaces)
+                  : game.modeId === 'who-am-i' ? charactersScreen(withFaces) : plain(withFaces)
   const endsAt = game.phase === 'voting' ? game.votingExpiresAt : game.phase === 'impostorGuess' ? game.guessExpiresAt : game.turnExpiresAt
-      : game.modeId === 'top10-duvido' ? top10(withFaces) : plain(withFaces)
+  // Muda a cada momento que tem revelação própria: é o que recomeça a contagem na página.
+  const moment = game.onca?.ballot ?? game.pistas?.outcome?.cardNumber ?? game.fiada?.moment ?? game.medida?.moment
+    ?? (game.modeId === 'top10-duvido' ? lastDoubt(game)?.order : game.modeId === 'who-knows-you' ? game.revealStep : game.modeId === 'quem-sabe-mais' ? `${game.qsmCurrentRoundIndex}${game.qsmCurrentRoundResult?.answer == null ? '' : 'r'}` : null)
   return {
-    key: [game.id, game.phase, game.onca?.ballot ?? game.pistas?.outcome?.cardNumber ?? (game.modeId === 'top10-duvido' ? lastDoubt(game)?.order : null) ?? ''].join(':'),
-      : game.fiada ? fiadaScreen(withFaces, game.fiada) : plain(withFaces)
-  return {
-    key: [game.id, game.phase, game.onca?.ballot ?? game.pistas?.outcome?.cardNumber ?? game.fiada?.moment ?? ''].join(':'),
-      : game.modeId === 'na-medida' && game.medida ? medidaScreen(withFaces, game.medida) : plain(withFaces)
-  return {
-    key: [game.id, game.phase, game.onca?.ballot ?? game.pistas?.outcome?.cardNumber ?? game.medida?.moment ?? ''].join(':'),
-      : game.modeId === 'who-knows-you' ? teamsScreen(withFaces) : game.modeId === 'who-am-i' ? charactersScreen(withFaces) : plain(withFaces)
-  return {
-    key: [game.id, game.phase, game.onca?.ballot ?? game.pistas?.outcome?.cardNumber ?? (game.modeId === 'who-knows-you' ? game.revealStep : '')].join(':'),
+    key: [game.id, game.phase, moment ?? ''].join(':'),
     html: body.raw,
     color: lookOf(game.modeId).table,
     endsIn: endsAt ? Math.max(0, endsAt - serverNow) : null,

@@ -300,6 +300,11 @@ export const modesMeta: ModeMeta[] = [
     icon: '📖',
     color: 'plum',
     phases: ['Invenção', 'Voto', 'Revelação'],
+    hostCustomFields: [],
+    supportedWinRules: [],
+    usesImpostors: false,
+  },
+  {
     id: 'na-medida',
     name: 'Na Medida',
     description: 'Um dá o exemplo, a galera acerta o ponteiro.',

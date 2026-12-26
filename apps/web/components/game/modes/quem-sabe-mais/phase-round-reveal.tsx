@@ -80,13 +80,13 @@ function RoundCards({ game, isHost, onAdvance, loading }: Props) {
               if (i >= revealStep || !pr || pr.guess === null) {
                 return <li key={playerId} className="clue clue--closed"><span>Aguardando revelação...</span></li>
               }
-              const bust = !pr.qualified
+              const bust = fullyRevealed && !pr.qualified
               return (
                 <li key={playerId} className={`clue ${pr.place === 1 ? 'clue--best' : bust ? 'clue--empty' : ''}`}>
                   <span className="clue-who">
-                    <Avatar nick={p.nick} color={p.color} size={46} shadow={false} />
+                    <Avatar nick={p.nick} color={p.color} size={46} shadow={false} disc />
                     <span>{p.nick}</span>
-                    <b className="clue-coins"><span>{(pr.coins ?? 0) > 0 ? `+${pr.coins}` : (pr.coins ?? 0)}</span> <Coin size={16} /></b>
+                    {fullyRevealed && <b className="clue-coins"><span>{(pr.coins ?? 0) > 0 ? `+${pr.coins}` : (pr.coins ?? 0)}</span> <Coin size={16} /></b>}
                   </span>
                   <span className={`clue-number ${bust ? 'is-struck' : ''}`}>{formatNumber(pr.guess)}</span>
                   {bust ? <small>Estourou</small> : fullyRevealed && roundResult.answer !== null ? (

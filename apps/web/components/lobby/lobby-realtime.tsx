@@ -44,8 +44,7 @@ const WIN_RULES: { id: WinRuleId; name: string; desc: string }[] = [
   { id: 'TIE_NO_ELIMINATION',              name: 'Empate',         desc: 'Empate na votação → ninguém sai, revota.' },
 ]
 
-type PickerKey = 'mode' | 'face' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'endRule' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'sound' | 'answerTime' | 'qsmScoring' | 'oncaReader' | 'oncaDeck' | 'oncaGoal' | 'pistasGuess' | 'pistasJudge' | 'pistasPowers' | 'pistasGoal' | 'fiadaRounds' | null
-type PickerKey = 'mode' | 'face' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'endRule' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'sound' | 'answerTime' | 'qsmScoring' | 'oncaReader' | 'oncaDeck' | 'oncaGoal' | 'pistasGuess' | 'pistasJudge' | 'pistasPowers' | 'pistasGoal' | 'medidaLength' | null
+type PickerKey = 'mode' | 'face' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'endRule' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'sound' | 'answerTime' | 'qsmScoring' | 'oncaReader' | 'oncaDeck' | 'oncaGoal' | 'pistasGuess' | 'pistasJudge' | 'pistasPowers' | 'pistasGoal' | 'fiadaRounds' | 'medidaLength' | null
 
 const SCORING_MODES = [
   { id: 'mamao', name: 'Mamão com açúcar', desc: '2 de 3 respostas iguais = 5 pts. As 3 iguais = 10 pts.' },
@@ -800,13 +799,12 @@ export function LobbyRealtime({
       { picker: 'pistasGoal', icon: Flag, label: 'Tabuleiro', value: `${pistasGoal} casas`, short: `${pistasGoal} casas` },
     )
   }
-  if (!selectedMode.teamsConfig && !isOnca && !isPistas && !isFiada) settings.push({ picker: 'content', icon: LinkIcon, label: 'Conteúdo', value: contentLabel, short: contentSource === 'library' && contentGranularity === 'random' ? '' : isWhoAmI ? 'vocês escrevem os personagens' : contentSource === 'library' ? `lista “${contentLabel}”` : 'o host escreve' })
+  if (!selectedMode.teamsConfig && !isOnca && !isPistas && !isFiada && !isMedida) settings.push({ picker: 'content', icon: LinkIcon, label: 'Conteúdo', value: contentLabel, short: contentSource === 'library' && contentGranularity === 'random' ? '' : isWhoAmI ? 'vocês escrevem os personagens' : contentSource === 'library' ? `lista “${contentLabel}”` : 'o host escreve' })
   if (isFiada) settings.push({ picker: 'fiadaRounds', icon: Repeat2, label: 'Palavras', value: `${fiadaRounds}`, short: `${fiadaRounds} palavras` })
   if (isMedida) {
     const { name } = MEDIDA_LENGTHS[length]
     settings.push({ picker: 'medidaLength', icon: Repeat2, label: 'Tamanho', value: name, short: length === 'oito' ? name : `${name.toLowerCase()}, ${roundsFor(length, players.length)} rodadas` })
   }
-  if (!selectedMode.teamsConfig && !isOnca && !isPistas && !isMedida) settings.push({ picker: 'content', icon: LinkIcon, label: 'Conteúdo', value: contentLabel, short: contentSource === 'library' && contentGranularity === 'random' ? '' : isWhoAmI ? 'vocês escrevem os personagens' : contentSource === 'library' ? `lista “${contentLabel}”` : 'o host escreve' })
   if (showRounds) settings.push({ picker: 'rounds', icon: Repeat2, label: 'Rodadas', value: roundsLabel, short: count(rounds, 'rodada', 'rodadas') })
   if (usesImpostors) settings.push({ picker: 'impostors', icon: Users, label: 'Impostores', value: impostorsLabel, short: count(impostorCount, 'impostor', 'impostores') })
   if (selectedMode.livesConfig) settings.push({ picker: 'lives', icon: Users, label: 'Vidas', value: livesLabel, short: count(livesPerPlayer, 'vida', 'vidas') })

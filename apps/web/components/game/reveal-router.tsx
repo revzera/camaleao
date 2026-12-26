@@ -128,6 +128,14 @@ export function PhaseReveal(props: {
         result={props.result}
         players={props.players}
         fiada={props.fiada ?? null}
+        currentPlayerId={props.currentPlayerId}
+        isHost={props.isHost}
+        onReset={props.onReset}
+        loading={props.loading}
+        hostNick={hostNick}
+      />
+    )
+  }
   if (props.modeId === 'na-medida') {
     return (
       <MedidaRevealView

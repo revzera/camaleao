@@ -646,6 +646,13 @@ export async function getPublicGameState(gameId: string) {
       // A resposta certa (`answer`) e qualquer palpite/aposta alheio só podem
       // sair daqui depois que o revealStep já passou por aquele jogador —
       // antes disso, nem o shape do playerResult daquele jogador é exposto.
+      const qsmOpen = !!qsmRevealOrder && qsmRevealStep >= qsmRevealOrder.length
+      // O saldo já é gravado com a rodada paga; até a resposta sair, mostra o de antes.
+      const qsmPlayerCoins = { ...((snap.qsmPlayerCoins as Record<string, number> | undefined) ?? {}) }
+      if (game.phase === 'roundReveal' && qsmCurrentRoundResultRaw && !qsmOpen) {
+        for (const r of qsmCurrentRoundResultRaw.playerResults) if (r.playerId in qsmPlayerCoins) qsmPlayerCoins[r.playerId] -= r.coins
+        for (const b of qsmCurrentRoundResultRaw.bets ?? []) if (b.bettorId in qsmPlayerCoins) qsmPlayerCoins[b.bettorId] -= b.correct ? b.amount : -b.amount
+      }
       const qsmCurrentRoundResult = qsmCurrentRoundResultRaw
         ? {
             questionId: qsmCurrentRoundResultRaw.questionId,
@@ -654,15 +661,15 @@ export async function getPublicGameState(gameId: string) {
             playerResults: qsmCurrentRoundResultRaw.playerResults.map((pr) => {
               const idx = qsmRevealOrder?.indexOf(pr.playerId) ?? -1
               const revealed = idx !== -1 && idx < qsmRevealStep
-              return revealed
-                ? pr
-                : { playerId: pr.playerId, guess: null, qualified: null, place: null, coins: null }
+              // Moeda, colocação e "passou" dizem de que lado a resposta está:
+              // só saem junto com ela.
+              return qsmOpen ? pr : { playerId: pr.playerId, guess: revealed ? pr.guess : null, qualified: null, place: null, coins: null }
             }),
             // A resposta certa e os detalhes de aposta só aparecem quando a
             // revelação inteira daquela rodada já terminou (revealStep
             // esgotou o revealOrder) — antes disso ficam null.
-            answer: qsmRevealOrder && qsmRevealStep >= qsmRevealOrder.length ? qsmCurrentRoundResultRaw.answer : null,
-            bets: qsmRevealOrder && qsmRevealStep >= qsmRevealOrder.length ? (qsmCurrentRoundResultRaw.bets ?? null) : null,
+            answer: qsmOpen ? qsmCurrentRoundResultRaw.answer : null,
+            bets: qsmOpen ? (qsmCurrentRoundResultRaw.bets ?? null) : null,
           }
         : null
       return {
@@ -670,7 +677,7 @@ export async function getPublicGameState(gameId: string) {
         currentQuestionUnit: qsmQuestion?.unit ?? null,
         qsmRoundCount: (snap.qsmRoundCount as number | undefined) ?? null,
         qsmCurrentRoundIndex,
-        qsmPlayerCoins: (snap.qsmPlayerCoins as Record<string, number> | undefined) ?? null,
+        qsmPlayerCoins,
         qsmAnsweredPlayerIds: Object.keys(qsmPendingGuesses),
         qsmBettedPlayerIds: Object.keys(qsmPendingBets),
         // Na rodada final, a aposta acontece DEPOIS que os palpites já estão
@@ -985,8 +992,7 @@ export function submitTeamAnswer(gameId: string, playerId: string, value: string
 /** Em que passo da revelação a partida está (rodada e carta), seja qual for o modo. */
 function revealKeyOf(game: { phase: string; configSnap: unknown }): string {
   const s = game.configSnap as Record<string, unknown>
-  const round = s.qsmCurrentRoundIndex ?? s.currentRoundIndex ?? s.oncaRoundIndex ?? s.fiadaRoundIndex ?? 0
-  const round = s.qsmCurrentRoundIndex ?? s.currentRoundIndex ?? s.oncaRoundIndex ?? s.medidaRound ?? 0
+  const round = s.qsmCurrentRoundIndex ?? s.currentRoundIndex ?? s.oncaRoundIndex ?? s.fiadaRoundIndex ?? s.medidaRound ?? 0
   return `${game.phase}:${round}:${s.qsmRevealStep ?? s.revealStep ?? 0}`
 }
 
@@ -1034,6 +1040,8 @@ export function playFiada(gameId: string, playerId: string, args: { move: string
 
 export function getMyFiada(gameId: string, playerId: string) {
   return readModeState<FiadaPrivate>(gameId, playerId, 'getMyFiada')
+}
+
 /** Todas as jogadas do Na Medida: `move` diz qual (ver modes/na-medida.ts). */
 export function playMedida(gameId: string, playerId: string, args: { move: string; moment: string } & Record<string, unknown>) {
   return dispatchAction<MedidaResult>(gameId, playerId, 'playMedida', args)

@@ -1,7 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import {
-  Coins, Eye, Fingerprint, HeartHandshake, MessageSquareQuote, PawPrint, Trophy, VenetianMask, type LucideIcon, Search } from 'lucide-react'
-  Coins, Eye, Fingerprint, HeartHandshake, PawPrint, Trophy, VenetianMask, type LucideIcon, Search, Gauge } from 'lucide-react'
+  Coins, Eye, Fingerprint, HeartHandshake, MessageSquareQuote, PawPrint, Trophy, VenetianMask, type LucideIcon, Search, Gauge } from 'lucide-react'
 import { lookOf } from '@/lib/game/modes/look'
 import { ModeArt } from './mode-art'
 

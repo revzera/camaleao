@@ -160,6 +160,8 @@ export const MODE_TOURS: Record<string, ModeTour> = {
       { title: 'Ache a verdadeira', body: 'Ela entra no meio das inventadas, sem nome de ninguém. Vote na que parece certa. Na sua não vale.', art: 'pickdef' },
       { title: 'Achou: 2. Enganou: 1', body: 'São 2 pontos pra quem acha a verdadeira. E cada pessoa que cair na sua invenção te dá 1.', art: 'fooled' },
       { title: 'Sabia a palavra?', body: 'Escreva a definição certa mesmo. Ninguém fica sabendo na hora, e você leva 2 pontos na revelação.', art: 'knew' },
+    ],
+  },
   'na-medida': {
     modeId: 'na-medida',
     modeName: 'Na Medida',
