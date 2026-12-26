@@ -337,17 +337,42 @@ describe('os outros poderes no celular', () => {
     const mine = { ...hand, peeked: [{ spot: 4, text: 'Sou azedo.' }] }
     const view = render(el('p1', {}))
     view.rerender(el('p1', by('secreta'), { mine }))
-    const row = () => screen.getByText('Sou azedo.').closest('li')!
+    const row = () => document.querySelector('.pis-peeked li')!
     expect(row()).toHaveClass('is-new', 'is-held')
-    await wait(3600)
-    expect(row()).toHaveClass('is-new')
-    expect(row()).not.toHaveClass('is-held')
+    await wait(800)
+    expect(scene()).not.toHaveTextContent('Sou azedo.')
+    await wait(1800)
+    expect(scene()).toHaveTextContent('Só você vê5Sou azedo.')
+    // Sobra tempo de ler antes de ela descer pro lugar.
+    await wait(2500)
+    expect(scene()).toHaveTextContent('Sou azedo.')
+    await wait(900)
+    expect(scene()).toBeNull()
+    expect(row()).toHaveTextContent('Sou azedo.')
+    expect(row()).not.toHaveClass('is-new')
     view.unmount()
 
     const other = render(el('p2', {}))
     other.rerender(el('p2', by('secreta')))
     await wait(800)
     expect(scene()).toHaveTextContent(/^\?{5}A?Ana espiou uma pista!Só Ana viu qual$/)
+  })
+  it('Pista secreta que demora pra chegar: abre no lugar dela quando a cena acaba', async () => {
+    const view = render(el('p1', {}))
+    view.rerender(el('p1', by('secreta')))
+    await wait(6000)
+    expect(scene()).toBeNull()
+    view.rerender(el('p1', by('secreta'), { mine: { ...hand, peeked: [{ spot: 4, text: 'Sou azedo.' }] } }))
+    expect(document.querySelector('.pis-peeked li')).toHaveClass('is-new')
+    expect(document.querySelector('.pis-peeked li')).not.toHaveClass('is-held')
+  })
+  it('com TV, a pista secreta também aparece grande pra quem usou', async () => {
+    const mine = { ...hand, peeked: [{ spot: 4, text: 'Sou azedo.' }] }
+    const view = render(el('p1', {}, { onTv: true }))
+    view.rerender(el('p1', by('secreta'), { onTv: true, mine }))
+    await wait(1200)
+    await wait(1800)
+    expect(scene()).toHaveTextContent('Sou azedo.')
   })
   it('entrar no meio mostra a pista espiada já aberta', () => {
     render(el('p1', by('secreta'), { mine: { ...hand, peeked: [{ spot: 4, text: 'Sou azedo.' }] } }))
@@ -412,6 +437,16 @@ describe('Dobro no tabuleiro', () => {
     expect(onArrive).toHaveBeenCalledTimes(1)
     expect(onDouble).toHaveBeenCalledTimes(1)
     expect(walkMs(30, { p1: 4 }, { p1: 0 }, ['p1'], 'p1')).toBe(700 + 290 + (290 + 650) + 290 + 1300)
+  })
+  it('avisa quando cada um chega, na ordem', () => {
+    const onReach = vi.fn()
+    render(<PistasBoardScene goal={30} scores={{ p1: 2, p2: 1 }} before={{ p1: 0, p2: 0 }} people={players.slice(0, 2)} onReach={onReach} />)
+    tick(700)
+    expect(onReach).not.toHaveBeenCalled()
+    tick(290)
+    expect(onReach.mock.calls).toEqual([['p1']])
+    tick(700)
+    expect(onReach.mock.calls).toEqual([['p1'], ['p2']])
   })
   it('quem para no fim do tabuleiro ainda leva o raio antes de chegar', () => {
     const { onDouble, onArrive } = walk(1, 18, 1 + 29)

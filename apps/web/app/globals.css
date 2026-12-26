@@ -765,7 +765,7 @@ button.seat:not(:disabled) { cursor: pointer; }
 .pawn-grid .pawn { width: 78px; margin-bottom: 4px; }
 .pis-hop-a { animation: pis-hop-a 0.26s ease-out; }
 .pis-hop-b { animation: pis-hop-b 0.26s ease-out; }
-.pis-room { position: absolute; left: 50%; top: 12px; translate: -50%; padding: 5px 16px 7px; border-radius: 18px; background: #141414; color: #fff; font-size: 17px; font-weight: 800; white-space: nowrap; pointer-events: none; animation: reveal-pop 0.25s ease-out both; }
+.pis-room { position: absolute; left: 12px; top: 12px; padding: 5px 16px 7px; border-radius: 18px; background: #141414; color: #fff; font-size: 17px; font-weight: 800; white-space: nowrap; pointer-events: none; animation: reveal-pop 0.25s ease-out both; }
 .pis-chips { position: absolute; left: 8px; right: 8px; bottom: 10px; display: flex; justify-content: center; gap: 6px; }
 .pis-chips button { display: flex; align-items: center; gap: 5px; min-height: 46px; padding: 3px 12px 3px 5px; border: 0; border-radius: 23px; background: #141736; color: #fff; font: 800 17px/1 var(--font-body); cursor: pointer; }
 .pis-chips button:only-child { padding: 3px 20px 4px; background: #fff; color: #141414; }
@@ -981,7 +981,9 @@ button.seat:not(:disabled) { cursor: pointer; }
 .tv-contest div span { display: flex; align-items: center; gap: 12px; padding: 10px 24px 12px; border-radius: 28px; background: #fff; color: #141414; font-size: 46px; font-weight: 800; line-height: 1; }
 .tv-board { position: absolute; inset: 0; display: flex; }
 .tv-board .pis-board { flex: 1; height: 100%; border-radius: 0; }
-.tv-board .pis-room { top: auto; bottom: 48px; padding: 8px 28px 12px; border-radius: 30px; font-size: 32px; }
+.tv-board .pis-corner { position: absolute; z-index: 2; left: 48px; top: 40px; display: grid; justify-items: start; gap: 10px; pointer-events: none; }
+.tv-board .pis-corner > * { position: static; }
+.tv-board .pis-room { padding: 6px 24px 9px; border-radius: 26px; font-size: 28px; }
 .tv-board-note { position: absolute; z-index: 2; left: 48px; top: 40px; width: 330px; padding: 18px 24px 22px; border-radius: 30px; background: rgb(20 20 20 / 0.86); font-size: 23px; line-height: 1.22; }
 .tv-board-note h2 { font-size: 42px; font-weight: 800; line-height: 1.02; letter-spacing: -0.05em; overflow-wrap: anywhere; }
 .tv-board-note p { margin-top: 10px; }
