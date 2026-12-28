@@ -9,13 +9,14 @@ import { touchDeviceId } from '@/lib/device'
 import { linkPlayerDevice } from '@/lib/game/content/seen'
 import { getRoomChannel } from '@/lib/realtime/server'
 import { PLAYER_COLORS } from '@/lib/game/content/player-colors'
-import { PLAYER_FACES } from '@/lib/game/content/player-faces'
+import { isFace } from '@/lib/game/content/player-faces'
 import { rateLimit } from '@/lib/rate-limit'
 
 const bodySchema = z.object({
   nick: z.string().min(1).max(32).trim(),
   color: z.string().refine((c) => PLAYER_COLORS.includes(c), { message: 'Cor inválida' }).optional(),
-  face: z.string().refine((f) => PLAYER_FACES.includes(f), { message: 'Rosto inválido' }).optional(),
+  // Aba aberta antes da troca dos avatares ainda manda um rosto antigo: entra com o do nome.
+  face: z.string().max(40).optional().transform((f) => (isFace(f) ? f : undefined)),
 })
 
 export async function POST(

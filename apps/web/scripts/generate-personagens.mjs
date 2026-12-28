@@ -1,6 +1,7 @@
-// Gera public/personagens/*.svg (carta do Quem Sou Eu?) e
-// public/personagens/peca/*.svg (boneco e topo da base, fundo transparente).
-// Os dois saem do mesmo desenho: mexa aqui e rode
+// Gera public/personagens/*.svg (carta do Quem Sou Eu?),
+// public/personagens/peca/*.svg (boneco e topo da base, fundo transparente) e
+// public/faces/*.svg (o avatar: do peito pra cima, fundo transparente).
+// Os três saem do mesmo desenho: mexa aqui e rode
 // `node scripts/generate-personagens.mjs` em apps/web, nunca nos SVGs.
 //
 // Medidas da peça, iguais nas 24: viewBox 0 0 200 224; o topo da base é uma
@@ -15,6 +16,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 
 const OUT = new URL('../public/personagens/', import.meta.url)
+const FACES = new URL('../public/faces/', import.meta.url)
 const INK = '#1B1230'
 
 // Cada cor é um par [luz, sombra].
@@ -539,7 +541,23 @@ const CLASSIC = {
 const svg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 224">${body}</svg>\n`
 const SIDE = 'M38 182A62 14 0 0 0 162 182V194A62 14 0 0 1 38 194Z'
 
+/** Recorte do avatar: [x, y, lado]. Se mudar, confira components/game/shared/face-points.ts. */
+const CROP = {
+  boitata: [28, -4, 144], boto: [18, 0, 150], 'capitao-gancho': [27, 2, 146], curupira: [20, 0, 150], 'dom-quixote': [27, 10, 140],
+  lobisomem: [24, 6, 144], medusa: [18, 0, 164], 'mula-sem-cabeca': [22, 2, 150], 'papai-noel': [28, 2, 144], pinoquio: [8, -4, 158],
+  'rei-arthur': [27, -2, 146], saci: [27, 0, 146], 'sherlock-holmes': [22, 0, 152], 'peter-pan': [30, 0, 140],
+}
+/** Têm coisa na mão que sobraria cortada do lado de fora do círculo. */
+const INSIDE = ['alice', 'dom-quixote', 'peter-pan', 'rei-arthur', 'robin-hood', 'saci']
+/** Embaixo o corte acompanha o círculo do avatar; em cima, chapéu e cabelo podem passar dele. */
+const bust = (name, body) => {
+  const [x, y, side] = CROP[name] ?? [30, 4, 140]
+  const r = side / 2
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${side} ${side}"><clipPath id="${name}-busto"><path d="${INSIDE.includes(name) ? `M${x} ${y + r}A${r} ${r} 0 0 1 ${x + side} ${y + r}` : `M${x} ${y}H${x + side}V${y + r}`}A${r} ${r} 0 0 1 ${x} ${y + r}Z"/></clipPath><g clip-path="url(#${name}-busto)">${body}</g></svg>\n`
+}
+
 mkdirSync(new URL('peca/', OUT), { recursive: true })
+mkdirSync(FACES, { recursive: true })
 for (const [name, p] of Object.entries({ ...FOLK, ...CLASSIC })) {
   slug = name
   n = 0
@@ -552,4 +570,5 @@ for (const [name, p] of Object.entries({ ...FOLK, ...CLASSIC })) {
   const boneco = `<g data-parte="boneco">${p.art()}</g>`
   writeFileSync(new URL(`${name}.svg`, OUT), svg(fundo + base + boneco))
   writeFileSync(new URL(`peca/${name}.svg`, OUT), svg(baseDaPeca + boneco))
+  writeFileSync(new URL(`${name}.svg`, FACES), bust(name, boneco))
 }

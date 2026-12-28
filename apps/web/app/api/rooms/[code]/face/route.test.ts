@@ -21,9 +21,9 @@ describe('POST /api/rooms/[code]/face', () => {
     roomIds.push(room.id)
     setSessionPlayer(players[1].id)
 
-    expect((await call(room.code, { face: 'micah-03' })).status).toBe(200)
+    expect((await call(room.code, { face: 'saci' })).status).toBe(200)
     const state = await getRoomPublicState(room.code)
-    expect(state!.players.map((p) => p.face)).toEqual([null, 'micah-03'])
+    expect(state!.players.map((p) => p.face)).toEqual([null, 'saci'])
   })
 
   it('rosto que não existe na galeria: 400', async () => {
@@ -38,9 +38,9 @@ describe('POST /api/rooms/[code]/face', () => {
     const b = await createTestRoom(['Bia'])
     roomIds.push(a.room.id, b.room.id)
     setSessionPlayer(null)
-    expect((await call(a.room.code, { face: 'micah-03' })).status).toBe(401)
+    expect((await call(a.room.code, { face: 'saci' })).status).toBe(401)
     setSessionPlayer(b.players[0].id)
-    expect((await call(a.room.code, { face: 'micah-03' })).status).toBe(403)
+    expect((await call(a.room.code, { face: 'saci' })).status).toBe(403)
     expect((await prisma.player.findUniqueOrThrow({ where: { id: b.players[0].id } })).face).toBeNull()
   })
 })
