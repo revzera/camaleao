@@ -265,7 +265,7 @@
   .is-playing .scene-part { animation-delay: -4s; animation-play-state: paused; }
   .mode-row-fans, .guest-card, .guest-chosen, .guest-moved { transition: none; animation: none; }
   .onca-deal-stage { display: none; }
-  .home-fan .game-card, .secret-flip, .secrets .game-card { animation: none; }
+  .secret-flip, .secrets .game-card { animation: none; }
   .seat, .mesa-middle, .mesa-piece { transition: none; }
   .seat .seat-face { animation: none !important; }
 }
@@ -286,13 +286,7 @@
 /* ── Entrada ── */
 .home { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; padding: 20px; overflow-x: hidden; }
 .home-in { width: 100%; max-width: 380px; margin: 0 auto; }
-.home-fan { position: relative; height: min(30dvh, 236px); }
-.home-fan .game-card { position: absolute; left: 50%; top: 0; width: calc(min(30dvh, 236px) * 0.66); transform-origin: 50% 120%; animation: fan-in 0.5s cubic-bezier(0.2, 1.1, 0.4, 1) backwards; }
-.home-fan .game-card:nth-child(1) { transform: translateX(-50%) rotate(-19deg); }
-.home-fan .game-card:nth-child(2) { transform: translateX(-50%) rotate(19deg); animation-delay: 0.08s; }
-.home-fan .game-card:nth-child(3) { transform: translateX(-50%); animation-delay: 0.16s; }
 .home-title { margin: 10px 0 18px; text-align: center; font-weight: 800; font-size: clamp(50px, 16.5vw, 72px); line-height: 1; letter-spacing: -0.065em; }
-@keyframes fan-in { from { opacity: 0; transform: translateX(-50%) translateY(90px); } }
 
 .segment { display: flex; gap: 4px; padding: 4px; border-radius: 27px; background: rgb(0 0 0 / 0.26); }
 .segment button { flex: 1; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 8px; border: 0; border-radius: 23px; background: none; color: #fff; font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; }
@@ -512,6 +506,7 @@ button.lobby-card { cursor: pointer; }
 .tour header { display: flex; align-items: center; justify-content: space-between; font-size: 19px; }
 .tour footer { display: flex; gap: 10px; }
 .tour footer .cml-btn--big { flex: 1; }
+.tour-credits { color: inherit; font-size: 14px; }
 .tour-dots { display: flex; justify-content: center; }
 .tour-dots button { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; background: none; border: 0; cursor: pointer; }
 .tour-dots button::before { content: ''; width: 10px; height: 10px; border-radius: 5px; background: rgb(255 255 255 / 0.4); transition: width 0.2s; }
@@ -795,7 +790,6 @@ button.seat:not(:disabled) { cursor: pointer; }
 
 /* ── TV: palco fixo de 1280x720, esticado pelo TvStage. 48px de margem segura. ── */
 .home-tv { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 14px; color: inherit; font-size: 15px; font-weight: 700; text-decoration: none; }
-.home-credits { align-self: center; padding: 12px; color: inherit; font-size: 14px; opacity: 0.8; }
 .credits { padding: 24px 20px 60px; }
 .credits > * { width: 100%; max-width: 640px; margin-inline: auto; }
 .credits > .cml-btn { width: fit-content; margin-inline: max(0px, calc(50% - 320px)) auto; }
