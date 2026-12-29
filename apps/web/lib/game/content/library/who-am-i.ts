@@ -225,6 +225,17 @@ export const whoAmICharacters: WhoAmICharacter[] = [
   { name: "Dom Quixote", image: "/personagens/dom-quixote.svg" },
   { name: "Medusa", image: "/personagens/medusa.svg" },
   { name: "Papai Noel", image: "/personagens/papai-noel.svg" },
+  { name: "Múmia", image: "/personagens/mumia.svg" },
+  { name: "Zeus", image: "/personagens/zeus.svg" },
+  { name: "Thor", image: "/personagens/thor.svg" },
+  { name: "Sun Wukong", image: "/personagens/sun-wukong.svg" },
+  { name: "Gato de Botas", image: "/personagens/gato-de-botas.svg" },
+  { name: "Pequena Sereia", image: "/personagens/pequena-sereia.svg" },
+  { name: "Gênio da Lâmpada", image: "/personagens/genio.svg" },
+  { name: "Bela", image: "/personagens/bela.svg" },
+  { name: "Fera", image: "/personagens/fera.svg" },
+  { name: "Chapeleiro Maluco", image: "/personagens/chapeleiro-maluco.svg" },
+  { name: "Rainha de Copas", image: "/personagens/rainha-de-copas.svg" },
 
   // ── Personagens clássicos em domínio público (contos de fada, literatura,
   // desenhos muito antigos) — ilustrações de época, não arte oficial moderna. ──
@@ -312,7 +323,6 @@ export const whoAmICharacters: WhoAmICharacter[] = [
   // biblioteca, com o nome do herói no card em vez do nome do ator) ──
   { name: "Homem de Ferro", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/RobertDowneyJr-byPhilipRomano7_%28cropped%29.jpg/500px-RobertDowneyJr-byPhilipRomano7_%28cropped%29.jpg" },
   { name: "Capitão América", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/Chris_Evans_at_the_2025_Toronto_International_Film_Festival_%28cropped%29.jpg/500px-Chris_Evans_at_the_2025_Toronto_International_Film_Festival_%28cropped%29.jpg" },
-  { name: "Thor", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/86/Chris_Hemsworth_-_Crime_101.jpg/500px-Chris_Hemsworth_-_Crime_101.jpg" },
   { name: "Viúva Negra", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Scarlett_Johansson-8588.jpg/500px-Scarlett_Johansson-8588.jpg" },
   { name: "Hulk", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/Mark_Ruffalo_%2836201774756%29_%28cropped%29.jpg/500px-Mark_Ruffalo_%2836201774756%29_%28cropped%29.jpg" },
   { name: "Homem-Aranha", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Tom_Holland_during_pro-am_Wentworth_golf_club_2023-2_%28cropped%29.jpg/500px-Tom_Holland_during_pro-am_Wentworth_golf_club_2023-2_%28cropped%29.jpg" },
