@@ -14,7 +14,7 @@ export function FacePicker({ open, onClose, color, value, onChange }: {
 }) {
   return (
     <Sheet open={open} onClose={onClose} title="Escolha seu personagem">
-      {/* As imagens só entram quando a gaveta abre: são 24 arquivos. */}
+      {/* As imagens só entram quando a gaveta abre: um arquivo por personagem. */}
       {open && (
         <div className="face-grid">
           {PLAYER_FACES.map((face) => (

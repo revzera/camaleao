@@ -39,6 +39,17 @@ const POINTS: Record<PawnId, FacePoints> = {
   dorothy: at(CLARA, [50, 60], [50, 67], [50, 76]),
   medusa: at('#BFD98A', [50, 51], [50, 59], [50, 65]),
   'papai-noel': at(CLARA, [50, 55], [50, 62], [50, 78]),
+  mumia: at('#F6EBD0', [50, 50], [50, 57], [50, 72]),
+  zeus: at('#E3A06C', [50, 50], [50, 57], [50, 74]),
+  thor: at(CLARA, [50, 53], [50, 60], [50, 76]),
+  'sun-wukong': at('#FFD9B0', [51, 53], [51, 63], [51, 71]),
+  'gato-de-botas': at('#FFFFFF', [51, 52], [51, 63], [51, 69]),
+  'pequena-sereia': at(CLARA),
+  genio: at('#F2559A', [50, 58], [50, 64], [50, 78]),
+  bela: at('#F3BE94'),
+  fera: at('#F0C690', [50, 46], [50, 58], [50, 68]),
+  'chapeleiro-maluco': at(CLARA, [52, 54], [52, 61], [52, 70]),
+  'rainha-de-copas': at(PALIDA, [50, 58], [50, 65], [50, 77]),
 }
 
 /** Onde pôr nariz, óculos e chapéu no personagem que a pessoa escolheu. */
