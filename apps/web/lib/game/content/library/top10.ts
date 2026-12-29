@@ -1,3 +1,5 @@
+import type { Validade } from './validade'
+
 export interface Top10Item {
   name: string
   /** Sinônimos legítimos (abreviação, nome em outro idioma) — fuzzy match não resolve isso sozinho. */
@@ -18,6 +20,8 @@ export interface Top10List {
    *  re-verificação redundante: numa próxima passada, revise só as listas sem
    *  esta data ou com data antiga. */
   verifiedAt?: string
+  /** De quanto em quanto tempo conferir de novo (ver validade.ts). */
+  validade: Validade
   items: Top10Item[]
 }
 
@@ -29,6 +33,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "população",
     source: "https://en.wikipedia.org/wiki/List_of_largest_cities",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Tóquio", aliases: ["tokyo", "tokio"], value: "37,2 mi" },
       { name: "Deli", aliases: ["nova deli", "nova delhi", "delhi", "new delhi"], value: "34,7 mi" },
@@ -49,6 +54,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "população",
     source: "https://www.worldometers.info/population/most-populous-countries/",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Índia", aliases: ["india"], value: "1,46 bi" },
       { name: "China", value: "1,42 bi" },
@@ -69,6 +75,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "comprimento",
     source: "https://en.wikipedia.org/wiki/List_of_river_systems_by_length",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Nilo", aliases: ["nile"], value: "6.650 km" },
       { name: "Amazonas", aliases: ["amazon", "amazon river", "rio amazonas"], value: "6.400 km" },
@@ -89,6 +96,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "gols",
     source: "https://en.wikipedia.org/wiki/List_of_FIFA_World_Cup_top_goalscorers",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Miroslav Klose", aliases: ["klose"], value: "16 gols" },
       { name: "Ronaldo Nazário", aliases: ["ronaldo", "ronaldo fenomeno", "r9"], value: "15 gols" },
@@ -109,6 +117,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "bilheteria",
     source: "https://en.wikipedia.org/wiki/List_of_highest-grossing_films",
     verifiedAt: "2026-07-06",
+    validade: "trimestral",
     items: [
       { name: "Avatar", value: "US$ 2,92 bi" },
       { name: "Vingadores: Ultimato", aliases: ["avengers endgame", "ultimato", "endgame", "vingadores ultimato"], value: "US$ 2,80 bi" },
@@ -129,6 +138,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "população",
     source: "https://pt.wikipedia.org/wiki/Lista_de_unidades_federativas_do_Brasil_por_popula%C3%A7%C3%A3o",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "São Paulo", aliases: ["sp", "sao paulo"], value: "46,1 mi" },
       { name: "Minas Gerais", aliases: ["mg", "minas"], value: "21,4 mi" },
@@ -149,6 +159,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "velocidade máxima",
     source: "https://en.wikipedia.org/wiki/Fastest_animals",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Guepardo", aliases: ["cheetah", "chita", "chita corredora"], value: "120 km/h" },
       { name: "Antílope-americano", aliases: ["pronghorn", "antilope americano", "antilope"], value: "98 km/h" },
@@ -169,6 +180,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "valor de mercado",
     source: "https://companiesmarketcap.com/tech/largest-tech-companies-by-market-cap/",
     verifiedAt: "2026-07-06",
+    validade: "mensal",
     items: [
       { name: "Nvidia", aliases: ["nvidia"], value: "US$ 4,85 tri" },
       { name: "Alphabet", aliases: ["google"], value: "US$ 4,34 tri" },
@@ -189,6 +201,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "membros no MyAnimeList",
     source: "https://myanimelist.net/topanime.php?type=bypopularity",
     verifiedAt: "2026-07-06",
+    validade: "trimestral",
     items: [
       { name: "Attack on Titan", aliases: ["shingeki no kyojin", "ataque dos titãs", "ataque dos titas", "aot"], value: "4,39 mi" },
       { name: "Death Note", aliases: ["deathnote"], value: "4,33 mi" },
@@ -209,6 +222,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "carros vendidos por ano",
     source: "https://en.wikipedia.org/wiki/List_of_manufacturers_by_motor_vehicle_production",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Toyota", value: "10,8 milhões" },
       { name: "Volkswagen", aliases: ["vw"], value: "9,0 milhões" },
@@ -229,6 +243,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "votos no IMDb",
     source: "https://www.imdb.com/chart/toptv/",
     verifiedAt: "2026-07-06",
+    validade: "trimestral",
     items: [
       { name: "Game of Thrones", aliases: ["got", "guerra dos tronos"], value: "2,4 mi" },
       { name: "Breaking Bad", aliases: ["breakingbad"], value: "2,3 mi" },
@@ -249,6 +264,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "cópias vendidas",
     source: "https://en.wikipedia.org/wiki/List_of_best-selling_video_games",
     verifiedAt: "2026-07-06",
+    validade: "trimestral",
     items: [
       { name: "Minecraft", aliases: ["mine craft"], value: "350 milhões" },
       { name: "GTA V", aliases: ["grand theft auto v", "gta 5", "gta"], value: "215 milhões" },
@@ -269,6 +285,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "jogadores ativos por mês",
     source: "https://activeplayer.io/",
     verifiedAt: "2026-07-06",
+    validade: "trimestral",
     items: [
       { name: "Roblox", aliases: ["roblox"], value: "380 milhões" },
       { name: "Minecraft", aliases: ["mine craft"], value: "170 milhões" },
@@ -289,6 +306,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "peso máximo",
     source: "https://en.wikipedia.org/wiki/List_of_largest_mammals",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Baleia-azul", aliases: ["baleia azul", "blue whale"], value: "180 toneladas" },
       { name: "Baleia-franca-austral", aliases: ["baleia franca", "baleia-franca", "southern right whale"], value: "80 toneladas" },
@@ -309,6 +327,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "valor de mercado",
     source: "https://www.forbes.com/sites/justinteitelbaum/2026/05/29/the-worlds-most-valuable-soccer-teams-2026/",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Real Madrid", aliases: ["real"], value: "US$ 9,5 bi" },
       { name: "FC Barcelona", aliases: ["barcelona", "barça", "barca"], value: "US$ 7,5 bi" },
@@ -329,6 +348,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "falantes",
     source: "https://www.ethnologue.com/insights/most-spoken-language/",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Inglês", aliases: ["ingles", "english"], value: "1,52 bilhão" },
       { name: "Mandarim", aliases: ["chines", "chinês", "mandarin", "chinese"], value: "1,14 bilhão" },
@@ -349,6 +369,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "premiação total",
     source: "https://www.esportsearnings.com/games",
     verifiedAt: "2026-07-06",
+    validade: "trimestral",
     items: [
       { name: "Dota 2", aliases: ["dota", "dota2"], value: "US$ 350 milhões" },
       { name: "Counter-Strike", aliases: ["cs2", "csgo", "cs", "counter strike"], value: "US$ 200 milhões" },
@@ -369,6 +390,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "produção mundial",
     source: "https://www.statista.com/statistics/264001/worldwide-production-of-fruit-by-variety/",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Banana", aliases: ["banana", "bananas"], value: "139 mi t/ano" },
       { name: "Melancia", aliases: ["watermelon"], value: "105 mi t/ano" },
@@ -389,6 +411,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.tasteatlas.com/best/cuisines",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Italiana", aliases: ["italian", "italia", "italy"] },
       { name: "Japonesa", aliases: ["japanese", "japao", "japan"] },
@@ -409,6 +432,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "principal marca",
     source: "https://en.wikipedia.org/wiki/List_of_sportspeople_by_number_of_followers_on_social_media",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Pelé", aliases: ["pele", "rei"], value: "3 Copas do Mundo" },
       { name: "Michael Jordan", aliases: ["jordan", "mj", "air jordan"], value: "6 títulos da NBA" },
@@ -429,6 +453,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "participação de mercado",
     source: "https://www.grandviewresearch.com/industry-analysis/athletic-footwear-market",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Nike", value: "27%" },
       { name: "Adidas", value: "15%" },
@@ -449,6 +474,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "usuários ativos por mês",
     source: "https://datareportal.com/social-media-users",
     verifiedAt: "2026-07-06",
+    validade: "trimestral",
     items: [
       { name: "Facebook", aliases: ["face", "fb"], value: "3,07 bilhões" },
       { name: "YouTube", aliases: ["you tube"], value: "2,5 bilhões" },
@@ -469,6 +495,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "ouvintes mensais",
     source: "https://kworb.net/spotify/listeners.html",
     verifiedAt: "2026-07-06",
+    validade: "mensal",
     items: [
       { name: "Bruno Mars", aliases: ["bruno mars"], value: "133 mi" },
       { name: "Justin Bieber", aliases: ["bieber"], value: "127 mi" },
@@ -489,6 +516,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "torcida (% do país)",
     source: "https://www.cnnbrasil.com.br/esportes/futebol/pesquisa-revela-ranking-das-maiores-torcidas-do-brasil-em-2025-veja/",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Flamengo", aliases: ["mengo", "fla"], value: "21,2%" },
       { name: "Corinthians", aliases: ["timao", "timão"], value: "11,9%" },
@@ -509,6 +537,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.tasteatlas.com/best-rated-desserts-in-brazil",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Brigadeiro", aliases: ["negrinho"] },
       { name: "Pudim", aliases: ["pudim de leite", "flan"] },
@@ -529,6 +558,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "downloads totais",
     source: "https://www.demandsage.com/most-downloaded-apps/",
     verifiedAt: "2026-07-06",
+    validade: "trimestral",
     items: [
       { name: "TikTok", aliases: ["tik tok"], value: "4,9 bilhões" },
       { name: "Instagram", aliases: ["insta", "ig"], value: "4,6 bilhões" },
@@ -549,6 +579,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.ranker.com/list/superheroes-ranked-by-most-comic-book-appearances/ranker-comics",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Homem-Aranha", aliases: ["spider-man", "spiderman", "homem aranha", "peter parker", "aranha"] },
       { name: "Batman", aliases: ["bruce wayne", "o morcego", "homem-morcego"] },
@@ -569,6 +600,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "consumo mundial",
     source: "https://www.visualcapitalist.com/charted-alcohol-preferences-around-the-world/",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Cerveja", aliases: ["beer"], value: "189 bi de litros/ano" },
       { name: "Vinho", aliases: ["wine"], value: "26 bi de litros/ano" },
@@ -589,6 +621,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "produção mundial",
     source: "https://www.statista.com/statistics/264065/global-production-of-vegetables-by-type/",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Batata", aliases: ["potato", "batatas"], value: "375 mi t/ano" },
       { name: "Tomate", aliases: ["tomato", "tomates"], value: "186 mi t/ano" },
@@ -609,6 +642,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "lares que têm",
     source: "https://worldpopulationreview.com/country-rankings/most-popular-pets-by-country",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Cachorro", aliases: ["dog", "cao", "cão", "cachorrinho"], value: "470 milhões" },
       { name: "Gato", aliases: ["cat", "gato domestico"], value: "370 milhões" },
@@ -629,6 +663,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "lojas no mundo",
     source: "https://www.statisticsanddata.org/data/top-fast-food-chains-1971-2025/",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "McDonald's", aliases: ["mcdonalds", "mc donalds", "meki"], value: "41.800 lojas" },
       { name: "Starbucks", aliases: ["starbucks coffee"], value: "40.200 lojas" },
@@ -649,6 +684,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "medalhas de ouro",
     source: "https://en.wikipedia.org/wiki/All-time_Olympic_Games_medal_table",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Estados Unidos", aliases: ["usa", "eua", "united states"], value: "1.231 ouros" },
       { name: "União Soviética", aliases: ["urss", "soviet union"], value: "473 ouros" },
@@ -669,6 +705,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "vendas anuais",
     source: "https://www.foodbev.com/news/world-s-top-15-soft-drinks-brands-2025",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Coca-Cola", aliases: ["coke", "coca cola", "coca"], value: "1,9 bi de caixas" },
       { name: "Pepsi", aliases: ["pepsi cola"], value: "500 mi de caixas" },
@@ -689,6 +726,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_top-selling_candy_brands",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "M&M's", aliases: ["m and m", "mms", "m&ms", "mem"] },
       { name: "Snickers", aliases: ["sneakers"] },
@@ -709,6 +747,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.empireonline.com/movies/features/best-movie-villains/",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Coringa", aliases: ["joker", "the joker", "o coringa"] },
       { name: "Darth Vader", aliases: ["lorde vader", "anakin skywalker", "anakin"] },
@@ -729,6 +768,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "unidades vendidas",
     source: "https://en.wikipedia.org/wiki/List_of_best-selling_game_consoles",
     verifiedAt: "2026-07-06",
+    validade: "trimestral",
     items: [
       { name: "PlayStation 2", aliases: ["ps2"], value: "155 milhões" },
       { name: "Nintendo DS", aliases: ["ds", "nds"], value: "154 milhões" },
@@ -749,6 +789,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "assinantes",
     source: "https://www.sellcell.com/blog/how-many-subscribers-do-netflix-disney-amazon-prime-video-and-other-streaming-services-have/",
     verifiedAt: "2026-07-06",
+    validade: "trimestral",
     items: [
       { name: "Netflix", aliases: ["net flix"], value: "325 milhões" },
       { name: "Amazon Prime Video", aliases: ["prime video", "prime"], value: "200 milhões" },
@@ -769,6 +810,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "valor da marca",
     source: "https://brandirectory.com/rankings/luxury-and-premium/",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Louis Vuitton", aliases: ["lv"], value: "US$ 33 bi" },
       { name: "Hermès", aliases: ["hermes"], value: "US$ 24 bi" },
@@ -789,6 +831,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "títulos",
     source: "https://en.wikipedia.org/wiki/List_of_European_Cup_and_UEFA_Champions_League_finals",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Real Madrid", aliases: ["real"], value: "15 títulos" },
       { name: "AC Milan", aliases: ["milan"], value: "7 títulos" },
@@ -809,6 +852,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "valor de mercado",
     source: "https://www.transfermarkt.com/marktwertetop/wertvollstespieler",
     verifiedAt: "2026-07-06",
+    validade: "trimestral",
     items: [
       { name: "Erling Haaland", aliases: ["haaland"], value: "€ 200 mi" },
       { name: "Lamine Yamal", aliases: ["yamal", "lamine"], value: "€ 200 mi" },
@@ -829,6 +873,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "turistas por ano",
     source: "https://www.euromonitor.com/newsroom/press-releases/december-2025/euromonitor-international-unveils-worlds-top-100-city-destinations-for-2025",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Bangkok", aliases: ["bangcoc", "bancoc"], value: "30,3 mi" },
       { name: "Hong Kong", aliases: ["hongkong"], value: "23,2 mi" },
@@ -849,6 +894,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "comprimento",
     source: "https://pt.wikipedia.org/wiki/Lista_de_rios_do_Brasil_por_extens%C3%A3o",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Rio Amazonas", aliases: ["amazonas", "amazon"], value: "6.992 km" },
       { name: "Rio Madeira", aliases: ["madeira"], value: "3.250 km" },
@@ -869,6 +915,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.melhoresdestinos.com.br/melhores-praias-do-brasil.html",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Baía do Sancho", aliases: ["sancho", "baia do sancho"] },
       { name: "Fernando de Noronha", aliases: ["noronha"] },
@@ -889,6 +936,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "títulos de campeã",
     source: "https://pt.wikipedia.org/wiki/Lista_de_campe%C3%B5es_do_carnaval_do_Rio_de_Janeiro",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Portela", aliases: ["azul e branco"], value: "22 títulos" },
       { name: "Mangueira", aliases: ["estacao primeira de mangueira"], value: "20 títulos" },
@@ -909,6 +957,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "audiência (pontos de ibope)",
     source: "https://pt.wikipedia.org/wiki/Lista_de_telenovelas_mais_assistidas_no_Brasil",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Roque Santeiro", aliases: ["roque santeiro"], value: "68 pontos" },
       { name: "Vale Tudo", aliases: ["vale tudo"], value: "66 pontos" },
@@ -929,6 +978,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "ouvintes mensais",
     source: "https://www.cnnbrasil.com.br/pop/confira-o-top-10-dos-artistas-sertanejos-com-mais-ouvintes-mensais-no-spotify/",
     verifiedAt: "2026-07-06",
+    validade: "mensal",
     items: [
       { name: "Ana Castela", aliases: ["boiadeira"], value: "17 mi" },
       { name: "Henrique & Juliano", aliases: ["henrique e juliano"], value: "13,2 mi" },
@@ -949,6 +999,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "participação de mercado",
     source: "https://www.counterpointresearch.com/insight/global-smartphone-share/",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Samsung", aliases: ["samsung"], value: "19%" },
       { name: "Apple", aliases: ["iphone", "maça"], value: "18%" },
@@ -969,6 +1020,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "bilheteria",
     source: "https://en.wikipedia.org/wiki/List_of_highest-grossing_horror_films",
     verifiedAt: "2026-07-06",
+    validade: "trimestral",
     items: [
       { name: "It: A Coisa", aliases: ["it", "stephen kings it", "a coisa"], value: "US$ 720 mi" },
       { name: "O Sexto Sentido", aliases: ["the sixth sense", "sexto sentido"], value: "US$ 673 mi" },
@@ -989,6 +1041,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "bilheteria",
     source: "https://en.wikipedia.org/wiki/List_of_highest-grossing_animated_films",
     verifiedAt: "2026-07-06",
+    validade: "trimestral",
     items: [
       { name: "Ne Zha 2", aliases: ["nezha 2", "ne zha ii"], value: "US$ 2,22 bi" },
       { name: "Zootopia 2", aliases: ["zootropolis 2"], value: "US$ 1,87 bi" },
@@ -1009,6 +1062,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "mortes por ano",
     source: "https://ourworldindata.org/deadliest-animals",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Mosquito", aliases: ["pernilongo", "mosquitoes"], value: "725 mil" },
       { name: "Cobra", aliases: ["snake", "serpente"], value: "100 mil" },
@@ -1029,6 +1083,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.cnnbrasil.com.br/economia/macroeconomia/calabresa-lidera-como-sabor-de-pizza-mais-pedido-no-brasil-veja-ranking/",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Calabresa", aliases: ["calabreza"], value: "59%" },
       { name: "Muçarela", aliases: ["mussarela", "mozzarella", "queijo"], value: "52%" },
@@ -1049,6 +1104,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "volume anual",
     source: "https://strategies.beer/10-beer-brands-with-the-highest-global-sales/",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Snow", aliases: ["snow beer", "cerveja snow"], value: "101 mi hL" },
       { name: "Budweiser", aliases: ["bud"], value: "49 mi hL" },
@@ -1069,6 +1125,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/Walt_Disney_Animation_Studios",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Mickey Mouse", aliases: ["mickey", "rato mickey"] },
       { name: "Elsa", aliases: ["frozen", "rainha do gelo"] },
@@ -1089,6 +1146,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.tasteatlas.com/best-rated-street-food-in-brazil",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Pastel", aliases: ["pastel de feira", "pasteis"] },
       { name: "Coxinha", aliases: ["coxinhas"] },
@@ -1109,6 +1167,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_video_game_franchises",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Mario", aliases: ["super mario", "mario bros"] },
       { name: "Pikachu", aliases: ["pokemon", "pikatchu"] },
@@ -1129,6 +1188,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "unidades vendidas por ano",
     source: "https://www.autoo.com.br/emplacamentos/veiculos-mais-vendidos/2025/",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Fiat Strada", aliases: ["strada"], value: "120 mil" },
       { name: "Volkswagen Polo", aliases: ["polo", "vw polo"], value: "115 mil" },
@@ -1149,6 +1209,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "valor de mercado",
     source: "https://www.forbes.com/sites/justinteitelbaum/2025/10/23/the-most-valuable-nba-teams-2025/",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Golden State Warriors", aliases: ["warriors", "golden state"], value: "US$ 11 bi" },
       { name: "Los Angeles Lakers", aliases: ["lakers"], value: "US$ 10 bi" },
@@ -1169,6 +1230,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "títulos da NBA",
     source: "https://en.wikipedia.org/wiki/NBA_75th_Anniversary_Team",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Michael Jordan", aliases: ["jordan", "mj"], value: "6 títulos" },
       { name: "LeBron James", aliases: ["lebron"], value: "4 títulos" },
@@ -1189,6 +1251,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "cartel",
     source: "https://en.wikipedia.org/wiki/List_of_current_UFC_fighters",
     verifiedAt: "2026-07-06",
+    validade: "trimestral",
     items: [
       { name: "Conor McGregor", aliases: ["mcgregor"], value: "22V-6D" },
       { name: "Khabib Nurmagomedov", aliases: ["khabib"], value: "29V-0D" },
@@ -1209,6 +1272,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "inscritos",
     source: "https://socialblade.com/youtube/lists/top/50/subscribers/all/BR",
     verifiedAt: "2026-07-06",
+    validade: "mensal",
     items: [
       { name: "Bispo Bruno Leonardo", aliases: ["bruno leonardo", "bispo bruno"], value: "75 mi inscritos" },
       { name: "KondZilla", aliases: ["kondzila", "canal kondzilla"], value: "68 mi inscritos" },
@@ -1229,6 +1293,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "inscritos",
     source: "https://en.wikipedia.org/wiki/List_of_most-subscribed_YouTube_channels",
     verifiedAt: "2026-07-06",
+    validade: "mensal",
     items: [
       { name: "MrBeast", aliases: ["mr beast", "jimmy"], value: "506 mi inscritos" },
       { name: "T-Series", aliases: ["tseries", "t series"], value: "313 mi inscritos" },
@@ -1249,6 +1314,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.worldrankd.com/music/most-popular-instruments-world-2026",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Violão", aliases: ["acoustic guitar", "guitarra acustica"] },
       { name: "Piano" },
@@ -1269,6 +1335,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "unidades vendidas",
     source: "https://en.wikipedia.org/wiki/List_of_best-selling_plug-in_electric_vehicles",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Tesla Model Y", aliases: ["model y"], value: "1,2 milhão" },
       { name: "Tesla Model 3", aliases: ["model 3"], value: "550 mil" },
@@ -1289,6 +1356,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.terra.com.br/vida-e-estilo/degusta/no-dia-do-sorvete-google-mostra-quais-sao-os-sabores-mais-populares-no-brasil,fe853a5a85ed1c4d5a488249c15ecccfdcttkuxq.html",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Chocolate", aliases: ["chocolate"] },
       { name: "Morango", aliases: ["strawberry"] },
@@ -1309,6 +1377,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://montarumnegocio.com/salgadinhos-mais-vendidos-no-brasil/",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Doritos", aliases: ["dorito"] },
       { name: "Ruffles", aliases: ["rufles", "batata onda"] },
@@ -1329,6 +1398,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.letras.mus.br/blog/cantores-mpb/",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Caetano Veloso", aliases: ["caetano"] },
       { name: "Gilberto Gil", aliases: ["gil"] },
@@ -1349,6 +1419,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.revistabula.com/31496-as-15-maiores-duplas-sertanejas-de-todos-os-tempos/",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Chitãozinho & Xororó", aliases: ["chitaozinho e xororo", "chitaozinho e xororo"] },
       { name: "Zezé Di Camargo & Luciano", aliases: ["zeze di camargo e luciano", "zeze e luciano"] },
@@ -1369,6 +1440,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.letras.mus.br/blog/cantores-de-pagode/",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Zeca Pagodinho", aliases: ["zeca"] },
       { name: "Thiaguinho", aliases: ["thiago"] },
@@ -1389,6 +1461,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.letras.mus.br/blog/maiores-rappers-do-brasil/",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Racionais MC's", aliases: ["racionais", "racionais mcs", "mano brown"] },
       { name: "Emicida" },
@@ -1409,6 +1482,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.letras.mus.br/blog/bandas-de-rock-nacional/",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Legião Urbana", aliases: ["legiao urbana", "legiao"] },
       { name: "Titãs", aliases: ["titas"] },
@@ -1429,6 +1503,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://diariodonordeste.verdesmares.com.br/entretenimento/zoeira/quem-sao-as-cantoras-brasileiras-mais-ouvidas-no-spotify-veja-lista-1.3486990",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Anitta", aliases: ["larissa", "girl from rio"] },
       { name: "Marília Mendonça", aliases: ["marilia mendonca", "marilia"] },
@@ -1449,6 +1524,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://gshow.globo.com/novelas/noticia/os-maiores-viloes-das-novelas-da-globo.ghtml",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Nazaré Tedesco", aliases: ["nazare tedesco", "nazare"] },
       { name: "Odete Roitman", aliases: ["odete roitman", "odete"] },
@@ -1469,6 +1545,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://pt.wikipedia.org/wiki/Categoria:Apresentadores_de_televis%C3%A3o_do_Brasil",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Silvio Santos", aliases: ["silvio", "senor abravanel"] },
       { name: "Faustão", aliases: ["faustao", "fausto silva"] },
@@ -1489,6 +1566,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://pt.wikipedia.org/wiki/Categoria:Humoristas_do_Brasil",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Renato Aragão", aliases: ["renato aragao", "didi", "didi moco"] },
       { name: "Chico Anysio", aliases: ["chico anisio"] },
@@ -1509,6 +1587,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://pt.wikipedia.org/wiki/Lista_de_programas_de_televis%C3%A3o_do_Brasil",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Big Brother Brasil", aliases: ["bbb"] },
       { name: "Jornal Nacional", aliases: ["jn"] },
@@ -1529,6 +1608,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://pt.wikipedia.org/wiki/Categoria:Desenhos_animados",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Bob Esponja", aliases: ["spongebob", "bob esponja calca quadrada"] },
       { name: "Dragon Ball Z", aliases: ["dragon ball", "dbz"] },
@@ -1549,6 +1629,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://pt.wikipedia.org/wiki/Turma_da_M%C3%B4nica",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Mônica", aliases: ["monica"] },
       { name: "Cebolinha", aliases: ["cebolinha"] },
@@ -1569,6 +1650,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://pt.wikipedia.org/wiki/Categoria:Atores_do_Brasil",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Fernanda Montenegro", aliases: ["fernanda montenegro"] },
       { name: "Tony Ramos", aliases: ["tony ramos"] },
@@ -1589,6 +1671,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "seguidores no Instagram",
     source: "https://www.otempo.com.br/entretenimento/2026/5/25/quem-sao-os-brasileiros-mais-seguidos-no-instagram-virginia-fonseca-sobe-no-ranking",
     verifiedAt: "2026-07-06",
+    validade: "mensal",
     items: [
       { name: "Neymar", aliases: ["neymar jr", "neymar junior", "ney"], value: "233 mi" },
       { name: "Ronaldinho Gaúcho", aliases: ["ronaldinho", "r10", "gaucho"], value: "77,4 mi" },
@@ -1609,6 +1692,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "população",
     source: "https://pt.wikipedia.org/wiki/Lista_de_unidades_federativas_do_Brasil_por_popula%C3%A7%C3%A3o",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Bahia", aliases: ["ba"], value: "14,9 mi" },
       { name: "Pernambuco", aliases: ["pe"], value: "9,6 mi" },
@@ -1629,6 +1713,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "população",
     source: "https://pt.wikipedia.org/wiki/Lista_de_capitais_do_Brasil_por_popula%C3%A7%C3%A3o",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "São Paulo", aliases: ["sp", "sao paulo"], value: "11,9 mi" },
       { name: "Rio de Janeiro", aliases: ["rio", "rj"], value: "6,7 mi" },
@@ -1649,6 +1734,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://pt.wikipedia.org/wiki/Cidades_hist%C3%B3ricas_do_Brasil",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Ouro Preto", aliases: ["vila rica"] },
       { name: "Paraty", aliases: ["parati"] },
@@ -1669,6 +1755,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.tasteatlas.com/50-most-popular-dishes-in-brazil",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Feijoada", aliases: ["feijoada completa"] },
       { name: "Moqueca", aliases: ["moqueca capixaba", "moqueca baiana"] },
@@ -1689,6 +1776,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://pt.wikipedia.org/wiki/Festa_junina",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Pamonha", aliases: ["pamonhas"] },
       { name: "Canjica", aliases: ["mungunza", "munguza"] },
@@ -1709,6 +1797,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://pt.wikipedia.org/wiki/Fruticultura_no_Brasil",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Açaí", aliases: ["acai"] },
       { name: "Goiaba", aliases: ["guava"] },
@@ -1729,6 +1818,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.uol.com.br/nossa/listas/bebidas-tipicas-do-brasil.htm",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Caipirinha", aliases: ["caipira", "caipa"] },
       { name: "Guaraná", aliases: ["guarana"] },
@@ -1749,6 +1839,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://pt.wikipedia.org/wiki/G%C3%ADria",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Mano", aliases: ["mano velho"] },
       { name: "Beleza", aliases: ["blz"] },
@@ -1769,6 +1860,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.melhoresdestinos.com.br/melhores-praias-do-nordeste.html",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Porto de Galinhas", aliases: ["galinhas"] },
       { name: "Jericoacoara", aliases: ["jeri"] },
@@ -1789,6 +1881,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://pt.wikipedia.org/wiki/Cultura_do_Brasil",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Carnaval", aliases: ["carnival"] },
       { name: "Festa Junina", aliases: ["festa junina", "sao joao", "arraia"] },
@@ -1809,6 +1902,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://portalpopnoticias.com.br/coluna/confira-os-principais-artistas-do-axe-music-que-marcaram-a-historia-do-genero/",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Ivete Sangalo", aliases: ["ivete", "veveta"] },
       { name: "Daniela Mercury", aliases: ["daniela"] },
@@ -1829,6 +1923,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "títulos",
     source: "https://en.wikipedia.org/wiki/FIFA_World_Cup",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Brasil", aliases: ["brazil", "selecao"], value: "5 títulos" },
       { name: "Alemanha", aliases: ["germany", "alemanha ocidental"], value: "4 títulos" },
@@ -1849,6 +1944,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://pt.wikipedia.org/wiki/Sele%C3%A7%C3%A3o_Brasileira_de_Futebol",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Pelé", aliases: ["pele", "rei"], value: "3 Copas do Mundo" },
       { name: "Ronaldo", aliases: ["ronaldo fenomeno", "r9", "fenomeno"], value: "Copa 2002, artilheiro" },
@@ -1869,6 +1965,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_UEFA_Champions_League_winning_managers",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Pep Guardiola", aliases: ["guardiola", "pep"], value: "3 Champions League" },
       { name: "José Mourinho", aliases: ["jose mourinho", "mourinho", "mou"], value: "2 Champions League" },
@@ -1889,6 +1986,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "capacidade",
     source: "https://pt.wikipedia.org/wiki/Lista_dos_maiores_est%C3%A1dios_de_futebol_do_Brasil",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Maracanã", aliases: ["maracana", "maraca"], value: "78.838" },
       { name: "Mané Garrincha", aliases: ["mane garrincha", "arena brb"], value: "72.788" },
@@ -1909,6 +2007,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "títulos mundiais",
     source: "https://en.wikipedia.org/wiki/List_of_Formula_One_World_Drivers%27_Champions",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Lewis Hamilton", aliases: ["hamilton"], value: "7 títulos" },
       { name: "Michael Schumacher", aliases: ["schumacher"], value: "7 títulos" },
@@ -1929,6 +2028,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "Grand Slams",
     source: "https://en.wikipedia.org/wiki/List_of_Grand_Slam_men%27s_singles_champions",
     verifiedAt: "2026-07-06",
+    validade: "trimestral",
     items: [
       { name: "Novak Djokovic", aliases: ["djokovic"], value: "24 títulos" },
       { name: "Serena Williams", aliases: ["serena"], value: "23 títulos" },
@@ -1949,6 +2049,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://olympics.com/en/sports/",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Futebol", aliases: ["football", "soccer"] },
       { name: "Atletismo", aliases: ["athletics", "track and field"] },
@@ -1969,6 +2070,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "ranking FIFA",
     source: "https://inside.fifa.com/fifa-world-ranking/men",
     verifiedAt: "2026-07-06",
+    validade: "trimestral",
     items: [
       { name: "Argentina", aliases: ["arg"], value: "1º" },
       { name: "Espanha", aliases: ["spain", "espana"], value: "2º" },
@@ -1989,6 +2091,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/Goalkeeper_(association_football)",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Lev Yashin", aliases: ["yashin", "aranha negra"], value: "único goleiro com Bola de Ouro" },
       { name: "Gianluigi Buffon", aliases: ["buffon", "gigi"], value: "Copa do Mundo 2006" },
@@ -2009,6 +2112,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "troféus",
     source: "https://en.wikipedia.org/wiki/Ballon_d%27Or",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Lionel Messi", aliases: ["messi"], value: "8 troféus" },
       { name: "Cristiano Ronaldo", aliases: ["cr7", "cristiano"], value: "5 troféus" },
@@ -2029,6 +2133,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_Harry_Potter_characters",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Harry Potter", aliases: ["harry"] },
       { name: "Hermione Granger", aliases: ["hermione"] },
@@ -2049,6 +2154,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/Avengers_(comics)",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Homem de Ferro", aliases: ["iron man", "tony stark", "homem-de-ferro"] },
       { name: "Homem-Aranha", aliases: ["spider-man", "peter parker", "homem aranha", "aranha"] },
@@ -2069,6 +2175,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_Star_Wars_films",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "O Império Contra-Ataca", aliases: ["imperio contra ataca", "empire strikes back", "star wars 5"] },
       { name: "Uma Nova Esperança", aliases: ["nova esperanca", "a new hope", "star wars 4", "guerra nas estrelas"] },
@@ -2089,6 +2196,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_Friends_and_Joey_characters",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Rachel", aliases: ["rachel green"] },
       { name: "Ross", aliases: ["ross geller"] },
@@ -2109,6 +2217,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_Game_of_Thrones_characters",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Daenerys Targaryen", aliases: ["daenerys", "khaleesi", "mãe dos dragões"] },
       { name: "Jon Snow", aliases: ["jon snow", "jon"] },
@@ -2129,6 +2238,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.forbes.com/sites/entertainment/article/best-rock-bands/",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "The Beatles", aliases: ["beatles", "os beatles"] },
       { name: "Rolling Stones", aliases: ["stones", "the rolling stones"] },
@@ -2149,6 +2259,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/Billboard%27s_Greatest_Pop_Stars",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Michael Jackson", aliases: ["mj", "michael", "rei do pop"] },
       { name: "Madonna", aliases: ["rainha do pop"] },
@@ -2169,6 +2280,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/Disney_Princess",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Elsa", aliases: ["frozen", "rainha elsa"] },
       { name: "Ariel", aliases: ["pequena sereia", "a pequena sereia"] },
@@ -2189,6 +2301,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_Pixar_films",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Toy Story" },
       { name: "Procurando Nemo", aliases: ["finding nemo", "procurando nemo"] },
@@ -2209,6 +2322,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_Dragon_Ball_characters",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Goku", aliases: ["kakaroto", "son goku"] },
       { name: "Vegeta", aliases: ["vegeta", "principe vegeta"] },
@@ -2229,6 +2343,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_Naruto_characters",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Naruto", aliases: ["naruto uzumaki"] },
       { name: "Sasuke", aliases: ["sasuke uchiha"] },
@@ -2249,6 +2364,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_One_Piece_characters",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Luffy", aliases: ["monkey d luffy", "chapeu de palha"] },
       { name: "Zoro", aliases: ["roronoa zoro", "zorro"] },
@@ -2269,6 +2385,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.pokemon.com/br/pokedex",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Pikachu", aliases: ["pikachu"] },
       { name: "Charizard", aliases: ["charizard"] },
@@ -2289,6 +2406,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_The_Simpsons_characters",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Homer Simpson", aliases: ["homer"] },
       { name: "Bart Simpson", aliases: ["bart"] },
@@ -2309,6 +2427,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_Stranger_Things_characters",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Eleven", aliases: ["onze", "eleven", "el"] },
       { name: "Dustin", aliases: ["dustin henderson"] },
@@ -2329,6 +2448,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.terra.com.br/vida-e-estilo/gastronomia/os-queijos-mais-consumidos-pelos-brasileiros",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Mussarela", aliases: ["mucarela", "muçarela", "mozzarella"] },
       { name: "Prato", aliases: ["queijo prato"] },
@@ -2349,6 +2469,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.mundodomarketing.com.br/marcas-de-biscoito-mais-lembradas-brasil/",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Oreo", aliases: ["orio"] },
       { name: "Passatempo", aliases: ["passa tempo"] },
@@ -2369,6 +2490,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.tudogostoso.com.br/materias/tipos-de-macarrao",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Espaguete", aliases: ["spaghetti", "espaguetti"] },
       { name: "Lasanha", aliases: ["lasagna", "lasanha"] },
@@ -2389,6 +2511,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.starbucks.com.br/menu",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Café Expresso", aliases: ["expresso", "espresso", "cafe expresso"] },
       { name: "Cappuccino", aliases: ["capuccino", "capuchino"] },
@@ -2409,6 +2532,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.uol.com.br/nossa/listas/os-petiscos-de-boteco-mais-pedidos-do-brasil.htm",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Batata Frita", aliases: ["fritas", "batata"] },
       { name: "Pastel", aliases: ["pasteis"] },
@@ -2429,6 +2553,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.tudogostoso.com.br/materias/temperos-e-especiarias",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Sal", aliases: ["salt"] },
       { name: "Alho", aliases: ["garlic"] },
@@ -2449,6 +2574,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.abip.org.br/site/os-paes-mais-consumidos-pelos-brasileiros/",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Pão Francês", aliases: ["pao frances", "paozinho", "pao de sal", "cacetinho"] },
       { name: "Pão de Queijo", aliases: ["pao de queijo"] },
@@ -2469,6 +2595,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.uol.com.br/nossa/listas/os-cortes-de-carne-mais-populares-no-churrasco.htm",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Picanha", aliases: ["picanya"] },
       { name: "Costela", aliases: ["ribs", "costela bovina"] },
@@ -2489,6 +2616,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.terra.com.br/economia/as-marcas-de-cerveja-mais-vendidas-do-brasil",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Skol" },
       { name: "Brahma" },
@@ -2509,6 +2637,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "população",
     source: "https://pt.wikipedia.org/wiki/Lista_de_pa%C3%ADses_da_Am%C3%A9rica_do_Sul_por_popula%C3%A7%C3%A3o",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Brasil", aliases: ["brazil"], value: "213 mi" },
       { name: "Colômbia", aliases: ["colombia"], value: "53 mi" },
@@ -2529,6 +2658,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "população",
     source: "https://www.worldometers.info/population/europe/",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Rússia", aliases: ["russia"], value: "144 mi" },
       { name: "Alemanha", aliases: ["germany"], value: "84 mi" },
@@ -2549,6 +2679,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "país",
     source: "https://pt.wikipedia.org/wiki/Anexo:Lista_de_capitais_da_Europa",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Paris", value: "França" },
       { name: "Londres", aliases: ["london"], value: "Reino Unido" },
@@ -2569,6 +2700,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "país",
     source: "https://pt.wikipedia.org/wiki/Sete_maravilhas_do_mundo_moderno",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Muralha da China", aliases: ["great wall", "muralha"], value: "China" },
       { name: "Cristo Redentor", aliases: ["cristo"], value: "Brasil" },
@@ -2589,6 +2721,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "área",
     source: "https://en.wikipedia.org/wiki/Ocean",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Oceano Pacífico", aliases: ["pacifico", "pacific"], value: "165 mi km²" },
       { name: "Oceano Atlântico", aliases: ["atlantico", "atlantic"], value: "106 mi km²" },
@@ -2609,6 +2742,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "PIB",
     source: "https://pt.wikipedia.org/wiki/Lista_de_pa%C3%ADses_por_PIB_nominal",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Estados Unidos", aliases: ["eua", "usa"], value: "US$ 30,5 tri" },
       { name: "China", value: "US$ 19,2 tri" },
@@ -2629,6 +2763,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_most-visited_tourist_attractions",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Torre Eiffel", aliases: ["eiffel", "eiffel tower"] },
       { name: "Muralha da China", aliases: ["great wall", "muralha"] },
@@ -2649,6 +2784,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.euromonitor.com/article/top-100-city-destinations-index-2025-driving-growth-and-innovation",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Paris" },
       { name: "Londres", aliases: ["london"] },
@@ -2669,6 +2805,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "população",
     source: "https://www.worldometers.info/population/asia/",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Índia", aliases: ["india"], value: "1,46 bi" },
       { name: "China", value: "1,42 bi" },
@@ -2689,6 +2826,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "população",
     source: "https://www.worldometers.info/population/africa/",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Nigéria", aliases: ["nigeria"], value: "237 mi" },
       { name: "Etiópia", aliases: ["etiopia", "ethiopia"], value: "135 mi" },
@@ -2709,6 +2847,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.akc.org/most-popular-breeds/",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Labrador", aliases: ["labrador retriever"] },
       { name: "Golden Retriever", aliases: ["golden"] },
@@ -2729,6 +2868,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://cfa.org/cfa-news-press/annual-breed-stats/",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Persa", aliases: ["persian", "gato persa"] },
       { name: "Siamês", aliases: ["siames", "siamese"] },
@@ -2749,6 +2889,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_dinosaur_genera",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Tiranossauro Rex", aliases: ["t-rex", "t rex", "trex", "tiranossauro"] },
       { name: "Velociraptor", aliases: ["raptor", "velociraptor"] },
@@ -2769,6 +2910,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/African_bush_savanna",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Leão", aliases: ["leao", "lion"] },
       { name: "Elefante", aliases: ["elephant", "elefante africano"] },
@@ -2789,6 +2931,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.wikiaves.com.br/",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Arara-azul", aliases: ["arara azul", "arara"] },
       { name: "Tucano", aliases: ["toucan", "tucanuçu"] },
@@ -2809,6 +2952,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://oceana.org/marine-life/",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Tubarão", aliases: ["tubarao", "shark"] },
       { name: "Baleia", aliases: ["whale"] },
@@ -2829,6 +2973,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/Snake",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Sucuri", aliases: ["anaconda", "cobra sucuri"] },
       { name: "Naja", aliases: ["cobra naja", "cobra"] },
@@ -2849,6 +2994,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.iucnredlist.org/",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Panda", aliases: ["panda gigante", "urso panda"] },
       { name: "Tigre", aliases: ["tiger"] },
@@ -2869,6 +3015,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/Insect",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Formiga", aliases: ["ant"] },
       { name: "Mosquito", aliases: ["pernilongo", "muriçoca"] },
@@ -2889,6 +3036,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/Livestock",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Vaca", aliases: ["cow", "boi", "gado"] },
       { name: "Galinha", aliases: ["chicken", "galinhas"] },
@@ -2909,6 +3057,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "ativos totais",
     source: "https://pt.wikipedia.org/wiki/Lista_dos_maiores_bancos_do_Brasil",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Itaú Unibanco", aliases: ["itau", "itau unibanco"], value: "R$ 3,01 tri" },
       { name: "Banco do Brasil", aliases: ["bb"], value: "R$ 2,49 tri" },
@@ -2929,6 +3078,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "clientes",
     source: "https://www.nubank.com.br/relatorio-de-investidores/",
     verifiedAt: "2026-07-06",
+    validade: "trimestral",
     items: [
       { name: "Nubank", aliases: ["nu", "roxinho"], value: "105 mi clientes" },
       { name: "Mercado Pago", aliases: ["mercadopago", "mp"], value: "50 mi clientes" },
@@ -2949,6 +3099,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/Luxury_vehicle",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Ferrari" },
       { name: "Lamborghini", aliases: ["lambo"] },
@@ -2969,6 +3120,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_motorcycle_manufacturers",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Honda" },
       { name: "Yamaha" },
@@ -2989,6 +3141,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.abras.com.br/dados-ranking-2025",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Carrefour Brasil", aliases: ["carrefour", "atacadao"], value: "R$ 120,6 bi" },
       { name: "Assaí Atacadista", aliases: ["assai"], value: "R$ 80,6 bi" },
@@ -3009,6 +3162,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://pt.wikipedia.org/wiki/Com%C3%A9rcio_varejista_no_Brasil",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Mercado Livre", aliases: ["mercadolivre", "meli", "mercado livre"] },
       { name: "Magazine Luiza", aliases: ["magalu", "magazine luiza"] },
@@ -3029,6 +3183,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_best-selling_video_game_franchises",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Mario", aliases: ["super mario"] },
       { name: "Pokémon", aliases: ["pokemon"] },
@@ -3049,6 +3204,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.interbrand.com/best-global-brands/",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Apple", aliases: ["iphone", "maça", "maca"] },
       { name: "Samsung", aliases: ["samsung"] },
@@ -3069,6 +3225,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://pt.wikipedia.org/wiki/Fast_food",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "McDonald's", aliases: ["mcdonalds", "mc donalds", "meki"] },
       { name: "Burger King", aliases: ["bk"] },
@@ -3089,6 +3246,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://abradilan.com.br/mercado/ranking-abrafarma-grandes-redes-faturaram-r1185-bi-em-2025/",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "RD Saúde (Raia Drogasil)", aliases: ["rd saude", "raia drogasil", "drogasil", "droga raia", "raia"], value: "3.547 lojas" },
       { name: "Grupo DPSP", aliases: ["dpsp", "drogaria sao paulo", "drogarias pacheco", "pacheco"] },
@@ -3109,6 +3267,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.billboard.com/lists/best-rappers-all-time/",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Eminem", aliases: ["slim shady", "marshall mathers"] },
       { name: "Tupac", aliases: ["2pac", "tupac shakur"] },
@@ -3129,6 +3288,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://djmag.com/top100djs",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "David Guetta", aliases: ["guetta"] },
       { name: "Martin Garrix", aliases: ["garrix"] },
@@ -3149,6 +3309,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/100_Greatest_Artists_of_Rock_%26_Roll",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Elvis Presley", aliases: ["elvis", "rei do rock"] },
       { name: "Freddie Mercury", aliases: ["freddie", "mercury"] },
@@ -3169,6 +3330,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.imdb.com/list/ls058726293/",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Se Beber, Não Case", aliases: ["se beber nao case", "the hangover", "ressaca"] },
       { name: "As Branquelas", aliases: ["white chicks"] },
@@ -3189,6 +3351,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.imdb.com/list/ls009669553/",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Velozes e Furiosos", aliases: ["velozes e furiosos", "fast and furious", "fast furious"] },
       { name: "Matrix", aliases: ["the matrix"] },
@@ -3209,6 +3372,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_DC_Comics_characters",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Batman", aliases: ["bruce wayne", "o morcego"] },
       { name: "Superman", aliases: ["clark kent", "super-homem", "super homem"] },
@@ -3229,6 +3393,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.ign.com/articles/the-top-100-videogame-villains",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Bowser", aliases: ["king koopa", "koopa"] },
       { name: "Ganondorf", aliases: ["ganon"] },
@@ -3249,6 +3414,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://www.mariowiki.com/List_of_characters",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Mario", aliases: ["super mario"] },
       { name: "Luigi", aliases: ["luigi bros"] },
@@ -3269,6 +3435,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_best-selling_board_games",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Banco Imobiliário", aliases: ["banco imobiliario", "monopoly", "monopólio"] },
       { name: "Xadrez", aliases: ["chess"] },
@@ -3289,6 +3456,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://en.wikipedia.org/wiki/List_of_most-played_mobile_games_by_player_count",
     verifiedAt: "2026-07-06",
+    validade: "anual",
     items: [
       { name: "Free Fire", aliases: ["garena free fire", "ff"] },
       { name: "Candy Crush", aliases: ["candy crush saga"] },
@@ -3309,6 +3477,7 @@ export const top10Library: Top10List[] = [
     valueLabel: "popularidade",
     source: "https://pt.wikipedia.org/wiki/Chaves",
     verifiedAt: "2026-07-06",
+    validade: "nunca",
     items: [
       { name: "Chaves", aliases: ["el chavo", "chavo del ocho"] },
       { name: "Seu Madruga", aliases: ["madruga", "don ramon", "don ramón"] },
