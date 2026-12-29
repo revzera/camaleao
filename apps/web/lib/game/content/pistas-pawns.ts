@@ -6,6 +6,8 @@ export const PAWNS = {
   'peter-pan': 'Peter Pan', 'capitao-gancho': 'Capitão Gancho', 'chapeuzinho-vermelho': 'Chapeuzinho', cinderela: 'Cinderela',
   'branca-de-neve': 'Branca de Neve', rapunzel: 'Rapunzel', 'robin-hood': 'Robin Hood', 'rei-arthur': 'Rei Arthur',
   'dom-quixote': 'Dom Quixote', dorothy: 'Dorothy', medusa: 'Medusa', 'papai-noel': 'Papai Noel',
+  mumia: 'Múmia', zeus: 'Zeus', thor: 'Thor', 'sun-wukong': 'Sun Wukong', 'gato-de-botas': 'Gato de Botas',
+  'pequena-sereia': 'Pequena Sereia', genio: 'Gênio', bela: 'Bela', fera: 'Fera', 'chapeleiro-maluco': 'Chapeleiro Maluco', 'rainha-de-copas': 'Rainha de Copas',
 } as const
 export type PawnId = keyof typeof PAWNS
 export const PAWN_IDS = Object.keys(PAWNS) as [PawnId, ...PawnId[]]

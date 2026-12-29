@@ -3,7 +3,7 @@
 import { Pencil } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Sheet } from '@/components/ui/sheet'
-import { FACE_GROUPS, faceUrl } from '@/lib/game/content/player-faces'
+import { PLAYER_FACES, faceName, faceUrl } from '@/lib/game/content/player-faces'
 
 export function FacePicker({ open, onClose, color, value, onChange }: {
   open: boolean
@@ -13,37 +13,19 @@ export function FacePicker({ open, onClose, color, value, onChange }: {
   onChange: (face: string) => void
 }) {
   return (
-    <Sheet open={open} onClose={onClose} title="Escolha seu rosto">
-      {/* As imagens só entram quando a gaveta abre: são 48 arquivos. */}
-      {open && FACE_GROUPS.map((group, g) => (
-        <section key={group.name} style={{ marginBottom: 22 }}>
-          <h3 className="cml-label">{group.name}</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
-            {group.faces.map((face, i) => {
-              const on = face === value
-              return (
-                <button
-                  key={face}
-                  type="button"
-                  aria-label={`${group.name} ${i + 1}`}
-                  aria-pressed={on}
-                  onClick={() => { onChange(face); onClose() }}
-                  style={{
-                    aspectRatio: '1', padding: 0, overflow: 'hidden', cursor: 'pointer',
-                    background: color, border: 'var(--edge)', borderRadius: '32%',
-                    boxShadow: on
-                      ? '0 0 0 3px var(--color-paper), 0 0 0 6px var(--color-ink)'
-                      : '3px 3px 0 var(--color-shadow-ink)',
-                  }}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element -- SVG pequeno e estático */}
-                  <img src={faceUrl(face)} alt="" loading={g > 1 ? 'lazy' : undefined} style={{ width: '100%', height: '100%', display: 'block' }} />
-                </button>
-              )
-            })}
-          </div>
-        </section>
-      ))}
+    <Sheet open={open} onClose={onClose} title="Escolha seu personagem">
+      {/* As imagens só entram quando a gaveta abre: um arquivo por personagem. */}
+      {open && (
+        <div className="face-grid">
+          {PLAYER_FACES.map((face) => (
+            <button key={face} type="button" aria-pressed={face === value} onClick={() => { onChange(face); onClose() }}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- SVG pequeno e estático */}
+              <img src={faceUrl(face)} alt="" style={{ background: color }} />
+              {faceName(face)}
+            </button>
+          ))}
+        </div>
+      )}
     </Sheet>
   )
 }
@@ -60,7 +42,7 @@ export function FaceButton({ nick, color, face, size, onClick }: {
     <button
       type="button"
       onClick={onClick}
-      aria-label="Trocar rosto"
+      aria-label="Trocar personagem"
       style={{ position: 'relative', flexShrink: 0, padding: 0, background: 'none', border: 'none', cursor: 'pointer', lineHeight: 0 }}
     >
       <Avatar nick={nick || '?'} color={color} face={face} size={size} tilt={-4} />

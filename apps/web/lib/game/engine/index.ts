@@ -1,3 +1,4 @@
+import { faceOf } from '../content/player-faces'
 import { prisma } from '@/lib/db/prisma'
 import { Prisma } from '@/lib/db/generated/client'
 import { getMode } from '../modes'
@@ -307,7 +308,7 @@ export async function startGame(roomCode: string, hostPlayerId: string, config: 
   }
 
   const ctx: SetupContext = {
-    players: room.players.map((p) => ({ id: p.id, isHost: p.isHost })),
+    players: room.players.map((p) => ({ id: p.id, isHost: p.isHost, face: faceOf(p) })),
     config: config as unknown as Record<string, unknown>,
     contentSource: config.contentSource,
     sessionMode: room.sessionMode,

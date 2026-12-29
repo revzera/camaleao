@@ -400,6 +400,16 @@ async function next(ctx: ModeActionContext, snap: PistasSnap): Promise<PistasRes
 }
 
 /** Troca o boneco a qualquer hora. É só enfeite, então não depende da pista atual. */
+/** O boneco é o avatar da pessoa. Avatar repetido: o segundo ganha um que sobrou. */
+export function dealPawns(players: SetupContext['players']): Record<string, PawnId> {
+  const dealt: Record<string, PawnId> = {}
+  const free = new Set(PAWN_IDS)
+  for (const { id, face } of players) if (free.delete(face as PawnId)) dealt[id] = face as PawnId
+  const spare = shuffled([...free])
+  players.filter((p) => !dealt[p.id]).forEach((p, i) => { dealt[p.id] = spare.length ? spare[i % spare.length] : PAWN_IDS[i % PAWN_IDS.length] })
+  return dealt
+}
+
 async function pawn(ctx: ModeActionContext, snap: PistasSnap): Promise<PistasResult> {
   const wanted = ctx.args.pawn as PawnId
   if (!PAWN_IDS.includes(wanted)) throw new Error('Boneco desconhecido')
@@ -559,7 +569,7 @@ export const pistasMode: GameMode = {
     const powers = pistasPowers !== false
     const drawn = drawCard((ctx.roomConfig.pisUsedCardIds as string[] | undefined) ?? [], ctx.memory)
 
-    const pawns = shuffled(PAWN_IDS)
+    const pawns = dealPawns(ctx.players)
 
     const snap: PistasSnap = {
       pisGuessRule: pistasGuess === 'livre' ? 'livre' : 'vez',
@@ -584,7 +594,7 @@ export const pistasMode: GameMode = {
       pisFreezeNext: [],
       pisPowerLog: [],
       pisVoided: null,
-      pisPawns: Object.fromEntries(order.map((id, i) => [id, pawns[i % pawns.length]])),
+      pisPawns: pawns,
     }
     return {
       assignments: ctx.players.map((p) => ({ playerId: p.id, role: 'player', isDealer: false, secret: {} })),

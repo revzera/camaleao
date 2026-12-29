@@ -3,9 +3,9 @@ import { z } from 'zod'
 import { getPlayerId } from '@/lib/session'
 import { prisma } from '@/lib/db/prisma'
 import { getRoomChannel } from '@/lib/realtime/server'
-import { PLAYER_FACES } from '@/lib/game/content/player-faces'
+import { isFace } from '@/lib/game/content/player-faces'
 
-const bodySchema = z.object({ face: z.string().refine((f) => PLAYER_FACES.includes(f)) })
+const bodySchema = z.object({ face: z.string().refine(isFace) })
 
 /** Troca o próprio rosto. */
 export async function POST(

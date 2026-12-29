@@ -41,11 +41,6 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@dicebear/adventurer": "9.4.2",
-    "@dicebear/big-smile": "9.4.2",
-    "@dicebear/core": "9.4.2",
-    "@dicebear/fun-emoji": "9.4.2",
-    "@dicebear/micah": "9.4.2",
     "@playwright/test": "1.60.0",
     "@tailwindcss/postcss": "^4",
     "@testing-library/jest-dom": "^6.9.1",

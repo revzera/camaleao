@@ -15,7 +15,7 @@ describe('JoinForm', () => {
     refresh.mockClear()
     vi.stubGlobal('fetch', vi.fn())
     localStorage.clear()
-    localStorage.setItem('cml-face', 'micah-05')
+    localStorage.setItem('cml-face', 'boto')
   })
 
   it('renderiza o código da sala e o campo de nome', () => {
@@ -72,7 +72,7 @@ describe('JoinForm', () => {
         '/api/rooms/AB12/join',
         expect.objectContaining({
           method: 'POST',
-          body: JSON.stringify({ nick: 'Zeca', color: PLAYER_COLORS[0], face: 'micah-05' }),
+          body: JSON.stringify({ nick: 'Zeca', color: PLAYER_COLORS[0], face: 'boto' }),
         })
       )
     })

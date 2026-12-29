@@ -5,7 +5,7 @@ import { Suspense } from 'react'
 import { LobbyRealtime } from '@/components/lobby/lobby-realtime'
 import { PLAYER_COLORS } from '@/lib/game/content/player-colors'
 
-const FACES = ['micah-01', 'adv-10', 'emoji-02', 'smile-06', null, 'micah-06', 'adv-05', 'smile-03', 'micah-10', 'emoji-01']
+const FACES = ['saci', 'iara', 'dracula', 'medusa', null, 'boto', 'cinderela', 'lobisomem', 'pinoquio', 'curupira']
 const NICKS = ['Ricardo', 'Bia', 'Caio', 'Duda', 'Enzo', 'Fê', 'Gil', 'Hugo', 'Iara', 'João', 'Maria Eduarda', 'Kaká', 'Lu', 'Nando', 'Otávio', 'Pri', 'Rafa', 'Sofia', 'Tati', 'Vitor']
 
 /** Lobby com gente de mentira: /dev/lobby?n=6&host=1 (n = pessoas, host = 0 ou 1). */
