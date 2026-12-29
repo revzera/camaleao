@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useState } from 'react'
-import { defaultFace, faceUrl, isLooseHead } from '@/lib/game/content/player-faces'
+import { defaultFace, faceUrl } from '@/lib/game/content/player-faces'
 import { useChosenFace } from './player-faces'
 import { textOn } from './text-on'
 
@@ -16,7 +16,7 @@ interface AvatarProps {
   connected?: boolean
   ring?: boolean
   shadow?: boolean
-  /** Sempre com o fundo na cor da pessoa. Pra rosto que aparece sem o nome. */
+  /** Nada passa do círculo. Pra fileira de rostos e lugar apertado. */
   disc?: boolean
   /** Rosto da galeria. Sem isto, vale o que a pessoa escolheu na sala. */
   face?: string
@@ -44,8 +44,8 @@ export function Avatar({
   }, [])
   const showFace = src !== null && loadedSrc === src
   const initial = nick[0]?.toUpperCase() ?? '?'
-  // Cabeça inteira aparece solta na mesa; busto precisa do círculo na cor da pessoa.
-  const loose = showFace && !disc && isLooseHead(faceId)
+  // O círculo é sempre da cor da pessoa. Solto na mesa, o chapéu passa dele.
+  const loose = showFace && !disc
   const fontSize = Math.round(size * 0.42)
 
   return (
@@ -55,7 +55,7 @@ export function Avatar({
           width: size,
           height: size,
           borderRadius: '50%',
-          background: loose ? 'transparent' : color,
+          background: color,
           boxShadow: ring ? '0 0 0 3px #fff' : undefined,
           filter: loose && shadow ? 'drop-shadow(0 3px 4px rgb(0 0 0 / 0.25))' : undefined,
           display: 'flex',

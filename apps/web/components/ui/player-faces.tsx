@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
+import { isFace } from '@/lib/game/content/player-faces'
 
 interface FaceOwner { nick: string; color: string; face?: string | null }
 
@@ -11,7 +12,7 @@ const keyOf = (nick: string, color: string) => `${color}|${nick}`
  *  que repassar isso. */
 export function PlayerFaces({ players, children }: { players: FaceOwner[]; children: ReactNode }) {
   const faces = useMemo(
-    () => new Map(players.filter((p) => p.face).map((p) => [keyOf(p.nick, p.color), p.face!])),
+    () => new Map(players.flatMap((p) => (isFace(p.face) ? [[keyOf(p.nick, p.color), p.face] as const] : []))),
     [players],
   )
   return <FacesContext.Provider value={faces}>{children}</FacesContext.Provider>

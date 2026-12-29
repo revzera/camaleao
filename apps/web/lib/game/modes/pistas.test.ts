@@ -3,7 +3,7 @@ import type { ModeRuntimeHelpers } from '../types'
 import { pistasCards } from '../content/library/pistas'
 import { PAWN_IDS } from '../content/pistas-pawns'
 import { EMPTY_MEMORY } from '../content/draw'
-import { pistasMode, type PistasResult, type PistasState } from './pistas'
+import { dealPawns, pistasMode, type PistasResult, type PistasState } from './pistas'
 import type { Power } from './pistas-rules'
 
 type Snap = Record<string, unknown>
@@ -491,5 +491,21 @@ describe('bonecos', () => {
     await t.leave('b')
     await t.act('c', 'pawn', { pawn: free })
     expect(t.pub.pawns.c).toBe(free)
+  })
+})
+
+describe('boneco de cada um', () => {
+  const people = (...faces: string[]) => faces.map((face, i) => ({ id: `p${i}`, isHost: i === 0, face }))
+
+  it('começa com o personagem do avatar, e repetido ganha um livre', () => {
+    const dealt = dealPawns(people('saci', 'iara', 'saci'))
+    expect(dealt).toMatchObject({ p0: 'saci', p1: 'iara' })
+    expect(PAWN_IDS).toContain(dealt.p2)
+    expect(['saci', 'iara']).not.toContain(dealt.p2)
+  })
+
+  it('com mais gente que personagem, todo mundo tem um', () => {
+    const dealt = dealPawns(people(...Array.from({ length: 36 }, (_, i) => PAWN_IDS[i % PAWN_IDS.length])))
+    expect(Object.values(dealt).filter((id) => PAWN_IDS.includes(id))).toHaveLength(36)
   })
 })

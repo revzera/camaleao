@@ -47,7 +47,7 @@ export interface ModeConfigField {
 }
 
 export interface SetupContext {
-  players: { id: string; isHost: boolean }[]
+  players: { id: string; isHost: boolean; /** Personagem do avatar. */ face?: string }[]
   config: Record<string, unknown>
   contentSource: ContentSourceType
   /** 'local' (presencial) ou 'online'. */

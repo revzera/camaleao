@@ -23,7 +23,7 @@ export default function PageError({ reset }: { error: Error; reset: () => void }
 
   return (
     <Table as="main" style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24, textAlign: 'center' }}>
-      <Avatar nick="perdido" face="micah-10" color="#F4B53F" size={120} tilt={-5} />
+      <Avatar nick="perdido" face="sherlock-holmes" color="#F4B53F" size={120} tilt={-5} />
       <h1 className="phase-title">A conexão caiu</h1>
       <p className="phase-lead" role="status">Nada se perdeu. Tentando voltar pro jogo…</p>
       <button type="button" className="cml-btn cml-btn--accent" onClick={retry}>Tentar agora</button>

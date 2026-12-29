@@ -1,24 +1,19 @@
-// Arquivos em public/faces, gerados por scripts/generate-faces.mjs.
-const ids = (set: string) => Array.from({ length: 12 }, (_, i) => `${set}-${String(i + 1).padStart(2, '0')}`)
+import { PAWNS, PAWN_IDS } from './pistas-pawns'
 
-export const FACE_GROUPS = [
-  { name: 'Sorrisões', faces: ids('smile') },
-  { name: 'Emojis', faces: ids('emoji') },
-  { name: 'Retratos', faces: ids('micah') },
-  { name: 'Desenho animado', faces: ids('adv') },
-]
+// O avatar é um dos personagens do jogo. Arquivos em public/faces, gerados por
+// scripts/generate-personagens.mjs junto com o boneco do Pistas.
+export const PLAYER_FACES: readonly string[] = PAWN_IDS
 
-export const PLAYER_FACES = FACE_GROUPS.flatMap((g) => g.faces)
-
-/** Cabeças desenhadas inteiras ficam boas soltas; as outras precisam do círculo. */
-export const isLooseHead = (face: string) => /^smile-/.test(face)
-
+export const isFace = (face: string | null | undefined): face is keyof typeof PAWNS => !!face && Object.hasOwn(PAWNS, face)
+export const faceName = (face: string) => (isFace(face) ? PAWNS[face] : '')
 export const faceUrl = (face: string) => `/faces/${face}.svg`
 
-/** Quem não escolheu ganha um sorrisão pelo nome: igual em todos os celulares. */
-export function defaultFace(nick: string): string {
+/** Quem não escolheu ganha um pelo nome: igual em todos os celulares. */
+export function defaultFace(nick: string) {
   let hash = 0
   for (const ch of nick.trim().toLowerCase()) hash = (hash * 31 + ch.codePointAt(0)!) >>> 0
-  const heads = FACE_GROUPS[0].faces
-  return heads[hash % heads.length]
+  return PAWN_IDS[hash % PAWN_IDS.length]
 }
+
+/** O rosto de verdade de alguém. Sala antiga pode ter um que saiu da galeria. */
+export const faceOf = (p: { nick: string; face?: string | null }) => (isFace(p.face) ? p.face : defaultFace(p.nick))

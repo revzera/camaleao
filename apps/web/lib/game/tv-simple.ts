@@ -16,7 +16,7 @@ import { medidaRoundMs } from '@/components/tv/na-medida-timing'
 import { roundOf } from '@/components/tv/round-of'
 import { voteGroups } from '@/components/tv/vote-groups'
 import { textOn } from '@/components/ui/text-on'
-import { defaultFace, faceUrl } from './content/player-faces'
+import { faceOf, faceUrl } from './content/player-faces'
 import { PISTAS_THEMES } from './content/library/pistas/card'
 import { lookOf } from './modes/look'
 import { top10Reason } from './modes/top10-reason'
@@ -63,7 +63,7 @@ const safeColor = (color: string) => (/^#[0-9a-f]{3,8}$/i.test(color) ? color : 
 
 export function face(p: Person, size: number): Html {
   const color = safeColor(p.color)
-  return html`<img class="rosto" src="${faceUrl(p.face ?? defaultFace(p.nick))}" alt="" style="width:${size}rem;height:${size}rem;background:${color}">`
+  return html`<img class="rosto" src="${faceUrl(faceOf(p))}" alt="" style="width:${size}rem;height:${size}rem;background:${color}">`
 }
 export const chip = (p: Person, size: number, extra?: Part) => {
   const color = safeColor(p.color)
@@ -178,7 +178,7 @@ function board(pistas: PistasState, people: Person[]): Html {
     return { p, y: s.y, x: s.x, size: UNIT * k * 1.35 * s.scale }
   }).sort((a, b) => a.y - b.y)
   return html`<div class="casa" style="width:${W.toFixed(2)}rem;height:${H}rem"><img alt="" src="${image.replace('.webp', '.jpg')}">${pawns.map(({ p, x, y, size }) =>
-    html`<img class="rosto peao" alt="${p.nick}" src="${faceUrl(p.face ?? defaultFace(p.nick))}" style="width:${size.toFixed(2)}rem;height:${size.toFixed(2)}rem;left:${(x * k - size / 2).toFixed(2)}rem;top:${(y * k - size).toFixed(2)}rem;background:${safeColor(p.color)}">`)}</div>`
+    html`<img class="rosto peao" alt="${p.nick}" src="${faceUrl(faceOf(p))}" style="width:${size.toFixed(2)}rem;height:${size.toFixed(2)}rem;left:${(x * k - size / 2).toFixed(2)}rem;top:${(y * k - size).toFixed(2)}rem;background:${safeColor(p.color)}">`)}</div>`
 }
 
 const houses = (n: number) => `${n} ${n === 1 ? 'casa' : 'casas'}`
@@ -410,7 +410,7 @@ ${needles.map((n) => {
     const one = (f: { index: number; radius: number }, big: number) => {
       const p = people[f.index]
       const s = spot(n.value, f.radius)
-      return html`<img class="rosto peao" alt="${p.nick}" src="${faceUrl(p.face ?? defaultFace(p.nick))}" style="${at(s.x, s.y, big)};background:${safeColor(p.color)}">`
+      return html`<img class="rosto peao" alt="${p.nick}" src="${faceUrl(faceOf(p))}" style="${at(s.x, s.y, big)};background:${safeColor(p.color)}">`
     }
     return html`${n.pile.map((f) => one(f, size * 0.64))}${n.faces.map((f) => one(f, size))}`
   })}

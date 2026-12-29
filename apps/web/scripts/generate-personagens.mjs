@@ -1,6 +1,7 @@
-// Gera public/personagens/*.svg (carta do Quem Sou Eu?) e
-// public/personagens/peca/*.svg (boneco e topo da base, fundo transparente).
-// Os dois saem do mesmo desenho: mexa aqui e rode
+// Gera public/personagens/*.svg (carta do Quem Sou Eu?),
+// public/personagens/peca/*.svg (boneco e topo da base, fundo transparente) e
+// public/faces/*.svg (o avatar: do peito pra cima, fundo transparente).
+// Os três saem do mesmo desenho: mexa aqui e rode
 // `node scripts/generate-personagens.mjs` em apps/web, nunca nos SVGs.
 //
 // Medidas da peça, iguais nas 24: viewBox 0 0 200 224; o topo da base é uma
@@ -15,6 +16,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 
 const OUT = new URL('../public/personagens/', import.meta.url)
+const FACES = new URL('../public/faces/', import.meta.url)
 const INK = '#1B1230'
 
 // Cada cor é um par [luz, sombra].
@@ -87,6 +89,7 @@ const flower = (x, y, s = 1, petal = '#fff', mid = '#FFC21F') =>
 const STAR = 'M0 -9L2 -2L9 0L2 2L0 9L-2 2L-9 0L-2 -2Z'
 const star = (x, y, s = 1, c = '#FFE27A') => at(x, y, s, fill(STAR, c))
 const waves = (c = '#BFE8FF') => line('M48 184C58 178 64 189 75 184M120 189C130 184 138 193 150 186M54 192C62 189 68 196 78 193', c, 3.5)
+const BAT = 'M0 4C-4 -4 -6 -4 -7 -8C-9 -2 -20 -6 -26 2C-18 0 -16 6 -12 4C-8 6 -4 12 0 14C4 12 8 6 12 4C16 6 18 0 26 2C20 -6 9 -2 7 -8C6 -4 4 -4 0 4Z'
 const FLAME = 'M0 40C-30 38 -40 12 -28 -8C-26 2 -20 4 -17 2C-24 -20 -8 -34 4 -48C2 -34 10 -28 14 -20C18 -24 18 -30 17 -36C34 -18 42 8 32 24C26 36 14 40 0 40Z'
 const flame = (x, y, s, r = 0) =>
   at(x, y, s, vol(FLAME, ['#FF7A1F', '#E0370F'], -5, -2) + `<g transform="translate(1 11) scale(.68)">${fill(FLAME, '#FFC21F')}</g><g transform="translate(2 22) scale(.36)">${fill(FLAME, '#FFF3B0')}</g>`, r)
@@ -238,23 +241,30 @@ const CLASSIC = {
     },
   },
   dracula: {
-    bg: '#B3203F', base: '#6D6A9C',
-    bgArt: at(34, 48, 0.9, fill('M0 4C-4 -4 -6 -4 -7 -8C-9 -2 -20 -6 -26 2C-18 0 -16 6 -12 4C-8 6 -4 12 0 14C4 12 8 6 12 4C16 6 18 0 26 2C20 -6 9 -2 7 -8C6 -4 4 -4 0 4Z', '#3A0A1C')) + at(166, 34, 0.7, fill('M0 4C-4 -4 -6 -4 -7 -8C-9 -2 -20 -6 -26 2C-18 0 -16 6 -12 4C-8 6 -4 12 0 14C4 12 8 6 12 4C16 6 18 0 26 2C20 -6 9 -2 7 -8C6 -4 4 -4 0 4Z', '#3A0A1C')),
-    // livro: velho alto, bigodão branco, orelha pontuda, todo de preto.
+    bg: '#5A4A94', base: '#A9B0C6',
+    bgArt: dot(160, 38, 22, '#F3E7B8') + dot(153, 32, 4, '#DCCB8C') + dot(166, 46, 5.5, '#DCCB8C') + at(34, 44, 0.9, fill(BAT, '#251A45')) + at(172, 62, 0.6, fill(BAT, '#251A45')),
+    // livro: pálido, orelha pontuda, unha comprida, todo de preto. Capa vermelha por dentro.
     art: () => {
-      const pele = ['#E9E4EE', '#B4A9C4'], cabelo = ['#FFFFFF', '#C3C6DA']
-      return vol('M74 112H126C146 126 156 158 158 184C138 192 62 192 42 184C44 158 54 126 74 112Z', PRETO, -9, -2) +
-        vol('M82 118H118L128 186H72Z', ['#7A1230', '#4F0A1F']) + vol('M86 118H114L118 182H82Z', PRETO) + fill('M92 116H108L100 142Z', '#fff') + dot(100, 150, 2.6, OURO[0]) + dot(100, 161, 2.6, OURO[0]) +
-        vol('M76 124C62 134 54 150 54 164L78 158C80 146 82 134 84 124ZM124 124C138 134 146 150 146 164L122 158C120 146 118 134 116 124Z', PRETO, -4, -2) +
-        ball(70, 162, 8, pele) + ball(130, 162, 8, pele) + line('M72 118C84 128 116 128 128 118', OURO[0], 4) +
-        vol('M60 78L38 58C36 76 44 94 60 98ZM140 78L162 58C164 76 156 94 140 98Z', pele, -3, -2) +
-        vol('M100 24C52 20 44 62 54 104L68 96V60H132V96L146 104C156 62 148 20 100 24Z', cabelo) +
-        vol('M57 72C57 46 76 34 100 34C124 34 143 46 143 72C143 104 126 124 100 124C74 124 57 104 57 72Z', pele) +
-        vol('M56 76C54 34 74 20 100 20C126 20 146 34 144 76C138 60 128 50 116 46C108 44 92 44 84 46C72 50 62 60 56 76Z', cabelo, -4, -3) + line('M84 28C76 34 71 40 68 48M116 28C124 34 129 40 132 48M100 26V38', '#C3C6DA', 3) +
-        face(pele, { y: 78, brow: 'bravo', browColor: '#fff', mouth: null, nose: false, eye: '#C8102E' }) +
-        line('M100 82C96 90 95 94 101 95', pele[1], 4) +
-        fill('M84 106C94 110 106 110 116 106C114 118 86 118 84 106Z', '#7A1230') + fill('M87 106L91 118L96 108ZM113 106L109 118L104 108Z', '#fff') +
-        vol('M100 97C90 92 72 98 62 112C78 114 92 112 100 106C108 112 122 114 138 112C128 98 110 92 100 97Z', cabelo, -3, -2)
+      const pele = ['#F1E3DC', '#BFA3AE'], cabelo = ['#2E2A4A', '#120E24'], capa = ['#EE2F24', '#A3121C']
+      const mao = (x, y, r) => at(x, y, 1, line('M-7 -4L-12 -14M-2 -7L-3 -18M4 -6L7 -16M8 1L16 -4', pele[1], 6.5) + line('M-7 -4L-12 -14M-2 -7L-3 -18M4 -6L7 -16M8 1L16 -4', pele[0], 4.5) + line('M-12 -14L-13 -18M-3 -18L-3 -22M7 -16L9 -20M16 -4L20 -6', '#5B3A55', 3) + ball(0, 0, 9, pele), r)
+      return fill('M72 112L24 122C18 142 16 162 20 180C30 172 38 174 46 184C58 176 70 178 78 186H122C130 178 142 176 154 184C162 174 170 172 180 180C184 162 182 142 176 122L128 112Z', '#120E24') +
+        vol('M74 114L29 126C24 142 22 158 25 172C33 168 41 170 48 178C58 171 70 173 80 181H120C130 173 142 171 152 178C159 170 167 168 175 172C178 158 176 142 171 126L126 114Z', capa, 0, -5) +
+        line('M42 128C38 142 37 154 39 166M58 124C54 140 53 156 55 170M158 128C162 142 163 154 161 166M142 124C146 140 147 156 145 170', capa[1], 5) +
+        legs(['#6A6E8C', '#444763'], PRETO) +
+        vol('M80 114H120C128 130 130 148 128 164L108 156L100 166L92 156L72 164C70 148 72 130 80 114Z', PRETO, -5, -2) + fill('M89 114H111L103 150H97Z', '#fff') + dot(100, 134, 2, INK) + dot(100, 142, 2, INK) +
+        limb('M78 124C62 130 50 126 43 114', PRETO, 15) + limb('M122 124C138 130 150 126 157 114', PRETO, 15) + line('M39 112L48 107', '#fff', 6) + line('M161 112L152 107', '#fff', 6) + mao(39, 101, -10) + `<g transform="translate(200 0) scale(-1 1)">${mao(39, 101, -10)}</g>` +
+        // gola alta, atrás da cabeça
+        fill('M100 128L62 116C46 100 38 82 36 62C50 72 60 78 70 80H130C140 78 150 72 164 62C162 82 154 100 138 116Z', '#120E24') + vol('M100 124L65 112C52 98 45 84 42 72C52 79 62 84 72 86H128C138 84 148 79 158 72C155 84 148 98 135 112Z', capa, -3, -2) +
+        vol('M62 70L46 50C44 66 50 82 62 88ZM138 70L154 50C156 66 150 82 138 88Z', pele, -2, -2) +
+        vol('M58 66C58 40 76 26 100 26C124 26 142 40 142 66C142 92 124 120 100 122C76 120 58 92 58 66Z', pele, -6, -3) +
+        vol('M56 72C50 34 70 12 102 12C134 12 150 36 144 72C140 62 138 54 132 46C118 38 84 36 68 46C62 54 60 62 56 72Z', cabelo, -4, -3) + line('M78 38C80 28 88 21 98 19M96 36C98 28 106 22 116 22M114 37C118 31 124 29 130 31', '#6E6BA0', 3) +
+        line('M61 60C62 54 64 50 67 47M139 60C138 54 136 50 133 47', '#D9DCEC', 4) +
+        fill(oval(82, 70, 13, 12), '#8C6C86') + fill(oval(118, 70, 13, 12), '#8C6C86') +
+        dot(82, 71, 9, '#FFE45C') + dot(118, 71, 9, '#FFE45C') + dot(84, 72, 3.6, INK) + dot(116, 72, 3.6, INK) + dot(81, 68, 2, '#fff') + dot(113, 68, 2, '#fff') +
+        line('M66 56L92 65M134 56L108 65', cabelo[1], 6) +
+        line('M98 78C95 86 96 89 102 89', pele[1], 4) +
+        fill('M74 92C90 100 110 100 126 92C124 108 112 114 100 114C88 114 76 108 74 92Z', '#4A0A1C') + fill('M78 95C92 101 108 101 122 95L120 101C108 106 92 106 80 101Z', '#fff') + fill('M81 98L85 111L90 101ZM119 98L115 111L110 101Z', '#fff') +
+        fill('M100 123L82 115V133ZM100 123L118 115V133Z', capa[1]) + fill('M100 122L84 117V129ZM100 122L116 117V129Z', capa[0]) + dot(100, 123, 4, '#7A0D16')
     },
   },
   frankenstein: {
@@ -539,7 +549,23 @@ const CLASSIC = {
 const svg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 224">${body}</svg>\n`
 const SIDE = 'M38 182A62 14 0 0 0 162 182V194A62 14 0 0 1 38 194Z'
 
+/** Recorte do avatar: [x, y, lado]. Se mudar, confira components/game/shared/face-points.ts. */
+const CROP = {
+  boitata: [28, -4, 144], boto: [18, 0, 150], 'capitao-gancho': [27, 2, 146], curupira: [20, 0, 150], 'dom-quixote': [27, 10, 140],
+  lobisomem: [24, 6, 144], medusa: [18, 0, 164], 'mula-sem-cabeca': [22, 2, 150], 'papai-noel': [28, 2, 144], pinoquio: [8, -4, 158],
+  'rei-arthur': [27, -2, 146], saci: [27, 0, 146], 'sherlock-holmes': [22, 0, 152], 'peter-pan': [30, 0, 140],
+}
+/** Têm coisa na mão que sobraria cortada do lado de fora do círculo. */
+const INSIDE = ['alice', 'dom-quixote', 'peter-pan', 'rei-arthur', 'robin-hood', 'saci']
+/** Embaixo o corte acompanha o círculo do avatar; em cima, chapéu e cabelo podem passar dele. */
+const bust = (name, body) => {
+  const [x, y, side] = CROP[name] ?? [30, 4, 140]
+  const r = side / 2
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${side} ${side}"><clipPath id="${name}-busto"><path d="${INSIDE.includes(name) ? `M${x} ${y + r}A${r} ${r} 0 0 1 ${x + side} ${y + r}` : `M${x} ${y}H${x + side}V${y + r}`}A${r} ${r} 0 0 1 ${x} ${y + r}Z"/></clipPath><g clip-path="url(#${name}-busto)">${body}</g></svg>\n`
+}
+
 mkdirSync(new URL('peca/', OUT), { recursive: true })
+mkdirSync(FACES, { recursive: true })
 for (const [name, p] of Object.entries({ ...FOLK, ...CLASSIC })) {
   slug = name
   n = 0
@@ -552,4 +578,5 @@ for (const [name, p] of Object.entries({ ...FOLK, ...CLASSIC })) {
   const boneco = `<g data-parte="boneco">${p.art()}</g>`
   writeFileSync(new URL(`${name}.svg`, OUT), svg(fundo + base + boneco))
   writeFileSync(new URL(`peca/${name}.svg`, OUT), svg(baseDaPeca + boneco))
+  writeFileSync(new URL(`${name}.svg`, FACES), bust(name, boneco))
 }

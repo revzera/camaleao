@@ -3,7 +3,7 @@
 import './na-medida.css'
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { reducedMotion } from '@/components/game/modes/amigo-da-onca/parts'
-import { defaultFace, faceUrl } from '@/lib/game/content/player-faces'
+import { faceOf, faceUrl } from '@/lib/game/content/player-faces'
 import { useChosenFace } from '@/components/ui/player-faces'
 import { bandsOf, DIAL, middle, slice, spot, valueAt } from './dial-geometry'
 
@@ -169,7 +169,7 @@ export function DialSlider({ value, onChange, onNail, nailed = false, left, righ
   const box = useRef<HTMLDivElement>(null)
   const press = useRef<{ x: number; y: number; timer?: ReturnType<typeof setTimeout> } | null>(null)
   const clip = useId().replace(/[^a-zA-Z0-9]/g, '')
-  const face = faceUrl(useChosenFace(nick, color) ?? defaultFace(nick))
+  const face = faceUrl(faceOf({ nick, face: useChosenFace(nick, color) }))
 
   function endPress() {
     clearTimeout(press.current?.timer)

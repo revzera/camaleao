@@ -1683,7 +1683,7 @@ export type $PlayerPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     nick: string
     color: string
     /**
-     * Rosto escolhido na galeria (ver player-faces.ts). Nulo = sorteado pelo nome.
+     * Personagem escolhido como avatar (ver player-faces.ts). Nulo = sorteado pelo nome.
      */
     face: string | null
     isHost: boolean
