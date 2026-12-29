@@ -3,6 +3,11 @@
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 
+/** Só puxa com a página no topo e sem gaveta aberta: com ela, o gesto é de rolar a lista. */
+export function canPullToRefresh(): boolean {
+  return window.scrollY <= 0 && !document.querySelector('[aria-modal="true"]:not([inert])')
+}
+
 /**
  * Puxar a tela pra baixo recarrega o app — essencial no PWA instalado (modo
  * standalone), onde o bounce nativo do navegador some. pulltorefreshjs é a
@@ -26,6 +31,7 @@ export function PullToRefresh() {
         distThreshold: 60,
         distMax: 90,
         distReload: 50,
+        shouldPullToRefresh: canPullToRefresh,
         onRefresh() {
           window.location.reload()
         },

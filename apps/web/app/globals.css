@@ -59,6 +59,10 @@
     --color-selected-fill: var(--card);
   }
 
+  /* O gesto do navegador de puxar pra atualizar recarregava a sala no meio de
+     uma rolagem. Fora da sala, quem cuida disso é o pull-to-refresh.tsx. */
+  html { overscroll-behavior-y: none; }
+
   html, body {
     background-color: var(--table);
     color: var(--color-ink);
