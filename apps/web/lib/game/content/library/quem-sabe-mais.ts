@@ -1,3 +1,5 @@
+import type { Validade } from './validade'
+
 export interface QuemSabeMaisQuestion {
   id: string
   question: string
@@ -8,6 +10,8 @@ export interface QuemSabeMaisQuestion {
   category: string
   source: string
   verifiedAt: string
+  /** De quanto em quanto tempo conferir de novo (ver validade.ts). */
+  validade: Validade
 }
 
 export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
@@ -19,6 +23,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'pessoas',
     source: 'https://www.estaturas.com/cristiano-ronaldo',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'altura-messi',
@@ -28,6 +33,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'pessoas',
     source: 'https://heightprofiles.com/lionel-messi-height',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'altura-shaquille-oneal',
@@ -37,6 +43,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'pessoas',
     source: 'https://en.wikipedia.org/wiki/Shaquille_O%27Neal',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'altura-zendaya',
@@ -46,6 +53,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'pessoas',
     source: 'https://www.estaturas.com/zendaya',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'distancia-rio-sp',
@@ -55,6 +63,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'geografia',
     source: 'https://www.geografos.com.br/distancia-entre-cidades/distancia-entre-sao-paulo-e-rio-de-janeiro.php',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'distancia-terra-lua',
@@ -64,6 +73,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'geografia',
     source: 'https://pt.wikipedia.org/wiki/Dist%C3%A2ncia_lunar',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'comprimento-maratona',
@@ -73,6 +83,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'geografia',
     source: 'https://www.runnershop.com.br/blog/distancia-maratona-historia',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'comprimento-golden-gate',
@@ -82,15 +93,17 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'geografia',
     source: 'https://pt.wikipedia.org/wiki/Ponte_Golden_Gate',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'populacao-sao-paulo',
-    question: 'Qual a população estimada da cidade de São Paulo?',
-    answer: 11.6,
+    question: 'Qual a população estimada da cidade de São Paulo em 2026?',
+    answer: 11.9,
     unit: 'milhões',
     category: 'geografia',
-    source: 'https://cidades.ibge.gov.br/brasil/sp/pesquisa/53/0',
-    verifiedAt: '2026-07-11',
+    source: 'https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2026/estimativa_dou_2026.pdf',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'populacao-mundial',
@@ -99,7 +112,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'bilhões',
     category: 'geografia',
     source: 'https://www.worldometers.info/pt/populacao-mundial/',
-    verifiedAt: '2026-07-11',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'populacao-japao',
@@ -108,16 +122,18 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'milhões',
     category: 'geografia',
     source: 'https://www.worldometers.info/pt/populacao-mundial/japao-populacao/',
-    verifiedAt: '2026-07-11',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'populacao-toquio',
-    question: 'Qual a população da cidade de Tóquio, em milhões de pessoas?',
-    answer: 10.3,
+    question: 'Qual a população dos 23 distritos especiais de Tóquio, a área central da cidade, em milhões de pessoas?',
+    answer: 9.9,
     unit: 'milhões',
     category: 'geografia',
-    source: 'https://worldpopulationreview.com/cities/japan/tokyo',
-    verifiedAt: '2026-07-11',
+    source: 'https://www.english.metro.tokyo.lg.jp/w/000-101-007591',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'preco-iphone-original',
@@ -127,6 +143,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://engenhariae.com.br/tecnologia/iphone-original-de-2007-e-ainda-lacrado-e-vendido-por-us-63-mil-dolares',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'salario-minimo-2026',
@@ -135,7 +152,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'R$',
     category: 'história',
     source: 'https://www.serasa.com.br/blog/valor-do-salario-minimo-2026/',
-    verifiedAt: '2026-07-11',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'preco-ingresso-cinema',
@@ -144,7 +162,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'R$',
     category: 'história',
     source: 'https://portal.fgv.br/noticias/ingresso-cinema-brasil-e-mais-caros-mundo-aponta-pesquisa-escola-economia-sao-paulo',
-    verifiedAt: '2026-07-11',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'preco-ps5-lancamento',
@@ -154,6 +173,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://blog.br.playstation.com/2020/09/16/playstation-5-sera-lancado-no-brasil-em-19-de-novembro-com-precos-a-partir-de-r-4499-para-a-edicao-digital-e-r-4999-para-o-ps5-com-leitor-blu-ray-ultra-hd/',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'recorde-100m-bolt',
@@ -162,7 +182,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'segundos',
     category: 'esporte',
     source: 'https://pt.wikipedia.org/wiki/100_metros_rasos',
-    verifiedAt: '2026-07-11',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'gols-pele-carreira',
@@ -172,6 +193,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'esporte',
     source: 'https://www.lance.com.br/futebol-nacional/quantos-gols-pele-marcou-na-carreira-veja-numeros-do-rei-do-futebol.html',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'medalhas-ouro-phelps',
@@ -181,15 +203,17 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'esporte',
     source: 'https://www.olympics.com/en/news/michael-phelps-olympic-medals-record-how-many-gold-swimmer-world-record',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'gols-messi-copas',
-    question: 'Quantos gols Lionel Messi marcou em Copas do Mundo, tornando-se o maior artilheiro da história do torneio?',
+    question: 'Quantos gols Lionel Messi marcou em Copas do Mundo, somando todas as edições até 2026?',
     answer: 21,
     unit: 'gols',
     category: 'esporte',
-    source: 'https://www.olympics.com/pt/noticias/copa-do-mundo-2026-top-10-artilheiros-atualizado',
-    verifiedAt: '2026-07-11',
+    source: 'https://www.fifa.com/en/tournaments/mens/worldcup/articles/top-goalscorer-progression',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'gols-fontaine-copa-1958',
@@ -198,7 +222,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'gols',
     category: 'esporte',
     source: 'https://www.lance.com.br/lancepedia/maiores-artilheiros-da-copa-do-mundo.html',
-    verifiedAt: '2026-07-11',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'ano-titanic',
@@ -207,6 +232,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'cinema',
     source: 'https://pt.wikipedia.org/wiki/Titanic_(filme_de_1997)',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'ano-star-wars',
@@ -215,6 +241,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'cinema',
     source: 'https://pt.wikipedia.org/wiki/Lista_de_filmes_de_Star_Wars',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'ano-thriller',
@@ -223,6 +250,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'música',
     source: 'https://pt.wikipedia.org/wiki/Thriller_(%C3%A1lbum)',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'ano-minecraft',
@@ -231,6 +259,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'games',
     source: 'https://www.techtudo.com.br/noticias/2021/03/quando-minecraft-foi-lancado-e-quem-criou-veja-10-perguntas-e-respostas.ghtml',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'ano-playstation-1',
@@ -239,6 +268,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'games',
     source: 'https://www.playstation.com/en-us/playstation-history/1994-ps-one/',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'peso-elefante-africano',
@@ -248,6 +278,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://pt.wikipedia.org/wiki/Elefante-africano',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'altura-girafa',
@@ -257,6 +288,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://meusanimais.com.br/qual-e-a-altura-de-uma-girafa/',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'comprimento-tubarao-baleia',
@@ -266,6 +298,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://www.nationalgeographicbrasil.com/animais/saiba-mais-sobre-o-tubarao-baleia-o-maior-peixe-do-mar',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'altura-torre-eiffel',
@@ -275,6 +308,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'monumentos',
     source: 'https://www.toureiffel.paris/es/noticias/historia-y-cultura/de-300-330-metros-la-historia-de-la-altura-de-la-torre',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'altura-cristo-redentor',
@@ -284,6 +318,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'monumentos',
     source: 'https://pt.wikipedia.org/wiki/Cristo_Redentor',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'altura-burj-khalifa',
@@ -292,7 +327,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'metros',
     category: 'monumentos',
     source: 'https://www.guinnessworldrecords.es/records/hall-of-fame/burj-khalifa-tallest-building-in-the-world',
-    verifiedAt: '2026-07-11',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'altura-torre-pisa',
@@ -302,6 +338,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'monumentos',
     source: 'https://www.pisatickets.com/leaning-tower-of-pisa/height/',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'altura-estatua-liberdade',
@@ -311,6 +348,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'monumentos',
     source: 'https://pt.wikipedia.org/wiki/Est%C3%A1tua_da_Liberdade',
     verifiedAt: '2026-07-11',
+    validade: 'nunca',
   },
   {
     id: 'preco-big-mac-alasca-1994',
@@ -320,6 +358,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'comida',
     source: 'https://editalconcursosbrasil.com.br/noticias/2025/01/quanto-custava-um-big-mac-em-1994-cardapio-antigo-do-mcdonalds-surpreende/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'pizza-recorde-guinness',
@@ -328,7 +367,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'm²',
     category: 'comida',
     source: 'https://www.guinnessworldrecords.com/world-records/largest-pizza',
-    verifiedAt: '2026-12-26',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'distancia-terra-sol',
@@ -338,15 +378,17 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'espaço',
     source: 'https://pt.wikipedia.org/wiki/Unidade_astron%C3%B4mica',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'satelites-em-orbita',
-    question: 'Quantos satélites (ativos e inativos) estão atualmente em órbita da Terra?',
-    answer: 15000,
+    question: 'Quantos satélites, ativos e inativos, estavam em órbita da Terra em dezembro de 2026?',
+    answer: 20600,
     unit: 'satélites',
     category: 'espaço',
-    source: 'https://www.grandefm.com.br/orbita-da-terra-se-aproxima-de-recorde-com-mais-de-15-mil-satelites-em-circulacao',
-    verifiedAt: '2026-07-12',
+    source: 'https://planet4589.org/space/stats/active.html',
+    verifiedAt: '2026-12-28',
+    validade: 'mensal',
   },
   {
     id: 'temperatura-vale-da-morte',
@@ -356,6 +398,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'natureza',
     source: 'https://pt.wikipedia.org/wiki/Temperatura_mais_alta_registada_na_Terra',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'profundidade-fossa-marianas',
@@ -365,6 +408,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'natureza',
     source: 'https://pt.wikipedia.org/wiki/Fossa_das_Marianas',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'altura-salto-angel',
@@ -374,6 +418,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'natureza',
     source: 'https://pt.wikipedia.org/wiki/Salto_%C3%81ngel',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'velocidade-guepardo',
@@ -383,6 +428,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'natureza',
     source: 'https://www.nationalgeographicbrasil.com/animais/2022/12/por-que-o-guepardo-e-o-animal-terrestre-mais-rapido-do-mundo',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'area-salar-de-uyuni',
@@ -392,6 +438,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'natureza',
     source: 'https://en.wikipedia.org/wiki/Salar_de_Uyuni',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'municipios-brasil',
@@ -400,7 +447,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'municípios',
     category: 'brasil',
     source: 'https://www.agenciacidades.com.br/reportagens/agora-o-brasil-tem-5569-municipios/955/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'ilhas-fernando-de-noronha',
@@ -410,6 +458,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'brasil',
     source: 'http://portal.iphan.gov.br/pagina/detalhes/1662/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'comprimento-passarela-sambodromo',
@@ -419,6 +468,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'brasil',
     source: 'https://www.camarotecarnaval.com/rio/sambodromo',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'comprimento-rio-amazonas',
@@ -428,15 +478,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'brasil',
     source: 'https://agencia.fapesp.br/amazonas-deixa-nilo-para-tras/9070',
     verifiedAt: '2026-12-26',
-  },
-  {
-    id: 'visitantes-cristo-redentor',
-    question: 'Quantos visitantes por ano, em média, recebe o Cristo Redentor?',
-    answer: 2,
-    unit: 'milhões',
-    category: 'brasil',
-    source: 'https://www.klm.cl/travel-guide/inspiration/the-view-from-cristo-redentor',
-    verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'usuarios-whatsapp-mundo',
@@ -445,7 +487,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'bilhões',
     category: 'tecnologia',
     source: 'https://backlinko.com/whatsapp-users',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'ano-primeiro-sms',
@@ -454,6 +497,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'tecnologia',
     source: 'https://www.vodafone.com/news/newsroom/technology/25-anniversary-text-message',
     verifiedAt: '2026-12-26',
+    validade: 'nunca',
   },
   {
     id: 'iphones-vendidos-total',
@@ -462,25 +506,28 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'bilhões',
     category: 'tecnologia',
     source: 'https://techcrunch.com/2025/07/31/apple-has-now-sold-three-billion-iphones/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'recorde-velocidade-internet',
-    question: 'Qual a velocidade do recorde mundial de internet, alcançado por cientistas japoneses com fibra óptica multi-core?',
-    answer: 1000,
+    question: 'Em 2025, cientistas japoneses bateram um recorde ao transmitir dados a mais de 1.800 km por fibra óptica multi-core. A que velocidade, em Tbps?',
+    answer: 1020,
     unit: 'Tbps',
     category: 'tecnologia',
-    source: 'https://www.cnnbrasil.com.br/tecnologia/cientistas-japoneses-quebram-recorde-de-velocidade-de-internet/',
-    verifiedAt: '2026-07-12',
+    source: 'https://www.nict.go.jp/en/press/2025/05/29-1.html',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'seguidores-cristiano-ronaldo-instagram',
-    question: 'Quantos seguidores tem Cristiano Ronaldo no Instagram, a pessoa física mais seguida da plataforma?',
-    answer: 670,
+    question: 'Quantos seguidores tinha Cristiano Ronaldo no Instagram em novembro de 2026, a pessoa mais seguida da plataforma?',
+    answer: 681,
     unit: 'milhões',
     category: 'tecnologia',
-    source: 'https://forbes.com.br/forbes-tech/2026/01/conheca-as-10-contas-mais-seguidas-do-instagram-em-2025/',
-    verifiedAt: '2026-07-12',
+    source: 'https://en.wikipedia.org/wiki/List_of_most-followed_Instagram_accounts',
+    verifiedAt: '2026-12-28',
+    validade: 'mensal',
   },
   {
     id: 'orcamento-vingadores-ultimato',
@@ -490,6 +537,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'dinheiro',
     source: 'https://en.wikipedia.org/wiki/Avengers:_Endgame',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'bilheteria-avatar-2009',
@@ -498,7 +546,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'bilhões de US$',
     category: 'dinheiro',
     source: 'https://en.wikipedia.org/wiki/Avatar_(2009_film)',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'ossos-corpo-adulto',
@@ -508,6 +557,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'corpo-humano',
     source: 'https://olhardigital.com.br/2023/12/02/medicina-e-saude/quantos-ossos-tem-o-corpo-humano/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ossos-da-mao',
@@ -517,6 +567,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'corpo-humano',
     source: 'https://www.healthline.com/health/hand-bones',
     verifiedAt: '2026-12-26',
+    validade: 'nunca',
   },
   {
     id: 'batimentos-cardiacos-por-dia',
@@ -526,6 +577,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'corpo-humano',
     source: 'https://canaltech.com.br/saude/quantas-vezes-nosso-coracao-bate-por-dia-e-durante-a-vida-toda/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'idade-jeanne-calment',
@@ -534,7 +586,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'anos',
     category: 'recordes',
     source: 'https://www.guinnessworldrecords.com/world-records/oldest-person',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'altura-robert-wadlow',
@@ -543,25 +596,28 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'cm',
     category: 'recordes',
     source: 'https://www.guinnessworldrecords.com.br/records/hall-of-fame/robert-wadlow-tallest-man-ever',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'recorde-maratona-kiptum',
-    question: 'Qual o tempo do recorde mundial da maratona masculina, cravado por Kelvin Kiptum em Chicago, em 2023 (em segundos)?',
-    answer: 7235,
+    question: 'Qual o tempo do recorde mundial da maratona masculina, cravado por Sabastian Sawe em Londres, em 2026 (em segundos)?',
+    answer: 7170,
     unit: 'segundos',
     category: 'recordes',
-    source: 'https://en.wikipedia.org/wiki/Kelvin_Kiptum',
-    verifiedAt: '2026-07-12',
+    source: 'https://www.worldathletics.org/en/news/ratified-world-records-sawe-ehammer-charlton-mcrae-yan-duplantis-assefa',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'velocidade-montanha-russa-mais-rapida',
-    question: 'Qual a velocidade máxima da Formula Rossa, no Ferrari World em Abu Dhabi, a montanha-russa mais rápida do mundo?',
-    answer: 240,
+    question: 'Qual a velocidade máxima da Falcons Flight, no Six Flags Qiddiya, na Arábia Saudita, a montanha-russa mais rápida do mundo?',
+    answer: 250,
     unit: 'km/h',
     category: 'recordes',
-    source: 'https://rotadeferias.com.br/montanha-russa-mais-rapida-do-mundo',
-    verifiedAt: '2026-07-12',
+    source: 'https://en.wikipedia.org/wiki/Falcons_Flight',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'grammys-beyonce',
@@ -570,7 +626,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'Grammys',
     category: 'música',
     source: 'https://exame.com/pop/quantos-grammys-beyonce-coleciona-veja-o-recorde-da-cantora-na-premiacao/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'copias-vendidas-gta-v',
@@ -579,7 +636,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'milhões',
     category: 'games',
     source: 'https://www.gamedeveloper.com/business/gta-v-surpasses-230-million-sales-months-before-gta-vi-touches-down',
-    verifiedAt: '2026-12-26',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'copias-vendidas-minecraft',
@@ -588,7 +646,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'milhões',
     category: 'games',
     source: 'https://games.gg/news/minecraft-300000-new-players-daily/',
-    verifiedAt: '2026-12-26',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'visualizacoes-stranger-things-t5',
@@ -598,6 +657,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'séries',
     source: 'https://rollingstone.com.br/entretenimento/stranger-things-bate-recorde-historico-de-audiencia-da-netflix/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'invencao-telefone-bell',
@@ -606,6 +666,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.history.com/this-day-in-history/march-7/alexander-graham-bell-patents-the-telephone',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'invencao-lampada-edison',
@@ -614,6 +675,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.archives.gov/milestone-documents/thomas-edisons-patent-application-for-the-light-bulb',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-primeiro-voo-wright',
@@ -623,6 +685,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.nps.gov/wrbr/learn/historyculture/thefirstflight.htm',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'distancia-primeiro-voo-wright',
@@ -632,6 +695,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.nps.gov/wrbr/learn/historyculture/thefirstflight.htm',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-invencao-imprensa-gutenberg',
@@ -640,6 +704,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.historiadomundo.com.br/idade-moderna/invencao-imprensa.htm',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-patente-automovel-benz',
@@ -648,6 +713,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.unesco.org/en/memory-world/patent-drp-37435-vehicle-gas-engine-operation-submitted-carl-benz-1886',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-lancamento-sputnik',
@@ -656,6 +722,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://en.wikipedia.org/wiki/Sputnik_1',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-primeira-ligacao-celular',
@@ -664,6 +731,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.cnnbrasil.com.br/tecnologia/primeira-ligacao-feita-por-celular-faz-50-anos-veja-como-foi/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-descoberta-raio-x',
@@ -672,6 +740,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Wilhelm_Conrad_R%C3%B6ntgen',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-primeira-vacina-jenner',
@@ -680,6 +749,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.souenfermagem.com.br/saude-e-bem-estar/vacina-de-edward-jenner-1796-o-nascimento-da-imunizacao-e-o-caminho-ate-a-erradicacao-da-variola/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-patente-maquina-vapor-watt',
@@ -688,6 +758,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://datosatutiplen.wordpress.com/2023/10/27/patente-de-la-maquina-de-vapor-de-james-watt-1769/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-primeiro-voo-jato',
@@ -696,6 +767,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.opovo.com.br/agencia/flipar/2024/08/27/voo-do-primeiro-aviao-a-jato-completa-85-anos-relembre.html',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-segunda-guerra-anos',
@@ -705,6 +777,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Segunda_Guerra_Mundial',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-inicio-primeira-guerra',
@@ -713,6 +786,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Primeira_Guerra_Mundial',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'mortos-primeira-guerra-mundial',
@@ -722,6 +796,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.todamateria.com.br/primeira-guerra-mundial/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-guerra-anglo-zanzibar',
@@ -731,6 +806,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://en.wikipedia.org/wiki/Anglo-Zanzibar_War',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-guerra-cem-anos',
@@ -740,6 +816,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.nationalgeographicbrasil.com/historia/2022/12/quanto-tempo-realmente-durou-a-guerra-dos-cem-anos',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'mortos-bombardeio-hiroshima',
@@ -749,6 +826,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.britannica.com/event/atomic-bombings-of-Hiroshima-and-Nagasaki',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-cerco-leningrado',
@@ -758,6 +836,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Cerco_a_Leninegrado',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'soldados-grande-armee-napoleao',
@@ -767,6 +846,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Campanha_da_R%C3%BAssia_(1812)',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-batalha-waterloo',
@@ -775,6 +855,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Batalha_de_Waterloo',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-guerra-coreia',
@@ -784,6 +865,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Guerra_da_Coreia',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-guerra-vietna',
@@ -793,6 +875,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Guerra_do_Vietn%C3%A3',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-guerra-fria',
@@ -802,6 +885,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Guerra_Fria',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-guerra-golfo',
@@ -811,6 +895,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Guerra_do_Golfo',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'distancia-marcha-morte-bataan',
@@ -820,6 +905,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Marcha_da_Morte_de_Bataan',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'dias-atentado-sarajevo-ate-guerra',
@@ -829,6 +915,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://ensinarhistoria.com.br/linha-do-tempo/atentado-de-sarajevo-primeira-guerra-mundial/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-cerco-constantinopla',
@@ -838,6 +925,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Queda_de_Constantinopla',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'mortos-atentados-11-setembro',
@@ -847,6 +935,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Ataques_de_11_de_setembro_de_2001',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-viagem-magalhaes',
@@ -856,6 +945,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.terra.com.br/noticias/mundo/a-1-volta-ao-mundo-os-500-anos-da-viagem-de-fernao-de-magalhaes-da-qual-so-18-dos-250-tripulantes-sobreviveram,dddbff99863c26946170e008c38c4b17e8s4ngcy.html',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'sobreviventes-expedicao-magalhaes',
@@ -865,6 +955,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.terra.com.br/noticias/mundo/a-1-volta-ao-mundo-os-500-anos-da-viagem-de-fernao-de-magalhaes-da-qual-so-18-dos-250-tripulantes-sobreviveram,dddbff99863c26946170e008c38c4b17e8s4ngcy.html',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-viagem-colombo',
@@ -874,6 +965,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Primeira_Viagem_de_Colombo',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-voo-gagarin',
@@ -883,6 +975,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://tek.sapo.pt/multimedia/artigos/108-minutos-que-ficaram-para-a-historia-yuri-gagarin-tornou-se-o-primeiro-homem-no-espaco-ha-60-anos/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-redescoberta-machu-picchu',
@@ -891,6 +984,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.history.com/this-day-in-history/july-24/machu-picchu-discovered',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-chegada-lua-apollo11',
@@ -899,6 +993,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.todamateria.com.br/viagem-do-homem-a-lua/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-queda-muro-berlim',
@@ -907,6 +1002,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Queda_do_Muro_de_Berlim',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-descobrimento-brasil',
@@ -915,6 +1011,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Descoberta_do_Brasil',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-independencia-brasil',
@@ -923,6 +1020,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Independ%C3%AAncia_do_Brasil',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-lei-aurea',
@@ -931,6 +1029,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.todamateria.com.br/lei-aurea/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-proclamacao-republica-brasil',
@@ -939,6 +1038,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Proclama%C3%A7%C3%A3o_da_Rep%C3%BAblica_do_Brasil',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-queda-bastilha',
@@ -947,6 +1047,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Tomada_da_Bastilha',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-declaracao-independencia-eua',
@@ -955,6 +1056,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Declara%C3%A7%C3%A3o_da_Independ%C3%AAncia_dos_Estados_Unidos',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-independencia-india',
@@ -963,6 +1065,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Proclama%C3%A7%C3%A3o_da_Independ%C3%AAncia_da_%C3%8Dndia',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-fundacao-otan',
@@ -971,6 +1074,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Organiza%C3%A7%C3%A3o_do_Tratado_do_Atl%C3%A2ntico_Norte',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'paises-fundadores-otan',
@@ -980,6 +1084,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Organiza%C3%A7%C3%A3o_do_Tratado_do_Atl%C3%A2ntico_Norte',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'membros-fundadores-onu',
@@ -989,6 +1094,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://research.un.org/en/unmembers/founders',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-fundacao-uniao-europeia',
@@ -997,6 +1103,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Tratado_de_Maastricht',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'anos-mandela-preso',
@@ -1006,6 +1113,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.gov.br/palmares/pt-br/assuntos/noticias/apos-27-anos-preso-no-dia-11-de-fevereiro-de-1990-nelson-mandela-foi-libertado',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-quebra-bolsa-1929',
@@ -1014,6 +1122,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.todamateria.com.br/crise-de-1929/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-inauguracao-estatua-liberdade',
@@ -1022,6 +1131,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://revistaoeste.com/historia/28-de-outubro-na-historia-a-inauguracao-da-estatua-da-liberdade-em-nova-york/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-fundacao-roma',
@@ -1031,6 +1141,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Funda%C3%A7%C3%A3o_de_Roma',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-queda-imperio-romano-ocidente',
@@ -1039,6 +1150,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.infoescola.com/historia/queda-do-imperio-romano-do-ocidente/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-imperio-bizantino',
@@ -1048,6 +1160,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Imp%C3%A9rio_Bizantino',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-reinado-luis-xiv',
@@ -1057,6 +1170,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Lista_de_monarcas_com_reinados_mais_longos',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-reinado-elizabeth-ii',
@@ -1066,6 +1180,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Isabel_II_do_Reino_Unido',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'mortos-titanic',
@@ -1075,6 +1190,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Naufr%C3%A1gio_do_RMS_Titanic',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'percentual-mortos-peste-negra-europa',
@@ -1084,6 +1200,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Peste_Negra',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'comprimento-muralha-china-total',
@@ -1093,6 +1210,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://bmcnews.com.br/ultimas-noticias/grande-muralha-da-china-21-mil-km-engenharia/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-chegada-familia-real-brasil',
@@ -1101,6 +1219,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.historiadomundo.com.br/idade-contemporanea/vinda-da-familia-real-para-o-brasil.htm',
     verifiedAt: '2026-12-26',
+    validade: 'nunca',
   },
   {
     id: 'area-imperio-mongol',
@@ -1110,6 +1229,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://en.wikipedia.org/wiki/Mongol_Empire',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-inicio-torre-branca-londres',
@@ -1118,6 +1238,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Torre_de_Londres',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-primeira-bandeira-eua-13-estrelas',
@@ -1126,6 +1247,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Bandeira_de_Betsy_Ross',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'anos-entre-cleopatra-e-piramides',
@@ -1135,6 +1257,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://catracalivre.com.br/noticias/poucos-sabem-que-a-cleopatra-viveu-mais-perto-do-lancamento-do-iphone-do-que-das-piramides/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-construcao-torre-eiffel',
@@ -1144,6 +1267,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.toureiffel.paris/pt/o-monumento/historia',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'selecoes-primeira-copa-mundo-1930',
@@ -1153,6 +1277,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Copa_do_Mundo_FIFA_de_1930',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'espectadores-beatles-ed-sullivan',
@@ -1162,6 +1287,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://en.wikipedia.org/wiki/The_Beatles_on_The_Ed_Sullivan_Show',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-guerra-cem-anos-anos-de-luta-real',
@@ -1171,6 +1297,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://www.nationalgeographicbrasil.com/historia/2022/12/quanto-tempo-realmente-durou-a-guerra-dos-cem-anos',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-tratado-tordesilhas',
@@ -1179,6 +1306,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Tratado_de_Tordesilhas',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-fim-escravidao-eua',
@@ -1187,6 +1315,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/D%C3%A9cima_Terceira_Emenda_%C3%A0_Constitui%C3%A7%C3%A3o_dos_Estados_Unidos',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-revolucao-russa',
@@ -1195,6 +1324,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Revolu%C3%A7%C3%A3o_Russa',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-fundacao-onu',
@@ -1203,6 +1333,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Organiza%C3%A7%C3%A3o_das_Na%C3%A7%C3%B5es_Unidas',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-apartheid-africa-do-sul',
@@ -1212,6 +1343,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Apartheid',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-crise-mísseis-cuba',
@@ -1220,6 +1352,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Crise_dos_m%C3%ADsseis_de_Cuba',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-crise-misseis-cuba-dias',
@@ -1229,6 +1362,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Crise_dos_m%C3%ADsseis_de_Cuba',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-assassinato-jfk',
@@ -1237,6 +1371,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Assassinato_de_John_F._Kennedy',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-revolucao-francesa-fim-terror',
@@ -1245,6 +1380,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Reinado_do_Terror',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ano-fim-uniao-sovietica',
@@ -1253,6 +1389,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'história',
     source: 'https://pt.wikipedia.org/wiki/Dissolu%C3%A7%C3%A3o_da_Uni%C3%A3o_Sovi%C3%A9tica',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'recorde-200m-bolt',
@@ -1261,7 +1398,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'segundos',
     category: 'esporte',
     source: 'https://pt.wikipedia.org/wiki/200_metros_rasos',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'recorde-mundial-arremesso-peso-crouser',
@@ -1270,7 +1408,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'metros',
     category: 'esporte',
     source: 'https://observador.pt/2023/05/27/ryan-crouser-bate-recorde-do-mundo-do-lancamento-do-peso-com-2356-metros/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'recorde-mundial-800-livre-ledecky',
@@ -1279,7 +1418,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'segundos',
     category: 'esporte',
     source: 'https://www.terra.com.br/esportes/katie-ledecky-quebra-seu-proprio-recorde-mundial-nos-800m-livre,5252dcd39d0570d25afd62569dc507f8atdbb0xy.html',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'saque-mais-rapido-tenis-sam-groth',
@@ -1288,7 +1428,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'km/h',
     category: 'esporte',
     source: 'https://www.flashscore.com.br/noticias/tenis-wimbledon-atp-simples-recorde-de-saque-mais-rapido-da-historia-dos-grand-slams-e-quebrado-veja-ranking/4UWIpuld/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'altura-rede-volei-masculino',
@@ -1298,6 +1439,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'esporte',
     source: 'https://www.olympics.com/pt/noticias/altura-rede-tamanho-quadra-volei',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'velocidade-recorde-corrida-f1-bottas',
@@ -1305,8 +1447,9 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     answer: 372.5,
     unit: 'km/h',
     category: 'esporte',
-    source: 'https://canaltech.com.br/entretenimento/velocidade-maxima-carro-formula-1-218945/',
-    verifiedAt: '2026-07-12',
+    source: 'https://www.guinnessworldrecords.com/world-records/fastest-speed-outright-in-a-formula-one-grand-prix',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'vitorias-carreira-lewis-hamilton-f1',
@@ -1315,7 +1458,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'vitórias',
     category: 'esporte',
     source: 'https://www.britannica.com/question/How-many-F1-wins-does-Lewis-Hamilton-have',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'pontos-carreira-michael-jordan-nba',
@@ -1325,6 +1469,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'esporte',
     source: 'https://www.statmuse.com/nba/ask/how-many-points-did-michael-jordan-score-in-his-nba-career',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'titulos-super-bowl-tom-brady',
@@ -1333,7 +1478,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'títulos',
     category: 'esporte',
     source: 'https://www.wsn.com/nfl/tom-brady-super-bowl-wins/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'grand-slams-djokovic',
@@ -1342,7 +1488,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'títulos',
     category: 'esporte',
     source: 'https://en.wikipedia.org/wiki/Novak_Djokovic_career_statistics',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'sequencia-vitorias-anderson-silva-ufc',
@@ -1351,7 +1498,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'vitórias',
     category: 'esporte',
     source: 'https://www.ufc.com.br/news/grandeza-anderson-silva-hall-da-fama-do-ufc',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'etapas-tour-de-france-mark-cavendish',
@@ -1360,16 +1508,18 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'etapas',
     category: 'esporte',
     source: 'https://pt.wikipedia.org/wiki/Recordes_do_Tour_de_France',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'medalhas-eua-olimpiadas-verao-total',
     question: 'Quantas medalhas os Estados Unidos já conquistaram no total em Olimpíadas de Verão, ao longo de toda a história?',
-    answer: 2629,
+    answer: 2769,
     unit: 'medalhas',
     category: 'esporte',
-    source: 'https://pt.wikipedia.org/wiki/Estados_Unidos_nos_Jogos_Ol%C3%ADmpicos',
-    verifiedAt: '2026-07-12',
+    source: 'https://www.teamusa.com/all-time-medals',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'transferencia-mais-cara-futebol-neymar-psg',
@@ -1378,16 +1528,18 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'milhões de euros',
     category: 'esporte',
     source: 'https://pt.wikipedia.org/wiki/Transfer%C3%AAncias_mais_caras_do_futebol',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'peso-jogador-mais-pesado-nfl',
-    question: 'Qual o peso de Desmond Watson, jogador de linha do Tampa Bay Buccaneers e o atleta mais pesado da história da NFL?',
+    question: 'Quanto pesava Desmond Watson, o atleta mais pesado da história da NFL, no teste físico para entrar na liga, em 2025?',
     answer: 210,
     unit: 'kg',
     category: 'esporte',
-    source: 'https://www.folhape.com.br/esportes/nfl-jogador-mais-pesado-da-historia-com-210kg-e-proibido-de-estrear/430563/',
-    verifiedAt: '2026-07-12',
+    source: 'https://africa.espn.com/nfl/story/_/id/45266717/tampa-bay-buccaneers-desmond-watson-haviest-player-nfl-history',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'gols-neymar-selecao-brasileira',
@@ -1396,7 +1548,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'gols',
     category: 'esporte',
     source: 'https://www.band.com.br/esportes/futebol/copa-do-mundo/noticias/neymar-chega-a-80-gols-pela-selecao-brasileira-e-amplia-recorde-veja-lista-202607051914',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'medalhas-olimpicas-simone-biles',
@@ -1405,7 +1558,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'medalhas',
     category: 'esporte',
     source: 'https://www.dazn.com/pt-PT/news/outros/quantas-medalhas-de-ouro-ganhou-simone-biles-na-ginastica-artistica-recorde-dos-jogos-olimpicos/1roxjlduk91z01l38rwbfh26so',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'lutas-invicto-floyd-mayweather',
@@ -1414,7 +1568,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'vitórias',
     category: 'esporte',
     source: 'https://en.wikipedia.org/wiki/Floyd_Mayweather_Jr.',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'velocidade-falcao-peregrino-mergulho',
@@ -1424,6 +1579,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://olhardigital.com.br/curiosidades/2026/06/01/conheca-o-falcao-peregrino-que-pode-atingir-386-km-h-durante-o-mergulho/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'comprimento-recorde-baleia-azul',
@@ -1433,6 +1589,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://pt.wikipedia.org/wiki/Baleia-azul',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'gestacao-elefante-africano-meses',
@@ -1442,15 +1599,17 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://www.ifaw.org/journal/animals-with-long-gestations',
     verifiedAt: '2026-12-26',
+    validade: 'nunca',
   },
   {
     id: 'especies-formigas-catalogadas-mundo',
     question: 'Quantas espécies e subespécies de formigas já foram catalogadas com nome pelos cientistas no mundo?',
-    answer: 15700,
+    answer: 16900,
     unit: 'espécies',
     category: 'animais',
-    source: 'https://recreio.com.br/noticias/zoo/quantas-especies-de-formigas-existem.phtml',
-    verifiedAt: '2026-07-12',
+    source: 'https://zookeys.pensoft.net/article_preview.php?id=162607',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'populacao-total-formigas-planeta',
@@ -1460,6 +1619,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://www.cnnbrasil.com.br/tecnologia/terra-tem-cerca-de-20-quatrilhoes-de-formigas-diz-estudo/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'peso-lula-colossal',
@@ -1469,15 +1629,17 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://pt.wikipedia.org/wiki/Lula-colossal',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'populacao-elefantes-africanos-selvagens',
-    question: 'Quantos elefantes africanos restam vivendo livres na natureza atualmente, segundo estimativas de conservação?',
+    question: 'Quantos elefantes africanos viviam livres na natureza, segundo o relatório de 2016 da IUCN, a união mundial de conservação?',
     answer: 415000,
     unit: 'elefantes',
     category: 'animais',
-    source: 'https://knowanimals.com/how-many-elephants-are-still-left-in-the-world/',
-    verifiedAt: '2026-07-12',
+    source: 'https://iucn.org/news/species/202103/african-elephant-species-now-endangered-and-critically-endangered-iucn-red-list',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'peso-morcego-abelha-menor-mamifero',
@@ -1487,6 +1649,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://www.mdig.com.br/index.php?itemid=57522',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'batimentos-cardiacos-colibri-por-minuto',
@@ -1496,6 +1659,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://nationalgeographic.pt/natureza/grandes-reportagens/1453-colibris-mais-rapidos-que-a-propria-sombra',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'peso-maior-urso-polar-registrado',
@@ -1505,6 +1669,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://br.pardaltech.com/2025/04/02/o-gigante-do-artico-maior-urso-polar-ja-registrado-pesava-mais-de-1-tonelada/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'dentes-tubarao-branco-total-fileiras',
@@ -1514,6 +1679,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://www.youtube.com/shorts/mLqj6dDwhKA',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'peso-maximo-girafa-adulta',
@@ -1523,6 +1689,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://www.maioresemelhores.com/maiores-animais-do-mundo/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'comprimento-python-reticulada-maior-cobra',
@@ -1531,7 +1698,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'metros',
     category: 'animais',
     source: 'https://www.maioresemelhores.com/maiores-especies-de-cobras-do-mundo/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'peso-maximo-anaconda-verde',
@@ -1541,6 +1709,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://www.maioresemelhores.com/maiores-especies-de-cobras-do-mundo/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'especies-tubaroes-existentes-mundo',
@@ -1549,16 +1718,18 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'espécies',
     category: 'animais',
     source: 'https://animais.culturamix.com/informacoes/quantas-especies-de-tubarao-existem-e-quais-sao',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'populacao-pandas-gigantes-selvagem',
     question: 'Quantos pandas-gigantes restam vivendo livres na natureza, segundo estimativas recentes do governo chinês?',
-    answer: 1800,
+    answer: 1900,
     unit: 'pandas',
     category: 'animais',
-    source: 'https://anda.jor.br/a-notavel-recuperacao-dos-pandas-gigantes-como-a-protecao-os-salvou-da-extincao',
-    verifiedAt: '2026-07-12',
+    source: 'https://www.chinadaily.com.cn/a/202606/02/WS6a1e2b34a310d6866eb4be77.html',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'aceleracao-guepardo-0-a-100kmh',
@@ -1568,6 +1739,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://www.peritoanimal.com.br/qual-a-velocidade-que-um-guepardo-pode-atingir-20829.html',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'velocidade-maxima-avestruz-corrida',
@@ -1577,6 +1749,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://pt.wikipedia.org/wiki/Avestruz-comum',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'peso-maximo-tigre-siberiano',
@@ -1586,6 +1759,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://pt.wikipedia.org/wiki/Tigre-siberiano',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'mortes-por-ano-hipopotamo-africa',
@@ -1595,6 +1769,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://www.metropoles.com/ciencia/os-8-animaiss-que-mais-matam-humanos',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'forca-mordida-crocodilo-agua-salgada',
@@ -1604,6 +1779,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://oantagonista.com.br/ladooa/entretenimento/esse-crocodilo-pode-chegar-a-7-metros-e-tem-a-mordida-mais-forte-entre-todos-os-animais/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'tamanho-aranha-golias-maior-aranha',
@@ -1613,6 +1789,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://ndmais.com.br/animais/tarantula-golias-conheca-a-maior-aranha-do-mundo-que-vive-no-brasil/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'altura-oficial-monte-everest',
@@ -1622,6 +1799,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'natureza',
     source: 'https://pt.wikipedia.org/wiki/Monte_Evereste',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'area-deserto-do-saara',
@@ -1631,6 +1809,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'natureza',
     source: 'https://pt.wikipedia.org/wiki/Deserto_do_Saara',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'area-oceano-pacifico',
@@ -1640,6 +1819,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'natureza',
     source: 'https://pt.wikipedia.org/wiki/Oceano_Pac%C3%ADfico',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'area-total-russia-maior-pais',
@@ -1649,6 +1829,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'geografia',
     source: 'https://www.worldometers.info/pt/geografia/maiores-paises-do-mundo/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'area-groenlandia-maior-ilha',
@@ -1658,6 +1839,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'geografia',
     source: 'https://pt.wikipedia.org/wiki/Gronel%C3%A2ndia',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'densidade-populacional-monaco',
@@ -1666,7 +1848,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'hab/km²',
     category: 'geografia',
     source: 'https://www.worldometers.info/pt/populacao-mundial/monaco-populacao/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'comprimento-rio-nilo',
@@ -1676,6 +1859,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'geografia',
     source: 'https://pt.wikipedia.org/wiki/Rio_Nilo',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'area-vaticano-menor-pais-mundo',
@@ -1685,6 +1869,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'geografia',
     source: 'https://brainly.com.br/tarefa/40462145',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'area-mar-caspio-maior-lago',
@@ -1694,6 +1879,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'geografia',
     source: 'https://pt.wikipedia.org/wiki/Mar_C%C3%A1spio',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'profundidade-lago-baikal',
@@ -1703,15 +1889,17 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'geografia',
     source: 'https://pt.wikipedia.org/wiki/Lago_Baical',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'numero-ilhas-indonesia',
     question: 'Quantas ilhas oficialmente compõem o território da Indonésia, o maior arquipélago do mundo?',
-    answer: 17508,
+    answer: 17380,
     unit: 'ilhas',
     category: 'geografia',
-    source: 'https://pt.wikipedia.org/wiki/Lista_de_ilhas_da_Indon%C3%A9sia',
-    verifiedAt: '2026-07-12',
+    source: 'https://sipulau.big.go.id/en',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'comprimento-grande-barreira-de-coral',
@@ -1721,6 +1909,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'natureza',
     source: 'https://revistaoeste.com/oestegeral/2026/05/08/o-maior-recife-de-corais-do-mundo-se-estende-por-2-300-km-e-pode-ser-visto-do-espaco/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'area-floresta-amazonica-total',
@@ -1730,6 +1919,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'natureza',
     source: 'https://www.todamateria.com.br/floresta-amazonica/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'comprimento-cordilheira-dos-andes',
@@ -1739,6 +1929,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'natureza',
     source: 'https://www.terra.com.br/noticias/dino/cordilheira-dos-andes-a-maior-cadeia-de-montanhas-do-mundo,64d2ede3a302fdbe0e798aa49b2c4b63dh2xox5y.html',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'populacao-ilha-java-mais-populosa',
@@ -1747,7 +1938,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'milhões',
     category: 'geografia',
     source: 'https://brilliantmaps.com/java-population/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'velocidade-maxima-golfinho-nariz-de-garrafa',
@@ -1757,6 +1949,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://www.terra.com.br/noticias/educacao/voce-sabia/qual-e-o-animal-mais-rapido-dos-oceanos,306959d9e3837310VgnCLD100000bbcceb0aRCRD.html',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'envergadura-albatroz-errante',
@@ -1766,6 +1959,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://www.nationalgeographicbrasil.com/animais/2025/05/qual-e-a-maior-ave-migratoria-do-mundo-spoiler-ela-mede-mais-de-3-metros-de-uma-asa-a-outra',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'envergadura-condor-dos-andes',
@@ -1775,6 +1969,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://wilder.pt/historias/lista-vermelha-o-majestoso-condor-dos-andes-esta-ameacado-de-extincao',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'dias-camelo-sem-beber-agua',
@@ -1784,6 +1979,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://rotadoconhecimento.com/2024/10/11/quanto-tempo-um-camelo-pode-ficar-sem-beber-agua/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'pessoas-que-um-baiacu-pode-matar',
@@ -1793,15 +1989,17 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://recordtvjapan.com/materia-especial/2020/12/05/baiacu-o-peixe-venenoso-que-mata-ate-30-pessoas-por-ano-no-japao/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'pontos-carreira-lebron-james-nba',
-    question: 'Quantos pontos LeBron James já marcou na temporada regular da NBA, o maior artilheiro da história da liga?',
-    answer: 43440,
+    question: 'Quantos pontos LeBron James, o maior cestinha da história da NBA, somava em temporadas regulares até 28 de dezembro de 2026?',
+    answer: 43874,
     unit: 'pontos',
     category: 'esporte',
-    source: 'https://www.olympics.com/en/news/lebron-james-points-tracker-nba-all-time-top-scorer',
-    verifiedAt: '2026-07-12',
+    source: 'https://www.espn.com/nba/player/stats/_/id/1966/lebron-james',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'titulos-roland-garros-nadal',
@@ -1811,6 +2009,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'esporte',
     source: 'https://en.wikipedia.org/wiki/Rafael_Nadal_at_the_French_Open',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'medalhas-totais-michael-phelps-carreira',
@@ -1820,6 +2019,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'esporte',
     source: 'https://www.olympics.com/en/news/michael-phelps-olympic-medals-record-how-many-gold-swimmer-world-record',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'recorde-mundial-100m-livre-natacao-pan-zhanle',
@@ -1828,16 +2028,18 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'segundos',
     category: 'esporte',
     source: 'https://www.guinnessworldrecords.com/world-records/fastest-swim-long-course-100-metres-freestyle-male',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'vitorias-tour-de-france-recorde-compartilhado',
-    question: 'Quantas vitórias no Tour de France têm os quatro maiores campeões da prova (Anquetil, Merckx, Hinault e Indurain), recorde compartilhado?',
+    question: 'Quantas vitórias no Tour de France têm os cinco maiores campeões da prova (Anquetil, Merckx, Hinault, Indurain e Pogačar), recorde compartilhado?',
     answer: 5,
     unit: 'vitórias',
     category: 'esporte',
-    source: 'https://en.wikipedia.org/wiki/Tour_de_France_records_and_statistics',
-    verifiedAt: '2026-07-12',
+    source: 'https://www.aljazeera.com/sports/2026/7/27/tadej-pogacar-tour-de-france-2026-cycling-record-fifth-title',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'titulos-formula1-hamilton-schumacher',
@@ -1846,7 +2048,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'títulos',
     category: 'esporte',
     source: 'https://www.espn.com/f1/story/_/id/30320241/hamilton-equals-schumacher-seven-f1-world-titles',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'defesas-titulo-jon-jones-ufc',
@@ -1855,7 +2058,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'defesas',
     category: 'esporte',
     source: 'https://www.sportskeeda.com/mma/jon-jones-title-defenses',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'jardas-passe-carreira-tom-brady-nfl',
@@ -1864,16 +2068,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'jardas',
     category: 'esporte',
     source: 'https://www.espn.com/nfl/player/stats/_/id/2330/tom-brady',
-    verifiedAt: '2026-07-12',
-  },
-  {
-    id: 'altura-maior-toque-volei-matey-kaziyski',
-    question: 'Qual a altura do maior toque de ataque já registrado no vôlei, do búlgaro Matey Kaziyski?',
-    answer: 390,
-    unit: 'cm',
-    category: 'esporte',
-    source: 'https://volleybox.net/matey-kaziyski-high-reach-390cm-m10767',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'comprimento-maximo-dragao-komodo',
@@ -1883,6 +2079,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://en.wikipedia.org/wiki/Komodo_dragon',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'peso-coracao-baleia-azul',
@@ -1892,6 +2089,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://blog.education.nationalgeographic.org/2015/08/31/how-big-is-a-blue-whales-heart/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ventosas-por-braco-polvo-gigante-do-pacifico',
@@ -1901,6 +2099,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://www.americanoceans.org/facts/how-many-suction-cups-giant-pacific-octopus/',
     verifiedAt: '2026-12-26',
+    validade: 'nunca',
   },
   {
     id: 'altura-monte-kilimanjaro',
@@ -1910,6 +2109,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'natureza',
     source: 'https://en.wikipedia.org/wiki/Mount_Kilimanjaro',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'area-total-antartida',
@@ -1919,6 +2119,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'geografia',
     source: 'https://poseidonexpeditions.com/about/articles/how-big-is-antarctica/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'comprimento-canal-suez',
@@ -1928,6 +2129,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'geografia',
     source: 'https://en.wikipedia.org/wiki/Suez_Canal',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'comprimento-canal-do-panama',
@@ -1937,6 +2139,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'geografia',
     source: 'https://en.wikipedia.org/wiki/Panama_Canal',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'salinidade-mar-morto',
@@ -1946,6 +2149,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'natureza',
     source: 'https://en.wikipedia.org/wiki/Dead_Sea',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-bohemian-rhapsody',
@@ -1955,6 +2159,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'música',
     source: 'https://www.dci.com.br/dci-mais/musica/bohemian-rhapsody/62980/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'copias-vendidas-thriller-album',
@@ -1963,16 +2168,18 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'milhões',
     category: 'música',
     source: 'https://www.guinnessworldrecords.com/world-records/70133-best-selling-album',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'streams-blinding-lights-spotify',
-    question: 'Quantos streams "Blinding Lights", do The Weeknd, acumulou no Spotify, se tornando a música mais tocada da história da plataforma?',
-    answer: 5.2,
+    question: 'Quantos streams "Blinding Lights", do The Weeknd, a música mais tocada da história do Spotify, somava em dezembro de 2026?',
+    answer: 5.7,
     unit: 'bilhões',
     category: 'música',
-    source: 'https://rollingstone.com.br/musica/blinding-lights-do-the-weeknd-se-torna-a-musica-mais-tocada-de-todos-os-tempos-do-spotify/',
-    verifiedAt: '2026-07-12',
+    source: 'https://kworb.net/spotify/songs.html',
+    verifiedAt: '2026-12-28',
+    validade: 'mensal',
   },
   {
     id: 'arrecadacao-eras-tour-taylor-swift',
@@ -1981,7 +2188,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'bilhões de US$',
     category: 'música',
     source: 'https://www.cnnbrasil.com.br/entretenimento/taylor-swift-the-eras-tour-quebra-recorde-de-maior-bilheteria-da-historia/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'shows-eras-tour-taylor-swift',
@@ -1991,6 +2199,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'música',
     source: 'https://rollingstone.com.br/musica/taylor-swift-e-o-fenomeno-global-da-the-eras-tour-turne-bilionaria-chega-ao-fim/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'grammys-georg-solti',
@@ -2000,6 +2209,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'música',
     source: 'https://www.classicfm.com/artists/sir-georg-solti/beyonce-grammys-win-record/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'copias-vendidas-adele-21',
@@ -2008,7 +2218,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'milhões',
     category: 'música',
     source: 'https://rollingstone.com.br/noticia/i21i-de-adele-e-o-primeiro-disco-com-3-milhoes-de-copias-digitais-vendidas/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'copias-map-of-the-soul-7-bts',
@@ -2018,6 +2229,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'música',
     source: 'https://www.guinnessworldrecords.es/records/hall-of-fame/bts-best-selling-album-in-south-korea',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'discos-vendidos-elvis-presley',
@@ -2027,6 +2239,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'música',
     source: 'https://pt.wikipedia.org/wiki/Vendas_de_discos_declaradas_de_Elvis_Presley',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'grammys-michael-jackson-carreira',
@@ -2036,15 +2249,17 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'música',
     source: 'https://pt.wikipedia.org/wiki/Lista_de_recordes_e_conquistas_de_Michael_Jackson',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'copias-vendidas-whitney-houston-single',
-    question: 'Quantas cópias "I Will Always Love You", de Whitney Houston, vendeu no mundo, se tornando o single mais vendido da história por uma artista mulher?',
-    answer: 25,
+    question: 'Quantas cópias "I Will Always Love You", de Whitney Houston, vendeu no mundo, o single físico mais vendido da história por uma cantora solo?',
+    answer: 24,
     unit: 'milhões',
     category: 'música',
-    source: 'https://www.guinnessworldrecords.com/world-records/102425-best-selling-single-by-a-female-artist-us',
-    verifiedAt: '2026-07-12',
+    source: 'https://www.guinnessworldrecords.com/world-records/776361-best-selling-physical-single-by-a-solo-artist-female',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'espectadores-halftime-show-rihanna',
@@ -2054,15 +2269,17 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'música',
     source: 'https://www.billboard.com/music/music-news/rihanna-super-bowl-halftime-show-most-watched-all-time-1235320433/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'espectadores-halftime-show-bad-bunny',
-    question: 'Quantos espectadores nos EUA assistiram ao show do intervalo do Super Bowl de Bad Bunny, em 2026, o mais visto da história?',
+    question: 'Quantos espectadores nos EUA, em média, assistiram ao show do intervalo de Bad Bunny no Super Bowl de 2026?',
     answer: 128.2,
     unit: 'milhões',
     category: 'música',
-    source: 'https://sports.yahoo.com/nfl/article/super-bowl-2026-bad-bunny-sets-global-viewership-record-with-most-watched-halftime-show-of-all-time-172611558.html',
-    verifiedAt: '2026-07-12',
+    source: 'https://ca.billboard.com/music/music-news/bad-bunny-super-bowl-halftime-show-fourth-biggest-ever-1236177940',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'capacidade-diaria-coachella',
@@ -2071,7 +2288,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'pessoas',
     category: 'música',
     source: 'https://artthreat.net/19636-21879-how-many-people-attend-coachella-over-125k-daily-across-two-weekends/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'orcamento-titanic-1997',
@@ -2081,6 +2299,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'cinema',
     source: 'https://pt.wikipedia.org/wiki/Titanic_(filme_de_1997)',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'orcamento-avatar-caminho-da-agua',
@@ -2090,6 +2309,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'cinema',
     source: 'https://saturation.io/budgets/avatar-the-way-of-water-2022',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'indicacoes-oscar-recorde-titanic-la-la-land',
@@ -2099,6 +2319,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'cinema',
     source: 'https://rollingstone.com.br/cinema/recorde-de-14-indicacoes-ao-oscar-de-titanic-a-malvada-e-la-la-land-pode-ser-quebrado-em-2026/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'bilheteria-vingadores-guerra-infinita',
@@ -2108,6 +2329,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'cinema',
     source: 'https://www.omelete.com.br/vingadores/vingadores-guerra-infinita-arrecada-us-1-bilhao-em-tempo-recorde-como-previsto',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-vingadores-ultimato',
@@ -2117,6 +2339,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'cinema',
     source: 'https://exame.com/casual/vingadores-ultimato-tera-tres-horas-e-dois-minutos-de-duracao/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-oppenheimer',
@@ -2126,6 +2349,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'cinema',
     source: 'https://www.gamereactor.eu/oppenheimer-is-3-hours-long-officially-nolans-longest-film-1272263/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'duracao-senhor-aneis-retorno-rei-estendida',
@@ -2135,6 +2359,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'cinema',
     source: 'https://tolkiengateway.net/wiki/The_Lord_of_the_Rings:_The_Return_of_the_King_(extended_edition)',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'orcamento-barbie-2023',
@@ -2144,6 +2369,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'cinema',
     source: 'https://saturation.io/budgets/barbie-2023',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'bilheteria-barbie-2023',
@@ -2153,6 +2379,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'cinema',
     source: 'https://www.seudinheiro.com/2023/economia/barbie-chega-a-us-1-bilhao-em-bilheteria-mundial-primeiro-filme-dirigido-por-mulher-a-ultrapassar-a-marca-lvit/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'orcamento-toy-story-1995',
@@ -2162,6 +2389,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'cinema',
     source: 'https://saturation.io/budgets/toy-story-1995',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'orcamento-jurassic-park-1993',
@@ -2171,6 +2399,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'cinema',
     source: 'https://www.the-numbers.com/movie/Jurassic-Park-(1993)',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'bilheteria-shrek-2-2004',
@@ -2180,6 +2409,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'cinema',
     source: 'https://cinemaplanet.pt/shrek-2-o-grande-sucesso-20-anos/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'bilheteria-um-filme-minecraft-2025',
@@ -2189,24 +2419,27 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'cinema',
     source: 'https://www.omelete.com.br/filmes/bilheteria-um-filme-minecraft-2025',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'bilheteria-franquia-star-wars-total',
-    question: 'Quanto a franquia Star Wars já arrecadou ao todo na bilheteria mundial, somando todos os filmes (sem ajuste de inflação)?',
-    answer: 10,
+    question: 'Quanto a franquia Star Wars arrecadou na bilheteria mundial até 2026, somando todos os filmes (sem ajuste de inflação)?',
+    answer: 10.8,
     unit: 'bilhões de US$',
     category: 'cinema',
-    source: 'https://www.the-numbers.com/movies/franchise/Star-Wars',
-    verifiedAt: '2026-07-12',
+    source: 'https://en.wikipedia.org/wiki/List_of_Star_Wars_films',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'bilheteria-franquia-velozes-furiosos-total',
     question: 'Quanto a franquia Velozes e Furiosos já arrecadou ao todo na bilheteria mundial, somando os 11 filmes?',
-    answer: 7.47,
+    answer: 7.3,
     unit: 'bilhões de US$',
     category: 'cinema',
-    source: 'https://deadline.com/2023/05/fast-and-furious-franchise-global-box-office-milestone-7-billion-1235379865/',
-    verifiedAt: '2026-07-12',
+    source: 'https://www.the-numbers.com/movies/franchise/Fast-and-the-Furious',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'bilheteria-franquia-crepusculo-total',
@@ -2216,6 +2449,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'cinema',
     source: 'https://www.the-numbers.com/movies/franchise/Twilight',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'episodios-friends-total',
@@ -2225,15 +2459,17 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'séries',
     source: 'https://www.techtudo.com.br/guia/2025/09/quantos-episodios-tem-friends-veja-guia-com-temporadas-e-mais-streaming.ghtml',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'episodios-simpsons-total-2026',
-    question: 'Quantos episódios Os Simpsons já somam ao todo, contando 35 temporadas completas?',
-    answer: 750,
+    question: 'Quantos episódios Os Simpsons somavam ao fim da 35ª temporada, em 2024?',
+    answer: 768,
     unit: 'episódios',
     category: 'séries',
-    source: 'https://pt.wikipedia.org/wiki/Os_Simpsons',
-    verifiedAt: '2026-07-12',
+    source: 'https://en.wikipedia.org/wiki/List_of_The_Simpsons_episodes',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'episodios-the-office-eua',
@@ -2243,6 +2479,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'séries',
     source: 'https://pt.wikipedia.org/wiki/The_Office_(Estados_Unidos)',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'espectadores-episodio-final-game-of-thrones',
@@ -2252,6 +2489,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'séries',
     source: 'https://www.adorocinema.com/noticias/series/noticia-148232/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'contas-assistiram-squid-game-temporada-1',
@@ -2261,6 +2499,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'séries',
     source: 'https://www.publico.pt/2021/10/13/culturaipsilon/noticia/111-milhoes-espectadores-squid-game-maior-estreia-netflix-1980931',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'horas-assistidas-wednesday-temporada-1',
@@ -2270,6 +2509,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'séries',
     source: 'https://www.aol.com/lifestyle/netflixs-wednesday-surpasses-1-7-093000054.html',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'horas-assistidas-bridgerton-temporada-4',
@@ -2279,6 +2519,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'séries',
     source: 'https://www.mixvale.com.br/2026/02/09/temporada-4-de-bridgerton-lidera-netflix-com-174-milhoes-de-horas-assistidas-em-poucos-dias/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'espectadores-estreia-the-last-of-us',
@@ -2288,6 +2529,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'séries',
     source: 'https://forbes.com.br/forbes-tech/2023/02/cifras-e-recordes-como-the-last-of-us-tornou-se-um-fenomeno-multimidia/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'episodios-naruto-shippuden-total',
@@ -2297,6 +2539,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'séries',
     source: 'https://pt.wikipedia.org/wiki/Lista_de_epis%C3%B3dios_de_Naruto_Shippuden',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'episodios-one-piece-2026',
@@ -2305,25 +2548,28 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'episódios',
     category: 'séries',
     source: 'https://en.wikipedia.org/wiki/Lists_of_One_Piece_episodes',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'jogadores-simultaneos-recorde-fortnite',
-    question: 'Qual o recorde de jogadores simultâneos em Fortnite, atingido durante um evento crossover com a Marvel em 2020?',
+    question: 'Quantos jogadores simultâneos Fortnite atingiu no evento crossover com a Marvel em 2020, um recorde na época?',
     answer: 15.3,
     unit: 'milhões',
     category: 'games',
     source: 'https://canaltech.com.br/games/fortnite-quebra-recorde-de-jogadores-simultaneos/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'copias-vendidas-mario-kart-8-deluxe',
-    question: 'Quantas cópias Mario Kart 8 Deluxe já vendeu, se tornando o jogo mais vendido da história do Nintendo Switch?',
-    answer: 71,
+    question: 'Quantas cópias Mario Kart 8 Deluxe, o jogo mais vendido do Nintendo Switch, tinha vendido até setembro de 2026?',
+    answer: 72,
     unit: 'milhões',
     category: 'games',
-    source: 'https://nintendowire.com/news/2025/11/04/updated-switch-game-sales-figures-put-mario-kart-8-deluxe-at-nearly-70-million-units/',
-    verifiedAt: '2026-07-12',
+    source: 'https://www.nintendo.co.jp/ir/en/finance/software/switch.html',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'pokemon-primeira-geracao-total',
@@ -2333,15 +2579,17 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'games',
     source: 'https://pokemondb.net/pokedex/game/red-blue-yellow',
     verifiedAt: '2026-12-26',
+    validade: 'nunca',
   },
   {
     id: 'copias-vendidas-zelda-tears-of-the-kingdom',
-    question: 'Quantas cópias The Legend of Zelda: Tears of the Kingdom já vendeu desde o lançamento em 2023?',
-    answer: 21.93,
+    question: 'Quantas cópias The Legend of Zelda: Tears of the Kingdom, lançado em 2023, tinha vendido até setembro de 2026?',
+    answer: 22.9,
     unit: 'milhões',
     category: 'games',
-    source: 'https://www.statista.com/statistics/1389789/zelda-video-game-unit-sales/',
-    verifiedAt: '2026-07-12',
+    source: 'https://www.nintendo.co.jp/ir/en/finance/software/switch.html',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'copias-vendidas-cyberpunk-2077',
@@ -2350,16 +2598,18 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'milhões',
     category: 'games',
     source: 'https://tecnogamesbrasil.com.br/2026/07/03/cyberpunk-2077-40-milhoes-copias-vendidas-cd-projekt/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'jogos-vendidos-franquia-pokemon-total',
-    question: 'Quantos jogos a franquia Pokémon já vendeu ao todo, desde o lançamento em 1996?',
-    answer: 489,
+    question: 'Quantos jogos a franquia Pokémon vendeu ao todo, do lançamento em 1996 até março de 2026?',
+    answer: 515,
     unit: 'milhões',
     category: 'games',
-    source: 'https://www.gamevicio.com/noticias/2025/05/pokemon-489-milhoes-venda/',
-    verifiedAt: '2026-07-12',
+    source: 'https://mynintendonews.com/2026/05/27/pokemon-series-has-now-sold-over-515-million-software-units-worldwide/',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'usuarios-diarios-roblox-2026',
@@ -2368,7 +2618,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'milhões',
     category: 'games',
     source: 'https://www.demandsage.com/how-many-people-play-roblox/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'visualizacoes-baby-shark-marco-10-bilhoes',
@@ -2378,6 +2629,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'internet',
     source: 'https://www.guinnessworldrecords.com/news/2022/1/baby-shark-becomes-first-youtube-video-to-reach-10-billion-views-689527',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'visualizacoes-despacito-marco-8-bilhoes',
@@ -2387,6 +2639,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'internet',
     source: 'https://www.hola.com/us/celebrities/20221110339258/luis-fonsi-daddy-yankee-breaks-8-billion-views-on-youtube/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'inscritos-mrbeast-marco-500-milhoes',
@@ -2396,6 +2649,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'internet',
     source: 'https://www.gizmodo.com.br/mrbeast-alcancou-500-milhoes-de-inscritos-no-youtube-e-entrou-para-a-historia-da-internet-mas-o-fenomeno-levanta-uma-pergunta-quem-sao-essas-pessoas-57150',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'idiomas-traduzidos-harry-potter',
@@ -2404,7 +2658,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'idiomas',
     category: 'livros',
     source: 'https://www.htlocalization.com/en/news-blog/blog-posts/language-fun-facts/j-k-rowling-s-harry-potter-has-been-translated-into-how-many-languages',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'copias-vendidas-harry-potter-total',
@@ -2413,7 +2668,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'milhões',
     category: 'livros',
     source: 'https://en.wikipedia.org/wiki/List_of_best-selling_books',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'altura-michael-jordan',
@@ -2423,51 +2679,57 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'pessoas',
     source: 'https://estaturas.com/michael-jordan',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'streams-shape-of-you-ed-sheeran',
-    question: 'Quantos streams "Shape of You", de Ed Sheeran, já soma no Spotify, sendo a 2ª música mais tocada da história da plataforma?',
-    answer: 4.2,
+    question: 'Quantos streams "Shape of You", de Ed Sheeran, somava no Spotify em dezembro de 2026, sendo a 2ª música mais tocada da plataforma?',
+    answer: 5.25,
     unit: 'bilhões',
     category: 'música',
-    source: 'https://www.musicbusinessworldwide.com/ed-sheerans-shape-now-spotifys-streamed-song-time/',
-    verifiedAt: '2026-07-12',
+    source: 'https://en.wikipedia.org/wiki/List_of_Spotify_streaming_records',
+    verifiedAt: '2026-12-28',
+    validade: 'mensal',
   },
   {
     id: 'streams-youtube-roar-katy-perry',
-    question: 'Quantos streams o clipe de "Roar", de Katy Perry, já soma no YouTube, o vídeo mais visto da história por uma artista mulher?',
-    answer: 4,
+    question: 'Quantas visualizações o clipe de "Roar", de Katy Perry, somava no YouTube em dezembro de 2026?',
+    answer: 4.4,
     unit: 'bilhões',
     category: 'música',
-    source: 'https://vtycountry.com/2024/05/12/katy-perrys-roar-music-video-reaches-4-billion-streams-on-youtube/',
-    verifiedAt: '2026-07-12',
+    source: 'https://kworb.net/youtube/artist/katyperry.html',
+    verifiedAt: '2026-12-28',
+    validade: 'mensal',
   },
   {
     id: 'bilheteria-wicked-filme-musical-broadway',
     question: 'Quanto o filme Wicked (2024) arrecadou na bilheteria mundial, se tornando a adaptação de musical da Broadway de maior bilheteria da história?',
-    answer: 682,
+    answer: 764,
     unit: 'milhões de US$',
     category: 'música',
-    source: 'https://www.omelete.com.br/filmes/wicked-maior-bilheteria-musical-broadway-eua',
-    verifiedAt: '2026-07-12',
+    source: 'https://www.boxofficemojo.com/title/tt1262426/',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'bilheteria-demon-slayer-mugen-train',
-    question: 'Quanto o filme Demon Slayer: Mugen Train (2020) arrecadou na bilheteria mundial, se tornando o filme de anime de maior faturamento da história?',
-    answer: 504,
+    question: 'Quanto Demon Slayer: Mugen Train (2020), o anime de maior bilheteria da história até 2025, arrecadou no mundo?',
+    answer: 512.7,
     unit: 'milhões de US$',
     category: 'cinema',
-    source: 'https://ovicio.com.br/demon-slayer-mugen-train-se-torna-a-maior-bilheteria-mundial-de-2020/',
-    verifiedAt: '2026-07-12',
+    source: 'https://en.wikipedia.org/wiki/Demon_Slayer:_Kimetsu_no_Yaiba_the_Movie:_Mugen_Train',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'bilheteria-frozen-2-mundial',
-    question: 'Quanto Frozen 2 (2019) arrecadou na bilheteria mundial, se tornando o 2º filme animado de maior bilheteria da história?',
+    question: 'Quanto Frozen 2 (2019), o 5º filme animado de maior bilheteria da história em dezembro de 2026, arrecadou no mundo?',
     answer: 1.45,
     unit: 'bilhões de US$',
     category: 'cinema',
-    source: 'https://www.adorocinema.com/noticias/filmes/noticia-152547/',
-    verifiedAt: '2026-07-12',
+    source: 'https://en.wikipedia.org/wiki/List_of_highest-grossing_animated_films',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'episodios-breaking-bad-total',
@@ -2477,6 +2739,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'séries',
     source: 'https://en.wikipedia.org/wiki/List_of_Breaking_Bad_episodes',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'jogos-vendidos-franquia-mario-total',
@@ -2485,7 +2748,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'milhões',
     category: 'games',
     source: 'https://pt.wikipedia.org/wiki/Mario_(franquia)',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'copias-vendidas-franquia-call-of-duty',
@@ -2494,7 +2758,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'milhões',
     category: 'games',
     source: 'https://www.gamevicio.com/noticias/2024/10/franquia-call-of-duty-ultrapassa-500-milhoes-de-copias-vendidas/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'inscritos-pewdiepie-marco-100-milhoes',
@@ -2504,6 +2769,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'internet',
     source: 'https://www.tecmundo.com.br/internet/145309-pewdiepie-primeiro-youtuber-atingir-100-milhoes-inscritos.htm',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'semanas-numero-1-we-dont-talk-about-bruno',
@@ -2512,7 +2778,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'semanas',
     category: 'música',
     source: 'https://www.billboard.com/music/chart-beat/we-dont-talk-about-bruno-encanto-hot-100-fifth-week-number-one-1235037107/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'anos-desenvolvimento-gta-v',
@@ -2522,15 +2789,17 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'games',
     source: 'https://en.wikipedia.org/wiki/Development_of_Grand_Theft_Auto_V',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'copias-vendidas-zelda-breath-of-the-wild',
-    question: 'Quantas cópias The Legend of Zelda: Breath of the Wild já vendeu no mundo todo?',
-    answer: 32.05,
+    question: 'Quantas cópias The Legend of Zelda: Breath of the Wild tinha vendido no Nintendo Switch até setembro de 2026?',
+    answer: 34.28,
     unit: 'milhões',
     category: 'games',
-    source: 'https://www.vidaextra.com/rpg/zelda-breath-of-the-wild-salio-hace-siete-anos-asi-ha-vendido-ultimo-trimestre-que-tears-of-the-kingdom',
-    verifiedAt: '2026-07-12',
+    source: 'https://www.nintendo.co.jp/ir/en/finance/software/switch.html',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'grammys-stevie-wonder-solo-pop',
@@ -2539,7 +2808,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'Grammys',
     category: 'música',
     source: 'https://www.guinnessworldrecords.com/world-records/70117-most-grammy-awards-won-by-a-solo-pop-performer-ever',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'bilheteria-spider-man-no-way-home',
@@ -2549,15 +2819,17 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'cinema',
     source: 'https://www.boxofficemojo.com/title/tt10872600/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'temporadas-greys-anatomy-2026',
-    question: 'Quantas temporadas Grey\'s Anatomy já somava até 2026, se tornando o maior drama médico da história da TV americana?',
-    answer: 22,
+    question: "Quantas temporadas Grey's Anatomy já somava no fim de 2026, sendo o drama médico mais longo da história da TV americana?",
+    answer: 23,
     unit: 'temporadas',
     category: 'séries',
-    source: 'https://www.cnnbrasil.com.br/entretenimento/greys-anatomy-e-renovada-para-21a-temporada/',
-    verifiedAt: '2026-07-12',
+    source: 'https://www.tvguide.com/news/greys-anatomy-season-23-release-date-cast-changes-trailer/',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'altura-aro-basquete',
@@ -2567,6 +2839,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'esporte',
     source: 'https://official.nba.com/rule-no-1-court-dimensions-equipment/',
     verifiedAt: '2026-12-26',
+    validade: 'nunca',
   },
   {
     id: 'copias-vendidas-dom-quixote',
@@ -2575,7 +2848,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'milhões',
     category: 'livros',
     source: 'https://www.brasilparalelo.com.br/noticias/qual-foi-o-livro-mais-vendido-do-mundo-em-todos-os-tempos-e-em-2025',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'mercurio-ano-em-dias',
@@ -2585,6 +2859,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://science.nasa.gov/mercury/facts',
     verifiedAt: '2026-12-26',
+    validade: 'nunca',
   },
   {
     id: 'idade-do-universo',
@@ -2594,6 +2869,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://portal.if.usp.br/imprensa/pt-br/node/2758',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'idade-da-terra',
@@ -2603,6 +2879,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://www.cnnbrasil.com.br/tecnologia/qual-e-a-idade-da-terra-e-como-os-cientistas-a-calcularam/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'planetas-anoes-reconhecidos',
@@ -2611,16 +2888,18 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'planetas anões',
     category: 'ciência',
     source: 'https://exame.com/mundo/guia-mundo/conheca-os-cinco-planetas-anoes-do-nosso-sistema-solar/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'luas-de-saturno',
-    question: 'Quantas luas conhecidas tem Saturno, o planeta com mais satélites naturais do Sistema Solar?',
-    answer: 285,
+    question: 'Quantas luas conhecidas Saturno, o planeta com mais satélites naturais do Sistema Solar, tinha em 2026?',
+    answer: 293,
     unit: 'luas',
     category: 'ciência',
-    source: 'https://olhardigital.com.br/2026/03/20/ciencia-e-espaco/jupiter-chega-a-101-luas-saturno-segue-lider-com-muito-mais/',
-    verifiedAt: '2026-07-12',
+    source: 'https://en.wikipedia.org/wiki/Moons_of_Saturn',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'velocidade-da-luz-km-s',
@@ -2630,6 +2909,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://pt.wikipedia.org/wiki/Velocidade_da_luz',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'neuronios-cerebro-humano',
@@ -2639,6 +2919,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://www.fapeam.am.gov.br/estudos-concluem-que-cerebro-humano-possui-apenas-86-milhoes-de-neuronios/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'litros-sangue-corpo-humano',
@@ -2648,6 +2929,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://www.nationalgeographicbrasil.com/ciencia/2023/06/quantos-litros-de-sangue-tem-o-corpo-humano',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'dentes-adulto-completo',
@@ -2657,6 +2939,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://brdental.com.br/blog/quantos-dentes-temos-na-boca/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'genes-genoma-humano-pares-bases',
@@ -2666,6 +2949,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://blog.meudna.com/qual-o-tamanho-do-genoma-humano/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'vertebras-pescoco-girafa',
@@ -2675,15 +2959,17 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://chc.org.br/quantos-ossos-ha-no-pescoco-da-girafa/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'especies-de-aranhas-catalogadas',
-    question: 'Quantas espécies de aranhas já foram catalogadas no mundo, segundo o World Spider Catalog?',
-    answer: 53125,
+    question: 'Quantas espécies de aranhas estavam catalogadas no mundo em dezembro de 2026, segundo o World Spider Catalog?',
+    answer: 54407,
     unit: 'espécies',
     category: 'ciência',
-    source: 'https://www.nationalgeographicbrasil.com/animais/2025/07/nem-mil-nem-10-mil-quantas-especies-de-aranha-existem-na-terra',
-    verifiedAt: '2026-07-12',
+    source: 'https://wsc.nmbe.ch/',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'elementos-tabela-periodica',
@@ -2692,7 +2978,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'elementos',
     category: 'ciência',
     source: 'https://www.todamateria.com.br/tabela-periodica/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'temperatura-nucleo-interno-terra',
@@ -2702,6 +2989,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://olhardigital.com.br/2023/01/23/ciencia-e-espaco/nucleo-da-terra-tem-partes-tao-quentes-quanto-a-superficie-do-sol/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'porcentagem-agua-doce-planeta',
@@ -2711,6 +2999,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://www.washme.com.br/menos-de-3-da-agua-do-mundo-esta-disponivel-para-consumo/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'total-municipios-minas-gerais',
@@ -2719,7 +3008,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'municípios',
     category: 'brasil',
     source: 'https://jcconcursos.com.br/noticia/brasil/qual-e-o-estado-com-mais-municipios-no-brasil-veja-135846',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'total-unidades-federativas-brasil',
@@ -2728,7 +3018,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'unidades',
     category: 'brasil',
     source: 'https://faq.blackpilado.com.br/2026/05/quantos-estados-tem-o-brasil.html',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'altura-pico-da-neblina',
@@ -2738,6 +3029,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'brasil',
     source: 'https://www.sgb.gov.br/w/uma-aventura-nas-alturas-conheca-curiosidades-e-desafios-do-pico-da-neblina',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'populacao-indigena-brasil-censo-2022',
@@ -2747,6 +3039,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'brasil',
     source: 'https://www.gov.br/funai/pt-br/assuntos/noticias/2023/dados-do-censo-2022-revelam-que-o-brasil-tem-1-7-milhao-de-indigenas',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'etnias-indigenas-brasil-censo-2022',
@@ -2756,6 +3049,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'brasil',
     source: 'https://agenciadenoticias.ibge.gov.br/agencia-noticias/2012-agencia-de-noticias/noticias/44848-censo-2022-brasil-tem-391-etnias-e-295-linguas-indigenas',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'linguas-indigenas-brasil-censo-2022',
@@ -2765,6 +3059,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'brasil',
     source: 'https://agenciadenoticias.ibge.gov.br/agencia-noticias/2012-agencia-de-noticias/noticias/44848-censo-2022-brasil-tem-391-etnias-e-295-linguas-indigenas',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'pib-brasil-2025-reais',
@@ -2774,15 +3069,17 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'brasil',
     source: 'https://agenciadenoticias.ibge.gov.br/agencia-sala-de-imprensa/2013-agencia-de-noticias/releases/45968-pib-cresce-2-3-em-2025-e-fecha-o-ano-em-r-12-7-trilhoes',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'exportacao-soja-brasil-2025-toneladas',
-    question: 'Quantos milhões de toneladas de soja o Brasil exportou em 2025, um recorde histórico?',
-    answer: 108.68,
+    question: 'Quantos milhões de toneladas de soja em grãos o Brasil exportou em 2025, um recorde na época?',
+    answer: 108.2,
     unit: 'milhões de toneladas',
     category: 'brasil',
-    source: 'https://www.cnnbrasil.com.br/economia/macroeconomia/exportacao-de-soja-do-brasil-fechou-2025-em-recorde-diz-cargonave/',
-    verifiedAt: '2026-07-12',
+    source: 'https://www.gov.br/agricultura/pt-br/assuntos/relacoes-internacionais/Notaimprensa12_2025.docx',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'producao-cafe-brasil-2024-sacas',
@@ -2792,6 +3089,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'brasil',
     source: 'https://sna.agr.br/o-brasil-continua-sendo-o-maior-produtor-de-cafe-do-mundo/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'petrobras-lucro-liquido-2023',
@@ -2800,7 +3098,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'bilhões de R$',
     category: 'brasil',
     source: 'https://agenciabrasil.ebc.com.br/economia/noticia/2024-03/lucro-liquido-da-petrobras-recua-338-em-2023',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'ibovespa-recorde-pontos-2025',
@@ -2810,6 +3109,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'brasil',
     source: 'https://www.b3.com.br/pt_br/noticias/ibovespa-b3-encerra-2025-com-32-recordes-historicos-e-alta-acumulada-de-34.htm',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'apple-primeira-trilhao-dolares-2018',
@@ -2818,6 +3118,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'dinheiro',
     source: 'https://www.washingtonpost.com/business/economy/apple-is-the-first-1-trillion-company-in-history/2018/08/02/ea3e7a02-9599-11e8-a679-b09212fb69c2_story.html',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'amazon-segunda-trilhao-dolares-2018',
@@ -2827,6 +3128,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'dinheiro',
     source: 'https://www.publishnews.com.br/materias/2018/09/05/amazon-trilhardaria',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'nvidia-primeira-4-trilhoes-2025',
@@ -2836,6 +3138,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'dinheiro',
     source: 'https://exame.com/invest/mercados/como-a-nvidia-alcancou-os-us-4-trilhoes-e-se-tornou-a-empresa-mais-valiosa-do-mundo/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'gravidade-lua-comparada-terra',
@@ -2845,6 +3148,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://canaltech.com.br/espaco/qual-e-a-gravidade-da-lua-223542/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'tempo-luz-sol-terra-minutos',
@@ -2854,6 +3158,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://canaltech.com.br/espaco/em-quanto-tempo-a-luz-do-sol-chega-na-terra-217833/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'rotacao-jupiter-horas',
@@ -2863,6 +3168,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://www.tecmundo.com.br/ciencia/279400-astrominibr-tempo-dura-dia-jupiter-.htm',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'musculos-esqueleticos-corpo-humano',
@@ -2872,6 +3178,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://pt.wikipedia.org/wiki/Lista_de_m%C3%BAsculos_do_corpo_humano',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'musculos-faciais-expressao',
@@ -2881,6 +3188,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://www.cpt.com.br/dicas-cursos-cpt/nosso-rosto-tem-11-musculos-voce-sabia',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'especies-insetos-descritas',
@@ -2889,7 +3197,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'milhões',
     category: 'ciência',
     source: 'https://www.nexojornal.com.br/grafico/2022/06/22/quantas-especies-de-inseto-existem-e-quantas-estao-sumindo',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'especies-plantas-catalogadas-mundo',
@@ -2898,7 +3207,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'espécies',
     category: 'ciência',
     source: 'https://florestas.pt/noticias-e-agenda/quantas-especies-de-plantas-ha-no-mundo-mais-de-350-mil-especies-vasculares-ja-identificadas-pela-ciencia/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'area-amazonia-brasileira-km2',
@@ -2908,6 +3218,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'brasil',
     source: 'https://www.neoenergia.com/en/w/amazonia-o-maior-bioma-do-mundo-no-coracao-do-brasil',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'area-cerrado-brasil-km2',
@@ -2917,6 +3228,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'brasil',
     source: 'https://reservasdabiosfera.org.br/bioma/cerrado/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'comprimento-rio-sao-francisco',
@@ -2926,24 +3238,27 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'brasil',
     source: 'https://pt.wikipedia.org/wiki/Rio_S%C3%A3o_Francisco',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'altura-media-mulher-brasileira',
-    question: 'Segundo pesquisas do IBGE, qual a altura média da mulher adulta brasileira?',
+    question: 'Segundo o IBGE (pesquisa de 2008-2009), qual a altura mediana das brasileiras de 20 a 24 anos?',
     answer: 161,
     unit: 'cm',
     category: 'brasil',
-    source: 'https://www.todamateriabr.com.br/blog/qual-e-a-media-de-altura-do-brasileiro/',
-    verifiedAt: '2026-07-12',
+    source: 'https://biblioteca.ibge.gov.br/visualizacao/livros/liv45419.pdf',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'jbs-receita-liquida-2024',
-    question: 'Qual foi a receita líquida da JBS em 2024, recorde histórico da maior empresa de carnes do mundo, em bilhões de reais?',
+    question: 'Qual foi a receita líquida da JBS, maior empresa de carnes do mundo, em 2024, um recorde na época, em bilhões de reais?',
     answer: 417,
     unit: 'bilhões de R$',
     category: 'brasil',
-    source: 'https://www.canalrural.com.br/economia/jbs-fecha-2024-com-receita-liquida-recorde-de-r-417-bilhoes/',
-    verifiedAt: '2026-07-12',
+    source: 'https://forbes.com.br/forbes-agro/2025/03/jbs-maior-empresa-do-agro-brasileiro-fatura-r-417-bilhoes-em-2024/',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'exportacao-minerio-ferro-brasil-2024',
@@ -2953,6 +3268,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'brasil',
     source: 'https://revistaminerios.com.br/exportacao-minerio-de-ferro-brasil/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ibovespa-primeira-vez-150-mil-pontos',
@@ -2961,6 +3277,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'brasil',
     source: 'https://agenciabrasil.ebc.com.br/economia/noticia/2025-11/em-nona-alta-seguida-bolsa-supera-os-150-mil-pontos-pela-primeira-vez',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ovos-galinha-comercial-por-ano',
@@ -2970,6 +3287,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://www.comprerural.com/quantos-ovos-uma-galinha-poe-em-media-por-mes-e-por-ano/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'leite-vaca-confinada-litros-dia',
@@ -2979,6 +3297,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://dicas.boisaude.com.br/quantos-litros-de-leite-uma-vaca-produz-por-dia/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'idade-tartaruga-galapagos-harriet',
@@ -2988,15 +3307,17 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://ofuturodascoisas.com/tartarugas-gigantes-de-galapagos-longevidade-humana-sem-cancer/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'satelites-starlink-em-orbita',
-    question: 'Quantos satélites Starlink a SpaceX afirma operar atualmente em órbita?',
-    answer: 9000,
+    question: 'Quantos satélites Starlink, da SpaceX, estavam em órbita no fim de dezembro de 2026?',
+    answer: 11185,
     unit: 'satélites',
     category: 'ciência',
-    source: 'https://www.bnewssaopaulo.com.br/noticias/negocios/starlink-vai-aproximar-4400-satelites-da-terra-em-2026-entenda.html',
-    verifiedAt: '2026-07-12',
+    source: 'https://planet4589.org/space/con/star/stats.html',
+    verifiedAt: '2026-12-28',
+    validade: 'mensal',
   },
   {
     id: 'area-territorial-total-brasil',
@@ -3006,6 +3327,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'brasil',
     source: 'https://agenciadenoticias.ibge.gov.br/agencia-sala-de-imprensa/2013-agencia-de-noticias/releases/14318-asi-ibge-apresenta-nova-area-territorial-brasileira-8515767049-km',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'embraer-entregas-jatos-executivos-2024',
@@ -3015,6 +3337,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'brasil',
     source: 'https://www.airway.com.br/entregas-de-jatos-comerciais-da-embraer-mostram-crescimento-modesto/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'nubank-clientes-fim-2025',
@@ -3023,7 +3346,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'milhões',
     category: 'brasil',
     source: 'https://clickpetroleoegas.com.br/o-nubank-chegou-a-131-milhoes-de-clientes-e-teve-lucro-recorde-de-us-287-bilhoes-em-2025-btl96/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'raios-por-segundo-planeta',
@@ -3033,6 +3357,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://www.canalrural.com.br/diversos/relampagos-atingem-a-terra-cerca-de-100-vezes-por-segundo-e-o-brasil-lidera-o-ranking-mundial/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ossos-esqueleto-gato',
@@ -3042,6 +3367,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://www.peritoanimal.com.br/anatomia-do-gato-23155.html',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'celulas-corpo-humano-adulto',
@@ -3051,6 +3377,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://hypescience.com/ja-sabemos-quantas-celulas-ha-em-um-corpo-humano/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'distancia-sol-centro-via-lactea',
@@ -3060,6 +3387,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://canaltech.com.br/espaco/o-sol-esta-mais-perto-do-buraco-negro-no-centro-da-via-lactea-do-que-se-pensava-175485/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'producao-etanol-brasil-2024-litros',
@@ -3068,7 +3396,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'bilhões de litros',
     category: 'brasil',
     source: 'https://www.cnnbrasil.com.br/economia/macroeconomia/etanol-bate-recorde-de-oferta-em-2024-diz-setor/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'weg-valor-mercado-supera-vale',
@@ -3078,15 +3407,17 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'brasil',
     source: 'https://www.infomoney.com.br/mercados/weg-wege3-ultrapassa-ugpa3-vale-e-se-torna-a-terceira-empresa-mais-valiosa-da-bolsa-brasileira/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'aeroportos-comerciais-brasil',
-    question: 'Quantos aeroportos comerciais tem o Brasil, entre internacionais e regionais?',
-    answer: 99,
+    question: 'Quantos aeroportos brasileiros tiveram voos comerciais em julho de 2025, segundo a Anac?',
+    answer: 137,
     unit: 'aeroportos',
     category: 'brasil',
-    source: 'https://passageirodeprimeira.com/quantos-aeroportos-comerciais-existem-no-brasil/',
-    verifiedAt: '2026-07-12',
+    source: 'https://brasil61.com/n/malha-aerea-encolhe-15-em-dois-anos-mesmo-com-recorde-de-passageiros-bras2514662',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'ifood-recorde-pedidos-dia-2026',
@@ -3095,16 +3426,18 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'milhões',
     category: 'brasil',
     source: 'https://exame.com/invest/minhas-financas/ifood-bate-novo-recorde-diario-com-mais-de-22-milhoes-de-pedidos-em-um-fim-de-semana/',
-    verifiedAt: '2026-07-12',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'profundidade-caverna-mais-profunda-mundo',
-    question: 'Qual a profundidade da Caverna Krúbera, na Geórgia (região do Cáucaso), a caverna mais profunda já explorada no mundo?',
-    answer: 2224,
+    question: 'Segundo o Guinness, qual a profundidade da caverna Veryovkina, na Geórgia, a mais funda do mundo?',
+    answer: 2212,
     unit: 'metros',
     category: 'ciência',
-    source: 'https://revistaoeste.com/oestegeral/2026/07/01/misterios-do-mundo-qual-e-a-caverna-mais-profunda-da-terra-e-como-e-a-vida-em-seu-interior/',
-    verifiedAt: '2026-07-12',
+    source: 'https://www.guinnessworldrecords.com/world-records/deepest-cave/',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'frequencia-cardiaca-normal-repouso-maxima',
@@ -3114,15 +3447,17 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://www.tuasaude.com/en/normal-heart-rate/',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'idiomas-falados-no-mundo-ethnologue',
-    question: 'Quantos idiomas diferentes são falados atualmente no mundo, segundo o Ethnologue, a principal referência global sobre diversidade linguística?',
-    answer: 7159,
+    question: 'Quantos idiomas vivos existem no mundo, segundo a edição de 2026 do Ethnologue?',
+    answer: 7170,
     unit: 'idiomas',
     category: 'ciência',
-    source: 'https://www.phenomidiomas.com.br/blog-do-aluno/quantos-idiomas-existem-no-mundo',
-    verifiedAt: '2026-07-12',
+    source: 'https://en.wikipedia.org/wiki/Ethnologue',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'hexagonos-bola-de-futebol-oficial',
@@ -3132,6 +3467,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://www.otempo.com.br/sports/lancepedia/2025/5/6/formato-da-bola-de-futebol-entenda-a-origem-e-uso-de-gomos',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'notas-dolar-em-circulacao-mundo',
@@ -3141,6 +3477,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'dinheiro',
     source: 'https://www.uscurrency.gov/life-cycle/data/circulation',
     verifiedAt: '2026-07-12',
+    validade: 'nunca',
   },
   {
     id: 'ouro-temperatura-derretimento',
@@ -3150,6 +3487,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'ciência',
     source: 'https://periodic-table.rsc.org/element/79/gold',
     verifiedAt: '2026-12-26',
+    validade: 'nunca',
   },
 
   // curiosidades/recordes — lote 2026-07-25
@@ -3161,15 +3499,17 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'corpo-humano',
     source: 'https://brasil.perfil.com/entretenimento/estudos-indicam-que-o-espirro-humano-pode-chegar-a-160-km-h.phtml',
     verifiedAt: '2026-07-25',
+    validade: 'nunca',
   },
   {
     id: 'sorvete-consumo-per-capita-brasil',
-    question: 'Qual o consumo per capita de sorvete no Brasil, em litros por ano, segundo levantamento da ABRASORVETE?',
-    answer: 7.7,
+    question: 'Qual o consumo de sorvete por pessoa no Brasil, em litros por ano, segundo levantamento da Abrasorvete de 2026?',
+    answer: 8.68,
     unit: 'litros/ano',
     category: 'comida',
-    source: 'https://bhbfood.com/noticias/consumo-de-sorvete-no-brasil-atinge-77-litros-por-ano/',
-    verifiedAt: '2026-07-25',
+    source: 'https://timesbrasil.com.br/brasil/consumo-de-sorvete-cresce-13-no-brasil-e-chega-a-868-litros-por-pessoa-ao-ano/',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'up-baloes-decolagem-casa',
@@ -3179,6 +3519,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'cinema',
     source: 'https://thenexus.one/quantos-baloes-seriam-realmente-necessarios-para-levantar-a-casa-de-carl-na-pixars-up/',
     verifiedAt: '2026-07-25',
+    validade: 'nunca',
   },
   {
     id: 'msn-messenger-usuarios-pico',
@@ -3188,6 +3529,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'internet',
     source: 'https://finance.yahoo.com/news/msn-messenger-once-had-330-142822807.html',
     verifiedAt: '2026-07-25',
+    validade: 'nunca',
   },
   {
     id: 'cerveja-consumo-per-capita-brasil',
@@ -3195,8 +3537,9 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     answer: 70.3,
     unit: 'litros/ano',
     category: 'comida',
-    source: 'https://guiadacervejabr.com/brasil-consumo-por-habitante-cerveja-pesquisa-kirin/',
-    verifiedAt: '2026-07-25',
+    source: 'https://www.kirinholdings.com/en/newsroom/release/2025/1222_01.html',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'proust-livro-caracteres-guinness',
@@ -3206,15 +3549,17 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'livros',
     source: 'https://www.guinnessworldrecords.com/world-records/longest-novel',
     verifiedAt: '2026-07-25',
+    validade: 'nunca',
   },
   {
     id: 'brunei-pib-per-capita',
-    question: 'Qual o PIB per capita de Brunei, em dólares, em 2025?',
-    answer: 34680,
+    question: 'Qual o PIB per capita de Brunei em 2025, em dólares, segundo o Banco Mundial?',
+    answer: 32160,
     unit: 'dólares',
     category: 'dinheiro',
-    source: 'https://www.worldeconomics.com/GDP-Per-Capita/Brunei.aspx',
-    verifiedAt: '2026-07-25',
+    source: 'https://data.worldbank.org/indicator/NY.GDP.PCAP.CD?locations=BN',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'cafe-consumo-per-capita-brasil-kg',
@@ -3223,7 +3568,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'kg/ano',
     category: 'comida',
     source: 'https://www.abic.com.br/wp-content/uploads/2026/01/2026.02.Indicadores-da-Industria-2025_-Site.pdf',
-    verifiedAt: '2026-07-25',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'chocolate-consumo-per-capita-brasil-kg',
@@ -3232,7 +3578,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'kg/ano',
     category: 'comida',
     source: 'https://agenciabrasil.ebc.com.br/economia/noticia/2026-07/mania-nacional-consumo-de-chocolate-tende-crescer-no-pais',
-    verifiedAt: '2026-07-25',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'altura-homem-mais-baixo-historia',
@@ -3241,7 +3588,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'cm',
     category: 'recordes',
     source: 'https://www.guinnessworldrecords.com/world-records/67521-shortest-man-ever',
-    verifiedAt: '2026-12-26',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'lego-minifiguras-diferentes',
@@ -3250,16 +3598,18 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'minifiguras',
     category: 'recordes',
     source: 'https://www.lego.com/en-us/aboutus/news/2019/october/minifigure-40',
-    verifiedAt: '2026-07-25',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'tuvalu-pib-per-capita',
     question: 'Qual o PIB per capita de Tuvalu, um dos países com menor economia do mundo, em dólares correntes (2023)?',
-    answer: 6345,
+    answer: 5956,
     unit: 'dólares',
     category: 'dinheiro',
     source: 'https://data.worldbank.org/indicator/NY.GDP.PCAP.CD?locations=TV',
-    verifiedAt: '2026-07-25',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'caracol-dentes-radula',
@@ -3269,6 +3619,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://pt.wikipedia.org/wiki/R%C3%A1dula',
     verifiedAt: '2026-07-25',
+    validade: 'nunca',
   },
   {
     id: 'spotify-musicas-novas-por-dia',
@@ -3277,7 +3628,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'faixas/dia',
     category: 'internet',
     source: 'https://www.musicbusinessworldwide.com/its-happened-100000-tracks-are-now-being-uploaded/',
-    verifiedAt: '2026-07-25',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'dentes-de-leite-total',
@@ -3287,6 +3639,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'corpo-humano',
     source: 'https://my.clevelandclinic.org/health/articles/11179-teeth-eruption-timetable',
     verifiedAt: '2026-12-26',
+    validade: 'nunca',
   },
   {
     id: 'netflix-assinantes-mundo',
@@ -3295,7 +3648,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'milhões de assinantes',
     category: 'internet',
     source: 'https://exame.com/invest/mercados/netflix-chega-a-325-milhoes-de-assinantes-e-lucra-us-24-bi-no-quarto-tri/',
-    verifiedAt: '2026-07-25',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'papua-nova-guine-idiomas',
@@ -3304,25 +3658,28 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'idiomas',
     category: 'geografia',
     source: 'https://www.correiobraziliense.com.br/cbradar/descubra-o-pais-em-que-se-fala-mais-de-de-840-idiomas/',
-    verifiedAt: '2026-07-25',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'luxemburgo-salario-minimo-mensal',
-    question: 'Qual o valor do salário mínimo mensal para trabalhadores não qualificados em Luxemburgo, o mais alto do mundo, em euros (2026)?',
-    answer: 2703.74,
+    question: 'Qual o salário mínimo mensal para trabalhadores não qualificados em Luxemburgo, o mais alto da União Europeia, em euros, desde junho de 2026?',
+    answer: 2771.33,
     unit: 'euros/mês',
     category: 'dinheiro',
-    source: 'https://etude.lu/article/luxembourg-minimum-wage-social-index-2026',
-    verifiedAt: '2026-07-25',
+    source: 'https://wageindicator.org/work/minimum-wage/countries/luxemburg/',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'mcu-filmes-total',
-    question: 'Quantos filmes interligados compõem o Universo Cinematográfico Marvel (MCU) desde "Homem de Ferro" (2008) até julho de 2026?',
-    answer: 37,
+    question: 'Quantos filmes tinha o Universo Cinematográfico Marvel (MCU), de "Homem de Ferro" (2008) até dezembro de 2026?',
+    answer: 39,
     unit: 'filmes',
     category: 'cinema',
-    source: 'https://pt.wikipedia.org/wiki/Filmes_do_Universo_Cinematogr%C3%A1fico_Marvel',
-    verifiedAt: '2026-07-25',
+    source: 'https://en.wikipedia.org/wiki/List_of_Marvel_Cinematic_Universe_films',
+    verifiedAt: '2026-12-28',
+    validade: 'trimestral',
   },
   {
     id: 'sultan-kosen-altura-cm',
@@ -3331,7 +3688,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'cm',
     category: 'recordes',
     source: 'https://www.guinnessworldrecords.com.br/records/hall-of-fame/sultan-kosen-tallest-living-man',
-    verifiedAt: '2026-07-25',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'episodios-game-of-thrones-total',
@@ -3341,6 +3699,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'séries',
     source: 'https://en.wikipedia.org/wiki/List_of_Game_of_Thrones_episodes',
     verifiedAt: '2026-12-26',
+    validade: 'nunca',
   },
   {
     id: 'playstation-2-unidades-vendidas',
@@ -3349,7 +3708,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'milhões',
     category: 'games',
     source: 'https://www.vgchartz.com/article/463198/sony-confirms-playstation-2-sold-over-160-million-units-lifetime/',
-    verifiedAt: '2026-12-26',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'hot-dog-nathans-recorde',
@@ -3358,7 +3718,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'hot dogs',
     category: 'recordes',
     source: 'https://revistamenu.com.br/campeao-bate-proprio-recorde-e-come-76-hot-dogs-em-10-minutos/',
-    verifiedAt: '2026-07-25',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'abelha-olhos',
@@ -3368,6 +3729,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://www.iflscience.com/how-many-eyes-do-bees-have-76910',
     verifiedAt: '2026-12-26',
+    validade: 'nunca',
   },
   {
     id: 'chiclete-tempo-transito-digestivo-horas',
@@ -3377,6 +3739,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'corpo-humano',
     source: 'https://hospitalsiriolibanes.org.br/imprensa/e-verdade-chiclete-engolido-fica-mesmo-7-anos-dentro-do-corpo',
     verifiedAt: '2026-07-25',
+    validade: 'nunca',
   },
   {
     id: 'titanic-oscars-total',
@@ -3386,6 +3749,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'cinema',
     source: 'https://pt.wikipedia.org/wiki/Lista_de_pr%C3%AAmios_e_indica%C3%A7%C3%B5es_recebidos_por_Titanic',
     verifiedAt: '2026-07-25',
+    validade: 'nunca',
   },
   {
     id: 'selfie-guinness-recorde-pessoas',
@@ -3394,7 +3758,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'selfies',
     category: 'recordes',
     source: 'https://www.guinnessworldrecords.com/world-records/most-self-portrait-photographs-selfies-taken-simultaneously',
-    verifiedAt: '2026-07-25',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'vaticano-populacao',
@@ -3403,7 +3768,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'habitantes',
     category: 'geografia',
     source: 'https://en.wikipedia.org/wiki/Demographics_of_Vatican_City',
-    verifiedAt: '2026-07-25',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'celular-vezes-olhado-por-dia',
@@ -3413,6 +3779,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'tecnologia',
     source: 'https://www.techtudo.com.br/noticias/2013/04/usuarios-olham-para-o-smartphone-em-media-150-vezes-por-dia.ghtml',
     verifiedAt: '2026-07-25',
+    validade: 'nunca',
   },
   {
     id: 'moeda-1-real-lancamento-2024',
@@ -3422,15 +3789,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'brasil',
     source: 'https://www.cnnbrasil.com.br/economia/macroeconomia/bc-lanca-moeda-de-r-1-em-comemoracao-aos-30-anos-do-real-veja-imagens/',
     verifiedAt: '2026-07-25',
-  },
-  {
-    id: 'robson-jesus-paises-recorde-guinness',
-    question: 'Quantos países o brasileiro Robson Jesus visitou para entrar no Guinness Book como o mais rápido a visitar todos os países do mundo?',
-    answer: 196,
-    unit: 'países',
-    category: 'recordes',
-    source: 'https://www.opovo.com.br/noticias/brasil/2024/10/24/brasileiro-visita-todos-os-paises-do-mundo-em-tempo-recorde-gasta-rs-750-mil-e-entra-para-o-guinness-book.html',
-    verifiedAt: '2026-07-25',
+    validade: 'nunca',
   },
   {
     id: 'wikipedia-portugues-marco-artigos',
@@ -3440,6 +3799,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'internet',
     source: 'https://pt.wikipedia.org/wiki/Wikip%C3%A9dia:Comunicado_sobre_um_milh%C3%A3o_de_artigos',
     verifiedAt: '2026-07-25',
+    validade: 'nunca',
   },
   {
     id: 'bebe-ossos-nascimento',
@@ -3449,6 +3809,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'corpo-humano',
     source: 'https://health.clevelandclinic.org/how-many-bones-does-a-baby-have',
     verifiedAt: '2026-12-26',
+    validade: 'nunca',
   },
   {
     id: 'polvo-coracoes',
@@ -3458,6 +3819,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://www.sciencefocus.com/nature/why-does-an-octopus-have-more-than-one-heart',
     verifiedAt: '2026-12-26',
+    validade: 'nunca',
   },
   {
     id: 'polvo-cerebros',
@@ -3467,6 +3829,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://www.uf-setubal.pt/atividades/ambiente/setubal-e-mar/1408-um-animal-com-9-cerebros-e-3-coracoes-o-polvo-claro',
     verifiedAt: '2026-07-25',
+    validade: 'nunca',
   },
   {
     id: 'diamante-cullinan-quilates',
@@ -3476,6 +3839,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'recordes',
     source: 'https://pt.wikipedia.org/wiki/Diamante_Cullinan',
     verifiedAt: '2026-07-25',
+    validade: 'nunca',
   },
   {
     id: 'muralha-da-china-anos-construcao',
@@ -3485,15 +3849,17 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'monumentos',
     source: 'https://whc.unesco.org/en/list/438/',
     verifiedAt: '2026-12-26',
+    validade: 'nunca',
   },
   {
     id: 'coca-cola-litros-consumidos-por-dia-mundo',
     question: 'Segundo a própria Coca-Cola Company, quantos bilhões de porções (servings) de suas bebidas são consumidas por dia em mais de 200 países?',
-    answer: 1.9,
+    answer: 2.2,
     unit: 'bilhões de porções/dia',
     category: 'comida',
-    source: 'https://www.coca-cola.com/ng/en/about-us/faq/how-many-drinks-does-the-coca-cola-company-sell-worldwide-each-d',
-    verifiedAt: '2026-07-25',
+    source: 'https://investors.coca-colacompany.com/filings-reports/all-sec-filings/content/0001628280-26-010047/0001628280-26-010047.pdf',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'cachorro-adulto-dentes',
@@ -3503,6 +3869,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://www.msdvetmanual.com/veterinary/digestive-system/dental-development-and-anatomy/dentition-and-dental-nomenclature-of-animals',
     verifiedAt: '2026-12-26',
+    validade: 'nunca',
   },
   {
     id: 'andorinha-artico-km-por-ano',
@@ -3512,6 +3879,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'animais',
     source: 'https://www.nationalgeographic.com/animals/article/100111-worlds-longest-migration-arctic-tern-bird',
     verifiedAt: '2026-12-26',
+    validade: 'nunca',
   },
   {
     id: 'danca-maratona-guinness-horas',
@@ -3520,7 +3888,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'horas',
     category: 'recordes',
     source: 'https://www.guinnessworldrecords.com/world-records/longest-marathon-dance-by-an-individual',
-    verifiedAt: '2026-07-25',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'hotel-maior-mundo-quartos',
@@ -3529,7 +3898,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'quartos',
     category: 'recordes',
     source: 'https://www.douradosnews.com.br/noticias/maior-hotel-do-mundo-tem-mais-de-7-000-quartos-e-diarias-a-r-40/920528/',
-    verifiedAt: '2026-07-25',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'tartaruga-jonathan-idade-anos',
@@ -3538,7 +3908,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'anos',
     category: 'animais',
     source: 'https://www.guinnessworldrecords.com/world-records/511806-oldest-living-land-animal',
-    verifiedAt: '2026-12-26',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'paises-reconhecidos-onu',
@@ -3547,7 +3918,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'países',
     category: 'geografia',
     source: 'https://unric.org/pt/que-paises-sao-atualmente-membros-das-nacoes-unidas/',
-    verifiedAt: '2026-07-25',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'nonuplos-recorde-guinness-bebes',
@@ -3556,7 +3928,8 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     unit: 'bebês',
     category: 'recordes',
     source: 'https://www.terra.com.br/vida-e-estilo/criancas/qual-e-o-maior-numero-de-bebes-nascidos-em-um-mesmo-parto-no-mundo,d3982962e241244d094d49a6d8a57afcnet9qbfb.html',
-    verifiedAt: '2026-07-25',
+    verifiedAt: '2026-12-28',
+    validade: 'anual',
   },
   {
     id: 'oktoberfest-cerveja-litros-vendidos',
@@ -3566,6 +3939,7 @@ export const quemSabeMaisLibrary: QuemSabeMaisQuestion[] = [
     category: 'comida',
     source: 'https://www.terra.com.br/noticias/oktoberfest-divulga-balanco-final-vendidos-7-milhoes-de-litros-de-cerveja,d334ad221c53e57a690107d34ac0549ervoe7e1s.html',
     verifiedAt: '2026-07-25',
+    validade: 'nunca',
   },
 ]
 

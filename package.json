@@ -12,6 +12,7 @@
     "lint": "pnpm --filter @camaleao/web lint",
     "test": "pnpm --filter @camaleao/web test",
     "test:mudou": "pnpm --filter @camaleao/web test:mudou",
+    "conteudo": "pnpm --filter @camaleao/web conteudo",
     "test:watch": "pnpm --filter @camaleao/web test:watch",
     "test:e2e": "pnpm --filter @camaleao/web test:e2e"
   }

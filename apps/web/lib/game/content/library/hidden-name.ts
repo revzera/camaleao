@@ -48,7 +48,7 @@ export const hiddenNameLibrary: HiddenNameSet[] = [
   { common: 'Steve Jobs', outlier: 'Zuckerberg',    theme: 'fundador da Apple',      category: 'tech' },
 
   // Brasil
-  { common: 'Xuxa',         outlier: 'Eliana',        theme: 'apresentadora do SBT',   category: 'brasil' },
+  { common: 'Xuxa',         outlier: 'Eliana',        theme: 'Rainha dos Baixinhos',   category: 'brasil' },
   { common: 'Chico Buarque',outlier: 'Roberto Carlos',theme: 'compositor brasileiro',   category: 'brasil' },
   { common: 'Sílvio Santos',outlier: 'Faustão',       theme: 'apresentador do SBT',    category: 'brasil' },
 
