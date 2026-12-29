@@ -23,7 +23,7 @@ const POINTS: Record<PawnId, FacePoints> = {
   'mula-sem-cabeca': at('#FFC21F', [42, 38], [42, 48], [42, 56]),
   boitata: at('#FF8A1F', [50, 57], [50, 68], [50, 77]),
   'sherlock-holmes': at(CLARA, [51, 57], [52, 65], [54, 74]),
-  dracula: at('#ECE6F4', [50, 53], [50, 60], [50, 77]),
+  dracula: at('#F1E3DC', [50, 48], [50, 57], [50, 71]),
   frankenstein: at('#F0D470', [50, 57], [50, 64], [50, 73]),
   alice: at(CLARA),
   pinoquio: at('#E8B070', [60, 53], [36, 65], [66, 72]),
