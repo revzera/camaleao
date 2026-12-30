@@ -13,6 +13,7 @@ const base = z.object({
 const answers = z.array(z.string().max(STOP_ANSWER_MAX)).max(STOP_MAX_THEMES)
 const bodySchema = z.discriminatedUnion('move', [
   base.extend({ move: z.literal('fill'), answers }),
+  base.extend({ move: z.literal('hand'), answers }),
   base.extend({ move: z.literal('stop'), answers }),
   base.extend({ move: z.literal('strike'), target: z.string().min(1).max(60), on: z.boolean() }),
   base.extend({ move: z.literal('draw') }),
@@ -60,6 +61,9 @@ export async function POST(
     return NextResponse.json(result)
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Erro na jogada'
-    return NextResponse.json({ error: msg }, { status: 400 })
+    // Regra do jogo é Error puro. O resto (banco, rede) é falha nossa, e o celular deve tentar de novo.
+    const refused = err instanceof Error && err.constructor === Error
+    if (!refused) console.error('[stop] falha na jogada', err)
+    return NextResponse.json({ error: refused ? msg : 'Não deu certo. Tente de novo.' }, { status: refused ? 400 : 500 })
   }
 }

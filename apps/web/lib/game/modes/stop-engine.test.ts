@@ -43,7 +43,7 @@ describe('stop no engine', { timeout: 90_000 }, () => {
     const { gameId, ids } = await writing()
     await Promise.all([ids[1], ids[2]].map((id) => playStop(gameId, id, { move: 'stop', moment: '1.0', answers: FULL })))
     expect((await view(gameId)).phase).toBe('stopCollect')
-    await playStop(gameId, ids[0], { move: 'fill', moment: '1.0', answers: ['Marta'] })
+    await playStop(gameId, ids[0], { move: 'hand', moment: '1.0', answers: ['Marta'] })
     const { phase, stop } = await view(gameId)
     expect(phase).toBe('stopCheck')
     expect(stop.check!.rows.map((r) => r.points)).toEqual([10, 5, 5])

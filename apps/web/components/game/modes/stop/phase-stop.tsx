@@ -9,7 +9,7 @@ import { LookAtTv } from '@/components/game/tv-watch'
 import { whoStyle } from '@/components/tv/tv-person'
 import type { Player } from '@/components/game/game-types'
 import type { StopPrivate, StopState } from '@/lib/game/modes/stop'
-import { cleanText, fitsLetter, groupRows, isFull, STOP_ANSWER_MAX, strikesNeeded, themeEmoji } from '@/lib/game/modes/stop-rules'
+import { cleanText, fitsLetter, groupRows, isFull, STOP_ANSWER_MAX, STOP_COLLECT_MS, strikesNeeded, themeEmoji } from '@/lib/game/modes/stop-rules'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
 import { answerNote, stoppedLine } from './lines'
 import { RollingLetter, useDraw } from './letter'
@@ -81,13 +81,12 @@ function Ready({ stop, players, isHost, loading, send }: Shared) {
   )
 }
 
-const SAVE_AFTER_MS = 1400
-/** Se a internet falhar na entrega, tenta de novo dentro do prazo. */
-const HAND_IN_TRIES = 4
+const SAVE_EVERY_MS = 1500
+const HAND_IN_RETRY_MS = 400
 
 /** Guarda sem mexer nos botões da tela. Recusa do servidor (rodada que já passou) não adianta repetir. */
-async function deliver(gameId: string, body: string) {
-  const res = await fetch(`/api/games/${gameId}/stop`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }).catch(() => null)
+async function deliver(gameId: string, body: string, { timeoutMs = 6000, keepalive = false } = {}) {
+  const res = await fetch(`/api/games/${gameId}/stop`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive, signal: AbortSignal.timeout(timeoutMs) }).catch(() => null)
   return !!res && (res.ok || res.status === 400)
 }
 
@@ -98,29 +97,51 @@ function Write({ stop, gameId, letter, expiresAt, writing, preview, players, onT
   const [draft, setDraft] = useState<Record<number, string>>({})
   const fields = useRef<(HTMLInputElement | null)[]>([])
   const answers = stop.themes.map((_, i) => draft[i] ?? saved?.[i] ?? '')
-  const { drawing, startsAt } = useDraw(writing ? expiresAt : null, stop.timeSec)
-  const body = JSON.stringify({ move: 'fill', moment: stop.moment, answers: answers.map(cleanText) })
+  const { drawing, unsure, startsAt } = useDraw(writing ? expiresAt : null, stop.timeSec)
+  const texts = JSON.stringify(answers.map(cleanText))
+  const [typing, setTyping] = useState(false)
 
-  // Vai guardando enquanto a pessoa escreve: recarregar a página não perde nada.
-  const typed = Object.keys(draft).length > 0
-  useEffect(() => {
-    if (!writing || !typed || preview) return
-    const t = setTimeout(() => deliver(gameId, body), SAVE_AFTER_MS)
-    return () => clearTimeout(t)
-  }, [writing, typed, preview, gameId, body])
-
-  // STOP: entrega o que está na tela. Só depois de saber o que já estava
-  // guardado, senão uma página recém-aberta entregaria tudo em branco.
+  // Só depois de saber o que já estava guardado: uma página recém-aberta
+  // mandaria os outros campos em branco por cima.
   const known = saved !== null
+  const latest = useRef<string | null>(null)
+  const typed = Object.keys(draft).length > 0
+  useEffect(() => { latest.current = typed ? texts : null }, [typed, texts])
+
+  // Vai guardando enquanto a pessoa escreve, mesmo sem pausa, e ao sair da tela.
+  useEffect(() => {
+    if (!writing || !known || preview) return
+    let sent: string | null = null
+    let busy = false
+    const save = async (leaving: boolean) => {
+      const now = latest.current
+      if (now === null || now === sent || (busy && !leaving)) return
+      busy = true
+      if (await deliver(gameId, `{"move":"fill","moment":${JSON.stringify(stop.moment)},"answers":${now}}`, { keepalive: leaving })) sent = now
+      busy = false
+    }
+    const id = setInterval(() => save(false), SAVE_EVERY_MS)
+    const leave = () => { if (document.hidden) save(true) }
+    const close = () => save(true)
+    document.addEventListener('visibilitychange', leave)
+    window.addEventListener('pagehide', close)
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', leave); window.removeEventListener('pagehide', close) }
+  }, [writing, known, preview, gameId, stop.moment])
+
+  // STOP: entrega o que está na tela, tentando até o prazo acabar.
   useEffect(() => {
     if (writing || !known || preview) return
-    let tries = 0
+    const until = Date.now() + STOP_COLLECT_MS
     let timer: ReturnType<typeof setTimeout>
-    const hand = async () => { tries += 1; if (!(await deliver(gameId, body)) && tries < HAND_IN_TRIES) timer = setTimeout(hand, 600) }
+    let done = false
+    const hand = async () => {
+      const ok = await deliver(gameId, `{"move":"hand","moment":${JSON.stringify(stop.moment)},"answers":${texts}}`, { timeoutMs: 1300 })
+      if (!ok && !done && Date.now() < until) timer = setTimeout(hand, HAND_IN_RETRY_MS)
+    }
     fields.current.forEach((f) => f?.blur())
     hand()
-    return () => { tries = HAND_IN_TRIES; clearTimeout(timer) }
-  }, [writing, known, preview, gameId, body])
+    return () => { done = true; clearTimeout(timer) }
+  }, [writing, known, preview, gameId, texts, stop.moment])
 
   const onLand = useCallback(() => onSound('crava'), [onSound])
   const missing = answers.filter((a) => !fitsLetter(a, letter)).length
@@ -132,6 +153,8 @@ function Write({ stop, gameId, letter, expiresAt, writing, preview, players, onT
     if (next === undefined) fields.current[from]?.blur()
     else fields.current[next]?.focus()
   }
+  const shout = () => { onSound('soco'); send({ move: 'stop', answers: answers.map(cleanText) }) }
+  if (unsure) return <div className="phase phase--fill" />
   if (drawing && startsAt) {
     return (
       <div className="phase phase--fill stop-draw" role="status" aria-label="Sorteando a letra">
@@ -144,8 +167,10 @@ function Write({ stop, gameId, letter, expiresAt, writing, preview, players, onT
       <header className="stop-top">
         <b className="stop-letter" aria-label={`Letra ${letter}`}>{letter}</b>
         <div>{writing && expiresAt && <AnswerCountdownBar key={expiresAt} expiresAt={expiresAt} totalSec={stop.timeSec} />}</div>
+        {/* No iPhone o teclado cobre a barra de baixo. mousedown não tira o foco, senão o botão sumiria antes do toque. */}
+        {full && typing && writing && <button type="button" className="stop-button is-small" aria-label="Gritar STOP" disabled={loading} onMouseDown={(e) => e.preventDefault()} onClick={shout}>STOP!</button>}
       </header>
-      <div className="stop-grid">
+      <div className="stop-grid" onFocus={() => setTyping(true)} onBlur={() => setTyping(false)}>
         {stop.themes.map((theme, i) => {
           const ok = fitsLetter(answers[i], letter)
           const bad = !ok && answers[i].trim() !== ''
@@ -167,7 +192,7 @@ function Write({ stop, gameId, letter, expiresAt, writing, preview, players, onT
       <ActionBar>
         <button
           type="button" className="stop-button" disabled={!full || !writing || loading}
-          onClick={() => { onSound('soco'); send({ move: 'stop', answers: answers.map(cleanText) }) }}
+          onClick={shout}
         >
           {full ? 'STOP!' : missing === 1 ? 'Falta 1' : `Faltam ${missing}`}
         </button>
@@ -226,6 +251,17 @@ function Check({ stop, check, players, meId, isHost, loading, send, onSound, nic
     else if (strikes > before.current.strikes) onSound('voto')
     before.current = { theme: check.theme, strikes }
   }, [check.theme, strikes, onSound])
+  // A marca aparece no toque. Se o envio falhar, ela volta.
+  const [marks, setMarks] = useState<Record<string, boolean>>({})
+  const [sending, setSending] = useState<string | null>(null)
+  async function strike(target: string, on: boolean) {
+    const key = `${check.theme}:${target}`
+    setMarks((m) => ({ ...m, [key]: on }))
+    setSending(key)
+    const ok = await send({ move: 'strike', target, on })
+    setSending((s) => (s === key ? null : s))
+    if (!ok) setMarks(({ [key]: _, ...rest }) => rest)
+  }
   const host = players.find((p) => p.isHost)?.nick ?? 'O host'
   return (
     <div className="phase phase--fill stop-phase">
@@ -237,7 +273,8 @@ function Check({ stop, check, players, meId, isHost, loading, send, onSound, nic
       <ul className="stop-grid" key={check.theme}>
         {groupRows(check.rows).map((group) => {
           const [row] = group
-          const mine = row.against.includes(meId)
+          const key = `${check.theme}:${row.playerId}`
+          const mine = marks[key] ?? row.against.includes(meId)
           const open = playing && !group.some((r) => r.playerId === meId) && (row.out === null || row.out === 'contestada')
           const note = answerNote(row, needed)
           const body = (
@@ -256,7 +293,7 @@ function Check({ stop, check, players, meId, isHost, loading, send, onSound, nic
           return (
             <li key={row.playerId} className={group.length > 2 || row.out === 'vazia' ? 'is-wide' : undefined}>
               {open
-                ? <button type="button" className={look} aria-pressed={mine} disabled={loading} onClick={() => send({ move: 'strike', target: row.playerId, on: !mine })}>{body}</button>
+                ? <button type="button" className={look} aria-pressed={mine} disabled={sending === key || settled !== check.theme} onClick={() => strike(row.playerId, !mine)}>{body}</button>
                 : <div className={look}>{body}</div>}
             </li>
           )

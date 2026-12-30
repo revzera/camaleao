@@ -19,6 +19,7 @@ import { Sheet } from '@/components/ui/sheet'
 import { Table } from '@/components/ui/table'
 import { useGameSounds, type GameSound } from '@/lib/hooks/use-game-sounds'
 import { createChangeCheck, useLiveRefresh } from '@/lib/hooks/use-live-refresh'
+import { useExpiryRefetch } from '@/lib/hooks/use-expiry-refetch'
 import { TV_SCENE_MODES, oncaRoundMs } from '@/components/game/tv-timing'
 import { LookAtTv, TvHold, useTvTelling } from '@/components/game/tv-watch'
 import { caughtMs } from '@/components/tv/impostor-timing'
@@ -136,6 +137,12 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     if (!res.ok) return
     show(await res.text())
   }, { everyMs: 6000, on: !_devAssignment })
+
+  useExpiryRefetch(game, refetch)
+  // O primeiro estado vem da página, sem a hora do servidor: num celular com o
+  // relógio errado, os prazos só ficam certos depois de uma consulta.
+  const [timedOnOpen] = useState(() => !!(initialState.turnExpiresAt || initialState.votingExpiresAt || initialState.guessExpiresAt))
+  useEffect(() => { if (timedOnOpen) refetch() }, [timedOnOpen, refetch])
 
   /** O aviso já traz a partida. Sem ela, ou se veio fora de ordem, consulta. */
   const onNews = useCallback((msg: { data?: { state?: { id?: string } } }) => {
@@ -686,7 +693,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             loading={loading}
             onMove={(move) => act('pistas', move)}
             onSound={playShared}
-            onExpire={refetch}
             preview={_devPistas}
             onTv={onTv}
           />

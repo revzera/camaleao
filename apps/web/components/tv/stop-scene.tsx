@@ -68,7 +68,7 @@ function Themes({ stop, players, resumed, onSound }: Common) {
 }
 
 function Writing({ stop, players, resumed, onSound, letter, expiresAt }: Common & { letter: string; expiresAt: number | null }) {
-  const { drawing, startsAt } = useDraw(expiresAt, stop.timeSec)
+  const { drawing, unsure, startsAt } = useDraw(expiresAt, stop.timeSec)
   const seconds = useSecondsLeft(expiresAt)
   const total = Object.values(stop.filled ?? {}).reduce((a, b) => a + b, 0)
   const before = useRef(total)
@@ -78,6 +78,7 @@ function Writing({ stop, players, resumed, onSound, letter, expiresAt }: Common 
   }, [total, onSound])
   useEffect(() => { if (!resumed) onSound('suspense') }, [resumed, onSound])
   const onLand = useCallback(() => onSound('crava'), [onSound])
+  if (unsure) return null
   if (drawing && startsAt) return <div className="tvs-draw"><p>A letra é</p><RollingLetter letter={letter} startsAt={startsAt} onLand={onLand} /></div>
   const people = players.filter((p) => stop.activePlayerIds.includes(p.id))
   const filled = (id: string) => stop.filled?.[id] ?? 0

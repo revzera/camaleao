@@ -138,7 +138,7 @@ async function playStop(ctx: ModeActionContext): Promise<StopResult> {
   if (!activeIds(snap).includes(ctx.playerId)) throw new Error('Você não está nesta partida')
   const writing = ctx.phase === 'stopWrite'
 
-  if (move === 'fill' || move === 'stop') {
+  if (move === 'fill' || move === 'hand' || move === 'stop') {
     // Entrega atrasada é normal depois do STOP: não vira erro na tela de ninguém.
     if (!fresh || !(writing || ctx.phase === 'stopCollect')) return NOTHING
     const handed = snap.stopHanded.includes(ctx.playerId)
@@ -146,7 +146,7 @@ async function playStop(ctx: ModeActionContext): Promise<StopResult> {
     const mine = answersFrom(ctx.args.answers, snap)
     const answers = { ...snap.stopAnswers, [ctx.playerId]: mine }
     if (writing) {
-      if (move === 'fill') {
+      if (move !== 'stop') {
         await ctx.updateSnap({ stopAnswers: answers })
         return { phaseChanged: null, quiet: filledBy(answers, ctx.playerId) === filledBy(snap.stopAnswers, ctx.playerId) }
       }
@@ -156,6 +156,8 @@ async function playStop(ctx: ModeActionContext): Promise<StopResult> {
         ? startCheck(ctx, { stopAnswers: answers, stopBy: ctx.playerId })
         : halt(ctx, ctx.playerId, { stopAnswers: answers, stopHanded: [ctx.playerId] })
     }
+    // Rascunho que chega depois do STOP ainda vale, mas não fecha a porta pra entrega de verdade.
+    if (move === 'fill') { await ctx.updateSnap({ stopAnswers: answers }); return { phaseChanged: null, quiet: true } }
     const stopHanded = [...snap.stopHanded, ctx.playerId]
     if (activeIds(snap).every((id) => stopHanded.includes(id))) return startCheck(ctx, { stopAnswers: answers, stopHanded })
     await ctx.updateSnap({ stopAnswers: answers, stopHanded })

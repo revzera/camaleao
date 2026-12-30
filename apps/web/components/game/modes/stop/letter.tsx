@@ -11,7 +11,8 @@ const LANDED_MS = 1200
 export function useDraw(expiresAt: number | null, timeSec: number) {
   const startsAt = expiresAt ? expiresAt - timeSec * 1000 : null
   const left = useSecondsLeft(startsAt)
-  return { drawing: (left ?? 0) > 0, startsAt }
+  // No primeiro desenho ainda não dá pra saber: mostrar os campos entregaria a letra.
+  return { drawing: (left ?? 0) > 0, unsure: startsAt !== null && left === null, startsAt }
 }
 
 export function RollingLetter({ letter, startsAt, onLand }: { letter: string; startsAt: number; onLand: () => void }) {
