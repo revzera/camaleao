@@ -28,11 +28,11 @@ export function TvStop({ game, resumed, onSound }: TvSceneProps) {
   return (
     <>
       {phase === 'stopReady' && <Themes {...shared} />}
-      {(phase === 'stopWrite' || phase === 'stopCollect') && stop.letter && <Writing key={stop.round} {...shared} letter={stop.letter} expiresAt={phase === 'stopWrite' ? game.turnExpiresAt : null} />}
+      {(phase === 'stopWrite' || phase === 'stopCollect') && stop.letter && <Writing key={`writing${stop.round}`} {...shared} letter={stop.letter} expiresAt={phase === 'stopWrite' ? game.turnExpiresAt : null} />}
       {phase === 'stopCheck' && stop.check && <Checking {...shared} check={stop.check} />}
-      {phase === 'roundReveal' && stop.lastRound && <Climb key={stop.round} {...shared} last={stop.lastRound} />}
+      {phase === 'roundReveal' && stop.lastRound && <Climb key={`climb${stop.round}`} {...shared} last={stop.lastRound} />}
       {phase === 'reveal' && <Finish {...shared} result={game.result} />}
-      {halted && !resumed && <Halt key={stop.round} line={stoppedLine(stop, nickOf(players))} onSound={onSound} />}
+      {halted && !resumed && <Halt key={`halt${stop.round}`} line={stoppedLine(stop, nickOf(players))} onSound={onSound} />}
     </>
   )
 }

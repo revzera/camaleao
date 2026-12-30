@@ -95,6 +95,23 @@ describe('escrever', () => {
   })
 })
 
+it('da escrita ao placar, cada tela sai inteira quando a outra entra', async () => {
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const { turn } = show('stopWrite')
+  await wait(10)
+  turn('stopCollect', { stoppedBy: 'p1' })
+  await wait(10)
+  turn('stopCheck', { stoppedBy: 'p1', check: { theme: 0, rows } })
+  await wait(10)
+  expect(screen.queryByRole('textbox')).toBeNull()
+  turn('stopCheck', { stoppedBy: 'p1', check: { theme: 1, rows } })
+  expect(screen.queryByText('STOP!')).toBeNull()
+  turn('roundReveal', { lastRound: { letter: 'M', points: { p0: 15, p1: 35, p2: 0 } } })
+  expect(screen.getAllByRole('heading')).toHaveLength(1)
+  expect(errors).not.toHaveBeenCalled()
+  errors.mockRestore()
+})
+
 describe('conferir', () => {
   const check = { theme: 1, rows }
   it('contesta e desfaz; a própria e a em branco não têm botão', async () => {
@@ -143,6 +160,15 @@ describe('na TV', () => {
     ['stopCheck', { stoppedBy: 'p1', check: { theme: 1, rows } }, 'Comida'], ['roundReveal', { lastRound: { letter: 'M', points: { p0: 15, p1: 35, p2: 0 } } }, 'Placar parcial'],
     ['reveal', {}, 'Bia'],
   ]
+  it('as cenas não se empilham', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const tv = (phase: string, stop: Partial<StopState>) => <TvStop game={game(phase, stop)} resumed={false} onSound={vi.fn()} />
+    const { container, rerender } = render(tv('stopCollect', { stoppedBy: 'p1' }))
+    rerender(tv('stopCheck', { stoppedBy: 'p1', check: { theme: 0, rows } }))
+    expect(container.querySelectorAll('h1')).toHaveLength(1)
+    expect(errors).not.toHaveBeenCalled()
+    errors.mockRestore()
+  })
   it.each(cases)('%s aparece na completa e na simples, com texto escapado', (phase, stop, text) => {
     const { container } = render(<TvStop game={game(phase, stop)} resumed={false} onSound={vi.fn()} />)
     expect(container).toHaveTextContent(text)

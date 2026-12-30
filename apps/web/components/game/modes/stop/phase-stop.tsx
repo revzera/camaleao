@@ -53,11 +53,11 @@ export function PhaseStop({ gameId, phase, stop, expiresAt, players, currentPlay
       {phase === 'stopReady' && <Ready {...shared} />}
       {(phase === 'stopWrite' || phase === 'stopCollect') && stop.letter && (playing
         // A mesma tela nas duas fases: o que está escrito só sai dela depois de entregue.
-        ? <Write key={stop.round} {...shared} gameId={gameId} letter={stop.letter} expiresAt={expiresAt} writing={phase === 'stopWrite'} preview={preview} />
+        ? <Write key={`write${stop.round}`} {...shared} gameId={gameId} letter={stop.letter} expiresAt={expiresAt} writing={phase === 'stopWrite'} preview={preview} />
         : <Watching {...shared} />)}
       {phase === 'stopCheck' && stop.check && <Check {...shared} check={stop.check} />}
-      {phase === 'roundReveal' && stop.lastRound && <RoundScore key={stop.round} {...shared} last={stop.lastRound} />}
-      {halted && <Halt key={stop.round} line={stoppedLine(stop, nick)} onSound={onSound} />}
+      {phase === 'roundReveal' && stop.lastRound && <RoundScore key={`roundscore${stop.round}`} {...shared} last={stop.lastRound} />}
+      {halted && <Halt key={`halt${stop.round}`} line={stoppedLine(stop, nick)} onSound={onSound} />}
     </>
   )
 }
