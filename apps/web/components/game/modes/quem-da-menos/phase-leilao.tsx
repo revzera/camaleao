@@ -3,6 +3,7 @@
 import './quem-da-menos.css'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeftRight, Ear, Shuffle } from 'lucide-react'
+import { DoubtHand } from '@/components/ui/doubt-hand'
 import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import { HostConfirm } from '@/components/ui/host-confirm'
@@ -193,7 +194,7 @@ function Bidding({ leilao, players, mySide, pivot, words, loading, send, nick, e
               <button key={n} type="button" aria-label={clues(n)} disabled={busy || (leilao.top !== null && n >= leilao.top)} onClick={() => play({ move: 'bid', n })}>{n}</button>
             ))}
           </div>
-          {leilao.top !== null && <button type="button" className="cml-btn lei-doubt" disabled={busy} onClick={() => play({ move: 'doubt' })}>Duvido! Façam com {leilao.top}</button>}
+          {leilao.top !== null && <button type="button" className="cml-btn cml-btn--doubt" disabled={busy} onClick={() => play({ move: 'doubt' })}><DoubtHand /> Duvido! Façam com {leilao.top}</button>}
         </ActionBar>
       )}
     </>

@@ -46,7 +46,6 @@
 .lei-nums button { height: 62px; border: 0; border-radius: 17px; background: var(--card); color: #141414; font: inherit; font-size: 30px; font-weight: 800; box-shadow: 0 4px 0 rgb(0 0 0 / 0.3); cursor: pointer; touch-action: manipulation; }
 .lei-nums button:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
 .lei-nums button:disabled { opacity: 0.25; box-shadow: none; cursor: default; }
-.lei-doubt { background: #E14B33; color: #fff; }
 
 .lei-slots { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .lei-slots li { padding: 6px 11px; border-radius: 11px; background: rgb(0 0 0 / 0.3); color: #fff; font-size: 15px; font-weight: 700; line-height: 1.15; }

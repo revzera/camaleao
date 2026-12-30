@@ -1,8 +1,9 @@
 'use client'
 
-import { Heart, Hand } from 'lucide-react'
+import { Heart } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ActionBar } from '@/components/ui/action-bar'
+import { DoubtHand } from '@/components/ui/doubt-hand'
 import { Input } from '@/components/ui/input'
 import { Avatar } from '@/components/ui/avatar'
 import { AnswerCountdownBar } from '@/components/game/shared/answer-countdown-bar'
@@ -62,8 +63,8 @@ export function PhaseAnswering({
   const actions = (showChallenge || isMyTurn) && (
     <ActionBar>
       {showChallenge && (
-        <button type="button" className="cml-btn cml-btn--accent cml-btn--big" onClick={onChallenge} disabled={loading || !canChallenge}>
-          <Hand size={21} /> Duvido!
+        <button type="button" className="cml-btn cml-btn--doubt cml-btn--big" onClick={onChallenge} disabled={loading || !canChallenge}>
+          <DoubtHand /> Duvido!
         </button>
       )}
       {isMyTurn && (

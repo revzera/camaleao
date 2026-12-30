@@ -105,6 +105,10 @@
   .cml-btn:active { transform: scale(0.96); }
   .cml-btn--gold     { background: var(--card); }
   .cml-btn--teal     { background: var(--color-teal); }
+  .cml-btn--doubt    { background: #D62F1C; color: #fff; padding-block: 9px; }
+  .doubt-hand { flex: none; transform-origin: 50% 90%; animation: doubt-hand 0.55s 0.15s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+  .cml-btn:active .doubt-hand { transform: scale(1.18) rotate(-10deg); }
+  .cml-btn:disabled .doubt-hand { animation: none; }
   .cml-btn--big      { width: 100%; min-height: 58px; font-size: 18px; }
   .cml-btn:disabled  { opacity: .45; cursor: not-allowed; }
   .cml-btn--outline, .cml-btn--ghost { background: rgb(0 0 0 / 0.3); color: #fff; }
@@ -1004,3 +1008,6 @@ button.seat:not(:disabled) { cursor: pointer; }
   .tv-person.is-nervous .tv-face, .tv-person.is-winner :is(.tv-face, .tv-nick), .tv-pile, .tv-votes li { animation: none; }
   .tv-award, .tv-answer h1, .tv-hero h1, .tv-power .onca-card, .tv-power-who, .pis-power { animation: none; }
 }
+
+/* A mão do Duvido! levanta quando o botão aparece. */
+@keyframes doubt-hand { from { transform: translateY(40%) rotate(26deg) scale(0.4); } }
