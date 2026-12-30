@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { lobbyOptions } from '@/lib/game/mode-options'
 import { getPlayerId } from '@/lib/session'
 import { prisma } from '@/lib/db/prisma'
 import { getRoomChannel } from '@/lib/realtime/server'
@@ -16,21 +17,7 @@ const bodySchema = z.object({
   impostorCount: z.number().int().min(0).max(8).optional(),
   livesPerPlayer: z.number().int().min(1).max(9).optional(),
   top10EndRule: z.enum(['lives', 'list']).optional(),
-  teamsCount: z.number().int().min(2).max(12).optional(),
-  playersPerTeam: z.number().int().min(2).max(3).optional(),
-  scoringMode: z.enum(['mamao', 'melhores-amigos']).optional(),
-  contentRating: z.enum(['family', 'roupa-suja']).optional(),
-  answerTimeSec: z.number().int().min(0).max(120).optional(),
-  qsmScoringMode: z.enum(['coins', 'closest-farthest']).optional(),
-  oncaReaderId: z.string().max(60).nullable().optional(),
-  oncaAdult: z.boolean().optional(),
-  oncaGoal: z.union([z.literal(4), z.literal(5), z.literal(7)]).optional(),
-  pistasGuess: z.enum(['vez', 'livre']).optional(),
-  pistasJudge: z.enum(['mediador', 'app']).nullable().optional(),
-  pistasPowers: z.boolean().optional(),
-  pistasGoal: z.union([z.literal(30), z.literal(50), z.literal(70)]).optional(),
-  medidaStyle: z.enum(['situacao', 'opostos']).optional(),
-  medidaLength: z.enum(['uma', 'duas', 'oito']).nullable().optional(),
+  ...lobbyOptions,
   /** As regras escolhidas numa linha, pra TV mostrar. */
   summary: z.string().max(300).optional(),
   customFieldValues: z.record(z.string().max(60), z.string().max(2000)).optional(),
