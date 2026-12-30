@@ -30,6 +30,10 @@ export type Phase =
   | 'medidaGuess'
   | 'rankWrite'
   | 'rankOrder'
+  | 'stopReady'
+  | 'stopWrite'
+  | 'stopCollect'
+  | 'stopCheck'
   | 'reveal'
 
 export type WinRuleId =
