@@ -14,24 +14,24 @@ export interface LeilaoWord { id: string; text: string; pack: Exclude<LeilaoPack
 const RAW: Record<Exclude<LeilaoPack, 'misto'>, string[]> = {
   dia: [
     'Vulcão', 'Elevador', 'Pinguim', 'Karaokê', 'Dentista', 'Fantasma', 'Guarda-chuva', 'Travesseiro', 'Geladeira', 'Girafa', 'Aeroporto', 'Espelho', 'Pipoca',
-    'Bombeiro', 'Tubarão', 'Semáforo', 'Escada', 'Relógio', 'Vampiro', 'Cinema', 'Bicicleta', 'Sorvete', 'Cemitério', 'Astronauta', 'Chuveiro', 'Casamento',
+    'Bombeiro', 'Tubarão', 'Ambulância', 'Escada', 'Relógio', 'Vampiro', 'Cinema', 'Bicicleta', 'Sorvete', 'Cemitério', 'Astronauta', 'Chuveiro', 'Casamento',
     'Pirata', 'Farmácia', 'Mochila', 'Dragão', 'Cebola', 'Hospital', 'Sereia', 'Tatuagem', 'Avião', 'Palhaço', 'Biblioteca', 'Cacto', 'Pijama', 'Microfone',
     'Abelha', 'Piscina', 'Detetive', 'Queijo', 'Múmia', 'Zoológico', 'Vassoura', 'Óculos', 'Tesoura', 'Aniversário', 'Camelo', 'Cadeado', 'Robô', 'Morcego',
     'Bigode', 'Formiga', 'Lanterna', 'Chiclete', 'Paraquedas', 'Iglu',
   ],
   brasil: [
     'Brigadeiro', 'Boleto', 'Capivara', 'Novela', 'Pastel', 'Churrasco', 'Carnaval', 'Feijoada', 'Rodoviária', 'Chinelo', 'Coxinha', 'Caipirinha', 'Forró',
-    'Paçoca', 'Catraca', 'Rodízio', 'Fusca', 'Pamonha', 'Quermesse', 'Rapadura', 'Capoeira', 'Farofa', 'Pagode', 'Mandioca', 'Sinuca', 'Berimbau', 'Tapioca',
-    'Açaí', 'Quadrilha', 'Marmita', 'Cafuné', 'Fofoca', 'Vaquinha', 'Lotérica', 'Guaraná', 'Moqueca', 'Trio-elétrico', 'Vuvuzela', 'Padaria', 'Síndico',
-    'Cartório', 'Tucano', 'Chimarrão', 'Dominó', 'Sertanejo', 'Pernilongo', 'Garapa', 'Jangada', 'Onça', 'Cocada', 'Botequim', 'Laje', 'Estilingue',
-    'Pão-duro', 'Arraial', 'Cangaceiro', 'Ventilador', 'Requeijão', 'Rede', 'Perrengue',
+    'Paçoca', 'Catraca', 'Rodízio', 'Gambiarra', 'Pamonha', 'Quermesse', 'Rapadura', 'Capoeira', 'Farofa', 'Pagode', 'Vatapá', 'Sinuca', 'Berimbau', 'Tapioca',
+    'Açaí', 'Cachaça', 'Marmita', 'Cafuné', 'Fofoca', 'Vaquinha', 'Lotérica', 'Guaraná', 'Moqueca', 'Micareta', 'Pandeiro', 'Padaria', 'Síndico',
+    'Cartório', 'Tucano', 'Chimarrão', 'Bingo', 'Sertanejo', 'Jacaré', 'Goiabada', 'Jangada', 'Onça', 'Cocada', 'Pechincha', 'Laje', 'Figurinha',
+    'Pão-duro', 'Frevo', 'Cangaceiro', 'Mutirão', 'Requeijão', 'Jabuticaba', 'Perrengue',
   ],
   dificil: [
     'Saudade', 'Preguiça', 'Ironia', 'Azar', 'Vergonha', 'Ciúme', 'Coincidência', 'Silêncio', 'Segredo', 'Destino', 'Tédio', 'Paciência', 'Promessa', 'Fama',
-    'Preconceito', 'Gravidade', 'Inveja', 'Nostalgia', 'Coragem', 'Mentira', 'Liberdade', 'Orgulho', 'Sombra', 'Instinto', 'Milagre', 'Ansiedade', 'Eternidade',
-    'Improviso', 'Sarcasmo', 'Vingança', 'Superstição', 'Intuição', 'Teimosia', 'Justiça', 'Insônia', 'Arrependimento', 'Desculpa', 'Gentileza', 'Ressaca',
-    'Karma', 'Infância', 'Democracia', 'Personalidade', 'Rotina', 'Burocracia', 'Ilusão', 'Memória', 'Ambição', 'Esperança', 'Suborno', 'Tradição', 'Fuso',
-    'Eco', 'Trauma', 'Privacidade', 'Exagero', 'Lealdade', 'Pressa', 'Gorjeta', 'Hipocrisia',
+    'Dúvida', 'Gravidade', 'Inveja', 'Culpa', 'Coragem', 'Mentira', 'Liberdade', 'Orgulho', 'Sombra', 'Instinto', 'Milagre', 'Ansiedade', 'Eternidade',
+    'Improviso', 'Elegância', 'Vingança', 'Superstição', 'Tentação', 'Teimosia', 'Justiça', 'Insônia', 'Arrependimento', 'Desculpa', 'Gentileza', 'Ressaca',
+    'Carisma', 'Infância', 'Democracia', 'Personalidade', 'Rotina', 'Burocracia', 'Ilusão', 'Memória', 'Ambição', 'Esperança', 'Suborno', 'Tradição', 'Limite',
+    'Eco', 'Surpresa', 'Privacidade', 'Exagero', 'Lealdade', 'Pressa', 'Deboche', 'Hipocrisia',
   ],
 }
 

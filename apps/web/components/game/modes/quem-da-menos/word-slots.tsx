@@ -12,7 +12,7 @@ export function WordSlots({ words, history, now }: { words: string[] | null; his
         const text = done?.word ?? words?.[i]
         return (
           <li key={i} className={`${done ? 'is-done' : ''} ${i === now ? 'is-now' : ''} ${text ? '' : 'is-shut'}`} style={done && teamStyle(done.won)}>
-            {text ?? <span aria-label={`Palavra ${i + 1}, fechada`}>?</span>}
+            {text ?? <><span aria-hidden>?</span><span className="sr-only">Palavra {i + 1}, fechada</span></>}
             {done && <span className="sr-only">, ponto do time {LEILAO_TEAMS[done.won].name}</span>}
           </li>
         )

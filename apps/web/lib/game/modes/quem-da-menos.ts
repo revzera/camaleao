@@ -5,7 +5,7 @@ import type {
 import { drawContent, type DrawMemory } from '../content/draw'
 import { wordsOf, type LeilaoPack } from '../content/library/quem-da-menos'
 import {
-  isOver, LEILAO_BID_SEC, LEILAO_FIXED, LEILAO_INTRO_MS, LEILAO_MAX_BID, LEILAO_WORDS, lowest, other, packOf, scoreOf, secondsOf, leilaoStyleOf,
+  isOver, LEILAO_BID_SEC, LEILAO_OPEN_SEC, LEILAO_FIXED, LEILAO_INTRO_MS, LEILAO_MAX_BID, LEILAO_WORDS, lowest, other, packOf, scoreOf, secondsOf, leilaoStyleOf,
   type LeilaoBid, type LeilaoResult, type LeilaoStyle, type Side,
 } from './quem-da-menos-rules'
 
@@ -78,7 +78,7 @@ function startClues(ctx: Helpers, snap: LeilaoSnap, side: Side, of: number, patc
 /** Abre a palavra da vez: leilão, ou direto pras dicas. */
 function openWord(ctx: Helpers, snap: LeilaoSnap, patch: Partial<LeilaoSnap> = {}) {
   if (snap.leilaoStyle === 'direto') return startClues(ctx, snap, opener(snap), LEILAO_FIXED, { ...patch, leilaoBids: [] })
-  return go(ctx, 'leilaoBid', { ...patch, leilaoBids: [], leilaoPlaying: null, turnExpiresAt: Date.now() + LEILAO_BID_SEC * 1000 })
+  return go(ctx, 'leilaoBid', { ...patch, leilaoBids: [], leilaoPlaying: null, turnExpiresAt: Date.now() + LEILAO_OPEN_SEC * 1000 })
 }
 
 function closeWord(ctx: Helpers, snap: LeilaoSnap, hit: boolean) {
@@ -241,10 +241,10 @@ async function onPlayerLeft(ctx: ModePlayerLeftContext): Promise<void> {
 function highlightsOf(snap: LeilaoSnap) {
   const hits = snap.leilaoHistory.filter((h) => h.hitAt !== null).sort((a, b) => a.hitAt! - b.hitAt! || a.of - b.of)
   return {
-    /** O acerto com menos dicas. */
-    best: hits[0] ?? null,
-    /** Palavras ganhas porque o outro time prometeu e não cumpriu. */
-    doubts: snap.leilaoStyle === 'leilao' ? ([0, 1] as const).map((side) => snap.leilaoHistory.filter((h) => h.won === side && h.side !== side).length) : [0, 0],
+    /** O acerto com menos dicas, se foi um só. */
+    best: hits[0] && hits[0].hitAt !== hits[1]?.hitAt ? hits[0] : null,
+    /** Palavras que cada time ganhou porque o outro prometeu e não cumpriu. */
+    doubts: ([0, 1] as const).map((side) => snap.leilaoStyle === 'leilao' ? snap.leilaoHistory.filter((h) => h.won === side && h.side !== side).map((h) => h.word) : []),
   }
 }
 

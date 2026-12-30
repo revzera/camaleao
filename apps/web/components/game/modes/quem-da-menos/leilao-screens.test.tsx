@@ -7,6 +7,7 @@ import { simpleScreen } from '@/lib/game/tv-simple'
 import { TvLeilao } from '@/components/tv/quem-da-menos-scene'
 import { PhaseLeilao } from './phase-leilao'
 import { LeilaoRevealView } from './reveal-view'
+import { leilaoTurn } from './turn'
 
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }))
 
@@ -25,10 +26,13 @@ beforeEach(() => { vi.useFakeTimers({ now: NOW }) })
 afterEach(() => { vi.useRealTimers() })
 const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
 
-function show(phase: string, leilao: Partial<LeilaoState> = {}, me = 'p0', expiresAt = NOW + 20_000) {
+function show(phase: string, leilao: Partial<LeilaoState> = {}, me = 'p0', expiresAt = NOW + 20_000, fresh = true) {
   const onMove = vi.fn(async () => true)
   const onSound = vi.fn()
-  const view = render(<PhaseLeilao gameId="g" phase={phase} leilao={{ ...base, ...leilao }} expiresAt={expiresAt} players={players} currentPlayerId={me} isHost={me === 'p0'} loading={false} onMove={onMove} onSound={onSound} preview={WORDS} />)
+  const at = (p: string, l: Partial<LeilaoState>) => <PhaseLeilao gameId="g" phase={p} leilao={{ ...base, ...l }} expiresAt={expiresAt} players={players} currentPlayerId={me} isHost={me === 'p0'} loading={false} onMove={onMove} onSound={onSound} preview={WORDS} />
+  // Entra pelos times, como numa partida de verdade.
+  const view = render(at(fresh ? 'leilaoTeams' : phase, fresh ? {} : leilao))
+  if (fresh) { view.rerender(at(phase, leilao)); act(() => { vi.advanceTimersByTime(800) }) }
   return { ...view, onMove, onSound }
 }
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
@@ -40,6 +44,26 @@ describe('celular', () => {
     expect(button('Trocar de time')).toBeDisabled()
     fireEvent.click(button('Quero ser o pivô'))
     expect(onMove).toHaveBeenCalledWith({ move: 'pivot', moment: '0.0.0.0' })
+  })
+  it('toque repetido não gasta a dica seguinte', async () => {
+    const { rerender, onMove } = show('leilaoClue', { playing, bids })
+    fireEvent.click(button('Errou, próxima dica'))
+    rerender(<PhaseLeilao gameId="g" phase="leilaoClue" leilao={{ ...base, bids, moment: '0.0.0.3', playing: { ...playing!, clue: 3 } }} expiresAt={NOW + 20_000} players={players} currentPlayerId="p0" isHost loading={false} onMove={onMove} onSound={vi.fn()} preview={WORDS} />)
+    expect(button('Errou, acabaram as dicas')).toBeDisabled()
+    await wait(800)
+    expect(button('Errou, acabaram as dicas')).toBeEnabled()
+    expect(onMove).toHaveBeenCalledOnce()
+  })
+  it('recarregar no resultado não repete a festa, e as próximas palavras ficam fechadas', () => {
+    const { onSound } = show('roundReveal', { history: [won], scores: [1, 0] }, 'p0', NOW, false)
+    expect(document.querySelector('.lei-shout')).toBeNull()
+    expect(onSound).not.toHaveBeenCalled()
+    expect(screen.queryByText('Pastel')).toBeNull()
+  })
+  it('avisa "sua vez" pra quem fala, não pro pivô nem pro outro time', () => {
+    const state = { phase: 'leilaoBid', leilao: { ...base, turn: 0 } as LeilaoState }
+    expect(players.filter((p) => leilaoTurn(state, p.id)).map((p) => p.id)).toEqual(['p0'])
+    expect(leilaoTurn({ phase: 'roundReveal', leilao: state.leilao }, 'p0')).toBe(false)
   })
   it('lance: só dá pra baixar, e dá pra duvidar', async () => {
     const { onMove } = show('leilaoBid', { bids, top: 3, turn: 0 })
@@ -76,18 +100,22 @@ describe('celular', () => {
   })
   it('resultado: a festa diz quem fez o ponto, e o host pode corrigir', async () => {
     const { onMove, onSound } = show('roundReveal', { history: [won], scores: [1, 0] })
-    expect(screen.getByRole('status')).toHaveTextContent('Bia acertou!Ponto do time Rosa')
+    expect(document.querySelector('.lei-shout')!).toHaveTextContent('Bia acertou!Ponto do time Rosa')
     expect(onSound).toHaveBeenCalledWith('premio')
     await wait(2700)
     fireEvent.click(button('Marcaram errado'))
     fireEvent.click(button('Dar pro Azul'))
     expect(onMove).toHaveBeenCalledWith({ move: 'fix', won: 1, moment: '0.0.0.0' })
   })
+  it('erro: a festa é do outro time, não de quem errou', () => {
+    show('roundReveal', { history: [{ ...won, hitAt: null, won: 1 }], scores: [0, 1] })
+    expect(document.querySelector('.lei-shout')!).toHaveTextContent('Ponto do Azul!Bia não acertou “Vulcão”')
+  })
   it('fim: diz quem ganhou e como foi cada palavra', () => {
-    render(<LeilaoRevealView result={{ winner: 'players', reason: '4 a 2', winnerPlayerIds: ['p0', 'p1'] } as never} players={players} leilao={{ ...base, scores: [4, 2], history: [won], highlights: { best: won, doubts: [1, 0] } }} currentPlayerId="p0" isHost onReset={vi.fn()} loading={false} />)
+    render(<LeilaoRevealView result={{ winner: 'players', reason: '4 a 2', winnerPlayerIds: ['p0', 'p1'] } as never} players={players} leilao={{ ...base, scores: [4, 2], history: [won], highlights: { best: won, doubts: [['Azar'], []] } }} currentPlayerId="p0" isHost onReset={vi.fn()} loading={false} />)
     expect(screen.getByRole('heading', { name: 'Seu time ganhou!' })).toBeInTheDocument()
-    expect(screen.getByText('Bia acertou na 2 de 3')).toBeInTheDocument()
-    expect(screen.getByText('Time Rosa duvidou bem: 1 ponto no erro do outro')).toBeInTheDocument()
+    expect(screen.getByText('Bia acertou com 2')).toBeInTheDocument()
+    expect(screen.getByText('Rosa duvidou e se deu bem em “Azar”')).toBeInTheDocument()
   })
 })
 
@@ -95,7 +123,7 @@ describe('TV', () => {
   const cases: [string, Partial<LeilaoState>, string][] = [
     ['leilaoTeams', {}, 'Quem vai ser o pivô?'], ['leilaoBid', { bids, top: 3 }, 'Alguém faz com menos de 3?'],
     ['leilaoClue', { playing, bids }, 'Bia, escute e chute!'], ['roundReveal', { history: [won], scores: [1, 0] }, 'Bia acertou!'],
-    ['reveal', { history: [won], scores: [4, 0], highlights: { best: won, doubts: [0, 0] } }, 'Time Rosa ganhou!'],
+    ['reveal', { history: [won], scores: [4, 0], highlights: { best: won, doubts: [[], []] } }, 'Time Rosa ganhou!'],
   ]
   const game = (phase: string, leilao: Partial<LeilaoState>) => ({ id: 'g', modeId: 'quem-da-menos', phase, players, leilao: { ...base, ...leilao }, turnExpiresAt: NOW + 20_000, result: phase === 'reveal' ? { winner: 'players', reason: '4 a 0', winnerPlayerIds: ['p0', 'p1'] } : null }) as unknown as GameState
   it.each(cases)('%s', async (phase, leilao, title) => {

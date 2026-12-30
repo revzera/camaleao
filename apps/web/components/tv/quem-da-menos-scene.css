@@ -17,8 +17,13 @@
 .tvl-say { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; }
 .tvl-say h1 { margin: 0; font-size: 56px; font-weight: 800; line-height: 1; letter-spacing: -0.05em; text-wrap: balance; overflow-wrap: anywhere; }
 .tvl-say p { margin: 0; font-size: 27px; font-weight: 600; line-height: 1.2; text-wrap: balance; }
-.tvl-say .lei-bids { width: 100%; min-height: 236px; justify-content: flex-end; gap: 10px; }
-.tvl-say .lei-bids li { gap: 14px; padding: 7px 28px 9px 8px; border-radius: 40px; font-size: 34px; }
+.tvl-say .lei-plates { gap: 14px; }
+.tvl-say .lei-plate { gap: 26px; padding: 16px 40px 16px 18px; border-radius: 56px; }
+.tvl-say .lei-plate strong { font-size: 200px; line-height: 0.85; }
+.tvl-say .lei-plate span { font-size: 46px; text-align: left; }
+.tvl-say .lei-plate small { max-width: 190px; font-size: 26px; }
+.tvl-say .lei-plates ul { gap: 12px; }
+.tvl-say .lei-plates li { min-width: 58px; height: 50px; border-radius: 16px; font-size: 32px; opacity: 0.7; }
 .tvl-turn { display: flex; align-items: center; gap: 16px; padding: 8px 10px 8px 28px; border-radius: 44px; background: var(--team); color: #fff; }
 .tvl-say .tvl-turn { font-size: 30px; font-weight: 800; }
 .tvl-clock { display: grid; place-items: center; min-width: 140px; height: 104px; padding: 0 20px; border-radius: 52px; background: #fff; color: #141414; font-size: 74px; font-weight: 800; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
@@ -41,7 +46,8 @@
 .tvl-slots li { flex: 1 1 auto; min-width: 58px; padding: 14px 10px 16px; border-radius: 18px; font-size: 23px; line-height: 1.1; text-align: center; white-space: nowrap; }
 
 .tvl-shout { position: absolute; grid-auto-flow: column; align-items: center; gap: 48px; }
-.tvl-shout strong { display: block; max-width: 720px; font-size: 128px; }
+.tvl-shout strong { display: block; max-width: 720px; font-size: 122px; }
+.tvl-shout .lei-stars { max-width: 400px; gap: 20px; }
 .tvl-shout p { margin-top: 18px; font-size: 48px; }
 
 .tvl-end { position: absolute; left: 48px; top: 36px; width: 790px; height: 640px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; }
@@ -49,8 +55,8 @@
 .tvl-end > p { margin: 0; font-size: 26px; font-weight: 600; line-height: 1.2; }
 .tvl-score { display: flex; gap: 14px; }
 .tvl-score b { display: grid; place-items: center; width: 118px; height: 112px; border-radius: 28px; background: var(--team); color: #fff; font-size: 76px; font-weight: 800; }
-.tvl-end ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 26px; }
-.tvl-end li { display: grid; justify-items: center; gap: 4px; max-width: 170px; font-size: 25px; font-weight: 800; line-height: 1.05; overflow-wrap: anywhere; }
+.tvl-end ul { list-style: none; margin: 26px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 26px; }
+.tvl-end li { position: relative; display: grid; justify-items: center; gap: 4px; max-width: 170px; font-size: 25px; font-weight: 800; line-height: 1.05; overflow-wrap: anywhere; }
 .tvl-end .is-many li { max-width: 140px; font-size: 20px; }
 .tvl-history { position: absolute; right: 48px; top: 40px; width: 360px; list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
 .tvl-history li { min-height: 74px; padding: 9px 20px 11px; border-radius: 20px; background: var(--team); color: #fff; }

@@ -11,7 +11,7 @@ export function useMyLeilao(gameId: string, epoch: string, skip: boolean, previe
     let cancelled = false
     let timer: ReturnType<typeof setTimeout>
     async function load() {
-      const res = await fetch(`/api/games/${gameId}/leilao`).catch(() => null)
+      const res = await fetch(`/api/games/${gameId}/leilao`, { signal: AbortSignal.timeout(8000) }).catch(() => null)
       const data: LeilaoPrivate | null = res?.ok ? await res.json().catch(() => null) : null
       if (cancelled) return
       if (data?.words) setMine({ epoch, words: data.words })

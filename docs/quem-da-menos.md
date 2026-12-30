@@ -7,7 +7,7 @@ Dois times leiloam com quantas dicas o próprio pivô acerta uma palavra. De 4 a
 1. **Times:** o app divide a sala e escolhe um pivô por time. Cada um pode virar pivô ou trocar de time, e o host pode embaralhar.
 2. **Lista:** são 7 palavras para a partida toda. Todos veem a lista, menos os dois pivôs.
 3. **Lances:** os times se alternam baixando o número de dicas, de 5 a 1, até alguém duvidar. Um lance de 1 já fecha. Quem abre se alterna a cada palavra.
-4. **Dicas:** quem prometeu menos fala uma palavra por dica, em voz alta. Não vale pedaço da palavra nem tradução. O time marca no celular se o pivô acertou.
+4. **Dicas:** quem prometeu menos fala uma palavra por dica, em voz alta. Não vale pedaço da palavra nem tradução. Sinônimo vale como dica, mas o pivô precisa dizer a palavra da lista. O time marca no celular se o pivô acertou.
 5. **Ponto:** o pivô acertou, é do time dele. As dicas acabaram, é do outro.
 6. **Fim:** ganha quem fizer 4 pontos.
 

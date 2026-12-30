@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ModeActionContext, ModePlayerLeftContext } from '../types'
 import { EMPTY_MEMORY } from '../content/draw'
 import { quemDaMenosMode as mode, type LeilaoPrivate, type LeilaoState } from './quem-da-menos'
-import { isOver, LEILAO_BID_SEC, LEILAO_INTRO_MS, type LeilaoResult } from './quem-da-menos-rules'
+import { isOver, LEILAO_OPEN_SEC, LEILAO_INTRO_MS, type LeilaoResult } from './quem-da-menos-rules'
 
 type Snap = Record<string, unknown>
 const WORDS = ['Alfa', 'Beta', 'Gama', 'Delta', 'Epsilon', 'Zeta', 'Teta']
@@ -111,7 +111,7 @@ describe('leilão', () => {
   it('sem resposta: quem abre vai de 5, e o outro duvida', async () => {
     const t = table()
     await t.play('a', 'begin')
-    expect(t.state.snap.turnExpiresAt).toBe(Date.now() + LEILAO_BID_SEC * 1000)
+    expect(t.state.snap.turnExpiresAt).toBe(Date.now() + LEILAO_OPEN_SEC * 1000)
     await t.expire()
     expect(t.pub().top).toBe(5)
     await t.expire()
@@ -180,7 +180,7 @@ describe('fim', () => {
     for (const hit of [true, false, true, false]) { await t.word(hit); await t.play('a', 'next') }
     expect(t.state.phase).toBe('reveal')
     expect(t.state.result).toMatchObject({ winner: 'players', reason: '4 a 0', winnerPlayerIds: ['a', 'b', 'e'] })
-    expect(t.pub().highlights).toMatchObject({ best: { word: 'Alfa' }, doubts: [2, 0] })
+    expect(t.pub().highlights).toEqual({ best: null, doubts: [['Beta', 'Delta'], []] })
   })
   it('sete palavras sempre têm vencedor', () => {
     const won = (list: number[]) => list.map((w) => ({ won: w }) as LeilaoResult)

@@ -42,7 +42,7 @@ export function LeilaoRevealView({ result, players, leilao, currentPlayerId, isH
           <h3 className="cml-label">As palavras</h3>
           <ol className="lei-history">
             {leilao.history.map((h, i) => (
-              <li key={i} style={teamStyle(h.won)}><strong>{h.word}</strong><span>{nick(h.pivotId)} {h.hitAt !== null ? `acertou na ${h.hitAt} de ${h.of}` : `errou com ${h.of}`}</span><b>{LEILAO_TEAMS[h.won].name}</b></li>
+              <li key={i} style={teamStyle(h.won)}><strong>{h.word}</strong><span>{nick(h.pivotId)} {h.hitAt !== null ? `acertou com ${h.hitAt}` : 'errou'}</span></li>
             ))}
           </ol>
         </section>

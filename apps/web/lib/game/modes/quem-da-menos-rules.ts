@@ -6,7 +6,9 @@ export const LEILAO_TARGET = 4
 export const LEILAO_MAX_BID = 5
 /** Sem leilão, todo time joga com esta conta. */
 export const LEILAO_FIXED = 3
-export const LEILAO_BID_SEC = 45
+/** Abrir a palavra leva mais conversa que responder um lance. */
+export const LEILAO_OPEN_SEC = 30
+export const LEILAO_BID_SEC = 20
 /** Tempo pra largar o celular e olhar pro pivô antes da primeira dica. */
 export const LEILAO_INTRO_MS = 4000
 export const LEILAO_TIMES = [20, 30, 45] as const

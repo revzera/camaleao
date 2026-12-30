@@ -37,6 +37,7 @@ import {
 
 import type { GameState, MyAssignment } from '@/components/game/game-types'
 import { adjustExpiryTimestampsForClockOffset } from '@/components/game/clock-offset'
+import { leilaoTurn } from '@/components/game/modes/quem-da-menos/turn'
 import { phaseLabel, phaseTitleShort } from '@/components/game/phase-copy'
 import type { PistasPrivate } from '@/lib/game/modes/pistas'
 import type { MedidaPrivate } from '@/lib/game/modes/na-medida'
@@ -371,7 +372,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     (game.phase === 'answering' && game.modeId === 'top10-duvido' && isMyTurn) ||
     (game.phase === 'impostorGuess' && !tvTelling && game.guesserId === currentPlayerId) ||
     (game.phase === 'cluePicking' && game.pistas?.pickerId === currentPlayerId) ||
-    (game.phase === 'medidaClue' && game.medida?.medidorId === currentPlayerId)
+    (game.phase === 'medidaClue' && game.medida?.medidorId === currentPlayerId) ||
+    leilaoTurn(game, currentPlayerId)
 
   useEffect(() => {
     if (!mustAct) return
@@ -777,7 +779,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             loading={loading}
             onMove={(move) => act('leilao', move)}
             onSound={playShared}
-            onTv={onTv}
           />
         )}
 

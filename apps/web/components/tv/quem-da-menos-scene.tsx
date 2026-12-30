@@ -4,13 +4,15 @@ import '@/components/game/modes/quem-da-menos/quem-da-menos.css'
 import './quem-da-menos-scene.css'
 import { useEffect } from 'react'
 import confetti from 'canvas-confetti'
+import { Crown } from 'lucide-react'
 import type { Player } from '@/components/game/game-types'
-import { bidLine, clues, endLines, howLine, pointLine, shoutLine } from '@/components/game/modes/quem-da-menos/lines'
+import { BidPlate } from '@/components/game/modes/quem-da-menos/bid-plate'
+import { clues, endLines, howLine, partyLines, shoutLine } from '@/components/game/modes/quem-da-menos/lines'
 import { useLeilaoSounds } from '@/components/game/modes/quem-da-menos/phase-leilao'
 import { CluePips, teamStyle, WordSlots } from '@/components/game/modes/quem-da-menos/word-slots'
 import { Avatar } from '@/components/ui/avatar'
 import type { LeilaoState } from '@/lib/game/modes/quem-da-menos'
-import { LEILAO_TEAMS, type LeilaoResult, type Side } from '@/lib/game/modes/quem-da-menos-rules'
+import { LEILAO_OPEN_SEC, LEILAO_TEAMS, type LeilaoResult, type Side } from '@/lib/game/modes/quem-da-menos-rules'
 import { useSecondsLeft } from '@/lib/hooks/use-seconds-left'
 import type { TvSceneProps } from './scenes'
 import { TvMedal } from './tv-person'
@@ -39,7 +41,7 @@ function Scene({ game, leilao, resumed, onSound }: TvSceneProps & { leilao: Leil
         {last && <div className="tvl-say"><div className="lei-word is-won" style={teamStyle(last.won)}><small>Palavra {leilao.wordNo}</small><strong className={last.word.length > 10 ? 'is-long' : undefined}>{last.word}</strong></div><h1>{shoutLine(last, nickOf(players))}</h1><p>{howLine(last)}</p></div>}
       </div>
       {phase !== 'leilaoTeams' && <div className="tvl-slots"><WordSlots words={null} history={leilao.history} now={last ? null : leilao.history.length} /></div>}
-      {last && !resumed && <Shout key={`shout${leilao.wordNo}`} last={last} players={players} />}
+      {last && !resumed && <Shout key={`shout${leilao.wordNo}`} last={last} players={players} team={leilao.teams[last.won].playerIds} />}
     </>
   )
 }
@@ -67,18 +69,12 @@ function Clock({ seconds, max }: { seconds: number | null; max: number }) {
 function Bids({ leilao, players, expiresAt }: Common & { expiresAt: number | null }) {
   const seconds = useSecondsLeft(expiresAt)
   const side = leilao.turn ?? 0
-  const recent = leilao.bids.slice(-3)
   return (
     <div className="tvl-say">
       <p>Palavra {leilao.wordNo} de 7</p>
       <h1>{leilao.top ? `Alguém faz com menos de ${leilao.top}?` : 'Quem dá menos?'}</h1>
-      <ul className="lei-bids">
-        {recent.map((bid, i) => {
-          const p = players.find((x) => x.id === bid.playerId)
-          return <li key={leilao.bids.length - recent.length + i} className={bid.side === 1 ? 'is-right' : undefined} style={teamStyle(bid.side)}>{p && <TvMedal person={p} size={58} />}{bidLine(bid)}</li>
-        })}
-      </ul>
-      <p className="tvl-turn" style={teamStyle(side)}>Vez do time {LEILAO_TEAMS[side].name}<Clock seconds={seconds} max={45} /></p>
+      <BidPlate bids={leilao.bids} players={players} face={170} />
+      <p className="tvl-turn" style={teamStyle(side)}>Vez do time {LEILAO_TEAMS[side].name}<Clock seconds={seconds} max={LEILAO_OPEN_SEC} /></p>
     </div>
   )
 }
@@ -104,12 +100,13 @@ function Clues({ leilao, players, playing, expiresAt }: Common & { playing: NonN
   )
 }
 
-function Shout({ last, players }: { last: LeilaoResult; players: Player[] }) {
-  const pivot = players.find((p) => p.id === last.pivotId)
+function Shout({ last, players, team }: { last: LeilaoResult; players: Player[]; team: string[] }) {
+  const stars = players.filter((p) => last.hitAt !== null ? p.id === last.pivotId : team.includes(p.id))
+  const [title, note] = partyLines(last, nickOf(players))
   return (
-    <div className={`lei-shout tvl-shout ${last.hitAt === null ? 'is-miss' : ''}`} role="status" style={teamStyle(last.won)}>
-      {pivot && <Avatar nick={pivot.nick} color={pivot.color} size={330} shadow={false} disc />}
-      <div><strong>{shoutLine(last, nickOf(players))}</strong><p>{pointLine(last)}</p></div>
+    <div className="lei-shout tvl-shout" role="status" style={teamStyle(last.won)}>
+      <div className="lei-stars">{stars.map((p) => <span key={p.id}><Avatar nick={p.nick} color={p.color} size={stars.length > 4 ? 116 : stars.length > 1 ? 180 : 330} shadow={false} disc /></span>)}</div>
+      <div><strong>{title}</strong><p>{note}</p></div>
     </div>
   )
 }
@@ -130,7 +127,7 @@ function Finish({ leilao, players, result, resumed, onSound }: Common & { result
       <div className="tvl-end">
         <h1>{hasWinner ? `Time ${name} ganhou!` : 'Ninguém ganhou'}</h1>
         <p className="tvl-score"><b style={teamStyle(0)}>{leilao.scores[0]}</b><b style={teamStyle(1)}>{leilao.scores[1]}</b></p>
-        <ul className={winners.length > 4 ? 'is-many' : undefined}>{winners.map((p) => <li key={p.id}><TvMedal person={p} size={winners.length > 4 ? 88 : 136} /><span>{p.nick}</span></li>)}</ul>
+        <ul className={winners.length > 4 ? 'is-many' : undefined}>{winners.map((p) => <li key={p.id}><Crown className="winner-crown" size={winners.length > 4 ? 40 : 60} fill="var(--card)" color="#141414" strokeWidth={1.8} aria-hidden /><TvMedal person={p} size={winners.length > 4 ? 88 : 136} /><span>{p.nick}</span></li>)}</ul>
         {endLines(leilao, nick).map((line) => <p key={line}>{line}</p>)}
       </div>
       <ol className="tvl-history" aria-label="As palavras">

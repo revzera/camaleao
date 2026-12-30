@@ -542,17 +542,18 @@ function leilaoScreen(game: GameState, leilao: LeilaoState): Html {
 ${rest.map((p) => html`<p style="margin:0;font-size:${rest.length > 4 ? 2.1 : 2.6}rem;line-height:1.4">${p.nick}</p>`)}</div>`
   }
   const mid = (body: Part) => html`<div style="position:absolute;left:36rem;top:5rem;width:56rem;text-align:center">${body}</div>`
+  const now = phase === 'leilaoBid' || phase === 'leilaoClue' ? leilao.history.length : null
   const slots = html`<div style="position:absolute;left:3rem;top:63.6rem;width:120rem;text-align:center">${Array.from({ length: LEILAO_WORDS }, (_, i) => {
     const done = leilao.history[i]
-    return html`<span style="display:inline-block;margin:0 .5rem;padding:.6rem 1.5rem;border-radius:1.4rem;font-size:2.4rem;font-weight:bold;background:${done ? LEILAO_TEAMS[done.won].color : '#141414'};color:#fff">${done?.word ?? '?'}</span>`
+    return html`<span style="display:inline-block;margin:0 .5rem;padding:.6rem 1.5rem;border-radius:1.4rem;font-size:2.4rem;font-weight:bold;background:${done ? LEILAO_TEAMS[done.won].color : now === i ? '#FFC145' : '#141414'};color:${now === i ? '#141414' : '#fff'}">${done?.word ?? '?'}</span>`
   })}</div>`
   if (phase === 'reveal') {
     const [a, b] = leilao.scores
-    return html`${team(0)}${team(1)}${mid(html`<p>Fim de jogo</p><h1>${a === b ? 'Ninguém ganhou' : `Time ${LEILAO_TEAMS[a > b ? 0 : 1].name} ganhou!`}</h1><h1 style="font-size:12rem;margin:1rem 0">${a} a ${b}</h1>${leilaoEndLines(leilao, nick).map((line) => html`<p>${line}</p>`)}`)}${slots}`
+    return html`${team(0)}${team(1)}${mid(html`<p>Fim de jogo</p><h1>${a === b ? 'Ninguém ganhou' : `Time ${LEILAO_TEAMS[a > b ? 0 : 1].name} ganhou!`}</h1><h1 style="font-size:12rem;margin:1rem 0">${Math.max(a, b)} a ${Math.min(a, b)}</h1>${leilaoEndLines(leilao, nick).map((line) => html`<p>${line}</p>`)}`)}${slots}`
   }
   const last = phase === 'roundReveal' ? leilao.history.at(-1) : undefined
   const body = last
-    ? html`<h1>${shoutLine(last, nick)}</h1><div class="carta"><h1 style="margin:0">${last.word}</h1></div><h2>${pointLine(last)}</h2><p>${howLine(last)}</p>`
+    ? html`<h1>${last.hitAt !== null ? shoutLine(last, nick) : pointLine(last)}</h1><div class="carta"><h1 style="margin:0">${last.word}</h1></div><h2>${last.hitAt !== null ? pointLine(last) : shoutLine(last, nick)}</h2><p>${howLine(last)}</p>`
     : phase === 'leilaoTeams' ? html`<h1>Quem vai ser o pivô?</h1><p>O pivô não vê as palavras. É quem escuta as dicas e adivinha.</p><p>Troquem pelo celular.</p>`
       : leilao.playing ? html`<h1>${nick(leilao.playing.pivotId)}, escute e chute!</h1><p>Dica</p><h1 style="font-size:16rem;line-height:1;margin:0">${leilao.playing.clue}</h1><h2>de ${leilao.playing.of}</h2><p>Uma palavra por dica. O time marca no celular se acertou.</p>`
         : html`<p>Palavra ${leilao.wordNo} de ${LEILAO_WORDS}</p><h1>${leilao.top ? `Alguém faz com menos de ${leilao.top}?` : 'Quem dá menos?'}</h1>
