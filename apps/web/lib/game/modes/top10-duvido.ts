@@ -79,7 +79,9 @@ async function nextListPatch(ctx: ModeActionContext, nextOrder: number) {
   }
 }
 
-function listPool(category: string | undefined, excluded: string[] | undefined): Top10List[] {
+function listPool(chosen: string | undefined, excluded: string[] | undefined): Top10List[] {
+  // Lobby aberto antes de um tema sair do jogo ainda pode mandar o tema antigo.
+  const category = chosen && top10Categories.includes(chosen) ? chosen : undefined
   const pool = top10Library.filter((l) => (!category || l.category === category) && !excluded?.includes(l.category))
   if (pool.length === 0) throw new Error('Nenhuma lista disponível com esses filtros')
   return pool
