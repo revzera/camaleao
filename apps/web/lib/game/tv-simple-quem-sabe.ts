@@ -1,6 +1,6 @@
 import type { GameState, Player } from '@/components/game/game-types'
-import { passesOf, qsmRoundSteps, QSM_END_STEPS } from '@/components/tv/quem-sabe-timing'
-import { formatNumber } from '@/lib/format-number'
+import { qsmAnswerMs, QSM_END_STEPS } from '@/components/tv/quem-sabe-timing'
+import { formatNumber, formatWithUnit } from '@/lib/format-number'
 import { chip, crowd, face, html, type Html } from './tv-simple'
 
 /** Quem Sabe Mais?: pergunta, palpites abrindo e a resposta depois do suspense. */
@@ -24,20 +24,20 @@ export function qsmScreen(game: GameState): Html {
     const size = rows.length > 10 ? 3.6 : 5
     const list = (paid: boolean) => rows.map((r) => {
       const won = paid && r.coins ? ` (${r.coins > 0 ? '+' : ''}${r.coins})` : ''
-      return chip(byId.get(r.playerId) as Player, size, ` ${r.guess === null ? 'sem palpite' : formatNumber(r.guess)}${won}`)
+      return chip(byId.get(r.playerId) as Player, size, ` ${r.guess === null ? 'sem palpite' : formatNumber(r.guess, unit)}${won}`)
     })
     if (round.answer === null) return html`<div class="meio">${question}<h2>${rows.length ? 'Palpites abertos' : 'Palpites travados. Vamos abrir!'}</h2>${list(false)}</div>`
     // A resposta sai junto com a contagem que o celular espera.
-    const wait = qsmRoundSteps(round).slice(0, passesOf(round) + 3).reduce((a, b) => a + b, 0)
+    const wait = qsmAnswerMs(round)
     const bets = (round.bets ?? []).filter((b) => b.amount > 0 && byId.has(b.bettorId))
-    return html`<div class="meio" data-ate="${wait}">${question}<h1 class="g">E a resposta é...</h1></div>
-<div class="meio" data-depois="${wait}"><p>${text}</p><h1 class="g">${formatNumber(round.answer)} ${unit ?? ''}</h1>${list(true)}
+    return html`<div class="meio" data-ate="${wait}">${question}<h2>E a resposta é...</h2>${list(false)}</div>
+<div class="meio" data-depois="${wait}"><p>${text}</p><h1 class="g">${formatWithUnit(round.answer, unit)}</h1>${list(true)}
 ${bets.length > 0 && html`<h2>Apostas</h2>${bets.map((b) => chip(byId.get(b.bettorId) as Player, size, ` ${b.correct ? '+' : '-'}${b.amount}`))}`}</div>`
   }
   const betting = phase === 'betting'
   const done = (betting ? game.qsmBettedPlayerIds : game.qsmAnsweredPlayerIds) ?? []
   const guesses = game.qsmCurrentRoundGuesses ?? {}
   return html`<div class="meio">${question}<h2>${betting ? 'Quem vence a final? Apostem no celular' : 'Mandem o palpite no celular'} <b id="seg"></b></h2>
-${betting && players.filter((p) => guesses[p.id] != null).map((p) => chip(p, 4, ` ${formatNumber(guesses[p.id])}`))}
+${betting && players.filter((p) => guesses[p.id] != null).map((p) => chip(p, 4, ` ${formatNumber(guesses[p.id], unit)}`))}
 ${crowd(players, (p) => done.includes(p.id) && html`<i>ok</i>`)}</div>`
 }

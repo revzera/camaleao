@@ -57,7 +57,6 @@ describe('memória por aparelho', () => {
     expect((await seenBy(device)).map((s) => s.contentId)).toEqual([first])
 
     await skipPendingAnswers(game.id, host)
-    for (let i = 0; i < 2; i++) await advanceReveal(game.id, host)
     await Promise.allSettled([advanceReveal(game.id, host), advanceReveal(game.id, host)])
 
     const rows = await seenBy(device)

@@ -137,7 +137,7 @@ export const MODE_TOURS: Record<string, ModeTour> = {
     steps: [
       { title: 'Chute o número', body: 'Sai uma pergunta de número (ex.: a altura de alguém famoso) e cada um manda um palpite em segredo.', art: 'guess' },
       { title: 'Perto, sem estourar', body: 'Na regra padrão, passou do valor certo, zerou. Os três mais próximos levam moedas.', art: 'coins' },
-      { title: 'Um por um', body: 'O host abre os palpites um de cada vez. A resposta certa só aparece no fim.', art: 'openone' },
+      { title: 'Do menor pro maior', body: 'Os palpites abrem sozinhos. Aí a resposta vai subindo, e quem passou dela estoura.', art: 'openone' },
       { title: 'Aposte tudo', body: 'Na última pergunta, aposte suas moedas em quem chegou mais perto. Pode ser você.', art: 'bet' },
     ],
   },

@@ -1,7 +1,7 @@
 'use client'
 
 import { formatCards } from './awards'
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   BriefcaseBusiness, Coins, Crown, Drama, Flame, Frown, Heart, HeartCrack, Hourglass, PartyPopper, Smartphone, type LucideIcon,
 } from 'lucide-react'
@@ -201,11 +201,23 @@ export function useSteps(delays: number[]): [step: number, skip: () => void] {
   const [step, setStep] = useState(0)
   const total = delays.length
   const delay = delays[step]
+  const latest = useRef(delays)
+  useEffect(() => { latest.current = delays })
   useEffect(() => {
     if (step >= total) return
     const reduced = reducedMotion()
+    const at = Date.now()
     const t = setTimeout(() => setStep(reduced ? total : step + 1), reduced ? 0 : delay)
-    return () => clearTimeout(t)
+    // Celular bloqueado para o relógio: na volta, pula pro passo em que a mesa está.
+    const wake = () => {
+      if (document.hidden) return
+      let left = Date.now() - at
+      let next = step
+      while (next < total && left >= latest.current[next]) left -= latest.current[next++]
+      if (next > step) setStep(next)
+    }
+    document.addEventListener('visibilitychange', wake)
+    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', wake) }
   }, [step, total, delay])
   return [step, () => setStep(total)]
 }
