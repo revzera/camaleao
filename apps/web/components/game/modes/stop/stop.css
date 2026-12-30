@@ -36,23 +36,28 @@
 .stop-button:disabled { background: rgb(255 255 255 / 0.2); color: #fff; font-size: 22px; box-shadow: none; cursor: default; }
 
 /* Aparece com tudo, segura e some. Enquanto está na frente, segura os toques. */
-.stop-halt { position: fixed; inset: 0; z-index: 40; display: grid; place-content: center; padding: 20px; background: var(--table); color: #fff; text-align: center; animation: stop-slam 2.6s ease-out both; }
+.stop-halt { position: fixed; inset: 0; z-index: 40; display: grid; place-content: center; justify-items: center; padding: 20px; background: var(--who, var(--table)); color: var(--on-who, #fff); text-align: center; animation: stop-slam 2.6s ease-out both; }
 .stop-halt strong { font-size: min(31vw, 190px); font-weight: 800; line-height: 0.95; letter-spacing: -0.07em; }
 .stop-halt p { margin: 10px 0 0; font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
 @keyframes stop-slam { 0% { transform: scale(2.2); opacity: 0; } 9% { transform: scale(0.96); opacity: 1; } 14% { transform: none; } 86% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
 
-.stop-answer { display: flex; flex-direction: column; gap: 6px; width: 100%; min-height: 112px; height: 100%; padding: 8px 10px 10px; border: 0; border-radius: 16px; background: #fff; color: #141414; font: inherit; text-align: left; }
+.stop-grid > .is-wide { grid-column: 1 / -1; }
+.stop-answer { display: flex; flex-direction: column; gap: 7px; width: 100%; height: 100%; min-height: 78px; padding: 9px 10px 9px 12px; border: 0; border-radius: 16px; background: #fff; color: #141414; font: inherit; text-align: left; }
 button.stop-answer { cursor: pointer; touch-action: manipulation; box-shadow: 0 4px 0 rgb(0 0 0 / 0.25); }
-.stop-who { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; line-height: 1.05; }
-.stop-who > span { min-width: 0; overflow-wrap: anywhere; }
-.stop-who em { margin-left: auto; padding: 2px 9px; border-radius: 12px; background: var(--card); font-size: 18px; font-style: normal; font-weight: 800; }
-.stop-answer strong { flex: 1; font-size: 21px; font-weight: 800; line-height: 1.05; letter-spacing: -0.03em; overflow-wrap: anywhere; }
-.stop-answer small { min-height: 16px; font-size: 14px; font-weight: 600; line-height: 1.15; }
+.stop-said { display: flex; align-items: flex-start; gap: 6px; }
+.stop-said strong { flex: 1; min-width: 0; font-size: 21px; font-weight: 800; line-height: 1.05; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.stop-said em { padding: 2px 9px; border-radius: 12px; background: rgb(0 0 0 / 0.1); font-size: 18px; font-style: normal; font-weight: 800; }
+.stop-who { display: flex; flex-wrap: wrap; gap: 5px 10px; font-size: 14px; font-weight: 600; line-height: 1.05; }
+.stop-who > span { display: flex; align-items: center; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
+.stop-answer small { font-size: 14px; font-weight: 700; line-height: 1.15; }
+.stop-answer.is-alone { background: var(--card); }
 .stop-answer.is-out { background: rgb(0 0 0 / 0.36); color: #fff; }
 .stop-answer.is-out strong { text-decoration: line-through; text-decoration-thickness: 3px; }
 .stop-answer.is-out em { background: rgb(0 0 0 / 0.3); }
-.stop-answer.is-blank strong { text-decoration: none; font-weight: 600; }
-.stop-answer.is-mine { outline: 4px solid var(--card); outline-offset: -4px; }
+.stop-answer.is-blank { min-height: 0; }
+.stop-answer.is-blank strong { font-size: 17px; text-decoration: none; font-weight: 600; }
+.stop-answer.is-mine { outline: 4px solid #141414; outline-offset: -4px; }
+.stop-answer.is-out.is-mine { outline-color: #fff; }
 
 .stop-board { --row: 60px; position: relative; list-style: none; margin: 0; padding: 0; height: calc(var(--rows) * var(--row)); }
 .stop-board li { position: absolute; inset: 0 0 auto; height: calc(var(--row) - 6px); display: flex; align-items: center; gap: 10px; padding: 0 16px 0 10px; border-radius: 27px; background: rgb(0 0 0 / 0.26); transform: translateY(calc(var(--at) * var(--row))); transition: transform 0.7s cubic-bezier(0.3, 1.2, 0.4, 1), background 0.4s; }

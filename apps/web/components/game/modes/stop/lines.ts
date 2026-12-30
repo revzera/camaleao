@@ -1,10 +1,16 @@
 import type { StopState } from '@/lib/game/modes/stop'
+import type { StopRow } from '@/lib/game/modes/stop-rules'
 
 const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : names[0])
 
 /** Quem parou a rodada. */
 export const stoppedLine = (stop: Pick<StopState, 'stoppedBy'>, nick: (id: string) => string) =>
   (stop.stoppedBy ? `${nick(stop.stoppedBy)} parou todo mundo` : 'Acabou o tempo')
+
+/** O recado embaixo de uma resposta na conferência. */
+export const answerNote = (row: StopRow, needed: number) =>
+  (row.out === 'letra' ? 'Letra errada' : row.out === 'contestada' ? 'A galera derrubou'
+    : row.against.length > 0 ? `${row.against.length} de ${needed} contra` : row.points === 5 ? 'Repetida' : '')
 
 /** Os destaques do fim. */
 export function endLines(stop: StopState, nick: (id: string) => string): string[] {

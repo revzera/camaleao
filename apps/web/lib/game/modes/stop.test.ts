@@ -133,6 +133,18 @@ describe('partida', () => {
     await t.play('c', 'strike', { target: 'a', on: false })
     expect(rowA().points).toBe(10)
   })
+  it('contestar vale pra todo mundo que escreveu a mesma palavra', async () => {
+    const t = table({}, ['a', 'b', 'c', 'd', 'e'])
+    await t.play('a', 'draw')
+    t.state.snap = { ...t.state.snap, stopStartsAt: 0 }
+    await t.play('a', 'stop', { answers: ['Maria', 'Milho', 'Manaus', 'Mico'] })
+    for (const [id, name] of [['b', 'maria'], ['c', 'Marcos'], ['d', ''], ['e', '']]) await t.play(id, 'fill', { answers: [name] })
+    await expect(t.play('b', 'strike', { target: 'a', on: true })).rejects.toThrow('mesma coisa')
+    for (const id of ['c', 'd', 'e']) await t.play(id, 'strike', { target: 'a', on: true })
+    expect(t.pub().check!.rows.map((r) => r.points)).toEqual([0, 0, 10, 0, 0])
+    await t.play('e', 'strike', { target: 'b', on: false })
+    expect(t.pub().check!.rows.map((r) => r.points)).toEqual([5, 5, 10, 0, 0])
+  })
   it('passa tema a tema, soma e acumula; toque duplo do host não pula', async () => {
     const t = await checking()
     const moment = t.pub().moment

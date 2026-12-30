@@ -125,6 +125,14 @@ describe('conferir', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: /Mel/ })))
     expect(onMove).toHaveBeenLastCalledWith({ move: 'strike', target: 'p1', on: false, moment: '1.1' })
   })
+  it('quem escreveu igual fica num cartão só, e as em branco vão pro fim', () => {
+    const same = [{ ...rows[2], playerId: 'p0' }, { ...rows[0], playerId: 'p1', against: [], points: 5 }, { ...rows[0], playerId: 'p2', text: 'o milho', against: [], points: 5 }]
+    show('stopCheck', { check: { theme: 1, rows: same } })
+    const cards = within(screen.getAllByRole('list').at(-1)!).getAllByRole('listitem')
+    expect(cards).toHaveLength(2)
+    expect(cards[0]).toHaveTextContent('Milho5BBia<<i>Caio</i>Repetida')
+    expect(cards[1]).toHaveTextContent('Em branco')
+  })
   it('o host só passa de tema depois de um instante', async () => {
     const { turn } = show('stopCheck', { check })
     const next = () => screen.getByRole('button', { name: 'Próximo tema' })
@@ -140,7 +148,7 @@ it('placar parcial: começa como estava e a galera troca de posição', async ()
   show('roundReveal', { scores: { p0: 40, p1: 35, p2: 0 }, lastRound: { letter: 'M', points: { p0: 30, p1: 5, p2: 0 } } })
   const list = () => within(screen.getByRole('list', { name: 'Placar' })).getAllByRole('listitem')
   expect(list()[0]).toHaveTextContent('2ºAVocê+3010')
-  await wait(1200)
+  await wait(1800)
   expect(list()[0]).toHaveTextContent('1ºAVocê+3040')
 })
 

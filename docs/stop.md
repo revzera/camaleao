@@ -28,7 +28,7 @@ As letras H, K, Q, W, X, Y e Z ficam de fora, porque quase nada começa com elas
 | Repetida | 5 pra cada um |
 | Em branco, com a letra errada ou derrubada | 0 |
 
-Uma resposta cai quando mais da metade dos outros contesta. Resposta derrubada não estraga a de quem escreveu igual. Quem somar mais ganha, e empate divide a coroa.
+Uma resposta cai quando mais da metade dos outros contesta. O voto é na palavra: vale pra todo mundo que escreveu a mesma coisa, e quem escreveu não vota nela. Quem somar mais ganha, e empate divide a coroa.
 
 ## Casos de borda
 

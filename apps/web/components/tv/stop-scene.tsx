@@ -6,15 +6,16 @@ import confetti from 'canvas-confetti'
 import type { Player } from '@/components/game/game-types'
 import { standings } from '@/components/game/modes/na-medida/standings'
 import { RollingLetter, useDraw } from '@/components/game/modes/stop/letter'
-import { endLines, stoppedLine } from '@/components/game/modes/stop/lines'
+import { answerNote, endLines, stoppedLine } from '@/components/game/modes/stop/lines'
 import { useClimb } from '@/components/game/modes/stop/scoreboard'
 import type { StopState } from '@/lib/game/modes/stop'
-import { strikesNeeded, themeEmoji } from '@/lib/game/modes/stop-rules'
+import { groupRows, strikesNeeded, themeEmoji } from '@/lib/game/modes/stop-rules'
 import { useSecondsLeft } from '@/lib/hooks/use-seconds-left'
 import { Board, packed } from './na-medida-scene'
 import { Podium, type PodiumPlace } from './podium'
 import type { TvSceneProps } from './scenes'
-import { TvMedal } from './tv-person'
+import { Avatar } from '@/components/ui/avatar'
+import { TvMedal, TvNick, whoStyle } from './tv-person'
 
 type Common = Pick<TvSceneProps, 'resumed' | 'onSound'> & { stop: StopState; players: Player[] }
 
@@ -32,7 +33,7 @@ export function TvStop({ game, resumed, onSound }: TvSceneProps) {
       {phase === 'stopCheck' && stop.check && <Checking {...shared} check={stop.check} />}
       {phase === 'roundReveal' && stop.lastRound && <Climb key={`climb${stop.round}`} {...shared} last={stop.lastRound} />}
       {phase === 'reveal' && <Finish {...shared} result={game.result} />}
-      {halted && !resumed && <Halt key={`halt${stop.round}`} line={stoppedLine(stop, nickOf(players))} onSound={onSound} />}
+      {halted && !resumed && <Halt key={`halt${stop.round}`} by={players.find((p) => p.id === stop.stoppedBy)} line={stoppedLine(stop, nickOf(players))} onSound={onSound} />}
     </>
   )
 }
@@ -80,22 +81,37 @@ function Writing({ stop, players, resumed, onSound, letter, expiresAt }: Common 
   if (drawing && startsAt) return <div className="tvs-draw"><p>A letra é</p><RollingLetter letter={letter} startsAt={startsAt} onLand={onLand} /></div>
   const people = players.filter((p) => stop.activePlayerIds.includes(p.id))
   const filled = (id: string) => stop.filled?.[id] ?? 0
+  const columns = people.length <= 3 ? people.length : people.length <= 9 ? 3 : 4
+  const rows = Math.ceil(people.length / columns)
   return (
     <>
       <Head letter={letter} small={`Letra ${stop.round} de ${stop.totalRounds}`} title={`Tudo com ${letter}!`} />
       {seconds !== null && <p className={`tvs-clock ${seconds <= 10 ? 'is-urgent' : ''}`}>{Math.min(seconds, stop.timeSec)}</p>}
-      <div className={`tvs-main ${packed(stop)}`}><ThemeCards themes={stop.themes} /></div>
-      <p className={`tvs-foot ${packed(stop)}`}>Quem preencher tudo primeiro grita STOP</p>
-      <aside className={`tvm-side ${packed(stop)}`}>
-        <Board two={!!packed(stop)} label="Quanto cada um já preencheu" height={476} people={people} lit={people.filter((p) => filled(p.id) === stop.themes.length).map((p) => p.id)} value={(id) => `${filled(id)}/${stop.themes.length}`} />
-      </aside>
+      <ul className="tvs-list" style={{ '--n': stop.themes.length } as CSSProperties}>
+        {stop.themes.map((theme) => <li key={theme} className={theme.length > 15 ? 'is-long' : undefined}><i aria-hidden>{themeEmoji(theme)}</i>{theme}</li>)}
+      </ul>
+      <ul className="tvs-race" aria-label="Quanto cada um já preencheu" style={{ '--cols': columns } as CSSProperties}>
+        {people.map((p) => (
+          <li key={p.id} className={filled(p.id) === stop.themes.length ? 'is-full' : undefined} aria-label={`${p.nick}: ${filled(p.id)} de ${stop.themes.length}`}>
+            <TvMedal person={p} size={rows === 1 ? 190 : rows === 2 ? 118 : rows === 3 ? 70 : 48} />
+            <TvNick person={p} width={Math.floor(780 / columns) - 50} font={rows < 3 ? 28 : 21} lines={1} />
+            <span className="tvs-pips" aria-hidden>{stop.themes.map((theme, i) => <i key={theme} className={i < filled(p.id) ? 'is-on' : undefined} />)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="tvs-foot is-wide">Quem preencher tudo primeiro grita STOP</p>
     </>
   )
 }
 
-function Halt({ line, onSound }: { line: string; onSound: TvSceneProps['onSound'] }) {
+function Halt({ by, line, onSound }: { by?: Player; line: string; onSound: TvSceneProps['onSound'] }) {
   useEffect(() => { onSound('patada') }, [onSound])
-  return <div className="tvs-halt" role="status"><strong>STOP!</strong><p>{line}</p></div>
+  return (
+    <div className={`tvs-halt ${by ? 'has-who' : ''}`} role="status" style={by && whoStyle(by.color)}>
+      {by && <Avatar nick={by.nick} color={by.color} size={380} shadow={false} />}
+      <div><strong>STOP!</strong><p>{line}</p></div>
+    </div>
+  )
 }
 
 function Checking({ stop, players, onSound, check }: Common & { check: NonNullable<StopState['check']> }) {
@@ -108,25 +124,31 @@ function Checking({ stop, players, onSound, check }: Common & { check: NonNullab
     before.current = { theme: check.theme, strikes }
   }, [check.theme, strikes, onSound])
   const needed = strikesNeeded(check.rows.length)
-  const columns = check.rows.length <= 4 ? 2 : check.rows.length <= 9 ? 3 : 4
+  const groups = groupRows(check.rows)
+  const columns = groups.length <= 4 ? 2 : groups.length <= 9 ? 3 : 4
+  const size = columns === 4 || check.rows.length > 10 ? 44 : 56
   return (
     <>
       <Head letter={stop.letter} small={`Tema ${check.theme + 1} de ${stop.themes.length}`} title={`${theme} ${themeEmoji(theme)}`} />
-      <ul key={check.theme} className="tvs-answers" style={{ '--cols': columns, '--rows': Math.ceil(check.rows.length / columns) } as CSSProperties}>
-        {check.rows.map((row, i) => {
-          const player = players.find((p) => p.id === row.playerId)
-          const note = row.out === 'letra' ? 'Letra errada' : row.out === 'contestada' ? 'A galera derrubou'
-            : row.against.length > 0 ? `${row.against.length} de ${needed} contra` : row.points === 5 ? 'Repetida' : ''
+      <ul key={check.theme} className="tvs-answers" style={{ '--cols': columns, '--rows': Math.ceil(groups.length / columns) } as CSSProperties}>
+        {groups.map((group, i) => {
+          const [row] = group
+          const note = answerNote(row, needed)
           return (
-            <li key={row.playerId} className={`${row.out ? 'is-out' : ''} ${row.out === 'vazia' ? 'is-blank' : ''}`} style={{ animationDelay: `${i * 0.05}s` }}>
-              {player && <TvMedal person={player} size={columns === 4 ? 54 : 70} />}
-              <div><small>{player?.nick ?? 'Quem saiu'}{note && <em>{note}</em>}</small><strong className={row.text.length > 14 ? 'is-long' : undefined}>{row.text || 'Em branco'}</strong></div>
-              <b>{row.points}</b>
+            <li key={row.playerId} className={`${row.out ? 'is-out' : ''} ${row.out === 'vazia' ? 'is-blank' : ''} ${row.points === 10 ? 'is-alone' : ''}`} style={{ animationDelay: `${i * 0.05}s` }}>
+              <p><strong className={row.text.length > 14 ? 'is-long' : undefined}>{row.text || 'Em branco'}</strong><b>{row.points}</b></p>
+              <div>
+                {group.map((r) => {
+                  const player = players.find((p) => p.id === r.playerId)
+                  return player ? <span key={r.playerId}><TvMedal person={player} size={size} />{group.length <= 4 && player.nick}</span> : <span key={r.playerId}>Quem saiu</span>
+                })}
+                {note && <em>{note}</em>}
+              </div>
             </li>
           )
         })}
       </ul>
-      <p className="tvs-foot is-wide">Achou roubada? Toque na resposta no celular. {needed === 1 ? 'Um voto derruba.' : `Com ${needed} votos ela cai.`}</p>
+      <p className="tvs-foot is-wide">Achou roubada? Toque nela no celular. {needed === 1 ? '1 voto derruba.' : `${needed} votos derrubam.`}</p>
     </>
   )
 }
@@ -135,13 +157,15 @@ function Climb({ stop, players, resumed, onSound, last }: Common & { last: NonNu
   const rows = useClimb(stop, last.points, players, onSound, resumed)
   const two = rows.length > 8
   const per = two ? Math.ceil(rows.length / 2) : rows.length
+  // Em duas colunas, a da direita para antes do botão de ligar o som.
+  const row = Math.min(88, Math.floor((two ? 440 : 520) / per))
   return (
     <>
       <Head letter={last.letter} small={`Letra ${stop.round} de ${stop.totalRounds}`} title={stop.round >= stop.totalRounds ? 'Placar final' : 'Placar parcial'} />
-      <ol className={`tvs-climb ${two ? 'is-two' : ''}`} aria-label="Placar" style={{ '--row': `${Math.min(88, Math.floor(520 / per))}px` } as CSSProperties}>
-        {rows.map(({ player: p, place, score, at, gain }) => (
-          <li key={p.id} className={place === 1 && score > 0 ? 'is-first' : undefined} style={{ '--x': Math.floor(at / per), '--y': at % per } as CSSProperties}>
-            <b>{place}º</b><TvMedal person={p} size={Math.min(66, Math.floor(520 / per) - 14)} /><span className={p.nick.length > 12 ? 'is-long' : undefined}>{p.nick}</span>
+      <ol className={`tvs-climb ${two ? 'is-two' : ''}`} aria-label="Placar" style={{ '--row': `${row}px` } as CSSProperties}>
+        {rows.map(({ player: p, rank, first, score, at, gain }) => (
+          <li key={p.id} className={first ? 'is-first' : undefined} style={{ '--x': Math.floor(at / per), '--y': at % per } as CSSProperties}>
+            <b>{rank}</b><TvMedal person={p} size={Math.min(66, row - 14)} /><span className={p.nick.length > 12 ? 'is-long' : undefined}>{p.nick}</span>
             <em>+{gain}</em><strong>{score}</strong>
           </li>
         ))}

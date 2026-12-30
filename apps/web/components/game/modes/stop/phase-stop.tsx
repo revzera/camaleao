@@ -6,11 +6,12 @@ import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import { AnswerCountdownBar } from '@/components/game/shared/answer-countdown-bar'
 import { LookAtTv } from '@/components/game/tv-watch'
+import { whoStyle } from '@/components/tv/tv-person'
 import type { Player } from '@/components/game/game-types'
 import type { StopPrivate, StopState } from '@/lib/game/modes/stop'
-import { cleanText, fitsLetter, isFull, STOP_ANSWER_MAX, strikesNeeded, themeEmoji } from '@/lib/game/modes/stop-rules'
+import { cleanText, fitsLetter, groupRows, isFull, STOP_ANSWER_MAX, strikesNeeded, themeEmoji } from '@/lib/game/modes/stop-rules'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
-import { stoppedLine } from './lines'
+import { answerNote, stoppedLine } from './lines'
 import { RollingLetter, useDraw } from './letter'
 import { StopScoreboard } from './scoreboard'
 import { useMyStop } from './use-my-stop'
@@ -57,7 +58,7 @@ export function PhaseStop({ gameId, phase, stop, expiresAt, players, currentPlay
         : <Watching {...shared} />)}
       {phase === 'stopCheck' && stop.check && <Check {...shared} check={stop.check} />}
       {phase === 'roundReveal' && stop.lastRound && <RoundScore key={`roundscore${stop.round}`} {...shared} last={stop.lastRound} />}
-      {halted && <Halt key={`halt${stop.round}`} line={stoppedLine(stop, nick)} onSound={onSound} />}
+      {halted && <Halt key={`halt${stop.round}`} by={players.find((p) => p.id === stop.stoppedBy)} line={stoppedLine(stop, nick)} onSound={onSound} />}
     </>
   )
 }
@@ -197,9 +198,14 @@ function Watching(props: Shared) {
 }
 
 /** STOP! em cima de tudo. Some sozinho. */
-function Halt({ line, onSound }: { line: string; onSound: (sound: GameSound) => void }) {
+function Halt({ by, line, onSound }: { by?: Player; line: string; onSound: (sound: GameSound) => void }) {
   useEffect(() => { onSound('patada') }, [onSound])
-  return <div className="stop-halt" role="status"><strong>STOP!</strong><p>{line}</p></div>
+  return (
+    <div className="stop-halt" role="status" style={by && whoStyle(by.color)}>
+      {by && <Avatar nick={by.nick} color={by.color} size={190} shadow={false} />}
+      <strong>STOP!</strong><p>{line}</p>
+    </div>
+  )
 }
 
 const GUARD_MS = 700
@@ -227,23 +233,28 @@ function Check({ stop, check, players, meId, isHost, loading, send, onSound, nic
         <b className="stop-letter" aria-label={`Letra ${stop.letter}`}>{stop.letter}</b>
         <div><p>Tema {check.theme + 1} de {stop.themes.length}</p><h2>{theme} <span aria-hidden>{themeEmoji(theme)}</span></h2></div>
       </header>
-      {playing && <p className="phase-note">Achou roubada? Toque na resposta. {needed === 1 ? 'Um voto derruba.' : `Com ${needed} votos ela cai.`}</p>}
+      {playing && <p className="phase-note">Roubada? Toque nela. {needed === 1 ? '1 voto derruba.' : `${needed} votos derrubam.`}</p>}
       <ul className="stop-grid" key={check.theme}>
-        {check.rows.map((row) => {
-          const player = players.find((p) => p.id === row.playerId)
+        {groupRows(check.rows).map((group) => {
+          const [row] = group
           const mine = row.against.includes(meId)
-          const open = playing && row.playerId !== meId && (row.out === null || row.out === 'contestada')
-          const note = row.out === 'letra' ? 'Letra errada' : row.out === 'contestada' ? 'A galera derrubou'
-            : row.against.length > 0 ? `${row.against.length} de ${needed} contra` : row.points === 5 ? 'Repetida' : ''
+          const open = playing && !group.some((r) => r.playerId === meId) && (row.out === null || row.out === 'contestada')
+          const note = answerNote(row, needed)
           const body = (
             <>
-              <span className="stop-who">{player && <Avatar nick={player.nick} color={player.color} size={34} shadow={false} disc />}<span>{nick(row.playerId)}</span><em>{row.points}</em></span>
-              <strong>{row.text || 'Em branco'}</strong><small>{note}</small>
+              <span className="stop-said"><strong>{row.text || 'Em branco'}</strong><em>{row.points}</em></span>
+              <span className="stop-who">
+                {group.map((r) => {
+                  const player = players.find((p) => p.id === r.playerId)
+                  return <span key={r.playerId}>{player && <Avatar nick={player.nick} color={player.color} size={32} shadow={false} disc />}<span>{nick(r.playerId)}</span></span>
+                })}
+              </span>
+              {note && <small>{note}</small>}
             </>
           )
-          const look = `stop-answer ${row.out ? 'is-out' : ''} ${row.out === 'vazia' ? 'is-blank' : ''} ${mine ? 'is-mine' : ''}`
+          const look = `stop-answer ${row.out ? 'is-out' : ''} ${row.out === 'vazia' ? 'is-blank' : ''} ${row.points === 10 ? 'is-alone' : ''} ${mine ? 'is-mine' : ''}`
           return (
-            <li key={row.playerId}>
+            <li key={row.playerId} className={group.length > 2 || row.out === 'vazia' ? 'is-wide' : undefined}>
               {open
                 ? <button type="button" className={look} aria-pressed={mine} disabled={loading} onClick={() => send({ move: 'strike', target: row.playerId, on: !mine })}>{body}</button>
                 : <div className={look}>{body}</div>}

@@ -3,7 +3,7 @@ import type {
   ModeActionContext, ModePlayerLeftContext, ModePublicStateContext, ModeRuntimeHelpers,
 } from '../types'
 import {
-  cleanText, isFull, scoreTheme, STOP_ANSWER_MAX, STOP_COLLECT_MS, STOP_INTRO_MS, STOP_LETTERS, STOP_ROUNDS, STOP_TIMES,
+  cleanText, isFull, sameAnswer, scoreTheme, STOP_ANSWER_MAX, STOP_COLLECT_MS, STOP_INTRO_MS, STOP_LETTERS, STOP_ROUNDS, STOP_TIMES,
   themesFrom, type StopAnswers, type StopStrikes,
 } from './stop-rules'
 
@@ -166,16 +166,19 @@ async function playStop(ctx: ModeActionContext): Promise<StopResult> {
     if (ctx.phase !== 'stopCheck' || !fresh) throw new Error('Esse tema já passou')
     const target = String(ctx.args.target)
     if (target === ctx.playerId) throw new Error('A sua, quem julga são os outros')
-    const row = themeRows(snap, snap.stopTheme).find((r) => r.playerId === target)
+    const rows = themeRows(snap, snap.stopTheme)
+    const row = rows.find((r) => r.playerId === target)
     if (!row || row.out === 'vazia' || row.out === 'letra') throw new Error('Essa já está fora')
+    // Contesta a palavra, então vale pra todo mundo que escreveu a mesma.
+    const authors = rows.filter((r) => r.text && sameAnswer(r.text, row.text)).map((r) => r.playerId)
+    if (authors.includes(ctx.playerId)) throw new Error('Você escreveu a mesma coisa')
     // `on` diz como deve ficar, então o pedido repetido não desfaz.
-    const others = (snap.stopStrikes[snap.stopTheme]?.[target] ?? []).filter((id) => id !== ctx.playerId)
-    await ctx.updateSnap({
-      stopStrikes: {
-        ...snap.stopStrikes,
-        [snap.stopTheme]: { ...snap.stopStrikes[snap.stopTheme], [target]: ctx.args.on ? [...others, ctx.playerId] : others },
-      },
-    })
+    const here = { ...snap.stopStrikes[snap.stopTheme] }
+    for (const id of authors) {
+      const others = (here[id] ?? []).filter((voter) => voter !== ctx.playerId)
+      here[id] = ctx.args.on ? [...others, ctx.playerId] : others
+    }
+    await ctx.updateSnap({ stopStrikes: { ...snap.stopStrikes, [snap.stopTheme]: here } })
     return NOTHING
   }
 

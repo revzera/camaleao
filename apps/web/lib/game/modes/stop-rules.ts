@@ -59,6 +59,9 @@ export type StopAnswers = Record<string, string[]>
 export type StopStrikes = Record<string, Record<string, string[]>>
 
 /** Um tema já corrigido: 10 sozinha, 5 repetida, 0 fora. */
+/** Mesma resposta, sem ligar pra acento, maiúscula nem artigo. */
+export const sameAnswer = (a: string, b: string) => plain(a).replace(ARTICLE, '') === plain(b).replace(ARTICLE, '')
+
 export function scoreTheme({ answers, theme, letter, strikes, people }: {
   answers: StopAnswers; theme: number; letter: string; strikes: StopStrikes; people: string[]
 }) {
@@ -69,10 +72,22 @@ export function scoreTheme({ answers, theme, letter, strikes, people }: {
       : !fitsLetter(text, letter) ? 'letra' : against.length >= strikesNeeded(people.length) ? 'contestada' : null
     return { playerId, text, against, out }
   })
-  const same = (text: string) => plain(text).replace(ARTICLE, '')
   return rows.map((row) => ({
     ...row,
-    points: row.out ? 0 : rows.some((o) => o !== row && !o.out && same(o.text) === same(row.text)) ? 5 : 10,
+    points: row.out ? 0 : rows.some((o) => o !== row && !o.out && sameAnswer(o.text, row.text)) ? 5 : 10,
   }))
 }
 export type StopRow = ReturnType<typeof scoreTheme>[number]
+
+/** Junta quem escreveu a mesma coisa. Fora de jogo vai pro fim, e as em branco viram um grupo só. */
+export function groupRows(rows: StopRow[]): StopRow[][] {
+  const groups: StopRow[][] = []
+  for (const row of rows) {
+    const mate = groups.find(([first]) => (row.out === 'vazia' ? first.out === 'vazia' : first.out !== 'vazia' && sameAnswer(first.text, row.text)))
+    if (mate) mate.push(row)
+    else groups.push([row])
+  }
+  // A contestada fica onde está: mudar de lugar no meio dos toques faria errar o alvo.
+  const last = ([first]: StopRow[]) => (first.out === 'vazia' ? 2 : first.out === 'letra' ? 1 : 0)
+  return groups.sort((a, b) => last(a) - last(b))
+}
