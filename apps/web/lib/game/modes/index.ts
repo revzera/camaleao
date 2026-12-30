@@ -10,6 +10,7 @@ import { pistasMode } from './pistas'
 import { conversaFiadaMode } from './conversa-fiada'
 import { naMedidaMode } from './na-medida'
 import { rankingMalucoMode } from './ranking-maluco'
+import { stopMode } from './stop'
 
 export const modeRegistry: Record<string, GameMode> = {
   [wordHintMode.id]: wordHintMode,
@@ -23,6 +24,7 @@ export const modeRegistry: Record<string, GameMode> = {
   [conversaFiadaMode.id]: conversaFiadaMode,
   [naMedidaMode.id]: naMedidaMode,
   [rankingMalucoMode.id]: rankingMalucoMode,
+  [stopMode.id]: stopMode,
 }
 
 export function getMode(id: string): GameMode {

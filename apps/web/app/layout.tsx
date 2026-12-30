@@ -31,6 +31,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   // Ocupa a tela toda no iPhone; as barras compensam com env(safe-area-inset-*).
   viewportFit: 'cover',
+  // No Android o teclado encolhe a página: barra de baixo e gavetas ficam acima dele.
+  interactiveWidget: 'resizes-content',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

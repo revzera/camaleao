@@ -1,0 +1,82 @@
+/* Stop na TV: palco de 1280x720. O placar do lado usa as classes do Na Medida. */
+.tvs-head { position: absolute; left: 48px; top: 28px; width: 1000px; height: 122px; display: flex; align-items: center; gap: 26px; }
+.tvs-head > div { min-width: 0; }
+.tvs-head p { font-size: 26px; line-height: 1.15; }
+.tvs-head h1 { font-size: 62px; font-weight: 800; line-height: 1.02; letter-spacing: -0.05em; overflow-wrap: anywhere; }
+.tvs-head h1.is-long { font-size: 46px; }
+.tvs-letter { flex: none; display: grid; place-items: center; width: 98px; height: 122px; border-radius: 22px; background: var(--card); color: #141414; font-size: 88px; font-weight: 800; line-height: 1; }
+.tvs-clock { position: absolute; right: 48px; top: 28px; min-width: 150px; height: 112px; display: grid; place-items: center; border-radius: 56px; background: #fff; color: #141414; font-size: 78px; font-weight: 800; line-height: 1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.tvs-clock.is-urgent { background: #141414; color: var(--card); }
+
+.tvs-main { position: absolute; left: 48px; top: 176px; width: 800px; height: 440px; }
+.tvs-main.is-packed, .tvs-foot.is-packed { width: 704px; }
+.tvs-foot { position: absolute; left: 48px; top: 636px; width: 800px; text-align: center; font-size: 28px; line-height: 1.15; }
+/* Para antes do botão de ligar o som. */
+.tvs-foot.is-wide { width: 970px; text-align: left; }
+.tvs-themes { list-style: none; margin: 0; padding: 0; height: 100%; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 12px; }
+.tvs-themes li { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 0 20px; border-radius: 26px; background: var(--card); color: #141414; animation: reveal-pop 0.4s ease-out both; }
+.tvs-themes i { font-size: 44px; font-style: normal; line-height: 1; }
+.tvs-themes span { min-width: 0; font-size: 34px; font-weight: 800; line-height: 1.02; letter-spacing: -0.045em; overflow-wrap: anywhere; }
+.tvs-themes span.is-long { font-size: 27px; }
+
+.tvs-draw { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 22px; }
+.tvs-draw p { font-size: 44px; font-weight: 800; }
+.tvs-draw .stop-rolling { display: grid; place-items: center; width: 350px; height: 450px; border-radius: 52px; background: var(--card); color: #141414; font-size: 330px; font-weight: 800; line-height: 1; box-shadow: 0 24px 50px rgb(0 0 0 / 0.35); }
+
+.tvs-halt { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; background: var(--table); text-align: center; animation: tvs-slam 2.8s ease-out both; }
+.tvs-halt strong { font-size: 330px; font-weight: 800; line-height: 0.95; letter-spacing: -0.07em; }
+.tvs-halt p { font-size: 46px; font-weight: 700; }
+.tvs-halt.has-who { grid-auto-flow: column; align-items: center; gap: 36px; background: var(--who); color: var(--on-who); }
+.tvs-halt.has-who strong { font-size: 236px; }
+@keyframes tvs-slam { 0% { transform: scale(2.2); opacity: 0; } 9% { transform: scale(0.96); opacity: 1; } 14% { transform: none; } 86% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+
+.tvs-answers { position: absolute; left: 48px; top: 174px; width: 1184px; height: 446px; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); gap: 14px; }
+.tvs-answers li { display: flex; flex-direction: column; justify-content: center; gap: 10px; min-width: 0; max-height: 216px; padding: 10px 20px; border-radius: 28px; background: #fff; color: #141414; overflow: hidden; animation: reveal-pop 0.4s ease-out both; }
+.tvs-answers p { display: flex; align-items: center; gap: 12px; }
+.tvs-answers strong { flex: 1; min-width: 0; font-size: 46px; font-weight: 800; line-height: 1; letter-spacing: -0.05em; overflow-wrap: anywhere; }
+.tvs-answers strong.is-long { font-size: 30px; }
+.tvs-answers p b { padding: 2px 14px 5px; border-radius: 20px; background: rgb(0 0 0 / 0.1); font-size: 34px; font-weight: 800; line-height: 1.1; }
+.tvs-answers li > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 22px; font-weight: 700; line-height: 1.05; }
+.tvs-answers li > div > span { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.tvs-answers em { margin-left: auto; padding: 3px 13px 5px; border-radius: 16px; background: #141414; color: #fff; font-size: 20px; font-style: normal; font-weight: 700; }
+.tvs-answers .is-alone { background: var(--card); }
+.tvs-answers .is-out { background: rgb(0 0 0 / 0.34); color: #fff; }
+.tvs-answers .is-out strong { text-decoration: line-through; text-decoration-thickness: 4px; }
+.tvs-answers .is-out p b { background: rgb(0 0 0 / 0.3); }
+.tvs-answers .is-blank strong { text-decoration: none; font-weight: 600; font-size: 30px; }
+
+/* Escrita: os temas viram lista e a corrida ocupa a tela. */
+.tvs-list { position: absolute; left: 48px; top: 176px; width: 350px; height: 440px; list-style: none; margin: 0; padding: 0; display: grid; grid-template-rows: repeat(var(--n), minmax(0, 1fr)); gap: 7px; }
+.tvs-list li { display: flex; align-items: center; gap: 12px; max-height: 66px; padding: 0 16px; border-radius: 18px; background: var(--card); color: #141414; font-size: 25px; font-weight: 800; line-height: 1; letter-spacing: -0.04em; }
+.tvs-list li.is-long { font-size: 20px; }
+.tvs-list i { font-size: 27px; font-style: normal; }
+.tvs-race { position: absolute; left: 424px; top: 176px; width: 808px; height: 440px; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 12px; }
+.tvs-race li { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-width: 0; border-radius: 26px; background: rgb(0 0 0 / 0.24); }
+.tvs-race li { --head: 118px; }
+.tvs-race .tv-nick { position: relative; left: 0; bottom: 0; max-width: 94%; transform: none; margin-top: -16px; }
+.tvs-race .is-full { background: var(--card); }
+.tvs-pips { display: flex; justify-content: center; gap: 4px; }
+.tvs-pips i { width: 15px; height: 20px; border-radius: 4px; background: rgb(255 255 255 / 0.22); }
+.tvs-pips i.is-on { background: var(--card); animation: reveal-pop 0.35s ease-out both; }
+.tvs-race .is-full .tvs-pips i { background: #141414; }
+
+.tvs-climb { position: absolute; left: 130px; top: 172px; width: 900px; height: 520px; list-style: none; margin: 0; padding: 0; }
+.tvs-climb.is-two { left: 48px; width: 1184px; }
+.tvs-climb li { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--row) - 8px); display: flex; align-items: center; gap: 16px; padding: 0 26px 0 14px; border-radius: 40px; background: rgb(0 0 0 / 0.26); font-size: calc(var(--row) * 0.4); transform: translate(calc(var(--x) * (100% + 16px)), calc(var(--y) * var(--row))); transition: transform 0.9s cubic-bezier(0.3, 1.2, 0.4, 1), background 0.4s; }
+.tvs-climb.is-two li { width: calc(50% - 8px); }
+.tvs-climb li > b { flex: 0 0 1.8em; font-weight: 800; text-align: center; }
+.tvs-climb li > span:last-of-type { flex: 1; min-width: 0; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; }
+.tvs-climb li > span.is-long { font-size: 0.74em; }
+.tvs-climb em { padding: 0 0.55em 0.08em; border-radius: 1em; background: #fff; color: #141414; font-size: 0.8em; font-weight: 800; font-style: normal; }
+.tvs-climb strong { min-width: 2.2em; font-size: 1.2em; font-weight: 800; text-align: right; }
+.tvs-climb .is-first { background: var(--card); color: #141414; }
+
+.tvs-end { position: absolute; left: 48px; top: 32px; width: 790px; text-align: center; }
+.tvs-end h1 { height: 92px; display: grid; place-items: center; font-size: 58px; font-weight: 800; line-height: 1; letter-spacing: -0.055em; text-wrap: balance; overflow-wrap: anywhere; animation: reveal-pop 0.45s ease-out both; }
+.tvs-end h1.is-long { font-size: 44px; }
+.tvs-end p { margin-top: 14px; font-size: 28px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tvs-themes li, .tvs-answers li, .tvs-end h1, .tvs-pips i.is-on { animation: none; }
+  .tvs-climb li { transition: none; }
+}

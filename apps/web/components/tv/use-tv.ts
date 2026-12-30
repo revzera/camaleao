@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { adjustExpiryTimestampsForClockOffset } from '@/components/game/clock-offset'
+import { useExpiryRefetch } from '@/lib/hooks/use-expiry-refetch'
 import type { TvState } from '@/lib/game/tv'
 import type { GameWire } from '@/lib/game/wire'
 
@@ -44,6 +45,8 @@ export function useTvState(initial: TvState | null) {
     adjustExpiryTimestampsForClockOffset(game)
     setState((now) => (now?.game?.id === game.id && !isOlder(game, now.game) ? { ...now, game } : now))
   }, [refetch])
+
+  useExpiryRefetch(state?.game, refetch)
 
   const active = !!state
   useEffect(() => {

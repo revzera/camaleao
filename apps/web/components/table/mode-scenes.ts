@@ -127,6 +127,12 @@ const DRAW: Record<string, () => string> = {
     +X.map((x,i)=>i==1?mv(cd(x,110,88,82,['2','Livro','velho'],20),[[0,{s:0}],[20,{}],[25,{s:1}],[58,{}],[62,{s:1.22}],[92,{}],[96,{s:0}]])
       :mv(cd(x,110,88,82,[String(i+1),...T[i].split(/ (?=no)/)],18),[[0,{s:0}],[16+i*5,{}],[21+i*5,{s:1}],[44+i*3,{r:0}],[47+i*3,{r:i?14:-14,y:10}],[56,{o:1}],[60,{o:.35}],[92,{}],[96,{s:0,r:0,y:0}],[98,{o:1}]])).join('')
     +say('É a 3!',246,170,72,34,54,18,{ tail: 246 })+say('Achei!',62,168,76,64,88,19,{ tail: 54 })+drop(280,176,60,84)},
+  stop:()=>{const T=['Nome','Comida','Lugar','Animal'],A=['Maria','Milho','Manaus','Macaco'],X=[88,212],Y=[84,132];
+ return mesa+mv(`<rect x="126" y="8" width="48" height="50" rx="11" fill="#fff"/>${tx('M',150,33,38)}`,[[0,{s:0}],[4,{}],[9,{s:1.15}],[12,{s:1}],[92,{}],[96,{s:0}]])
+    +T.map((t,i)=>{const x=X[i%2],y=Y[i>>1];return `<rect x="${x-58}" y="${y-21}" width="116" height="42" rx="11" fill="#111"/>${tx(t,x,y,17,'var(--card)')}`
+      +mv(`<rect x="${x-58}" y="${y-21}" width="116" height="42" rx="11" fill="#fff"/>${tx(A[i],x,y,20)}`,[[0,{s:0}],[18+i*9,{}],[22+i*9,{s:1}],[92,{}],[95,{s:0}]])}).join('')
+    +mv(im('chapeuzinho-vermelho',150,212,80),[[0,{}],[54,{y:0}],[58,{y:-12}],[62,{y:0}]],'ease-in-out')+mv(im('curupira',48,212,68),hop(24,58),'ease-in-out')+mv(im('iara',252,212,68),hop(30,72),'ease-in-out')
+    +mv(`<rect x="52" y="66" width="196" height="84" rx="24" fill="#111"/>${tx('STOP!',150,108,62,'var(--card)')}`,[[0,{s:0,r:-6}],[56,{}],[60,{s:1.15}],[63,{s:1}],[84,{}],[88,{s:0}]])},
   'ranking-maluco':()=>{const Y=[34,68,102],A=['Pizza','Fila','Karaokê'];
  const row=(i:number)=>`<rect x="78" y="${Y[i]-15}" width="144" height="30" rx="10" fill="#fff"/><text x="90" y="${Y[i]+6}" font-size="18" fill="#111">${i+1}º</text>`;
  return mesa+Y.map((y,i)=>mv(`<rect x="78" y="${y-15}" width="144" height="30" rx="10" fill="#111"/><text x="90" y="${y+6}" font-size="18" fill="var(--card)">${i+1}º</text>${tx('?',168,y,20,'var(--card)')}`,[[0,{sy:1}],[66-i*13,{}],[68-i*13,{sy:0}],[95,{}]],'ease-in-out')+mv(row(i)+tx(A[i],168,y,17),[[0,{sy:0}],[68-i*13,{}],[71-i*13,{sy:1}],[92,{}],[95,{sy:0}]])).join('')

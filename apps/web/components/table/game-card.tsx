@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import {
-  Coins, Eye, Fingerprint, HeartHandshake, MessageSquareQuote, PawPrint, Trophy, VenetianMask, type LucideIcon, Search, Gauge, ListOrdered } from 'lucide-react'
+  Coins, Eye, Fingerprint, HeartHandshake, MessageSquareQuote, PawPrint, Trophy, VenetianMask, type LucideIcon, Search, Gauge, Hand, ListOrdered } from 'lucide-react'
 import { lookOf } from '@/lib/game/modes/look'
 import { ModeArt } from './mode-art'
 
@@ -17,6 +17,7 @@ export const MODE_SUITS: Record<string, LucideIcon> = {
   'conversa-fiada': MessageSquareQuote,
   'na-medida': Gauge,
   'ranking-maluco': ListOrdered,
+  stop: Hand,
 }
 
 function cardColors(modeId: string, dark: boolean): CSSProperties {

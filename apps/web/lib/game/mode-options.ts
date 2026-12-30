@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { STOP_MAX_THEMES, STOP_THEME_MAX } from './modes/stop-rules'
 
 /** As escolhas do host em cada modo. O lobby guarda e o início da partida usa a
  *  mesma lista: opção nova entra aqui e vale nos dois. */
@@ -24,6 +25,10 @@ export const modeOptions = {
   // ranking-maluco
   rankStyle: z.enum(['misto', 'prontas', 'escritas']).optional(),
   rankLength: z.enum(['uma', 'duas', 'oito']).optional(),
+  // stop
+  stopThemes: z.array(z.string().max(STOP_THEME_MAX)).max(STOP_MAX_THEMES).optional(),
+  stopRounds: z.union([z.literal(3), z.literal(5), z.literal(8)]).optional(),
+  stopTimeSec: z.union([z.literal(60), z.literal(90), z.literal(120)]).optional(),
 }
 
 const lap = modeOptions.medidaLength.nullable()

@@ -8,6 +8,7 @@ import { TvPistas } from './pistas-scene'
 import { TvQuemSabe } from './quem-sabe-scene'
 import { TvTop10 } from './top10-scene'
 import { TvMedida } from './na-medida-scene'
+import { TvStop } from './stop-scene'
 import { TvRank } from './ranking-maluco-scene'
 import { TvBronexao } from './bronexao-scene'
 import { TvQuemSouEu } from './quem-sou-eu-scene'
@@ -31,6 +32,7 @@ export const TV_SCENES: Record<string, ComponentType<TvSceneProps>> = {
   'conversa-fiada': TvFiada,
   'na-medida': TvMedida,
   'ranking-maluco': TvRank,
+  stop: TvStop,
   'who-knows-you': TvBronexao,
   'who-am-i': TvQuemSouEu,
 }

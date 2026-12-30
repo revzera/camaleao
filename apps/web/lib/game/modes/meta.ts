@@ -344,6 +344,26 @@ export const modesMeta: ModeMeta[] = [
     supportedWinRules: [],
     usesImpostors: false,
   },
+  {
+    id: 'stop',
+    name: 'Stop',
+    description: 'Uma letra, vários temas e pouco tempo.',
+    hook: 'A letra saiu. Quem preencher tudo primeiro para todo mundo!',
+    minutes: '10 a 25',
+    group: 'sabe-mais',
+    fullDescription:
+      'Uma letra é sorteada, e todo mundo corre pra preencher os temas com palavras que começam com ela. Quem completa tudo grita STOP e para a galera. Depois vocês conferem tema por tema e derrubam as respostas roubadas. Resposta que só você deu vale 10, repetida vale 5. O host escolhe os temas e pode inventar os dele. Quem somar mais em todas as letras ganha.',
+    minPlayers: 2,
+    maxPlayers: 16,
+    defaultImpostors: 0,
+    tags: ['rapidez', 'palavras'],
+    icon: '✋',
+    color: 'tomato',
+    phases: ['Escrita', 'Conferência'],
+    hostCustomFields: [],
+    supportedWinRules: [],
+    usesImpostors: false,
+  },
 ]
 
 export function getModeMeta(id: string): ModeMeta | undefined {

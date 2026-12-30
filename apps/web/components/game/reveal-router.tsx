@@ -2,7 +2,7 @@
 
 import type { GameState, Player, Clue, OncaState, QsmRoundHistoryEntry } from '@/components/game/game-types'
 import {
-  WhoAmIRevealView, Top10RevealView, WhoKnowsYouRevealView, QuemSabeMaisRevealView, OncaRevealView, PistasRevealView, FiadaRevealView, MedidaRevealView, RankRevealView, ImpostorRevealView,
+  WhoAmIRevealView, Top10RevealView, WhoKnowsYouRevealView, QuemSabeMaisRevealView, OncaRevealView, PistasRevealView, FiadaRevealView, MedidaRevealView, RankRevealView, StopRevealView, ImpostorRevealView,
 } from '@/components/game/mode-screens'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
 
@@ -28,6 +28,7 @@ export function PhaseReveal(props: {
   fiada?: GameState['fiada']
   medida?: GameState['medida']
   rank?: GameState['rank']
+  stop?: GameState['stop']
   onSound?: (sound: GameSound) => void
   /** A TV já fez a revelação. */
   settled?: boolean
@@ -127,6 +128,20 @@ export function PhaseReveal(props: {
         result={props.result}
         players={props.players}
         fiada={props.fiada ?? null}
+        currentPlayerId={props.currentPlayerId}
+        isHost={props.isHost}
+        onReset={props.onReset}
+        loading={props.loading}
+        hostNick={hostNick}
+      />
+    )
+  }
+  if (props.modeId === 'stop') {
+    return (
+      <StopRevealView
+        result={props.result}
+        players={props.players}
+        stop={props.stop ?? null}
         currentPlayerId={props.currentPlayerId}
         isHost={props.isHost}
         onReset={props.onReset}

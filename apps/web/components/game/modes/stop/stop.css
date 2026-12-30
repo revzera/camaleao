@@ -1,0 +1,82 @@
+/* Stop: telas do celular. */
+.stop-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 9px; }
+.stop-card { position: relative; display: block; min-height: 78px; padding: 10px 12px; border-radius: 16px; background: var(--card); color: #141414; box-shadow: 0 4px 0 rgb(0 0 0 / 0.25); overflow: hidden; }
+.stop-card b { display: block; max-width: 78%; font-size: 17px; font-weight: 800; line-height: 1.04; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.stop-card i { position: absolute; right: 7px; bottom: 5px; font-size: 36px; font-style: normal; line-height: 1; rotate: 8deg; }
+.stop-card.is-field { background: color-mix(in oklab, var(--table), #000 34%); color: #fff; cursor: text; transition: background 0.2s, color 0.2s; }
+.stop-card.is-field b { display: flex; align-items: center; min-height: 30px; max-width: none; padding-right: 32px; font-size: 15px; letter-spacing: -0.01em; }
+.stop-card.is-field i { top: 9px; bottom: auto; font-size: 25px; }
+.stop-card input { scroll-margin-block: 96px 110px; display: block; width: 100%; height: 42px; margin-top: 3px; padding: 0 10px; border: 0; border-radius: 10px; background: rgb(255 255 255 / 0.16); color: inherit; font: inherit; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; outline: none; }
+.stop-card input::placeholder { color: inherit; opacity: 0.6; }
+.stop-card.is-field:focus-within { box-shadow: 0 0 0 3px #fff; }
+.stop-card.is-field:focus-within input { background: #fff; color: #141414; }
+.stop-card.is-full { background: var(--card); color: #141414; }
+.stop-card.is-full input { background: #fff; }
+.stop-card.is-bad input { box-shadow: inset 0 0 0 3px #ff8a7a; }
+.stop-card small { display: block; margin-top: 4px; font-size: 14px; font-weight: 700; line-height: 1.1; }
+
+/* Letra e relógio acompanham a rolagem: são o que mais se olha. */
+.stop-top { position: sticky; top: env(safe-area-inset-top); z-index: 3; display: flex; align-items: center; gap: 12px; padding: 7px 14px 7px 7px; border-radius: 19px; background: color-mix(in oklab, var(--table), #000 26%); }
+.stop-top > div { flex: 1; min-width: 0; }
+.stop-top p { margin: 0; font-size: 15px; font-weight: 600; opacity: 0.85; }
+.stop-top h2 { margin: 0; font-size: 25px; font-weight: 800; line-height: 1.06; letter-spacing: -0.04em; overflow-wrap: anywhere; }
+.stop-letter { flex: none; display: grid; place-items: center; width: 54px; height: 66px; border-radius: 12px; background: var(--card); color: #141414; font-size: 44px; font-weight: 800; line-height: 1; }
+
+.stop-draw { align-items: center; justify-content: center; gap: 16px; text-align: center; }
+.stop-draw p { margin: 0; font-size: 24px; font-weight: 700; }
+.stop-rolling { display: grid; place-items: center; width: 190px; height: 252px; border-radius: 28px; background: var(--card); color: #141414; font-size: 170px; font-weight: 800; line-height: 1; box-shadow: 0 16px 30px rgb(0 0 0 / 0.35); }
+
+.stop-progress { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.stop-progress li { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; }
+.stop-progress span { overflow-wrap: anywhere; }
+.stop-progress b { font-weight: 800; color: var(--card); }
+
+.stop-button { width: 100%; min-height: 62px; border: 0; border-radius: 31px; background: #fff; color: var(--table); font: inherit; font-size: 28px; font-weight: 800; letter-spacing: -0.04em; box-shadow: 0 6px 0 #d8bcb9; cursor: pointer; touch-action: manipulation; }
+.stop-button:active:not(:disabled) { transform: translateY(5px); box-shadow: none; }
+.stop-button.is-small { flex: none; width: auto; min-height: 50px; padding: 0 18px; font-size: 21px; box-shadow: 0 4px 0 #d8bcb9; }
+.stop-button:disabled { background: rgb(255 255 255 / 0.2); color: #fff; font-size: 22px; box-shadow: none; cursor: default; }
+
+/* Aparece com tudo, segura e some. Enquanto está na frente, segura os toques. */
+.stop-halt { position: fixed; inset: 0; z-index: 40; display: grid; place-content: center; justify-items: center; padding: 20px; background: var(--who, var(--table)); color: var(--on-who, #fff); text-align: center; animation: stop-slam 2.6s ease-out both; }
+.stop-halt strong { font-size: min(31vw, 190px); font-weight: 800; line-height: 0.95; letter-spacing: -0.07em; }
+.stop-halt p { margin: 10px 0 0; font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+@keyframes stop-slam { 0% { transform: scale(2.2); opacity: 0; } 9% { transform: scale(0.96); opacity: 1; } 14% { transform: none; } 86% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+
+.stop-grid > .is-wide { grid-column: 1 / -1; }
+.stop-answer { display: flex; flex-direction: column; gap: 7px; width: 100%; height: 100%; min-height: 78px; padding: 9px 10px 9px 12px; border: 0; border-radius: 16px; background: #fff; color: #141414; font: inherit; text-align: left; }
+button.stop-answer:active { transform: translateY(3px); box-shadow: none; }
+button.stop-answer { cursor: pointer; touch-action: manipulation; box-shadow: 0 4px 0 rgb(0 0 0 / 0.25); }
+.stop-said { display: flex; align-items: flex-start; gap: 6px; }
+.stop-said strong { flex: 1; min-width: 0; font-size: 21px; font-weight: 800; line-height: 1.05; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.stop-said em { padding: 2px 9px; border-radius: 12px; background: rgb(0 0 0 / 0.1); font-size: 18px; font-style: normal; font-weight: 800; }
+.stop-who { display: flex; flex-wrap: wrap; gap: 5px 10px; font-size: 14px; font-weight: 600; line-height: 1.05; }
+.stop-who > span { display: flex; align-items: center; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
+.stop-answer small { font-size: 14px; font-weight: 700; line-height: 1.15; }
+.stop-answer.is-alone { background: var(--card); }
+.stop-answer.is-out { background: rgb(0 0 0 / 0.36); color: #fff; }
+.stop-answer.is-out strong { text-decoration: line-through; text-decoration-thickness: 3px; }
+.stop-answer.is-out em { background: rgb(0 0 0 / 0.3); }
+.stop-answer.is-blank { min-height: 0; }
+.stop-answer.is-blank strong { font-size: 17px; text-decoration: none; font-weight: 600; }
+.stop-answer.is-mine { outline: 4px solid #141414; outline-offset: -4px; }
+.stop-answer.is-out.is-mine { outline-color: #fff; }
+
+.stop-board { --row: 60px; position: relative; list-style: none; margin: 0; padding: 0; height: calc(var(--rows) * var(--row)); }
+.stop-board li { position: absolute; inset: 0 0 auto; height: calc(var(--row) - 6px); display: flex; align-items: center; gap: 10px; padding: 0 16px 0 10px; border-radius: 27px; background: rgb(0 0 0 / 0.26); transform: translateY(calc(var(--at) * var(--row))); transition: transform 0.7s cubic-bezier(0.3, 1.2, 0.4, 1), background 0.4s; }
+.stop-board li > b { flex: 0 0 34px; font-size: 18px; font-weight: 800; text-align: center; }
+.stop-board li > span { flex: 1; min-width: 0; font-size: 17px; font-weight: 700; line-height: 1.05; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.stop-board em { padding: 1px 9px 2px; border-radius: 12px; background: #fff; color: #141414; font-size: 16px; font-weight: 800; font-style: normal; }
+.stop-board strong { min-width: 44px; font-size: 24px; font-weight: 800; text-align: right; }
+.stop-board .is-first { background: var(--card); color: #141414; }
+.stop-highlight { margin: 0; text-align: center; font-size: 17px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
+
+@media (max-height: 690px) {
+  .stop-phase { gap: 9px; }
+  .stop-letter { width: 46px; height: 54px; font-size: 36px; }
+  .stop-card { min-height: 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stop-board li { transition: none; }
+  .stop-halt { animation-name: stop-fade; }
+  @keyframes stop-fade { 0%, 86% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+}

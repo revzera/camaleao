@@ -4,6 +4,7 @@ import { TEAMS_END_MS, characterEndMs } from './equipes-timing'
 import { fiadaEndMs } from './fiada-timing'
 import { impostorRevealMs } from './impostor-timing'
 import { MEDIDA_END_MS } from './na-medida-timing'
+import { STOP_END_MS } from './stop-timing'
 import { RANK_END_MS } from './ranking-maluco-timing'
 import { QSM_END_MS } from './quem-sabe-timing'
 import { top10EndMs } from './top10-timing'
@@ -21,6 +22,7 @@ export function tvEndMs(game: GameState): number {
     case 'conversa-fiada': return fiadaEndMs(!!game.fiada?.bestLie)
     case 'na-medida': return MEDIDA_END_MS
     case 'ranking-maluco': return RANK_END_MS
+    case 'stop': return STOP_END_MS
     default: return oncaEndMs(game.result?.oncaAwards?.length ?? 0)
   }
 }

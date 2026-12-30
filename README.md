@@ -24,6 +24,7 @@ de baixar nada.
 - **Conversa Fiada** (3 a 12): invente a definição de uma palavra rara, ache a
   verdadeira no meio das inventadas e engane a galera com a sua.
 - **Na Medida** (3 a 16): uma pessoa conta uma situação, os outros dizem quão boa ou ruim ela é
+- **Stop** (2 a 16): uma letra, vários temas, e quem preenche tudo primeiro para todo mundo
 - **Ranking Maluco** (3 a 16): uma pessoa põe cinco coisas em ordem, os outros tentam adivinhar qual ordem
   onde acham que ele cabe. Quem chega mais perto pontua.
 - **Amigo da Onça** (3 a 20): quem da roda faria isso? O mais votado leva a

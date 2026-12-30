@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
@@ -15,6 +15,24 @@ interface SheetProps {
   footer?: ReactNode
 }
 
+/** Quanto o teclado cobre do pé da página. No iPhone ele passa por cima sem encolher nada. */
+function useKeyboardHeight(open: boolean): number {
+  const [height, setHeight] = useState(0)
+  useEffect(() => {
+    const view = window.visualViewport
+    if (!open || !view) return
+    const measure = () => {
+      const covered = window.innerHeight - view.height - view.offsetTop
+      // Zoom com os dedos e barra do navegador também mexem na medida.
+      setHeight(view.scale === 1 && covered > 120 ? Math.round(covered) : 0)
+    }
+    view.addEventListener('resize', measure)
+    view.addEventListener('scroll', measure)
+    return () => { view.removeEventListener('resize', measure); view.removeEventListener('scroll', measure); setHeight(0) }
+  }, [open])
+  return height
+}
+
 export function Sheet({ open, onClose, title, children, maxHeight = '72%', footer }: SheetProps) {
   // Trava o scroll do fundo enquanto o sheet está aberto — sem isso, no
   // celular, o gesto de rolar podia mover a página de trás em vez do sheet.
@@ -26,6 +44,8 @@ export function Sheet({ open, onClose, title, children, maxHeight = '72%', foote
       document.body.style.overflow = prevOverflow
     }
   }, [open])
+
+  const keyboard = useKeyboardHeight(open)
 
   return (
     <>
@@ -48,8 +68,8 @@ export function Sheet({ open, onClose, title, children, maxHeight = '72%', foote
         // Fechado continua no DOM pra animar; inert tira do foco e do leitor de tela.
         inert={!open}
         style={{
-          position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 61,
-          maxHeight,
+          position: 'fixed', left: 0, right: 0, bottom: keyboard, zIndex: 61,
+          maxHeight: keyboard ? `calc(${maxHeight} - ${keyboard}px)` : maxHeight,
           background: 'var(--color-paper)',
           borderTop: 'var(--edge)',
           borderTopLeftRadius: 28, borderTopRightRadius: 28,

@@ -34,7 +34,7 @@ function show(phase: string, pistas: Partial<PistasState> = {}, { me = 'p1', min
   render(
     <PhasePistas
       gameId="g" game={{ phase, players, turnExpiresAt: expiresAt } as unknown as GameState} pistas={state} currentPlayerId={me}
-      isHost={me === 'p1'} loading={false} onMove={onMove} onSound={onSound} onExpire={vi.fn()} preview={mine}
+      isHost={me === 'p1'} loading={false} onMove={onMove} onSound={onSound} preview={mine}
     />,
   )
   return { onMove, onSound }
@@ -267,7 +267,7 @@ describe('Congela no celular', () => {
   const el = (me: string, pistas: Partial<PistasState>, onTv = false) => (
     <PhasePistas
       gameId="g" game={{ phase: 'clueGuessing', players, turnExpiresAt: null } as unknown as GameState} pistas={{ ...base, ...pistas }} currentPlayerId={me}
-      isHost={false} loading={false} onMove={vi.fn()} onSound={vi.fn()} onExpire={vi.fn()} preview={hand} onTv={onTv}
+      isHost={false} loading={false} onMove={vi.fn()} onSound={vi.fn()} preview={hand} onTv={onTv}
     />
   )
   const freeze = (me: string, onTv = false) => {
@@ -302,7 +302,7 @@ describe('os outros poderes no celular', () => {
   const el = (me: string, pistas: Partial<PistasState>, { onTv = false, mine = hand } = {}) => (
     <PhasePistas
       gameId="g" game={{ phase: pistas.swapped ? 'cluePicking' : 'clueGuessing', players, turnExpiresAt: null } as unknown as GameState} pistas={{ ...base, ...pistas }} currentPlayerId={me}
-      isHost={false} loading={false} onMove={vi.fn()} onSound={vi.fn()} onExpire={vi.fn()} preview={mine} onTv={onTv}
+      isHost={false} loading={false} onMove={vi.fn()} onSound={vi.fn()} preview={mine} onTv={onTv}
     />
   )
   const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
