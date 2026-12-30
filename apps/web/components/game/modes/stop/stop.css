@@ -16,7 +16,7 @@
 .stop-card small { display: block; margin-top: 4px; font-size: 14px; font-weight: 700; line-height: 1.1; }
 
 /* Letra e relógio acompanham a rolagem: são o que mais se olha. */
-.stop-top { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 12px; margin-inline: -4px; padding: 4px; background: var(--table); }
+.stop-top { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 12px; padding: 7px 14px 7px 7px; border-radius: 19px; background: color-mix(in oklab, var(--table), #000 26%); }
 .stop-top > div { flex: 1; min-width: 0; }
 .stop-top p { margin: 0; font-size: 15px; font-weight: 600; opacity: 0.85; }
 .stop-top h2 { margin: 0; font-size: 25px; font-weight: 800; line-height: 1.06; letter-spacing: -0.04em; overflow-wrap: anywhere; }
