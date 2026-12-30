@@ -84,12 +84,15 @@ export function useSoundUnlocked(): [boolean, () => void] {
   const unlock = useCallback(() => setUnlocked(true), [])
   useEffect(() => {
     const t = setTimeout(() => { if (navigator.userActivation?.hasBeenActive) unlock() }, 0)
-    window.addEventListener('pointerdown', unlock, { once: true })
-    window.addEventListener('keydown', unlock, { once: true })
+    // No clique, e não ao apertar: liberado antes, "Ligar o som" já teria virado o
+    // botão de desligar, e o mesmo toque desligaria. Enter e espaço também clicam.
+    const onKey = (e: KeyboardEvent) => { if (e.key !== 'Enter' && e.key !== ' ') unlock() }
+    window.addEventListener('click', unlock)
+    window.addEventListener('keydown', onKey)
     return () => {
       clearTimeout(t)
-      window.removeEventListener('pointerdown', unlock)
-      window.removeEventListener('keydown', unlock)
+      window.removeEventListener('click', unlock)
+      window.removeEventListener('keydown', onKey)
     }
   }, [unlock])
   return [unlocked, unlock]

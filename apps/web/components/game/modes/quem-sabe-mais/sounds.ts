@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import type { QsmResult, qsmMoment } from '@/components/tv/quem-sabe-timing'
 import { soundAt, type GameSound } from '@/lib/hooks/use-game-sounds'
 import { useSecondsLeft } from '@/lib/hooks/use-seconds-left'
@@ -30,15 +30,6 @@ export function useRoundSounds(result: QsmResult, { landed, traveling, passed, h
     else if (beat.startsWith('drop')) onSound('vira')
     else onSound(climbSound(passed, passes))
   }, [beat, falls, pays, passed, passes, onSound])
-}
-
-/** Um som a cada pessoa que termina de mandar a sua. */
-export function useDoneSound(count: number, sound: GameSound, onSound: OnSound) {
-  const heard = useRef(count)
-  useEffect(() => {
-    if (count > heard.current) onSound(sound)
-    heard.current = count
-  }, [count, sound, onSound])
 }
 
 /** Os últimos cinco segundos. */

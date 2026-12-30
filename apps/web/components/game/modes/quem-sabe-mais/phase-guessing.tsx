@@ -9,7 +9,7 @@ import { AnswerCountdownBar } from '@/components/game/shared/answer-countdown-ba
 import { TableRing } from '@/components/table/table-ring'
 import { GameCardBack } from '@/components/table/game-card'
 import type { GameState } from '@/components/game/game-types'
-import { NO_SOUND, useDoneSound, useHurrySound } from '@/components/game/modes/quem-sabe-mais/sounds'
+import { NO_SOUND, useHurrySound } from '@/components/game/modes/quem-sabe-mais/sounds'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
 import { LookAtTv } from '@/components/game/tv-watch'
 
@@ -83,7 +83,6 @@ export function PhaseGuessing({
   const isLastRound = round === total
   const doneIds = game.qsmAnsweredPlayerIds ?? []
   useEffect(() => { onSound('pergunta') }, [onSound])
-  useDoneSound(doneIds.length, 'trava', onSound)
   useHurrySound(game.turnExpiresAt, onSound)
   // Pergunta comprida empurra o teclado pra fora da tela: com a TV, ela fica só lá.
   const onlyOnTv = onTv && (game.currentQuestionText?.length ?? 0) > 110

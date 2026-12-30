@@ -9,7 +9,7 @@ import type { GameState, Player } from '@/components/game/game-types'
 import { useSteps } from '@/components/game/modes/amigo-da-onca/parts'
 import { formatNumber, formatWithUnit, unitParts } from '@/lib/format-number'
 import { listNames } from '@/lib/game/modes/amigo-da-onca-awards'
-import { useDoneSound, useHurrySound, useRoundSounds } from '@/components/game/modes/quem-sabe-mais/sounds'
+import { useHurrySound, useRoundSounds } from '@/components/game/modes/quem-sabe-mais/sounds'
 import type { TvSceneProps } from './scenes'
 import { RULER_W, rulerOf, type Mark, type Ruler } from './quem-sabe-ruler'
 import { betMedal, betsFit, betTall, matWidth } from './quem-sabe-bets'
@@ -53,7 +53,6 @@ function Guessing({ game, resumed, onSound }: TvSceneProps) {
   const total = game.qsmRoundCount ?? round
   const { seconds, hurry } = useHurrySound(game.turnExpiresAt, onSound)
   useEffect(() => { if (!resumed) onSound('pergunta') }, [resumed, onSound])
-  useDoneSound(done.length, 'trava', onSound)
   const closest = isClosestFarthest(game)
 
   return (
@@ -157,7 +156,6 @@ function Betting({ game, resumed, onSound }: TvSceneProps) {
   const inLine = [...here].sort((a, b) => ruler.spots[a.id].x - ruler.spots[b.id].x).map((p) => p.id)
   const [still] = useState(resumed)
   useEffect(() => { if (!resumed) onSound('votacao') }, [resumed, onSound])
-  useDoneSound(done.length, 'ficha', onSound)
   const line = ruler.crowd ? CROWD_LINE_Y : BET_LINE_Y
   return (
     <>

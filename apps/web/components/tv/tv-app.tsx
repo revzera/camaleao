@@ -8,6 +8,7 @@ import { useGameSounds, useSoundEnabled, type GameSound } from '@/lib/hooks/use-
 import { useWakeLock } from '@/lib/hooks/use-wake-lock'
 import { useTvChannel } from '@/lib/realtime/client'
 import type { TvState } from '@/lib/game/tv'
+import { useTurnSounds } from '@/components/game/turn-sounds'
 import { TV_SCENES } from './scenes'
 import { TvStage } from './stage'
 import { TvLobby } from './tv-lobby'
@@ -100,6 +101,7 @@ function TvRoom({ state, siteUrl, offline, refetch, onNews, onExit }: {
   }
   const soundRef = useRef(onSound)
   useEffect(() => { soundRef.current = onSound }, [onSound])
+  useTurnSounds(game, onSound, { shared: true })
   useEffect(() => {
     if (arrived.length === 0) return
     soundRef.current('entrou')

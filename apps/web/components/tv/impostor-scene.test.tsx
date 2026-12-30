@@ -102,7 +102,6 @@ describe('dicas, conversa e votação', () => {
     expect(sounds()).toEqual([])
     update({ phase: 'clueGiving', currentTurnPlayerId: 'p2', clues: [...state().clues, { playerId: 'p1', nick: 'Bia', text: '—', order: 5, round: 1 }] })
     expect(container.querySelector('.is-skip')).toHaveTextContent('Biapulou')
-    expect(sounds()).toEqual(['aberto'])
   })
   it('na conversa, os balões de uma rodada por vez, sem relógio nem recado do host', async () => {
     const { container } = show({ phase: 'discussion' })

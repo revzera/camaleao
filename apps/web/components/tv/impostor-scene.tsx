@@ -43,14 +43,9 @@ const byId = (people: Player[], id: string | null | undefined) => people.find((p
 
 const SEATS_H = 452
 
-function Clues({ game, people, resumed, onSound }: Common) {
+function Clues({ game, people }: Common) {
   const { clues, currentClueQuestion: question } = game
   const seconds = useSecondsLeft(game.turnExpiresAt)
-  const heard = useRef(resumed ? clues.length : 0)
-  useEffect(() => {
-    if (clues.length > heard.current) onSound('aberto')
-    heard.current = clues.length
-  }, [clues.length, onSound])
 
   const round = game.clueRound ?? 0
   const rounds = Math.max(1, Math.round(game.turnOrder.length / Math.max(1, people.length)))
