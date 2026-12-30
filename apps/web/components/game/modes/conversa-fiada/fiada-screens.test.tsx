@@ -114,6 +114,7 @@ describe('Conversa Fiada no celular', () => {
     expect(closing()).toBeNull()
     const { onMove } = phone('answering', { ...base, doneIds: ['p0'] }, { me: 'p0' })
     fireEvent.click(screen.getByRole('button', { name: /Fechar sem esperar/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
     expect(onMove).toHaveBeenCalledWith({ move: 'close', moment: '0:answering' })
   })
 

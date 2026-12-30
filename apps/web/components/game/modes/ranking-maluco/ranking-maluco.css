@@ -4,18 +4,19 @@
 .rank-ask p { margin: 0; font-size: 15px; font-weight: 600; opacity: 0.85; }
 .rank-ask h2 { margin: 1px 0 0; font-size: 25px; font-weight: 800; line-height: 1.06; letter-spacing: -0.04em; text-wrap: balance; overflow-wrap: anywhere; }
 .rank-ask h2.is-long { font-size: 21px; }
+.rank-back { display: block; width: 100%; min-height: 44px; padding: 4px 8px; border: 0; background: none; color: var(--card); font: inherit; font-size: 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; cursor: pointer; }
 .rank-role { margin: 0; font-size: 18px; font-weight: 700; text-align: center; }
 .rank-notice, .rank-average, .rank-highlight { margin: 0; text-align: center; font-size: 17px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
 
 .rank-board { display: flex; flex-direction: column; gap: 6px; }
 .rank-edge { margin: 0; padding: 0 4px; font-size: 16px; font-weight: 600; }
 .rank-edge b { font-weight: 800; color: var(--card); }
-.rank-next { margin: 4px 0 0; text-align: center; font-size: 16px; font-weight: 700; color: var(--card); }
 .rank-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .rank-row { display: flex; align-items: stretch; min-height: 50px; border-radius: 16px; background: #fff; color: #141414; font-size: 18px; font-weight: 700; line-height: 1.12; letter-spacing: -0.02em; animation: reveal-pop 0.22s ease-out both; }
 .rank-row b { flex: 0 0 38px; font-size: 21px; font-weight: 800; text-align: center; }
 .rank-row span { min-width: 0; overflow-wrap: anywhere; }
 .rank-row.is-placed { background: var(--card); }
+.rank-pick, .rank-up { touch-action: manipulation; }
 .rank-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; padding: 6px 12px; border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
 .is-placed .rank-pick { padding-left: 4px; }
 .rank-pick:focus-visible, .rank-up:focus-visible { outline: 3px solid #141414; outline-offset: -5px; }
@@ -32,8 +33,9 @@
 .rank-hitters > * { margin-left: -10px; }
 .rank-hitters em { margin-left: 3px; font-size: 15px; font-style: normal; line-height: 1; }
 
-.rank-verdict { display: flex; align-items: center; justify-content: center; gap: 10px; animation: reveal-pop 0.4s ease-out both; }
-.rank-verdict h2 { margin: 0; font-size: 28px; font-weight: 800; line-height: 1.05; letter-spacing: -0.045em; text-align: center; text-wrap: balance; }
+.rank-verdict { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 42px; }
+.rank-verdict.is-in { animation: reveal-pop 0.4s ease-out both; }
+.rank-verdict h2 { min-width: 0; margin: 0; overflow-wrap: anywhere; font-size: 28px; font-weight: 800; line-height: 1.05; letter-spacing: -0.045em; text-align: center; text-wrap: balance; }
 .rank-verdict b { padding: 3px 14px 6px; border-radius: 18px; background: #fff; color: #141414; font-size: 27px; font-weight: 800; line-height: 1.1; }
 .rank-tally { gap: 6px; }
 .rank-tally li { padding-block: 6px; }
@@ -42,17 +44,24 @@
 .rank-mine { padding: 20px 18px 24px; border-radius: 26px; background: var(--card); color: #141414; text-align: center; animation: reveal-pop 0.35s ease-out both; }
 .rank-mine small { display: block; font-size: 16px; font-weight: 600; }
 .rank-mine strong { display: block; margin-top: 6px; font-size: 30px; font-weight: 800; line-height: 1.06; letter-spacing: -0.045em; overflow-wrap: anywhere; text-wrap: balance; }
+.rank-mine .cml-btn { margin-top: 14px; }
 .rank-wait { display: grid; gap: 4px; margin: auto 0; }
-.rank-people { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; }
-.rank-people li { width: 62px; text-align: center; opacity: 0.6; transition: opacity 0.3s; }
-.rank-people li.is-done { opacity: 1; }
-.rank-people li > span { position: relative; display: inline-block; line-height: 0; }
-.rank-people b { display: block; margin-top: 3px; font-size: 13px; line-height: 1.1; overflow-wrap: anywhere; }
-.rank-host { width: 100%; margin-top: 8px; }
-.rank-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+
+/* Celular baixo: as cinco coisas têm que caber em cima da barra. */
+@media (max-height: 690px) {
+  .rank-phase { gap: 7px; }
+  .rank-ask > :first-child { zoom: 0.72; }
+  .rank-ask h2 { font-size: 21px; }
+  .rank-ask h2.is-long { font-size: 19px; }
+  .rank-role { font-size: 16px; }
+  .rank-list, .rank-board { gap: 4px; }
+  .rank-row { min-height: 46px; font-size: 17px; }
+  .rank-edge { font-size: 14px; }
+  .rank-verdict h2 { font-size: 24px; }
+}
 
 @keyframes rank-flip { from { transform: rotateX(90deg); } 60% { transform: rotateX(-14deg) scale(1.03); } }
 @keyframes rank-tense { 25% { transform: translateX(-3px) rotate(-0.4deg); } 75% { transform: translateX(3px) rotate(0.4deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .rank-row, .rank-hitters, .rank-verdict, .rank-mine { animation: none !important; }
+  .rank-row, .rank-hitters, .rank-verdict.is-in, .rank-mine { animation: none !important; }
 }

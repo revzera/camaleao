@@ -1,0 +1,5 @@
+.who-sent { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 8px; margin: 2px 0 0; padding: 0; }
+.who-sent li { width: 70px; text-align: center; opacity: 0.5; transition: opacity 0.3s; }
+.who-sent li.is-done { opacity: 1; }
+.who-sent li > span { position: relative; display: inline-block; line-height: 0; }
+.who-sent b { display: block; margin-top: 3px; overflow-wrap: anywhere; font-size: 14px; font-weight: 700; line-height: 1.1; }

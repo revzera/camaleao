@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Check, Volume2 } from 'lucide-react'
 import { ActionBar } from '@/components/ui/action-bar'
+import { closeLabel, HostConfirm } from '@/components/ui/host-confirm'
 import { TableRing } from '@/components/table/table-ring'
 import { TimeBar } from '@/components/game/shared/answer-countdown-bar'
 import type { OncaState, Player } from '@/components/game/game-types'
@@ -118,9 +119,7 @@ export function PhaseCardVoting({
       </p>
       {isHost && !isRevote && count > 0 && (
         <ActionBar>
-          <button type="button" className="cml-btn cml-btn--ghost cml-btn--big" onClick={onClose} disabled={loading}>
-            Fechar sem esperar os outros
-          </button>
+          <HostConfirm key={onca.ballot} label={closeLabel(total - count)} confirm="Fechar" loading={loading} onConfirm={onClose} />
         </ActionBar>
       )}
     </div>

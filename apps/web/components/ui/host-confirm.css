@@ -1,0 +1,4 @@
+.host-confirm-open { width: 100%; }
+.host-confirm { display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px; }
+.host-confirm .cml-btn { min-width: 0; padding-inline: 8px; font-size: 16px; }
+.cml-action-bar > * + :is(.host-confirm, .host-confirm-open) { margin-top: 8px; }

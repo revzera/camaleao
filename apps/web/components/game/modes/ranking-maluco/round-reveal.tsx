@@ -23,20 +23,17 @@ export function useRankReveal(round: RankRound, settled: boolean, onSound: (soun
   const [now] = useSteps(RANK_STEPS)
   const step = settled ? RANK_STEPS.length : now
   const stage = rankStage(step)
+  // Texto e número, pra um aviso novo da sala no meio da revelação não repetir o som.
+  const hits = round.right.map((item, place) => (Object.values(round.guesses).some((guess) => guess[place] === item) ? '1' : '0')).join('')
+  const best = Math.max(0, ...Object.values(round.points))
   useEffect(() => {
     if (settled || step === 0) return
-    if (step > RANK_SIZE) {
-      const best = Math.max(0, ...Object.values(round.points))
-      onSound(best === FULL_POINTS ? 'premio' : best > 0 ? 'leva' : 'rasgou')
-      return
-    }
-    const place = RANK_SIZE - step
-    const hit = Object.values(round.guesses).some((guess) => guess[place] === round.right[place])
-    onSound(hit ? 'aberto' : 'queda')
+    if (step > RANK_SIZE) { onSound(best === FULL_POINTS ? 'premio' : best > 0 ? 'leva' : 'rasgou'); return }
+    onSound(hits[RANK_SIZE - step] === '1' ? 'aberto' : 'queda')
     if (step !== RANK_SIZE - 1 || reducedMotion()) return
     const t = setTimeout(() => onSound('suspense'), 700)
     return () => clearTimeout(t)
-  }, [step, settled, round, onSound])
+  }, [step, settled, hits, best, onSound])
   return stage
 }
 
@@ -67,6 +64,10 @@ export function RankRoundReveal({ rank, round, players, meId, isHost, loading, s
   return (
     <div className="phase phase--fill rank-phase">
       <Ask rank={rank} players={players} meId={meId} question={round.question} />
+      <div className={`rank-verdict ${scored ? 'is-in' : ''}`} role="status">
+        <h2>{scored ? title : isOwner ? 'Será que te conhecem?' : 'Do 5º ao 1º...'}</h2>
+        {scored && !!mine && <b>+{mine}</b>}
+      </div>
       <ol className="rank-list rank-reveal" aria-label="A ordem certa">
         {round.right.map((item, place) => {
           const { text, authorId } = round.items[item]
@@ -95,10 +96,6 @@ export function RankRoundReveal({ rank, round, players, meId, isHost, loading, s
       </ol>
       {scored && (
         <>
-          <div className="rank-verdict" role="status">
-            <h2>{title}</h2>
-            {!!mine && <b>+{mine}</b>}
-          </div>
           {ownerLine(round, nick) && <p className="rank-average">{ownerLine(round, nick)}</p>}
           {title !== verdict && <p className="rank-average">{verdict}</p>}
           <h3 className="cml-label">Placar</h3>

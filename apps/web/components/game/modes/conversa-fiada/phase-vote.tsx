@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Check, Lock } from 'lucide-react'
 import { ActionBar } from '@/components/ui/action-bar'
+import { closeLabel, HostConfirm } from '@/components/ui/host-confirm'
 import { AnswerCountdownBar } from '@/components/game/shared/answer-countdown-bar'
 import type { GameState } from '@/components/game/game-types'
 import type { FiadaState } from '@/lib/game/modes/conversa-fiada'
@@ -64,9 +65,7 @@ export function PhaseFiadaVote({ gameId, game, fiada, currentPlayerId, isHost, l
       </ol>
       {isHost && (vote !== null || !canVote) && pending > 0 && (
         <ActionBar>
-          <button type="button" className="cml-btn cml-btn--ghost cml-btn--big" disabled={loading} onClick={() => onMove({ move: 'close', moment: fiada.moment })}>
-            Fechar sem esperar os outros
-          </button>
+          <HostConfirm key={fiada.moment} label={closeLabel(pending)} confirm="Fechar" loading={loading} onConfirm={() => onMove({ move: 'close', moment: fiada.moment })} />
         </ActionBar>
       )}
     </div>
