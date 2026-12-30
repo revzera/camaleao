@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { Check, X } from 'lucide-react'
 import { ActionBar } from '@/components/ui/action-bar'
 import { Avatar } from '@/components/ui/avatar'
 import { reducedMotion, useSteps } from '@/components/game/modes/amigo-da-onca/parts'
@@ -11,7 +12,7 @@ import type { RankRound, RankState } from '@/lib/game/modes/ranking-maluco'
 import { FULL_POINTS, RANK_SIZE } from '@/lib/game/modes/ranking-maluco-rules'
 import type { GameSound } from '@/lib/hooks/use-game-sounds'
 import { Ask } from './ask'
-import { ownerLine, verdictOf } from './lines'
+import { knownLine, ownerLine, verdictOf } from './lines'
 import type { SendRank } from './phase-rank'
 
 /** Quem acertou esta posição. */
@@ -57,7 +58,7 @@ export function RankRoundReveal({ rank, round, players, meId, isHost, loading, s
   const isOwner = round.ownerId === meId
   const mine = isOwner ? round.ownerPoints : (round.points[meId] as number | undefined)
   const verdict = verdictOf(round, nick)
-  const title = mine === undefined || isOwner ? verdict : mine === FULL_POINTS ? 'Cravou as cinco!' : TITLES[mine!]
+  const title = isOwner ? knownLine(round) ?? verdict : mine === undefined ? verdict : mine === FULL_POINTS ? 'Cravou as cinco!' : TITLES[mine!]
   const gain = (id: string) => (id === round.ownerId ? round.ownerPoints ?? 0 : round.points[id] ?? 0)
   const isLast = rank.round >= rank.totalRounds
 
@@ -72,7 +73,7 @@ export function RankRoundReveal({ rank, round, players, meId, isHost, loading, s
         {round.right.map((item, place) => {
           const { text, authorId } = round.items[item]
           if (!isOpen(place)) {
-            return <li key={place} className={`rank-row is-closed ${suspense && place === 0 ? 'is-tense' : ''}`}><b>{place + 1}º</b><span>{suspense && place === 0 ? 'E em primeiro...' : '?'}</span></li>
+            return <li key={place} className={`rank-row is-closed ${suspense && place === 0 ? 'is-tense' : ''}`}><b>{place + 1}º</b><span className="rank-text">{suspense && place === 0 ? 'E em primeiro...' : '?'}</span></li>
           }
           const hitters = hittersOf(round, place, players)
           const author = players.find((p) => p.id === authorId)
@@ -80,7 +81,8 @@ export function RankRoundReveal({ rank, round, players, meId, isHost, loading, s
           return (
             <li key={place} className={`rank-row is-open ${latest === place && !settled ? 'is-new' : ''} ${guess && !missed ? 'is-hit' : ''}`}>
               <b>{place + 1}º</b>
-              <span>
+              {guess && <i className="rank-mark">{missed ? <X size={19} strokeWidth={4} aria-label="Você errou" /> : <Check size={19} strokeWidth={4} aria-label="Você acertou" />}</i>}
+              <span className="rank-text">
                 {text}
                 {(author || missed) && <small>{author && `De ${author.id === meId ? 'você' : author.nick}. `}{missed && `Você pôs: ${round.items[guess[place]].text}`}</small>}
               </span>
@@ -97,7 +99,7 @@ export function RankRoundReveal({ rank, round, players, meId, isHost, loading, s
       {scored && (
         <>
           {ownerLine(round, nick) && <p className="rank-average">{ownerLine(round, nick)}</p>}
-          {title !== verdict && <p className="rank-average">{verdict}</p>}
+          {title !== verdict && !verdict.startsWith('Você cravou') && <p className="rank-average">{verdict}</p>}
           <h3 className="cml-label">Placar</h3>
           <ol className="tally rank-tally">
             {standings(rank, players).map(({ player: p, place, score }) => (

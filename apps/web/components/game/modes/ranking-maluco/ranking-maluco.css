@@ -15,23 +15,29 @@
 .rank-row { display: flex; align-items: stretch; min-height: 50px; border-radius: 16px; background: #fff; color: #141414; font-size: 18px; font-weight: 700; line-height: 1.12; letter-spacing: -0.02em; animation: reveal-pop 0.22s ease-out both; }
 .rank-row b { flex: 0 0 38px; font-size: 21px; font-weight: 800; text-align: center; }
 .rank-row span { min-width: 0; overflow-wrap: anywhere; }
-.rank-row.is-placed { background: var(--card); }
-.rank-pick, .rank-up { touch-action: manipulation; }
+/* Ainda soltas na mesa: tortinhas. Na ordem, encaixam retas. */
+.rank-board ul .rank-row { box-shadow: 0 3px 0 rgb(0 0 0 / 0.22); }
+.rank-board ul .rank-row:nth-child(odd) { rotate: -0.8deg; }
+.rank-board ul .rank-row:nth-child(even) { rotate: 0.7deg; }
+.rank-row.is-placed { position: relative; background: var(--card); transition: transform 0.16s ease-out; animation-fill-mode: none; }
+.rank-row.is-dragged { z-index: 2; box-shadow: 0 10px 22px rgb(0 0 0 / 0.38); }
+.rank-pick { touch-action: manipulation; }
 .rank-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; padding: 6px 12px; border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
 .is-placed .rank-pick { padding-left: 4px; }
 .rank-pick:focus-visible, .rank-up:focus-visible { outline: 3px solid #141414; outline-offset: -5px; }
-.rank-up { flex: 0 0 50px; display: grid; place-items: center; border: 0; border-left: 2px solid rgb(20 20 20 / 0.16); background: none; color: inherit; cursor: pointer; }
+.rank-up { touch-action: none; user-select: none; -webkit-touch-callout: none; flex: 0 0 50px; display: grid; place-items: center; border: 0; border-left: 2px solid rgb(20 20 20 / 0.16); background: none; color: inherit; cursor: grab; }
 
 .rank-reveal .rank-row { align-items: center; padding: 5px 10px 5px 4px; }
-.rank-reveal .rank-row > span:nth-child(2) { flex: 1; }
+.rank-text { flex: 1; }
+.rank-mark { flex: 0 0 24px; display: grid; }
 .rank-row small { display: block; margin-top: 2px; font-size: 14px; font-weight: 600; letter-spacing: 0; line-height: 1.15; }
 .rank-row.is-closed { background: rgb(0 0 0 / 0.24); color: #fff; animation: none; }
 .rank-row.is-tense { animation: rank-tense 0.4s ease-in-out infinite; }
 .rank-row.is-hit { background: var(--card); }
 .rank-row.is-new { animation: rank-flip 0.5s ease-out both; }
 .rank-hitters { flex: 0 0 auto; display: flex; align-items: center; padding-left: 10px; line-height: 0; animation: reveal-pop 0.35s 0.35s ease-out both; }
-.rank-hitters > * { margin-left: -10px; }
-.rank-hitters em { margin-left: 3px; font-size: 15px; font-style: normal; line-height: 1; }
+.rank-hitters > * + * { margin-left: -10px; }
+.rank-hitters > em { margin-left: 3px; font-size: 15px; font-style: normal; line-height: 1; }
 
 .rank-verdict { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 42px; }
 .rank-verdict.is-in { animation: reveal-pop 0.4s ease-out both; }

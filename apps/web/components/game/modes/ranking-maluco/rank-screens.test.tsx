@@ -60,6 +60,17 @@ describe('pôr em ordem', () => {
     fireEvent.click(third())
     expect(button(/^1º: Janela/)).toBeInTheDocument()
   })
+  it('arrasta pela alça pra qualquer posição, e soltar não conta como toque', () => {
+    show('rankOrder', {}, { mine: { text: null, order: [0, 1, 2, 3, 4] } })
+    const rows = screen.getByRole('list', { name: 'Sua ordem' }).children;
+    [...rows].forEach((row, i) => { row.getBoundingClientRect = () => ({ top: i * 60, bottom: i * 60 + 50, height: 50 }) as DOMRect })
+    const handle = button('Descer Pizza')
+    fireEvent.pointerDown(handle, { isPrimary: true, button: 0, clientY: 25 })
+    fireEvent.pointerMove(handle, { clientY: 150 })
+    fireEvent.pointerUp(handle)
+    fireEvent.click(handle)
+    expect(button(/^3º: Pizza/)).toBeInTheDocument()
+  })
   it('toque duplo numa coisa põe uma só; tocar rápido em outra vale', () => {
     show('rankOrder')
     fireEvent.click(button('Janela'), { detail: 1, clientX: 100, clientY: 200 })
@@ -144,16 +155,23 @@ describe('revelação', () => {
     expect(container.querySelectorAll('.rank-tally li')).toHaveLength(3)
     expect(onSound.mock.calls.map((c) => c[0])).toEqual(['aberto', 'aberto', 'aberto', 'aberto', 'suspense', 'aberto', 'premio'])
   })
+  it('quem está na berlinda lê sobre si, com os próprios pontos', async () => {
+    show('roundReveal', { lastRound }, { me: 'p0' })
+    await run(RANK_STEPS)
+    expect(screen.getByRole('status')).toHaveTextContent('A galera te conhece+4')
+    expect(screen.getByText('Bia cravou as cinco: leva 7!')).toBeInTheDocument()
+  })
   it('na TV, abre com suspense e soma o placar só no fim', async () => {
     const onSound = vi.fn()
     const game = { id: 'g', modeId: 'ranking-maluco', phase: 'roundReveal', players, result: null, rank: { ...base, lastRound } } as unknown as GameState
     const { container } = render(<TvRank game={game} resumed={false} onSound={onSound} />)
     const board = () => within(screen.getByRole('list', { name: 'Placar' })).getAllByRole('listitem').map((li) => li.textContent)
-    expect(board().join()).not.toContain('+')
+    expect(screen.queryByRole('list', { name: 'Placar' })).toBeNull()
+    expect(screen.getByText('Será que conhecem Ana mesmo?')).toBeInTheDocument()
     await run(RANK_STEPS)
     expect(container.querySelectorAll('.tvr-order .is-open')).toHaveLength(5)
     expect(board()[0]).toContain('+7')
-    expect(screen.getByText('Bia cravou as cinco!')).toBeInTheDocument()
+    expect(screen.getByText('Bia cravou as cinco: leva 7!')).toBeInTheDocument()
   })
   it('TV recém-aberta: tudo pronto, sem som', () => {
     const onSound = vi.fn()
@@ -168,7 +186,7 @@ it('fim: destaques e quem ganhou', () => {
   const rank = { ...base, highlights: { knowsAll: { playerIds: ['p1'], count: 9 }, openBook: { playerId: 'p0', points: 4 } } } as RankState
   render(<RankRevealView result={{ winnerPlayerIds: ['p1'], reason: '7 pontos' } as never} players={players} rank={rank} currentPlayerId="p1" isHost onReset={vi.fn()} loading={false} />)
   expect(screen.getByText('Você acertou mais: 9 posições')).toBeInTheDocument()
-  expect(screen.getByText('Livro aberto da noite: Ana')).toBeInTheDocument()
+  expect(screen.getByText('Ana é um livro aberto: foi quem a galera mais acertou')).toBeInTheDocument()
 })
 
 it('as frases da rodada combinam com quem lê', () => {

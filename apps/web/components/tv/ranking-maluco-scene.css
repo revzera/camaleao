@@ -14,6 +14,14 @@
 .tvr-writing h2 { font-size: 68px; font-weight: 800; line-height: 1; letter-spacing: -0.055em; }
 .tvr-writing p { font-size: 32px; line-height: 1.2; text-wrap: balance; }
 
+.tvr-pile { height: 104px; display: flex; justify-content: center; margin-top: 12px; }
+.tvr-pile i { flex: 0 1 74px; min-width: 0; margin-inline: 4px; border: 5px solid #fff; border-radius: 14px; background: #5a3fa8; box-shadow: 0 5px 12px rgb(0 0 0 / 0.25); animation: tvr-toss 0.45s ease-out both; }
+.tvr-pile i:nth-child(odd) { rotate: -5deg; }
+.tvr-pile i:nth-child(even) { rotate: 4deg; }
+.tvr-star { height: 100%; display: grid; place-content: center; justify-items: center; gap: 22px; text-align: center; }
+.tvr-star p { font-size: 34px; font-weight: 800; line-height: 1.05; letter-spacing: -0.04em; text-wrap: balance; overflow-wrap: anywhere; }
+.tvr-star.is-tense .tv-medal { animation: tvr-tense 0.4s ease-in-out infinite; }
+
 .tvr-items { list-style: none; margin: 0; padding: 0; height: 376px; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 16px; }
 .tvr-items li { flex: 0 1 auto; display: grid; place-items: center; min-height: 104px; max-width: 392px; padding: 12px 28px 16px; border-radius: 30px; background: var(--card); color: #141414; font-size: 35px; font-weight: 800; line-height: 1.04; letter-spacing: -0.045em; text-align: center; text-wrap: balance; overflow-wrap: anywhere; animation: reveal-pop 0.4s ease-out both; }
 .tvr-items li:nth-child(odd) { rotate: -1.4deg; }
@@ -41,7 +49,8 @@
 .tvr-end p { margin-top: 14px; font-size: 28px; }
 
 @keyframes tvr-flip { from { transform: rotateX(90deg); } 60% { transform: rotateX(-14deg) scale(1.025); } }
+@keyframes tvr-toss { from { opacity: 0; transform: translateY(-190px) rotate(38deg); } }
 @keyframes tvr-tense { 25% { transform: translateX(-4px) rotate(-0.3deg); } 75% { transform: translateX(4px) rotate(0.3deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .tvr-items li, .tvr-order li, .tvr-hitters, .tvr-end h1 { animation: none !important; }
+  .tvr-items li, .tvr-order li, .tvr-hitters, .tvr-end h1, .tvr-pile i, .tvr-star .tv-medal { animation: none !important; }
 }

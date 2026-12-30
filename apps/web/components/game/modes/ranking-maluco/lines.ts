@@ -13,9 +13,18 @@ export function verdictOf(round: RankRound, nick: Nick): string {
   const owner = mid(nick(round.ownerId))
   if (best === 0) return `Ninguém conhece ${owner}`
   const who = ids.filter((id) => round.points[id] === best)
-  if (best === FULL_POINTS) return who.length > 3 ? `${who.length} cravaram as cinco!` : `${list(who.map(nick))} ${who.length > 1 ? 'cravaram' : 'cravou'} as cinco!`
+  if (best === FULL_POINTS) return who.length > 3 ? `${who.length} cravaram as cinco: ${FULL_POINTS} pra cada!` : `${list(who.map(nick))} ${who.length > 1 ? `cravaram as cinco: ${FULL_POINTS} pra cada!` : `cravou as cinco: leva ${FULL_POINTS}!`}`
   if (who.length > 3) return `${who.length} acertaram ${best} de ${RANK_SIZE}`
   return `${list(who.map(nick))} ${who.length > 1 ? 'acertaram' : 'acertou'} mais sobre ${owner}`
+}
+
+/** O mesmo resultado, do lado de quem está na berlinda. */
+export function knownLine(round: RankRound): string | null {
+  const points = Object.values(round.points)
+  if (points.length === 0 || round.ownerPoints === null) return null
+  if (points.every((n) => n === 0)) return 'Ninguém te conhece'
+  if (round.ownerPoints >= 3) return 'A galera te conhece'
+  return round.ownerPoints > 0 ? 'Te conhecem mais ou menos' : 'Quase ninguém te conhece'
 }
 
 /** De onde vem o ponto de quem está na berlinda. */
@@ -31,7 +40,7 @@ export function endLines({ highlights }: RankState, nick: Nick): string[] {
   const all = highlights?.knowsAll
   if (all && all.playerIds.length <= 3) lines.push(`${list(all.playerIds.map(nick))} ${all.playerIds.length > 1 ? 'acertaram' : 'acertou'} mais: ${all.count} ${all.count === 1 ? 'posição' : 'posições'}`)
   const book = highlights?.openBook
-  if (book) lines.push(`Livro aberto da noite: ${mid(nick(book.playerId))}`)
+  if (book) lines.push(`${nick(book.playerId)} é um livro aberto: foi quem a galera mais acertou`)
   return lines
 }
 

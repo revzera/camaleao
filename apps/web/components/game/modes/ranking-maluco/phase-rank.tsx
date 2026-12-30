@@ -183,7 +183,7 @@ function Order(props: Shared & { question: Question; saved: number[] | null }) {
       <p className="rank-role" role="status">
         {done ? 'Mandado! Dá pra mudar até fechar.'
           : !full ? (isOwner ? `Seja sincero: o que vem em ${place}?` : `O que ${owner} põe em ${place}?`)
-            : saved ? 'Você mudou. Mande de novo.' : 'Confira e mande.'}
+            : saved ? 'Você mudou. Mande de novo.' : 'Arraste pra trocar, ou mande.'}
         {saved && !done && <button type="button" className="rank-back" onClick={() => setDraft(null)}>Vale a que você mandou. Voltar pra ela</button>}
       </p>
       <OrderBoard items={rank.items} order={order} onChange={change} top={question.top} bottom={question.bottom} />

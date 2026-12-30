@@ -57,7 +57,11 @@ function Sending({ rank, players, question, writing, resumed, onSound }: Common 
       <Head rank={rank} players={players} question={question.text} />
       <div className={`tvr-main ${packed(rank)}`}>
         {writing ? (
-          <div className="tvr-writing"><h2>Escrevam no celular</h2><p>As respostas de vocês viram as coisas que {owner} vai pôr em ordem.</p></div>
+          <div className="tvr-writing">
+            <h2>Escrevam no celular</h2><p>As respostas de vocês viram as coisas que {owner} vai pôr em ordem.</p>
+            {/* Cartas viradas e sem cor: ninguém descobre quem escreveu o quê. */}
+            <div className="tvr-pile" aria-hidden>{sentIds.map((id) => <i key={id} />)}</div>
+          </div>
         ) : (
           <>
             <ul className="tvr-items">{rank.items.map((text, i) => <li key={i} style={{ animationDelay: `${i * 0.12}s` }}>{text}</li>)}</ul>
@@ -65,7 +69,7 @@ function Sending({ rank, players, question, writing, resumed, onSound }: Common 
           </>
         )}
       </div>
-      <p className={`tvr-foot ${packed(rank)}`}>{notice ?? (writing ? `${owner} só espera` : rank.ownerSent ? `${owner} já mandou a ordem` : `${owner} está pensando na ordem`)}</p>
+      <p className={`tvr-foot ${packed(rank)}`}>{notice ?? (writing ? `${owner}, segura essa` : rank.ownerSent ? `${owner} já mandou a ordem` : `${owner} está pensando na ordem`)}</p>
       <aside className={`tvm-side ${packed(rank)}`}>
         <h2>{sentIds.length} de {people.length} mandaram</h2>
         {people.length > 8 ? (
@@ -87,8 +91,8 @@ function Reveal({ rank, players, round, resumed, onSound }: Common & { round: Ra
   const { isOpen, latest, suspense, scored } = useRankReveal(round, resumed, onSound)
   const nick = nickOf(players)
   const gain = (id: string) => (id === round.ownerId ? round.ownerPoints ?? 0 : round.points[id] ?? 0)
-  // O placar já vem somado: antes do fim, mostra o de antes.
-  const score = (id: string) => (rank.scores[id] ?? 0) - (scored ? 0 : gain(id))
+  const score = (id: string) => rank.scores[id] ?? 0
+  const owner = players.find((p) => p.id === round.ownerId)
   const rows = players.filter((p) => rank.activePlayerIds.includes(p.id)).sort((a, b) => score(b.id) - score(a.id))
   const average = ownerLine(round, nick)
   return (
@@ -118,7 +122,10 @@ function Reveal({ rank, players, round, resumed, onSound }: Common & { round: Ra
         {scored && <><b>{verdictOf(round, nick)}</b>{average && <p>{average}</p>}</>}
       </div>
       <aside className={`tvm-side ${packed(rank)}`}>
-        <Board two={!!packed(rank)} label="Placar" height={476} people={rows} value={score} gain={scored ? gain : undefined} lit={scored ? rows.filter((p) => gain(p.id) > 0).map((p) => p.id) : []} />
+        {/* Até o 1º abrir, a estrela é a pessoa da rodada; os pontos entram depois. */}
+        {scored
+          ? <Board two={!!packed(rank)} label="Placar" height={476} people={rows} value={score} gain={gain} lit={rows.filter((p) => gain(p.id) > 0).map((p) => p.id)} />
+          : <div className={`tvr-star ${suspense ? 'is-tense' : ''}`}>{owner && <TvMedal person={owner} size={270} />}<p>Será que conhecem {owner?.nick ?? 'essa pessoa'} mesmo?</p></div>}
       </aside>
     </>
   )
