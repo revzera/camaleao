@@ -1,0 +1,64 @@
+/* Quem Dá Menos na TV: um time de cada lado, o leilão no meio. Palco de 1280x720. */
+.tvl-team { position: absolute; left: 32px; top: 32px; width: 292px; height: 552px; padding: 14px 18px 18px; border-radius: 36px; background: var(--team); color: #fff; display: flex; flex-direction: column; align-items: center; gap: 12px; transition: box-shadow 0.3s, translate 0.3s; }
+.tvl-team.is-right { left: auto; right: 32px; }
+.tvl-team.is-active { box-shadow: 0 0 0 8px var(--card); }
+.tvl-team header { width: 100%; display: flex; align-items: center; justify-content: space-between; }
+.tvl-team h2 { margin: 0; font-size: 44px; font-weight: 800; letter-spacing: -0.05em; }
+.tvl-team header b { font-size: 84px; font-weight: 800; line-height: 0.95; letter-spacing: -0.05em; animation: lei-pop 0.5s ease-out; }
+.tvl-pivot { display: grid; justify-items: center; }
+.tvl-pivot small { position: relative; margin-top: -18px; padding: 2px 16px 4px; border-radius: 14px; background: var(--card); color: #141414; font-size: 22px; font-weight: 800; }
+.tvl-pivot > span:last-child { margin-top: 4px; font-size: 32px; font-weight: 800; line-height: 1.05; letter-spacing: -0.03em; text-align: center; overflow-wrap: anywhere; }
+.tvl-pivot > span.is-long { font-size: 23px; }
+.tvl-team ul { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 6px; }
+.tvl-team li { display: flex; align-items: center; gap: 12px; min-width: 0; font-size: 25px; font-weight: 700; line-height: 1; }
+.tvl-team li > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-block: 3px; }
+
+.tvl-mid { position: absolute; left: 356px; top: 32px; width: 568px; height: 552px; display: flex; }
+.tvl-say { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; }
+.tvl-say h1 { margin: 0; font-size: 56px; font-weight: 800; line-height: 1; letter-spacing: -0.05em; text-wrap: balance; overflow-wrap: anywhere; }
+.tvl-say p { margin: 0; font-size: 27px; font-weight: 600; line-height: 1.2; text-wrap: balance; }
+.tvl-say .lei-plates { gap: 14px; }
+.tvl-say .lei-plate { gap: 26px; padding: 16px 40px 16px 18px; border-radius: 56px; }
+.tvl-say .lei-plate strong { font-size: 200px; line-height: 0.85; }
+.tvl-say .lei-plate span { font-size: 46px; text-align: left; }
+.tvl-say .lei-plate small { max-width: 190px; font-size: 26px; }
+.tvl-say .lei-plates ul { gap: 12px; }
+.tvl-say .lei-plates li { min-width: 58px; height: 50px; border-radius: 16px; font-size: 32px; opacity: 0.7; }
+.tvl-turn { display: flex; align-items: center; gap: 16px; padding: 8px 10px 8px 28px; border-radius: 44px; background: var(--team); color: #fff; }
+.tvl-say .tvl-turn { font-size: 30px; font-weight: 800; }
+.tvl-clock { display: grid; place-items: center; min-width: 140px; height: 104px; padding: 0 20px; border-radius: 52px; background: #fff; color: #141414; font-size: 74px; font-weight: 800; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.tvl-turn .tvl-clock { min-width: 74px; height: 54px; padding: 0 12px; font-size: 34px; }
+.tvl-clock.is-urgent { background: #E14B33; color: #fff; }
+.tvl-say .lei-pips { gap: 16px; }
+.tvl-say .lei-pips i { width: 82px; height: 82px; font-size: 40px; }
+.tvl-say .lei-word { width: 460px; min-height: 210px; border-radius: 36px; }
+.tvl-say .lei-word small { left: 24px; top: 14px; font-size: 24px; }
+.tvl-say .lei-word strong { font-size: 72px; }
+.tvl-say .lei-word strong.is-long { font-size: 52px; }
+.tvl-mid .lei-intro { border-radius: 44px; }
+.tvl-mid .lei-intro strong { font-size: 280px; }
+.tvl-mid .lei-intro > span { font-size: 54px; }
+.tvl-mid .lei-intro p { font-size: 32px; }
+.tvl-mid .lei-stamp { font-size: 58px; }
+
+.tvl-slots { position: absolute; left: 32px; top: 612px; width: 970px; }
+.tvl-slots .lei-slots { flex-wrap: nowrap; justify-content: flex-start; gap: 10px; }
+.tvl-slots li { flex: 1 1 auto; min-width: 58px; padding: 14px 10px 16px; border-radius: 18px; font-size: 23px; line-height: 1.1; text-align: center; white-space: nowrap; }
+
+.tvl-shout { position: absolute; grid-auto-flow: column; align-items: center; gap: 48px; }
+.tvl-shout strong { display: block; max-width: 720px; font-size: 122px; }
+.tvl-shout .lei-stars { max-width: 400px; gap: 20px; }
+.tvl-shout p { margin-top: 18px; font-size: 48px; }
+
+.tvl-end { position: absolute; left: 48px; top: 36px; width: 790px; height: 640px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; }
+.tvl-end h1 { margin: 0; font-size: 82px; font-weight: 800; line-height: 1; letter-spacing: -0.055em; }
+.tvl-end > p { margin: 0; font-size: 26px; font-weight: 600; line-height: 1.2; }
+.tvl-score { display: flex; gap: 14px; }
+.tvl-score b { display: grid; place-items: center; width: 118px; height: 112px; border-radius: 28px; background: var(--team); color: #fff; font-size: 76px; font-weight: 800; }
+.tvl-end ul { list-style: none; margin: 26px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 26px; }
+.tvl-end li { position: relative; display: grid; justify-items: center; gap: 4px; max-width: 170px; font-size: 25px; font-weight: 800; line-height: 1.05; overflow-wrap: anywhere; }
+.tvl-end .is-many li { max-width: 140px; font-size: 20px; }
+.tvl-history { position: absolute; right: 48px; top: 40px; width: 360px; list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.tvl-history li { min-height: 74px; padding: 9px 20px 11px; border-radius: 20px; background: var(--team); color: #fff; }
+.tvl-history strong { display: block; font-size: 28px; font-weight: 800; line-height: 1.05; letter-spacing: -0.035em; }
+.tvl-history span { font-size: 19px; font-weight: 600; }

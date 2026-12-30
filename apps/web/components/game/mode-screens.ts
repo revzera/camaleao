@@ -14,6 +14,8 @@ export const PhaseMedida = dynamic(() => import('@/components/game/modes/na-medi
 export const MedidaRevealView = dynamic(() => import('@/components/game/modes/na-medida/screens').then((m) => m.MedidaRevealView))
 export const PhaseRank = dynamic(() => import('@/components/game/modes/ranking-maluco/screens').then((m) => m.PhaseRank))
 export const PhaseStop = dynamic(() => import('@/components/game/modes/stop/screens').then((m) => m.PhaseStop))
+export const PhaseLeilao = dynamic(() => import('@/components/game/modes/quem-da-menos/screens').then((m) => m.PhaseLeilao))
+export const LeilaoRevealView = dynamic(() => import('@/components/game/modes/quem-da-menos/screens').then((m) => m.LeilaoRevealView))
 export const StopRevealView = dynamic(() => import('@/components/game/modes/stop/screens').then((m) => m.StopRevealView))
 export const RankRevealView = dynamic(() => import('@/components/game/modes/ranking-maluco/screens').then((m) => m.RankRevealView))
 export const PhaseAnswering = dynamic(() => import('@/components/game/modes/top10-duvido/screens').then((m) => m.PhaseAnswering))
@@ -41,6 +43,7 @@ const LOAD: Record<string, () => Promise<unknown>> = {
   'conversa-fiada': () => import('@/components/game/modes/conversa-fiada/screens'),
   'na-medida': () => import('@/components/game/modes/na-medida/screens'),
   stop: () => import('@/components/game/modes/stop/screens'),
+  'quem-da-menos': () => import('@/components/game/modes/quem-da-menos/screens'),
   'ranking-maluco': () => import('@/components/game/modes/ranking-maluco/screens'),
   'top10-duvido': () => import('@/components/game/modes/top10-duvido/screens'),
   'who-knows-you': () => import('@/components/game/modes/who-knows-you/screens'),

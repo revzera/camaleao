@@ -1,3 +1,4 @@
+import { modeOptions } from './mode-options'
 import { prisma } from '@/lib/db/prisma'
 import { tvStatus } from './tv-status'
 
@@ -24,13 +25,12 @@ export async function generateUniqueRoomCode(maxAttempts = 10): Promise<string> 
 // Lista PERMITIDA, não lista de proibidos: Room.config também guarda a palavra
 // digitada pelo host e os ids já sorteados, incluindo o da partida atual. Um
 // campo novo nasce escondido até alguém decidir que ele é público.
+// As opções dos modos são escolhas do host, à vista de todos: entram sozinhas.
 const PUBLIC_CONFIG_KEYS = [
   'modeId', 'winRule', 'contentSource', 'category', 'contentGranularity', 'selectedListId',
-  'excludedCategories', 'rounds', 'impostorCount', 'livesPerPlayer', 'top10EndRule', 'teamsCount', 'playersPerTeam',
-  'scoringMode', 'contentRating', 'answerTimeSec', 'qsmScoringMode',
-  'oncaReaderId', 'oncaAdult', 'oncaGoal',
-  'pistasGuess', 'pistasJudge', 'pistasPowers', 'pistasGoal', 'medidaStyle', 'medidaLength', 'wishes', 'hostAsks', 'summary',
-] as const
+  'excludedCategories', 'rounds', 'impostorCount', 'livesPerPlayer', 'top10EndRule',
+  'wishes', 'hostAsks', 'summary', ...Object.keys(modeOptions),
+]
 
 function publicRoomConfig(raw: unknown, isHost: boolean): Record<string, unknown> | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null

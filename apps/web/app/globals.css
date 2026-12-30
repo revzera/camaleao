@@ -127,6 +127,9 @@
     padding: 22px var(--spacing-gutter) calc(12px + env(safe-area-inset-bottom));
     background: linear-gradient(transparent, var(--table) 22px);
   }
+  /* Dois botões na barra: largura toda e um respiro entre eles. */
+  .cml-action-bar > * + * { margin-top: 10px; }
+  .cml-action-bar > .cml-btn { width: 100%; }
   .cml-offline { margin: 0; padding: 9px 16px; text-align: center; font-size: 15px; font-weight: 700; background: #141414; color: #fff; }
   .cml-bar-note { margin: 0; padding: 12px 0; text-align: center; font-size: 17px; font-weight: 700; color: var(--color-ink); }
 

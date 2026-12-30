@@ -30,6 +30,9 @@ import type { PistasState } from './modes/pistas'
 import type { RankState } from './modes/ranking-maluco'
 import { askAbout } from './modes/ranking-maluco-rules'
 import type { StopState } from './modes/stop'
+import type { LeilaoState } from './modes/quem-da-menos'
+import { LEILAO_TEAMS, LEILAO_WORDS } from './modes/quem-da-menos-rules'
+import { bidLine, endLines as leilaoEndLines, howLine, pointLine, shoutLine } from '@/components/game/modes/quem-da-menos/lines'
 import { strikesNeeded } from './modes/stop-rules'
 import { endLines as stopEndLines, stoppedLine } from '@/components/game/modes/stop/lines'
 import { CLUES_PER_CARD } from './modes/pistas-rules'
@@ -524,6 +527,40 @@ ${owner && html`<div style="float:left;margin-right:2.4rem">${face(owner, 11)}</
 ${side(html`${notice && html`<p>${notice}</p>`}<h2>${writing ? 'Quem já escreveu' : 'Ponham em ordem'}</h2><p>${rank.sentIds.length} de ${people.length} mandaram</p>${crowd(people, (p) => rank.sentIds.includes(p.id) && html`<i>ok</i>`, people.length > 8 ? 3.4 : 4.6)}`)}`
 }
 
+/** Um time de cada lado. A palavra da vez nunca chega na TV: os pivôs estão olhando. */
+function leilaoScreen(game: GameState, leilao: LeilaoState): Html {
+  const { players, phase } = game
+  const byId = new Map(players.map((p) => [p.id, p]))
+  const nick = (id: string) => byId.get(id)?.nick ?? 'Quem saiu'
+  const active = leilao.playing?.side ?? leilao.turn
+  const team = (side: 0 | 1) => {
+    const { pivotId, playerIds } = leilao.teams[side]
+    const pivot = byId.get(pivotId)
+    const rest = players.filter((p) => p.id !== pivotId && playerIds.includes(p.id))
+    return html`<div style="position:absolute;top:3rem;${side ? 'right' : 'left'}:3rem;width:27rem;height:55rem;padding:1.6rem;overflow:hidden;border-radius:3rem;border:.8rem solid ${active === side ? '#FFC145' : LEILAO_TEAMS[side].color};background:${LEILAO_TEAMS[side].color};color:#fff;text-align:center">
+<b style="float:right;font-size:7rem;line-height:1">${leilao.scores[side]}</b><h2 style="margin:0;text-align:left">${LEILAO_TEAMS[side].name}</h2><div style="clear:both">${pivot && face(pivot, 13)}<p style="margin:.4rem 0 1rem;font-size:2.6rem">Pivô: <b>${nick(pivotId)}</b></p></div>
+${rest.map((p) => html`<p style="margin:0;font-size:${rest.length > 4 ? 2.1 : 2.6}rem;line-height:1.4">${p.nick}</p>`)}</div>`
+  }
+  const mid = (body: Part) => html`<div style="position:absolute;left:36rem;top:5rem;width:56rem;text-align:center">${body}</div>`
+  const now = phase === 'leilaoBid' || phase === 'leilaoClue' ? leilao.history.length : null
+  const slots = html`<div style="position:absolute;left:3rem;top:63.6rem;width:120rem;text-align:center">${Array.from({ length: LEILAO_WORDS }, (_, i) => {
+    const done = leilao.history[i]
+    return html`<span style="display:inline-block;margin:0 .5rem;padding:.6rem 1.5rem;border-radius:1.4rem;font-size:2.4rem;font-weight:bold;background:${done ? LEILAO_TEAMS[done.won].color : now === i ? '#FFC145' : '#141414'};color:${now === i ? '#141414' : '#fff'}">${done?.word ?? '?'}</span>`
+  })}</div>`
+  if (phase === 'reveal') {
+    const [a, b] = leilao.scores
+    return html`${team(0)}${team(1)}${mid(html`<p>Fim de jogo</p><h1>${a === b ? 'Ninguém ganhou' : `Time ${LEILAO_TEAMS[a > b ? 0 : 1].name} ganhou!`}</h1><h1 style="font-size:12rem;margin:1rem 0">${Math.max(a, b)} a ${Math.min(a, b)}</h1>${leilaoEndLines(leilao, nick).map((line) => html`<p>${line}</p>`)}`)}${slots}`
+  }
+  const last = phase === 'roundReveal' ? leilao.history.at(-1) : undefined
+  const body = last
+    ? html`<h1>${last.hitAt !== null ? shoutLine(last, nick) : pointLine(last)}</h1><div class="carta"><h1 style="margin:0">${last.word}</h1></div><h2>${last.hitAt !== null ? pointLine(last) : shoutLine(last, nick)}</h2><p>${howLine(last)}</p>`
+    : phase === 'leilaoTeams' ? html`<h1>Quem vai ser o pivô?</h1><p>O pivô não vê as palavras. É quem escuta as dicas e adivinha.</p><p>Troquem pelo celular.</p>`
+      : leilao.playing ? html`<h1>${nick(leilao.playing.pivotId)}, escute e chute!</h1><p>Dica</p><h1 style="font-size:16rem;line-height:1;margin:0">${leilao.playing.clue}</h1><h2>de ${leilao.playing.of}</h2><p>Uma palavra por dica. O time marca no celular se acertou.</p>`
+        : html`<p>Palavra ${leilao.wordNo} de ${LEILAO_WORDS}</p><h1>${leilao.top ? `Alguém faz com menos de ${leilao.top}?` : 'Quem dá menos?'}</h1>
+${leilao.bids.slice(-3).map((bid) => html`<p style="margin:1rem 0;padding:1rem;border-radius:3rem;background:${LEILAO_TEAMS[bid.side].color};color:#fff;font-weight:bold;font-size:3.4rem">${bidLine(bid)}</p>`)}<h2>Vez do time ${LEILAO_TEAMS[leilao.turn ?? 0].name}</h2>`
+  return html`${team(0)}${team(1)}${mid(body)}${phase !== 'leilaoTeams' && slots}`
+}
+
 function stopScreen(game: GameState, stop: StopState): Html {
   const { players, phase, result } = game
   const byId = new Map(players.map((p) => [p.id, p]))
@@ -595,11 +632,12 @@ export function simpleScreen(state: TvState | null, siteUrl: string): SimpleScre
               : game.medida ? medidaScreen(withFaces, game.medida)
               : game.rank ? rankScreen(withFaces, game.rank)
                 : game.stop ? stopScreen(withFaces, game.stop)
+                : game.leilao ? leilaoScreen(withFaces, game.leilao)
                 : game.modeId === 'who-knows-you' ? teamsScreen(withFaces)
                   : game.modeId === 'who-am-i' ? charactersScreen(withFaces) : plain(withFaces)
   const endsAt = game.phase === 'voting' ? game.votingExpiresAt : game.phase === 'impostorGuess' ? game.guessExpiresAt : game.turnExpiresAt
   // Muda a cada momento que tem revelação própria: é o que recomeça a contagem na página.
-  const moment = game.onca?.ballot ?? game.pistas?.outcome?.cardNumber ?? game.fiada?.moment ?? game.medida?.moment ?? game.rank?.moment ?? game.stop?.moment
+  const moment = game.onca?.ballot ?? game.pistas?.outcome?.cardNumber ?? game.fiada?.moment ?? game.medida?.moment ?? game.rank?.moment ?? game.stop?.moment ?? game.leilao?.moment
     ?? (game.modeId === 'top10-duvido' ? lastDoubt(game)?.order : game.modeId === 'who-knows-you' ? game.revealStep : game.modeId === 'quem-sabe-mais' ? `${game.qsmCurrentRoundIndex}${game.qsmCurrentRoundResult?.answer == null ? '' : 'r'}` : null)
   return {
     key: [game.id, game.phase, moment ?? ''].join(':'),

@@ -22,7 +22,7 @@ type ArtKind =
   | 'word' | 'pickdef' | 'fooled' | 'knew'
   | 'clue' | 'picks' | 'judges' | 'powers' | 'houses'
   | 'cover' | 'heads' | 'split' | 'names' | 'mine' | 'turns' | 'chat' | 'types' | 'points' | 'give' | 'openone'
-  | 'five' | 'guessorder' | 'write' | 'exact' | 'letter' | 'stopshout'
+  | 'five' | 'guessorder' | 'write' | 'exact' | 'letter' | 'stopshout' | 'bids' | 'pivot' | 'spoken' | 'four'
   | 'ruler' | 'example' | 'near' | 'average'
   | 'list' | 'claim' | 'doubt' | 'lives' | 'guess' | 'coins' | 'bet' | 'forehead' | 'methods' | 'notes' | 'podium' | 'halves' | 'crown'
 
@@ -72,6 +72,10 @@ function StepArt({ kind, modeId }: { kind: ArtKind; modeId: string }) {
     case 'five': return <>{head(LEO, 96)}{says('Pelo que Léo compraria briga?')}</>
     case 'letter': return <>{card('M', true)}{card(<><small>Animal</small>Macaco</>)}{card(<><small>Comida</small>Milho</>)}</>
     case 'stopshout': return card('STOP!', true)
+    case 'pivot': return <>{card('Vulcão')}{head(ANA, 50)}{card('?', true)}{head(LEO, 96)}</>
+    case 'bids': return <>{says('Em 3!')}{head(BIA)}{says('Duvido!')}</>
+    case 'spoken': return <>{says('Lava')}{head(BIA)}{says('Vulcão!')}{head(LEO)}</>
+    case 'four': return <>{card(<b className="tour-number">4</b>, true)}{card(<b className="tour-number">2</b>)}</>
     case 'guessorder': return <>{card(<><small>1º</small>Pizza</>, true)}{card(<><small>2º</small>Fila</>)}{card(<><small>3º</small>Janela</>)}</>
     case 'write': return <>{head(BIA)}{says('Mexerem no som')}{head(ANA)}</>
     case 'exact': return <>{card(<><small>Uma certa</small>+1</>)}{card(<><small>As cinco</small>+7</>, true)}</>
@@ -177,6 +181,16 @@ export const MODE_TOURS: Record<string, ModeTour> = {
       { title: 'Quão bom é isso?', body: 'O Medidor conta uma situação daquele nível. No meio? "Comer pizza de ontem": nem ruim, nem um sonho.', art: 'example' },
       { title: 'Pare o ponteiro', body: 'Os outros arrastam o ponteiro e confirmam. Dá pra mudar até fechar. Quanto mais perto, mais pontos.', art: 'near' },
       { title: 'Ser claro compensa', body: 'O Medidor ganha a média da galera. Todo mundo passa pela vez, e quem somar mais ganha.', art: 'average' },
+    ],
+  },
+  'quem-da-menos': {
+    modeId: 'quem-da-menos',
+    modeName: 'Quem Dá Menos',
+    steps: [
+      { title: 'Dois times, dois pivôs', body: 'São 7 palavras pra partida toda. Só os pivôs não podem ver a lista: são eles que vão adivinhar.', art: 'pivot' },
+      { title: 'Quem faz com menos?', body: 'Os times baixam o número de dicas até alguém duvidar. Quem prometeu menos tem que cumprir.', art: 'bids' },
+      { title: 'A dica é falada', body: 'Uma palavra por dica, em voz alta e do seu jeito. Não vale pedaço da palavra nem tradução. O pivô chuta, e o time marca se ele acertou.', art: 'spoken' },
+      { title: 'Quatro pontos ganham', body: 'O pivô acertou, o ponto é do time. As dicas acabaram, o ponto é do outro.', art: 'four' },
     ],
   },
   stop: {

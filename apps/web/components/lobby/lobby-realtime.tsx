@@ -27,6 +27,8 @@ import { DEFAULT_ROUNDS, DEFAULT_TIME, FIADA_ROUNDS } from '@/lib/game/modes/con
 import { defaultJudge, type GuessRule, type JudgeRule } from '@/lib/game/modes/pistas-rules'
 import { STOP_DEFAULT_THEMES, STOP_ROUNDS, STOP_TIMES, themesFrom } from '@/lib/game/modes/stop-rules'
 import { StopThemesSheet } from './stop-themes'
+import { LEILAO_STYLES, LEILAO_TIMES, packOf, secondsOf, leilaoStyleOf, type LeilaoStyle } from '@/lib/game/modes/quem-da-menos-rules'
+import { LEILAO_PACKS, type LeilaoPack } from '@/lib/game/content/library/quem-da-menos'
 import { RANK_STYLES, rankStyleOf, type RankStyle } from '@/lib/game/modes/ranking-maluco-rules'
 import { lengthFor, lengthOptions, roundsFor, type MedidaLength, MEDIDA_STYLES, styleOf, type MedidaStyle } from '@/lib/game/modes/na-medida-rules'
 import { CircleCheckBig, TriangleAlert, Wifi, MapPin, Volume2, Clock, HelpCircle, Flag, BookOpen, Flame, MessageCircle, Scale, Layers, Pencil } from 'lucide-react'
@@ -49,7 +51,7 @@ const WIN_RULES: { id: WinRuleId; name: string; desc: string }[] = [
   { id: 'TIE_NO_ELIMINATION',              name: 'Empate',         desc: 'Empate na votação → ninguém sai, revota.' },
 ]
 
-type PickerKey = 'mode' | 'face' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'endRule' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'sound' | 'answerTime' | 'qsmScoring' | 'oncaReader' | 'oncaDeck' | 'oncaGoal' | 'pistasGuess' | 'pistasJudge' | 'pistasPowers' | 'pistasGoal' | 'fiadaRounds' | 'medidaStyle' | 'medidaLength' | 'stopThemes' | 'stopRounds' | 'stopTime' | 'rankStyle' | 'rankLength' | null
+type PickerKey = 'mode' | 'leilaoStyle' | 'leilaoPack' | 'leilaoTime' | 'face' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'endRule' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'sound' | 'answerTime' | 'qsmScoring' | 'oncaReader' | 'oncaDeck' | 'oncaGoal' | 'pistasGuess' | 'pistasJudge' | 'pistasPowers' | 'pistasGoal' | 'fiadaRounds' | 'medidaStyle' | 'medidaLength' | 'stopThemes' | 'stopRounds' | 'stopTime' | 'rankStyle' | 'rankLength' | null
 
 const SCORING_MODES = [
   { id: 'mamao', name: 'Mamão com açúcar', desc: '2 de 3 respostas iguais = 5 pts. As 3 iguais = 10 pts.' },
@@ -436,6 +438,10 @@ export function LobbyRealtime({
   const [stopThemes, setStopThemes] = useState<string[]>(() => themesFrom(cfg.stopThemes))
   const [stopRounds, setStopRounds] = useState<number>(STOP_ROUNDS.find((n) => n === cfg.stopRounds) ?? 5)
   const [stopTimeSec, setStopTimeSec] = useState<number>(STOP_TIMES.find((n) => n === cfg.stopTimeSec) ?? 90)
+  // quem-da-menos
+  const [leilaoStyle, setLeilaoStyle] = useState<LeilaoStyle>(leilaoStyleOf(cfg.leilaoStyle))
+  const [leilaoPack, setLeilaoPack] = useState<LeilaoPack>(packOf(cfg.leilaoPack))
+  const [leilaoClueSec, setLeilaoClueSec] = useState<number>(secondsOf(cfg.leilaoClueSec))
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({})
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
@@ -491,6 +497,9 @@ export function LobbyRealtime({
     if (Array.isArray(d.stopThemes)) setStopThemes(themesFrom(d.stopThemes))
     if (typeof d.stopRounds === 'number') setStopRounds(d.stopRounds)
     if (typeof d.stopTimeSec === 'number') setStopTimeSec(d.stopTimeSec)
+    if (d.leilaoStyle) setLeilaoStyle(leilaoStyleOf(d.leilaoStyle))
+    if (d.leilaoPack) setLeilaoPack(packOf(d.leilaoPack))
+    if (d.leilaoClueSec) setLeilaoClueSec(secondsOf(d.leilaoClueSec))
     // customFieldValues (palavra/dica/termos custom) NUNCA vem nesse evento —
     // é o conteúdo secreto do modo hostCustom, filtrado no servidor antes de
     // publicar (ver §5 do CLAUDE.md). Cada jogador só vê o próprio quando o
@@ -694,6 +703,9 @@ export function LobbyRealtime({
     setStopThemes(STOP_DEFAULT_THEMES)
     setStopRounds(5)
     setStopTimeSec(90)
+    setLeilaoStyle('leilao')
+    setLeilaoPack('misto')
+    setLeilaoClueSec(30)
     const firstSupported = WIN_RULES.find((r) => mode.supportedWinRules.includes(r.id))
     if (firstSupported) setWinRule(firstSupported.id)
   }
@@ -724,6 +736,7 @@ export function LobbyRealtime({
   const length = lengthFor(medidaLength, players.length)
   const isRank = selectedMode.id === 'ranking-maluco'
   const isStop = selectedMode.id === 'stop'
+  const isLeilao = selectedMode.id === 'quem-da-menos'
   const rankLap = lengthFor(rankLength, players.length)
   const judge = pistasJudge ?? defaultJudge(sessionMode)
   const specificListValid =
@@ -770,6 +783,7 @@ export function LobbyRealtime({
       if (isFiada) body.rounds = fiadaRounds
       if (isMedida) { body.medidaStyle = medidaStyle; body.medidaLength = length }
       if (isStop) { body.stopThemes = stopThemes; body.stopRounds = stopRounds; body.stopTimeSec = stopTimeSec }
+      if (isLeilao) { body.leilaoStyle = leilaoStyle; body.leilaoPack = leilaoPack; body.leilaoClueSec = leilaoClueSec }
       if (isRank) { body.rankStyle = rankStyle; body.rankLength = rankLap }
       if (usesImpostors) { body.impostorCount = impostorCount; body.rounds = rounds }
       if (selectedMode.supportedWinRules.length > 0) body.winRule = winRule
@@ -830,7 +844,7 @@ export function LobbyRealtime({
       { picker: 'pistasGoal', icon: Flag, label: 'Tabuleiro', value: `${pistasGoal} casas`, short: `${pistasGoal} casas` },
     )
   }
-  if (!selectedMode.teamsConfig && !isOnca && !isPistas && !isFiada && !isMedida && !isRank && !isStop) settings.push({ picker: 'content', icon: LinkIcon, label: 'Conteúdo', value: contentLabel, short: contentSource === 'library' && contentGranularity === 'random' ? '' : isWhoAmI ? 'vocês escrevem os personagens' : contentSource === 'library' ? `lista “${contentLabel}”` : 'o host escreve' })
+  if (!selectedMode.teamsConfig && !isOnca && !isPistas && !isFiada && !isMedida && !isRank && !isStop && !isLeilao) settings.push({ picker: 'content', icon: LinkIcon, label: 'Conteúdo', value: contentLabel, short: contentSource === 'library' && contentGranularity === 'random' ? '' : isWhoAmI ? 'vocês escrevem os personagens' : contentSource === 'library' ? `lista “${contentLabel}”` : 'o host escreve' })
   if (isFiada) settings.push({ picker: 'fiadaRounds', icon: Repeat2, label: 'Palavras', value: `${fiadaRounds}`, short: `${fiadaRounds} palavras` })
   if (isMedida) {
     const { name } = MEDIDA_LENGTHS[length]
@@ -842,6 +856,13 @@ export function LobbyRealtime({
       { picker: 'stopThemes', icon: Pencil, label: 'Temas', value: `${stopThemes.length}`, short: `${stopThemes.length} temas` },
       { picker: 'stopRounds', icon: Repeat2, label: 'Letras', value: `${stopRounds}`, short: `${stopRounds} letras` },
       { picker: 'stopTime', icon: Clock, label: 'Tempo por letra', value: `${stopTimeSec} s`, short: `${stopTimeSec} segundos cada` },
+    )
+  }
+  if (isLeilao) {
+    settings.push(
+      { picker: 'leilaoStyle', icon: Gauge, label: 'Jeito', value: LEILAO_STYLES[leilaoStyle].name, short: LEILAO_STYLES[leilaoStyle].name.toLowerCase() },
+      { picker: 'leilaoPack', icon: Pencil, label: 'Palavras', value: LEILAO_PACKS[leilaoPack].name, short: `palavras: ${LEILAO_PACKS[leilaoPack].name.toLowerCase()}` },
+      { picker: 'leilaoTime', icon: Clock, label: 'Tempo por dica', value: `${leilaoClueSec} s`, short: `${leilaoClueSec} segundos por dica` },
     )
   }
   if (isRank) {
@@ -875,7 +896,7 @@ export function LobbyRealtime({
       selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer, top10EndRule,
       teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
       oncaReaderId, oncaAdult, oncaGoal,
-      pistasGuess, pistasJudge, pistasPowers, pistasGoal, medidaStyle, medidaLength, rankStyle, rankLength, stopThemes, stopRounds, stopTimeSec, summary,
+      pistasGuess, pistasJudge, pistasPowers, pistasGoal, medidaStyle, medidaLength, rankStyle, rankLength, stopThemes, stopRounds, stopTimeSec, leilaoStyle, leilaoPack, leilaoClueSec, summary,
     }
     const t = setTimeout(() => {
       fetch(`/api/rooms/${roomCode}/lobby-config`, {
@@ -890,7 +911,7 @@ export function LobbyRealtime({
     selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer, top10EndRule,
     teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
     oncaReaderId, oncaAdult, oncaGoal,
-    pistasGuess, pistasJudge, pistasPowers, pistasGoal, medidaStyle, medidaLength, rankStyle, rankLength, stopThemes, stopRounds, stopTimeSec, summary,
+    pistasGuess, pistasJudge, pistasPowers, pistasGoal, medidaStyle, medidaLength, rankStyle, rankLength, stopThemes, stopRounds, stopTimeSec, leilaoStyle, leilaoPack, leilaoClueSec, summary,
   ])
   // Campeão da sala: quem mais venceu (empate mostra a coroa nos dois).
   const maxWins = Math.max(0, ...players.map((p) => stats[p.id]?.wins ?? 0))
@@ -1648,6 +1669,34 @@ export function LobbyRealtime({
         </Sheet>
       )}
 
+      {/* ── Quem Dá Menos ── */}
+      {isLeilao && (
+        <Sheet open={picker === 'leilaoStyle'} onClose={() => setPicker(null)} title="Jeito de jogar">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {(Object.keys(LEILAO_STYLES) as LeilaoStyle[]).map((id) => (
+              <PickerRow key={id} name={LEILAO_STYLES[id].name} desc={LEILAO_STYLES[id].desc} on={leilaoStyle === id} onClick={() => { setLeilaoStyle(id); setPicker(null) }} />
+            ))}
+          </div>
+        </Sheet>
+      )}
+      {isLeilao && (
+        <Sheet open={picker === 'leilaoPack'} onClose={() => setPicker(null)} title="Palavras">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {(['misto', 'dia', 'brasil', 'dificil'] as LeilaoPack[]).map((id) => (
+              <PickerRow key={id} name={`${LEILAO_PACKS[id].emoji} ${LEILAO_PACKS[id].name}`} desc={LEILAO_PACKS[id].desc} on={leilaoPack === id} onClick={() => { setLeilaoPack(id); setPicker(null) }} />
+            ))}
+          </div>
+        </Sheet>
+      )}
+      {isLeilao && (
+        <Sheet open={picker === 'leilaoTime'} onClose={() => setPicker(null)} title="Tempo por dica">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {LEILAO_TIMES.map((n) => (
+              <PickerRow key={n} name={`${n} segundos`} desc={n === 20 ? 'Só pra quem é rápido.' : n === 30 ? 'O padrão.' : 'Dá pra pensar bem na dica.'} on={leilaoClueSec === n} onClick={() => { setLeilaoClueSec(n); setPicker(null) }} />
+            ))}
+          </div>
+        </Sheet>
+      )}
       {/* ── Stop ── */}
       {isStop && <StopThemesSheet open={picker === 'stopThemes'} onClose={() => setPicker(null)} themes={stopThemes} onChange={setStopThemes} />}
       {isStop && (

@@ -32,11 +32,12 @@ import { useWakeLock } from '@/lib/hooks/use-wake-lock'
 import { TourSheet, TourHelpButton, MODE_TOURS, hasSeenTour } from '@/components/game/tour-sheet'
 import { ImpostorFlash } from '@/components/game/impostor-flash'
 import {
-  PhaseCharacterAssign, WhoAmIMainScreen, PhaseCardVoting, PhaseCardReveal, PhasePistas, PhaseFiada, PhaseMedida, PhaseRank, PhaseStop, PhaseVoting, PhaseGuess, PhaseAnswering, PhaseTeamAssign, PhaseTeamAnswering, PhaseRoundReveal, PhaseClue, PhaseDiscussion, PhaseGuessing, PhaseBetting, PhaseQsmRoundReveal, preloadMode,
+  PhaseCharacterAssign, WhoAmIMainScreen, PhaseCardVoting, PhaseCardReveal, PhasePistas, PhaseFiada, PhaseMedida, PhaseRank, PhaseStop, PhaseLeilao, PhaseVoting, PhaseGuess, PhaseAnswering, PhaseTeamAssign, PhaseTeamAnswering, PhaseRoundReveal, PhaseClue, PhaseDiscussion, PhaseGuessing, PhaseBetting, PhaseQsmRoundReveal, preloadMode,
 } from '@/components/game/mode-screens'
 
 import type { GameState, MyAssignment } from '@/components/game/game-types'
 import { adjustExpiryTimestampsForClockOffset } from '@/components/game/clock-offset'
+import { leilaoTurn } from '@/components/game/modes/quem-da-menos/turn'
 import { phaseLabel, phaseTitleShort } from '@/components/game/phase-copy'
 import type { PistasPrivate } from '@/lib/game/modes/pistas'
 import type { MedidaPrivate } from '@/lib/game/modes/na-medida'
@@ -371,7 +372,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     (game.phase === 'answering' && game.modeId === 'top10-duvido' && isMyTurn) ||
     (game.phase === 'impostorGuess' && !tvTelling && game.guesserId === currentPlayerId) ||
     (game.phase === 'cluePicking' && game.pistas?.pickerId === currentPlayerId) ||
-    (game.phase === 'medidaClue' && game.medida?.medidorId === currentPlayerId)
+    (game.phase === 'medidaClue' && game.medida?.medidorId === currentPlayerId) ||
+    leilaoTurn(game, currentPlayerId)
 
   useEffect(() => {
     if (!mustAct) return
@@ -764,6 +766,22 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           />
         )}
 
+        {/* ── quem-da-menos ── */}
+        {game.leilao && game.phase !== 'reveal' && (
+          <PhaseLeilao
+            gameId={gameId}
+            phase={game.phase}
+            leilao={game.leilao}
+            expiresAt={game.turnExpiresAt}
+            players={game.players}
+            currentPlayerId={currentPlayerId}
+            isHost={isHost}
+            loading={loading}
+            onMove={(move) => act('leilao', move)}
+            onSound={playShared}
+          />
+        )}
+
         {/* ── Fase: voting ── */}
         {game.phase === 'voting' && (
           <PhaseVoting
@@ -821,6 +839,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             loading={loading}
             rank={game.rank}
             stop={game.stop}
+            leilao={game.leilao}
             qsmPlayerCoins={game.qsmPlayerCoins}
             qsmRoundHistory={game.qsmRoundHistory}
             qsmScoringMode={game.qsmScoringMode}

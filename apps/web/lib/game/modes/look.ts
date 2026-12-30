@@ -15,6 +15,7 @@ export const MODE_LOOKS: Record<string, { table: string; card: string }> = {
   'na-medida':      { table: '#A81C78', card: '#45E3D3' },
   'ranking-maluco': { table: '#5A3FA8', card: '#FFD84D' },
   'stop': { table: '#B3261E', card: '#FFE08A' },
+  'quem-da-menos': { table: '#2B3A55', card: '#FFC145' },
 }
 
 export const DEFAULT_LOOK = MODE_LOOKS['word-hint']
