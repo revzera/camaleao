@@ -20,7 +20,7 @@ export async function POST(
 
   const game = await prisma.game.findUnique({
     where: { id: gameId },
-    select: { modeId: true, assignments: { where: { playerId }, select: { playerId: true } } },
+    select: { modeId: true, configSnap: true, assignments: { where: { playerId }, select: { playerId: true } } },
   })
   if (!game) return NextResponse.json({ error: 'Partida não encontrada' }, { status: 404 })
   if (game.assignments.length === 0) {
@@ -32,7 +32,8 @@ export async function POST(
       gameId,
       playerId,
       modeId: game.modeId,
-      payload: parsed.data.payload as unknown as Prisma.InputJsonValue,
+      // O retrato da partida diz qual lista, pergunta ou carta estava na mesa.
+      payload: { ...parsed.data.payload, game: game.configSnap } as unknown as Prisma.InputJsonValue,
     },
   })
 
