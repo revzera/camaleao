@@ -31,7 +31,7 @@ import { useWakeLock } from '@/lib/hooks/use-wake-lock'
 import { TourSheet, TourHelpButton, MODE_TOURS, hasSeenTour } from '@/components/game/tour-sheet'
 import { ImpostorFlash } from '@/components/game/impostor-flash'
 import {
-  PhaseCharacterAssign, WhoAmIMainScreen, PhaseCardVoting, PhaseCardReveal, PhasePistas, PhaseFiada, PhaseMedida, PhaseRank, PhaseVoting, PhaseGuess, PhaseAnswering, PhaseTeamAssign, PhaseTeamAnswering, PhaseRoundReveal, PhaseClue, PhaseDiscussion, PhaseGuessing, PhaseBetting, PhaseQsmRoundReveal, preloadMode,
+  PhaseCharacterAssign, WhoAmIMainScreen, PhaseCardVoting, PhaseCardReveal, PhasePistas, PhaseFiada, PhaseMedida, PhaseRank, PhaseStop, PhaseVoting, PhaseGuess, PhaseAnswering, PhaseTeamAssign, PhaseTeamAnswering, PhaseRoundReveal, PhaseClue, PhaseDiscussion, PhaseGuessing, PhaseBetting, PhaseQsmRoundReveal, preloadMode,
 } from '@/components/game/mode-screens'
 
 import type { GameState, MyAssignment } from '@/components/game/game-types'
@@ -741,6 +741,23 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           />
         )}
 
+        {/* ── stop ── */}
+        {game.stop && game.phase !== 'reveal' && (
+          <PhaseStop
+            gameId={gameId}
+            phase={game.phase}
+            stop={game.stop}
+            expiresAt={game.turnExpiresAt}
+            players={game.players}
+            currentPlayerId={currentPlayerId}
+            isHost={isHost}
+            loading={loading}
+            onMove={(move) => act('stop', move)}
+            onSound={playShared}
+            onTv={onTv}
+          />
+        )}
+
         {/* ── Fase: voting ── */}
         {game.phase === 'voting' && (
           <PhaseVoting
@@ -797,6 +814,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             onReset={resetGame}
             loading={loading}
             rank={game.rank}
+            stop={game.stop}
             qsmPlayerCoins={game.qsmPlayerCoins}
             qsmRoundHistory={game.qsmRoundHistory}
             qsmScoringMode={game.qsmScoringMode}

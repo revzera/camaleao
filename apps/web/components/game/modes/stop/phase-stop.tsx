@@ -1,0 +1,280 @@
+'use client'
+
+import './stop.css'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ActionBar } from '@/components/ui/action-bar'
+import { Avatar } from '@/components/ui/avatar'
+import { AnswerCountdownBar } from '@/components/game/shared/answer-countdown-bar'
+import { LookAtTv } from '@/components/game/tv-watch'
+import type { Player } from '@/components/game/game-types'
+import type { StopPrivate, StopState } from '@/lib/game/modes/stop'
+import { cleanText, fitsLetter, isFull, STOP_ANSWER_MAX, strikesNeeded, themeEmoji } from '@/lib/game/modes/stop-rules'
+import type { GameSound } from '@/lib/hooks/use-game-sounds'
+import { stoppedLine } from './lines'
+import { RollingLetter, useDraw } from './letter'
+import { StopScoreboard } from './scoreboard'
+import { useMyStop } from './use-my-stop'
+
+type Move = { move: 'draw' | 'nextTheme' | 'next' } | { move: 'stop'; answers: string[] } | { move: 'strike'; target: string; on: boolean }
+
+interface Shared {
+  stop: StopState
+  players: Player[]
+  meId: string
+  isHost: boolean
+  loading: boolean
+  onTv: boolean
+  onSound: (sound: GameSound) => void
+  send: (move: Move) => Promise<boolean>
+  nick: (id: string) => string
+}
+
+/** Todas as fases do Stop antes do resultado final. */
+export function PhaseStop({ gameId, phase, stop, expiresAt, players, currentPlayerId, isHost, loading, onMove, onSound, preview, onTv = false }: {
+  gameId: string
+  phase: string
+  stop: StopState
+  expiresAt: number | null
+  players: Player[]
+  currentPlayerId: string
+  isHost: boolean
+  loading: boolean
+  onMove: (move: Move & { moment: string }) => Promise<boolean>
+  onSound: (sound: GameSound) => void
+  preview?: StopPrivate
+  onTv?: boolean
+}) {
+  const nick = (id: string) => (id === currentPlayerId ? 'Você' : players.find((p) => p.id === id)?.nick ?? 'Quem saiu')
+  const shared: Shared = { stop, players, meId: currentPlayerId, isHost, loading, onTv, onSound, nick, send: (move) => onMove({ ...move, moment: stop.moment }) }
+  const playing = stop.activePlayerIds.includes(currentPlayerId)
+  const halted = phase === 'stopCollect' || (phase === 'stopCheck' && stop.check?.theme === 0)
+  return (
+    <>
+      {phase === 'stopReady' && <Ready {...shared} />}
+      {(phase === 'stopWrite' || phase === 'stopCollect') && stop.letter && (playing
+        // A mesma tela nas duas fases: o que está escrito só sai dela depois de entregue.
+        ? <Write key={stop.round} {...shared} gameId={gameId} letter={stop.letter} expiresAt={expiresAt} writing={phase === 'stopWrite'} preview={preview} />
+        : <Watching {...shared} />)}
+      {phase === 'stopCheck' && stop.check && <Check {...shared} check={stop.check} />}
+      {phase === 'roundReveal' && stop.lastRound && <RoundScore key={stop.round} {...shared} last={stop.lastRound} />}
+      {halted && <Halt key={stop.round} line={stoppedLine(stop, nick)} onSound={onSound} />}
+    </>
+  )
+}
+
+function Ready({ stop, players, isHost, loading, send }: Shared) {
+  const host = players.find((p) => p.isHost)?.nick ?? 'O host'
+  return (
+    <div className="phase phase--fill stop-phase">
+      <h2 className="phase-title">Preparados?</h2>
+      <p className="phase-lead">Letra {stop.round} de {stop.totalRounds}. São {stop.themes.length} temas e {stop.timeSec} segundos.</p>
+      <ul className="stop-grid">
+        {stop.themes.map((theme) => <li key={theme} className="stop-card"><b>{theme}</b><i aria-hidden>{themeEmoji(theme)}</i></li>)}
+      </ul>
+      <ActionBar>
+        {isHost
+          ? <button type="button" className="cml-btn cml-btn--gold cml-btn--big" disabled={loading} onClick={() => send({ move: 'draw' })}>Sortear a letra</button>
+          : <p className="cml-bar-note">{host} vai sortear a letra</p>}
+      </ActionBar>
+    </div>
+  )
+}
+
+const SAVE_AFTER_MS = 1400
+/** Se a internet falhar na entrega, tenta de novo dentro do prazo. */
+const HAND_IN_TRIES = 4
+
+/** Guarda sem mexer nos botões da tela. Recusa do servidor (rodada que já passou) não adianta repetir. */
+async function deliver(gameId: string, body: string) {
+  const res = await fetch(`/api/games/${gameId}/stop`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }).catch(() => null)
+  return !!res && (res.ok || res.status === 400)
+}
+
+function Write({ stop, gameId, letter, expiresAt, writing, preview, players, onTv, loading, send, onSound, meId }: Shared & {
+  gameId: string; letter: string; expiresAt: number | null; writing: boolean; preview?: StopPrivate
+}) {
+  const saved = useMyStop(gameId, stop.round, preview)
+  const [draft, setDraft] = useState<Record<number, string>>({})
+  const fields = useRef<(HTMLInputElement | null)[]>([])
+  const answers = stop.themes.map((_, i) => draft[i] ?? saved?.[i] ?? '')
+  const { drawing, startsAt } = useDraw(writing ? expiresAt : null, stop.timeSec)
+  const body = JSON.stringify({ move: 'fill', moment: stop.moment, answers: answers.map(cleanText) })
+
+  // Vai guardando enquanto a pessoa escreve: recarregar a página não perde nada.
+  const typed = Object.keys(draft).length > 0
+  useEffect(() => {
+    if (!writing || !typed || preview) return
+    const t = setTimeout(() => deliver(gameId, body), SAVE_AFTER_MS)
+    return () => clearTimeout(t)
+  }, [writing, typed, preview, gameId, body])
+
+  // STOP: entrega o que está na tela. Só depois de saber o que já estava
+  // guardado, senão uma página recém-aberta entregaria tudo em branco.
+  const known = saved !== null
+  useEffect(() => {
+    if (writing || !known || preview) return
+    let tries = 0
+    let timer: ReturnType<typeof setTimeout>
+    const hand = async () => { tries += 1; if (!(await deliver(gameId, body)) && tries < HAND_IN_TRIES) timer = setTimeout(hand, 600) }
+    fields.current.forEach((f) => f?.blur())
+    hand()
+    return () => { tries = HAND_IN_TRIES; clearTimeout(timer) }
+  }, [writing, known, preview, gameId, body])
+
+  const onLand = useCallback(() => onSound('crava'), [onSound])
+  const missing = answers.filter((a) => !fitsLetter(a, letter)).length
+  const full = isFull(answers, letter)
+  /** Enter pula pro próximo que falta. Sem nenhum, fecha o teclado e mostra o STOP. */
+  function advance(from: number) {
+    const order = [...answers.keys()].map((i) => (from + 1 + i) % answers.length)
+    const next = order.find((i) => !fitsLetter(answers[i], letter))
+    if (next === undefined) fields.current[from]?.blur()
+    else fields.current[next]?.focus()
+  }
+  if (drawing && startsAt) {
+    return (
+      <div className="phase phase--fill stop-draw" role="status" aria-label="Sorteando a letra">
+        <p>A letra é</p><RollingLetter letter={letter} startsAt={startsAt} onLand={onLand} />
+      </div>
+    )
+  }
+  return (
+    <div className="phase phase--fill stop-phase">
+      <header className="stop-top">
+        <b className="stop-letter" aria-label={`Letra ${letter}`}>{letter}</b>
+        <div>{writing && expiresAt && <AnswerCountdownBar key={expiresAt} expiresAt={expiresAt} totalSec={stop.timeSec} />}</div>
+      </header>
+      <div className="stop-grid">
+        {stop.themes.map((theme, i) => {
+          const ok = fitsLetter(answers[i], letter)
+          const bad = !ok && answers[i].trim() !== ''
+          return (
+            <label key={theme} className={`stop-card is-field ${ok ? 'is-full' : ''} ${bad ? 'is-bad' : ''}`}>
+              <b>{theme}</b><i aria-hidden>{themeEmoji(theme)}</i>
+              <input
+                ref={(el) => { fields.current[i] = el }} value={answers[i]} maxLength={STOP_ANSWER_MAX} readOnly={!writing} placeholder={`${letter}...`}
+                autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint={missing > (ok ? 0 : 1) ? 'next' : 'done'} aria-invalid={bad}
+                onChange={(e) => setDraft((d) => ({ ...d, [i]: e.target.value }))}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); advance(i) } }}
+              />
+              {bad && <small>Tem que começar com {letter}</small>}
+            </label>
+          )
+        })}
+      </div>
+      {!onTv && <Progress stop={stop} players={players} meId={meId} />}
+      <ActionBar>
+        <button
+          type="button" className="stop-button" disabled={!full || !writing || loading}
+          onClick={() => { onSound('soco'); send({ move: 'stop', answers: answers.map(cleanText) }) }}
+        >
+          {full ? 'STOP!' : missing === 1 ? 'Falta 1' : `Faltam ${missing}`}
+        </button>
+      </ActionBar>
+    </div>
+  )
+}
+
+/** Quanto cada um já preencheu. */
+function Progress({ stop, players, meId }: Pick<Shared, 'stop' | 'players' | 'meId'>) {
+  const others = players.filter((p) => p.id !== meId && stop.activePlayerIds.includes(p.id))
+  return (
+    <ul className="stop-progress" aria-label="Quanto cada um já preencheu">
+      {others.map((p) => (
+        <li key={p.id}><Avatar nick={p.nick} color={p.color} size={38} shadow={false} disc /><span>{p.nick}</span><b>{stop.filled?.[p.id] ?? 0}/{stop.themes.length}</b></li>
+      ))}
+    </ul>
+  )
+}
+
+function Watching(props: Shared) {
+  return (
+    <div className="phase phase--fill stop-phase">
+      <header className="stop-top"><b className="stop-letter">{props.stop.letter}</b><h2 className="phase-title">A galera está escrevendo</h2></header>
+      {props.onTv ? <LookAtTv>Dá pra acompanhar quem está na frente.</LookAtTv> : <Progress {...props} />}
+    </div>
+  )
+}
+
+/** STOP! em cima de tudo. Some sozinho. */
+function Halt({ line, onSound }: { line: string; onSound: (sound: GameSound) => void }) {
+  useEffect(() => { onSound('patada') }, [onSound])
+  return <div className="stop-halt" role="status"><strong>STOP!</strong><p>{line}</p></div>
+}
+
+const GUARD_MS = 700
+/** Um tema por vez. Tocar numa resposta contesta. */
+function Check({ stop, check, players, meId, isHost, loading, send, onSound, nick }: Shared & { check: NonNullable<StopState['check']> }) {
+  const theme = stop.themes[check.theme]
+  const people = check.rows.length
+  const needed = strikesNeeded(people)
+  const last = check.theme + 1 >= stop.themes.length
+  const playing = stop.activePlayerIds.includes(meId)
+  // O segundo toque no mesmo botão cairia no tema seguinte.
+  const [settled, setSettled] = useState(-1)
+  useEffect(() => { const t = setTimeout(() => setSettled(check.theme), GUARD_MS); return () => clearTimeout(t) }, [check.theme])
+  const strikes = check.rows.reduce((n, r) => n + r.against.length, 0)
+  const before = useRef({ theme: check.theme, strikes })
+  useEffect(() => {
+    if (before.current.theme !== check.theme) onSound('carta')
+    else if (strikes > before.current.strikes) onSound('voto')
+    before.current = { theme: check.theme, strikes }
+  }, [check.theme, strikes, onSound])
+  const host = players.find((p) => p.isHost)?.nick ?? 'O host'
+  return (
+    <div className="phase phase--fill stop-phase">
+      <header className="stop-top">
+        <b className="stop-letter" aria-label={`Letra ${stop.letter}`}>{stop.letter}</b>
+        <div><p>Tema {check.theme + 1} de {stop.themes.length}</p><h2>{theme} <span aria-hidden>{themeEmoji(theme)}</span></h2></div>
+      </header>
+      {playing && <p className="phase-note">Achou roubada? Toque na resposta. {needed === 1 ? 'Um voto derruba.' : `Com ${needed} votos ela cai.`}</p>}
+      <ul className="stop-grid" key={check.theme}>
+        {check.rows.map((row) => {
+          const player = players.find((p) => p.id === row.playerId)
+          const mine = row.against.includes(meId)
+          const open = playing && row.playerId !== meId && (row.out === null || row.out === 'contestada')
+          const note = row.out === 'letra' ? 'Letra errada' : row.out === 'contestada' ? 'A galera derrubou'
+            : row.against.length > 0 ? `${row.against.length} de ${needed} contra` : row.points === 5 ? 'Repetida' : ''
+          const body = (
+            <>
+              <span className="stop-who">{player && <Avatar nick={player.nick} color={player.color} size={34} shadow={false} disc />}<span>{nick(row.playerId)}</span><em>{row.points}</em></span>
+              <strong>{row.text || 'Em branco'}</strong><small>{note}</small>
+            </>
+          )
+          const look = `stop-answer ${row.out ? 'is-out' : ''} ${row.out === 'vazia' ? 'is-blank' : ''} ${mine ? 'is-mine' : ''}`
+          return (
+            <li key={row.playerId}>
+              {open
+                ? <button type="button" className={look} aria-pressed={mine} disabled={loading} onClick={() => send({ move: 'strike', target: row.playerId, on: !mine })}>{body}</button>
+                : <div className={look}>{body}</div>}
+            </li>
+          )
+        })}
+      </ul>
+      <ActionBar>
+        {isHost
+          ? <button type="button" className="cml-btn cml-btn--gold cml-btn--big" disabled={loading || settled !== check.theme} onClick={() => send({ move: 'nextTheme' })}>{last ? 'Ver o placar' : 'Próximo tema'}</button>
+          : <p className="cml-bar-note">{host} passa pro próximo tema</p>}
+      </ActionBar>
+    </div>
+  )
+}
+
+function RoundScore({ stop, players, last, isHost, loading, send, onSound, nick }: Shared & { last: NonNullable<StopState['lastRound']> }) {
+  const final = stop.round >= stop.totalRounds
+  const host = players.find((p) => p.isHost)?.nick ?? 'O host'
+  return (
+    <div className="phase phase--fill stop-phase">
+      <header className="stop-top">
+        <b className="stop-letter" aria-label={`Letra ${last.letter}`}>{last.letter}</b>
+        <div><p>Letra {stop.round} de {stop.totalRounds}</p><h2>{final ? 'Placar final' : 'Placar parcial'}</h2></div>
+      </header>
+      <StopScoreboard stop={stop} points={last.points} players={players} nick={nick} onSound={onSound} />
+      <ActionBar>
+        {isHost
+          ? <button type="button" className="cml-btn cml-btn--gold cml-btn--big" disabled={loading} onClick={() => send({ move: 'next' })}>{final ? 'Ver quem ganhou' : 'Próxima letra'}</button>
+          : <p className="cml-bar-note">{final ? `${host} vai mostrar quem ganhou` : `${host} vai chamar a próxima letra`}</p>}
+      </ActionBar>
+    </div>
+  )
+}

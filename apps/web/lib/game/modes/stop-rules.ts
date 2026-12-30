@@ -15,16 +15,20 @@ export const STOP_COLLECT_MS = 4000
 /** Sem as letras que ninguém consegue preencher (H, K, Q, W, X, Y, Z). */
 export const STOP_LETTERS = [...'ABCDEFGIJLMNOPRSTUV']
 
-export const STOP_THEMES = [
-  'Nome', 'Comida', 'Lugar', 'Animal', 'Filme ou série', 'Famoso', 'Desculpa pra faltar', 'Motivo de briga',
-  'Tem na mochila', 'Presente ruim', 'Profissão', 'Coisa de vó', 'Coisa que fede', 'Dá pra gritar na rua',
-  'Música ou cantor', 'Marca', 'Esporte', 'Tem no banheiro', 'Motivo de demissão', 'Pior nome de filho',
-  'Fruta ou legume', 'Superpoder inútil', 'Motivo pra terminar', 'Vilão',
-] as const
+/** Os temas sugeridos, na ordem em que aparecem. Os oito primeiros já vêm escolhidos. */
+const THEME_EMOJI: Record<string, string> = {
+  Nome: '👋', Comida: '🍔', Lugar: '🌎', Animal: '🐊', 'Filme ou série': '🎬', Famoso: '🕶️', 'Desculpa pra faltar': '🤒', 'Motivo de briga': '🥊',
+  'Tem na mochila': '🎒', 'Presente ruim': '🎁', Profissão: '👷', 'Coisa de vó': '👵', 'Coisa que fede': '🤢', 'Dá pra gritar na rua': '📢',
+  'Música ou cantor': '🎤', Marca: '🏷️', Esporte: '⚽', 'Tem no banheiro': '🚿', 'Motivo de demissão': '📦', 'Pior nome de filho': '👶',
+  'Fruta ou legume': '🍉', 'Superpoder inútil': '🦸', 'Motivo pra terminar': '💔', Vilão: '😈',
+}
+export const STOP_THEMES = Object.keys(THEME_EMOJI)
+export const themeEmoji = (theme: string) => THEME_EMOJI[theme] ?? '✏️'
 export const STOP_DEFAULT_THEMES: string[] = STOP_THEMES.slice(0, 8)
 
 export const cleanText = (text: string) => text.replace(/\s+/g, ' ').trim()
-const keyOf = (text: string) => slugId(text) || text.toLowerCase()
+/** Dois temas são o mesmo se só mudam acento, maiúscula ou espaço. */
+export const keyOf = (text: string) => slugId(text) || text.toLowerCase()
 
 /** Os temas que valem: limpos, sem repetir, até dez. Faltando, completa com os do jogo. */
 export function themesFrom(value: unknown): string[] {

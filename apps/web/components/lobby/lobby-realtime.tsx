@@ -25,6 +25,8 @@ import { modesMeta, type ModeMeta } from '@/lib/game/modes/meta'
 import type { WinRuleId } from '@/lib/game/types'
 import { DEFAULT_ROUNDS, DEFAULT_TIME, FIADA_ROUNDS } from '@/lib/game/modes/conversa-fiada-rules'
 import { defaultJudge, type GuessRule, type JudgeRule } from '@/lib/game/modes/pistas-rules'
+import { STOP_DEFAULT_THEMES, STOP_ROUNDS, STOP_TIMES, themesFrom } from '@/lib/game/modes/stop-rules'
+import { StopThemesSheet } from './stop-themes'
 import { RANK_STYLES, rankStyleOf, type RankStyle } from '@/lib/game/modes/ranking-maluco-rules'
 import { lengthFor, lengthOptions, roundsFor, type MedidaLength, MEDIDA_STYLES, styleOf, type MedidaStyle } from '@/lib/game/modes/na-medida-rules'
 import { CircleCheckBig, TriangleAlert, Wifi, MapPin, Volume2, Clock, HelpCircle, Flag, BookOpen, Flame, MessageCircle, Scale, Layers, Pencil } from 'lucide-react'
@@ -47,7 +49,7 @@ const WIN_RULES: { id: WinRuleId; name: string; desc: string }[] = [
   { id: 'TIE_NO_ELIMINATION',              name: 'Empate',         desc: 'Empate na votação → ninguém sai, revota.' },
 ]
 
-type PickerKey = 'mode' | 'face' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'endRule' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'sound' | 'answerTime' | 'qsmScoring' | 'oncaReader' | 'oncaDeck' | 'oncaGoal' | 'pistasGuess' | 'pistasJudge' | 'pistasPowers' | 'pistasGoal' | 'fiadaRounds' | 'medidaStyle' | 'medidaLength' | 'rankStyle' | 'rankLength' | null
+type PickerKey = 'mode' | 'face' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'endRule' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'sound' | 'answerTime' | 'qsmScoring' | 'oncaReader' | 'oncaDeck' | 'oncaGoal' | 'pistasGuess' | 'pistasJudge' | 'pistasPowers' | 'pistasGoal' | 'fiadaRounds' | 'medidaStyle' | 'medidaLength' | 'stopThemes' | 'stopRounds' | 'stopTime' | 'rankStyle' | 'rankLength' | null
 
 const SCORING_MODES = [
   { id: 'mamao', name: 'Mamão com açúcar', desc: '2 de 3 respostas iguais = 5 pts. As 3 iguais = 10 pts.' },
@@ -430,6 +432,10 @@ export function LobbyRealtime({
   // ranking-maluco
   const [rankStyle, setRankStyle] = useState<RankStyle>(rankStyleOf(cfg.rankStyle))
   const [rankLength, setRankLength] = useState<MedidaLength | null>((cfg.rankLength as MedidaLength | null) ?? null)
+  // stop
+  const [stopThemes, setStopThemes] = useState<string[]>(() => themesFrom(cfg.stopThemes))
+  const [stopRounds, setStopRounds] = useState<number>(STOP_ROUNDS.find((n) => n === cfg.stopRounds) ?? 5)
+  const [stopTimeSec, setStopTimeSec] = useState<number>(STOP_TIMES.find((n) => n === cfg.stopTimeSec) ?? 90)
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({})
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
@@ -482,6 +488,9 @@ export function LobbyRealtime({
     if (d.medidaLength === 'uma' || d.medidaLength === 'duas' || d.medidaLength === 'oito' || d.medidaLength === null) setMedidaLength(d.medidaLength)
     if (typeof d.rankStyle === 'string') setRankStyle(rankStyleOf(d.rankStyle))
     if (d.rankLength === 'uma' || d.rankLength === 'duas' || d.rankLength === 'oito' || d.rankLength === null) setRankLength(d.rankLength)
+    if (Array.isArray(d.stopThemes)) setStopThemes(themesFrom(d.stopThemes))
+    if (typeof d.stopRounds === 'number') setStopRounds(d.stopRounds)
+    if (typeof d.stopTimeSec === 'number') setStopTimeSec(d.stopTimeSec)
     // customFieldValues (palavra/dica/termos custom) NUNCA vem nesse evento —
     // é o conteúdo secreto do modo hostCustom, filtrado no servidor antes de
     // publicar (ver §5 do CLAUDE.md). Cada jogador só vê o próprio quando o
@@ -682,6 +691,9 @@ export function LobbyRealtime({
     setMedidaLength(null)
     setRankStyle('misto')
     setRankLength(null)
+    setStopThemes(STOP_DEFAULT_THEMES)
+    setStopRounds(5)
+    setStopTimeSec(90)
     const firstSupported = WIN_RULES.find((r) => mode.supportedWinRules.includes(r.id))
     if (firstSupported) setWinRule(firstSupported.id)
   }
@@ -711,6 +723,7 @@ export function LobbyRealtime({
   const isMedida = selectedMode.id === 'na-medida'
   const length = lengthFor(medidaLength, players.length)
   const isRank = selectedMode.id === 'ranking-maluco'
+  const isStop = selectedMode.id === 'stop'
   const rankLap = lengthFor(rankLength, players.length)
   const judge = pistasJudge ?? defaultJudge(sessionMode)
   const specificListValid =
@@ -756,6 +769,7 @@ export function LobbyRealtime({
       if (isPistas) { body.pistasGuess = pistasGuess; body.pistasJudge = judge; body.pistasPowers = pistasPowers; body.pistasGoal = pistasGoal }
       if (isFiada) body.rounds = fiadaRounds
       if (isMedida) { body.medidaStyle = medidaStyle; body.medidaLength = length }
+      if (isStop) { body.stopThemes = stopThemes; body.stopRounds = stopRounds; body.stopTimeSec = stopTimeSec }
       if (isRank) { body.rankStyle = rankStyle; body.rankLength = rankLap }
       if (usesImpostors) { body.impostorCount = impostorCount; body.rounds = rounds }
       if (selectedMode.supportedWinRules.length > 0) body.winRule = winRule
@@ -816,12 +830,19 @@ export function LobbyRealtime({
       { picker: 'pistasGoal', icon: Flag, label: 'Tabuleiro', value: `${pistasGoal} casas`, short: `${pistasGoal} casas` },
     )
   }
-  if (!selectedMode.teamsConfig && !isOnca && !isPistas && !isFiada && !isMedida && !isRank) settings.push({ picker: 'content', icon: LinkIcon, label: 'Conteúdo', value: contentLabel, short: contentSource === 'library' && contentGranularity === 'random' ? '' : isWhoAmI ? 'vocês escrevem os personagens' : contentSource === 'library' ? `lista “${contentLabel}”` : 'o host escreve' })
+  if (!selectedMode.teamsConfig && !isOnca && !isPistas && !isFiada && !isMedida && !isRank && !isStop) settings.push({ picker: 'content', icon: LinkIcon, label: 'Conteúdo', value: contentLabel, short: contentSource === 'library' && contentGranularity === 'random' ? '' : isWhoAmI ? 'vocês escrevem os personagens' : contentSource === 'library' ? `lista “${contentLabel}”` : 'o host escreve' })
   if (isFiada) settings.push({ picker: 'fiadaRounds', icon: Repeat2, label: 'Palavras', value: `${fiadaRounds}`, short: `${fiadaRounds} palavras` })
   if (isMedida) {
     const { name } = MEDIDA_LENGTHS[length]
     settings.push({ picker: 'medidaStyle', icon: Gauge, label: 'Jeito', value: MEDIDA_STYLES[medidaStyle].name, short: MEDIDA_STYLES[medidaStyle].name })
     settings.push({ picker: 'medidaLength', icon: Repeat2, label: 'Tamanho', value: name, short: length === 'oito' ? name : `${name.toLowerCase()}, ${roundsFor(length, players.length)} rodadas` })
+  }
+  if (isStop) {
+    settings.push(
+      { picker: 'stopThemes', icon: Pencil, label: 'Temas', value: `${stopThemes.length}`, short: `${stopThemes.length} temas` },
+      { picker: 'stopRounds', icon: Repeat2, label: 'Letras', value: `${stopRounds}`, short: `${stopRounds} letras` },
+      { picker: 'stopTime', icon: Clock, label: 'Tempo por letra', value: `${stopTimeSec} s`, short: `${stopTimeSec} segundos cada` },
+    )
   }
   if (isRank) {
     const { name } = RANK_LENGTHS[rankLap]
@@ -854,7 +875,7 @@ export function LobbyRealtime({
       selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer, top10EndRule,
       teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
       oncaReaderId, oncaAdult, oncaGoal,
-      pistasGuess, pistasJudge, pistasPowers, pistasGoal, medidaStyle, medidaLength, rankStyle, rankLength, summary,
+      pistasGuess, pistasJudge, pistasPowers, pistasGoal, medidaStyle, medidaLength, rankStyle, rankLength, stopThemes, stopRounds, stopTimeSec, summary,
     }
     const t = setTimeout(() => {
       fetch(`/api/rooms/${roomCode}/lobby-config`, {
@@ -869,7 +890,7 @@ export function LobbyRealtime({
     selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer, top10EndRule,
     teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
     oncaReaderId, oncaAdult, oncaGoal,
-    pistasGuess, pistasJudge, pistasPowers, pistasGoal, medidaStyle, medidaLength, rankStyle, rankLength, summary,
+    pistasGuess, pistasJudge, pistasPowers, pistasGoal, medidaStyle, medidaLength, rankStyle, rankLength, stopThemes, stopRounds, stopTimeSec, summary,
   ])
   // Campeão da sala: quem mais venceu (empate mostra a coroa nos dois).
   const maxWins = Math.max(0, ...players.map((p) => stats[p.id]?.wins ?? 0))
@@ -1623,6 +1644,27 @@ export function LobbyRealtime({
                 />
               )
             })}
+          </div>
+        </Sheet>
+      )}
+
+      {/* ── Stop ── */}
+      {isStop && <StopThemesSheet open={picker === 'stopThemes'} onClose={() => setPicker(null)} themes={stopThemes} onChange={setStopThemes} />}
+      {isStop && (
+        <Sheet open={picker === 'stopRounds'} onClose={() => setPicker(null)} title="Letras">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {STOP_ROUNDS.map((n) => (
+              <PickerRow key={n} name={`${n} letras`} desc={n === 3 ? 'Partida rápida.' : n === 5 ? 'O padrão.' : 'Partida longa.'} on={stopRounds === n} onClick={() => { setStopRounds(n); setPicker(null) }} />
+            ))}
+          </div>
+        </Sheet>
+      )}
+      {isStop && (
+        <Sheet open={picker === 'stopTime'} onClose={() => setPicker(null)} title="Tempo por letra">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {STOP_TIMES.map((n) => (
+              <PickerRow key={n} name={`${n} segundos`} desc={n === 60 ? 'Só pra quem é rápido.' : n === 90 ? 'O padrão.' : 'Bom pra muitos temas.'} on={stopTimeSec === n} onClick={() => { setStopTimeSec(n); setPicker(null) }} />
+            ))}
           </div>
         </Sheet>
       )}

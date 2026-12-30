@@ -35,7 +35,7 @@ interface StopSnap {
   stopAnswers: StopAnswers
   /** Quem já entregou a versão final depois do STOP. */
   stopHanded: string[]
-  /** Quem gritou. null = acabou o tempo, ou o host fechou. */
+  /** Quem gritou. null = acabou o tempo. */
   stopBy: string | null
   stopTheme: number
   stopStrikes: StopStrikes
@@ -46,7 +46,8 @@ interface StopSnap {
 }
 
 type Phase = 'stopReady' | 'stopWrite' | 'stopCollect' | 'stopCheck' | 'roundReveal' | 'reveal'
-export type StopResult = { phaseChanged: Phase | null }
+/** `quiet`: nada mudou pra quem está na sala, então não precisa avisar ninguém. */
+export type StopResult = { phaseChanged: Phase | null; quiet?: boolean }
 type Helpers = ModeRuntimeHelpers & { gameId: string }
 
 /** O que só esta pessoa pode ver. */
@@ -55,6 +56,7 @@ export interface StopPrivate {
 }
 
 const read = (snap: Record<string, unknown>) => snap as unknown as StopSnap
+const filledBy = (answers: StopAnswers, id: string) => (answers[id] ?? []).filter(Boolean).length
 const NOTHING: StopResult = { phaseChanged: null }
 const letterOf = (snap: StopSnap) => snap.stopLetters[snap.stopRound - 1]
 
@@ -109,7 +111,7 @@ async function closeRound(ctx: Helpers, snap: StopSnap): Promise<StopResult> {
   return go(ctx, 'roundReveal', { stopScores: scores, stopShouts: shouts, stopHistory: [...snap.stopHistory, { letter: letterOf(snap), points }] })
 }
 
-const HOST_MOVES: Record<string, Phase> = { draw: 'stopReady', close: 'stopWrite', nextTheme: 'stopCheck', next: 'roundReveal' }
+const HOST_MOVES: Record<string, Phase> = { draw: 'stopReady', nextTheme: 'stopCheck', next: 'roundReveal' }
 
 function answersFrom(value: unknown, snap: StopSnap): string[] {
   const list = Array.isArray(value) ? value : []
@@ -127,7 +129,6 @@ async function playStop(ctx: ModeActionContext): Promise<StopResult> {
     await assertHost(ctx)
     if (!fresh || ctx.phase !== HOST_MOVES[move]) return NOTHING
     if (move === 'draw') return startWriting(ctx, snap)
-    if (move === 'close') return halt(ctx, null)
     if (move === 'next') return snap.stopRound >= snap.stopRounds ? finish(ctx) : go(ctx, 'stopReady', freshRound(snap.stopRound + 1))
     if (snap.stopTheme + 1 >= snap.stopThemes.length) return closeRound(ctx, snap)
     await ctx.updateSnap({ stopTheme: snap.stopTheme + 1 })
@@ -145,7 +146,10 @@ async function playStop(ctx: ModeActionContext): Promise<StopResult> {
     const mine = answersFrom(ctx.args.answers, snap)
     const answers = { ...snap.stopAnswers, [ctx.playerId]: mine }
     if (writing) {
-      if (move === 'fill') { await ctx.updateSnap({ stopAnswers: answers }); return NOTHING }
+      if (move === 'fill') {
+        await ctx.updateSnap({ stopAnswers: answers })
+        return { phaseChanged: null, quiet: filledBy(answers, ctx.playerId) === filledBy(snap.stopAnswers, ctx.playerId) }
+      }
       if (Date.now() < (snap.stopStartsAt ?? 0)) throw new Error('Calma, a letra ainda está saindo')
       if (!isFull(mine, letterOf(snap))) throw new Error('Preencha todos os temas com a letra')
       return activeIds(snap).length === 1
@@ -227,9 +231,8 @@ function publicState({ snap: raw, phase }: ModePublicStateContext) {
       scores: snap.stopScores,
       /** Só depois do sorteio: antes, ninguém pode adiantar. */
       letter: phase === 'stopReady' ? null : letterOf(snap),
-      startsAt: writing ? snap.stopStartsAt : null,
       /** Quantos temas cada um já preencheu. Nunca o texto. */
-      filled: writing ? Object.fromEntries(activeIds(snap).map((id) => [id, (snap.stopAnswers[id] ?? []).filter(Boolean).length])) : null,
+      filled: writing ? Object.fromEntries(activeIds(snap).map((id) => [id, filledBy(snap.stopAnswers, id)])) : null,
       stoppedBy: phase === 'stopReady' || phase === 'stopWrite' ? null : snap.stopBy,
       check: rows && { theme: snap.stopTheme, rows },
       lastRound: phase === 'roundReveal' ? snap.stopHistory.at(-1) ?? null : null,

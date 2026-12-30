@@ -321,7 +321,7 @@ describe('LobbyRealtime', () => {
   it('convidado espia outro jogo e volta pro escolhido', async () => {
     renderLobby(false)
     expect(screen.getByText('Ana escolheu')).toBeInTheDocument()
-    expect(games().getAllByRole('button')).toHaveLength(11)
+    expect(games().getAllByRole('button')).toHaveLength(12)
     expect(screen.queryByRole('button', { name: 'Voltar pro escolhido' })).not.toBeInTheDocument()
 
     await userEvent.click(games().getByRole('button', { name: 'Bronexão' }))
@@ -447,6 +447,34 @@ describe('LobbyRealtime', () => {
       await waitFor(() => {
         const call = vi.mocked(fetch).mock.calls.find((c) => c[0] === '/api/rooms/AB12/start')
         expect(JSON.parse(String(call![1]!.body))).toMatchObject({ modeId: 'ranking-maluco', rankStyle: 'escritas', rankLength: 'uma' })
+      })
+    })
+  })
+
+  describe('opções do Stop', () => {
+    const body = (url: string) => JSON.parse(String(vi.mocked(fetch).mock.calls.findLast((c) => c[0] === url)![1]!.body))
+    it('o host tira, escreve e soma temas, e isso vai pro servidor', async () => {
+      render(
+        <LobbyRealtime
+          roomCode="AB12" initialPlayers={Array.from({ length: 3 }, (_, i) => ({ id: `p${i + 1}`, nick: `P${i + 1}`, color: '#111', isHost: i === 0, connected: true }))}
+          initialStats={{}} currentPlayerId="p1" currentNick="x" isHost initialModeId="stop" initialConfig={{ stopRounds: 3 }}
+        />,
+      )
+      await userEvent.click(screen.getByRole('button', { name: /^Temas/ }))
+      const sheet = within(screen.getByText('Usar 8 temas').closest<HTMLElement>('[role=dialog]')!)
+      await userEvent.click(sheet.getByRole('button', { name: 'Lugar' }))
+      await userEvent.type(sheet.getByLabelText('Escreva um tema seu'), 'comida{Enter}')
+      expect(sheet.getByRole('status')).toHaveTextContent('já está na lista')
+      await userEvent.clear(sheet.getByLabelText('Escreva um tema seu'))
+      await userEvent.type(sheet.getByLabelText('Escreva um tema seu'), 'Coisa azul{Enter}')
+      expect(sheet.getByRole('button', { name: 'Coisa azul' })).toHaveAttribute('aria-pressed', 'true')
+      await userEvent.click(sheet.getByText('Usar 8 temas'))
+      await userEvent.click(screen.getByText('Começar com 3'))
+      await waitFor(() => {
+        const sent = body('/api/rooms/AB12/start')
+        expect(sent).toMatchObject({ modeId: 'stop', stopRounds: 3, stopTimeSec: 90 })
+        expect(sent.stopThemes).toContain('Coisa azul')
+        expect(sent.stopThemes).not.toContain('Lugar')
       })
     })
   })

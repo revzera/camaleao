@@ -10,6 +10,7 @@ import type { PistasPrivate, PistasResult } from '../modes/pistas'
 import type { FiadaPrivate } from '../modes/conversa-fiada'
 import type { MedidaPrivate, MedidaResult } from '../modes/na-medida'
 import type { RankPrivate, RankResult } from '../modes/ranking-maluco'
+import type { StopPrivate, StopResult } from '../modes/stop'
 import type { SetupContext, ShownContent, WinRuleId, ContentSourceType, RoleAssignment, ModeRuntimeHelpers, GameResult } from '../types'
 
 const j = (v: unknown) => v as unknown as Prisma.InputJsonValue
@@ -280,6 +281,10 @@ export interface GameConfig {
   // ranking-maluco
   rankStyle?: string
   rankLength?: string
+  // stop
+  stopThemes?: string[]
+  stopRounds?: number
+  stopTimeSec?: number
 }
 
 // ─── Start ────────────────────────────────────────────────────────────────────
@@ -936,6 +941,8 @@ const deadlineOfPhase: Record<string, string> = {
   cardVoting: 'turnExpiresAt',
   clueMarked: 'turnExpiresAt',
   clueContest: 'turnExpiresAt',
+  stopWrite: 'turnExpiresAt',
+  stopCollect: 'turnExpiresAt',
 }
 
 function isExpired(phase: string, snap: Record<string, unknown>): boolean {
@@ -1015,7 +1022,7 @@ export function submitTeamAnswer(gameId: string, playerId: string, value: string
 /** Em que passo da revelação a partida está (rodada e carta), seja qual for o modo. */
 function revealKeyOf(game: { phase: string; configSnap: unknown }): string {
   const s = game.configSnap as Record<string, unknown>
-  const round = s.qsmCurrentRoundIndex ?? s.currentRoundIndex ?? s.oncaRoundIndex ?? s.fiadaRoundIndex ?? s.medidaRound ?? s.rankRound ?? 0
+  const round = s.qsmCurrentRoundIndex ?? s.currentRoundIndex ?? s.oncaRoundIndex ?? s.fiadaRoundIndex ?? s.medidaRound ?? s.rankRound ?? s.stopRound ?? 0
   return `${game.phase}:${round}:${s.qsmRevealStep ?? s.revealStep ?? 0}`
 }
 
@@ -1077,6 +1084,15 @@ export function getMyMedida(gameId: string, playerId: string) {
 /** Todas as jogadas do Ranking Maluco: `move` diz qual (ver modes/ranking-maluco.ts). */
 export function playRank(gameId: string, playerId: string, args: { move: string; moment: string } & Record<string, unknown>) {
   return dispatchAction<RankResult>(gameId, playerId, 'playRank', args)
+}
+
+/** Todas as jogadas do Stop: `move` diz qual (ver modes/stop.ts). */
+export function playStop(gameId: string, playerId: string, args: { move: string; moment: string } & Record<string, unknown>) {
+  return dispatchAction<StopResult>(gameId, playerId, 'playStop', args)
+}
+
+export function getMyStop(gameId: string, playerId: string) {
+  return readModeState<StopPrivate>(gameId, playerId, 'getMyStop')
 }
 
 export function getMyRank(gameId: string, playerId: string) {

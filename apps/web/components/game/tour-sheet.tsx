@@ -22,7 +22,7 @@ type ArtKind =
   | 'word' | 'pickdef' | 'fooled' | 'knew'
   | 'clue' | 'picks' | 'judges' | 'powers' | 'houses'
   | 'cover' | 'heads' | 'split' | 'names' | 'mine' | 'turns' | 'chat' | 'types' | 'points' | 'give' | 'openone'
-  | 'five' | 'guessorder' | 'write' | 'exact'
+  | 'five' | 'guessorder' | 'write' | 'exact' | 'letter' | 'stopshout'
   | 'ruler' | 'example' | 'near' | 'average'
   | 'list' | 'claim' | 'doubt' | 'lives' | 'guess' | 'coins' | 'bet' | 'forehead' | 'methods' | 'notes' | 'podium' | 'halves' | 'crown'
 
@@ -70,6 +70,8 @@ function StepArt({ kind, modeId }: { kind: ArtKind; modeId: string }) {
     case 'powers': return <>{card('Congela')}{card('Dobro', true)}{card('Chute extra')}</>
     case 'houses': return <>{card(<><small>1 pista</small>+9</>)}{card(<><small>5 pistas</small>+5</>, true)}{head(LEO, 84)}</>
     case 'five': return <>{head(LEO, 96)}{says('Pelo que Léo compraria briga?')}</>
+    case 'letter': return <>{card('M', true)}{card(<><small>Animal</small>Macaco</>)}{card(<><small>Comida</small>Milho</>)}</>
+    case 'stopshout': return card('STOP!', true)
     case 'guessorder': return <>{card(<><small>1º</small>Pizza</>, true)}{card(<><small>2º</small>Fila</>)}{card(<><small>3º</small>Janela</>)}</>
     case 'write': return <>{head(BIA)}{says('Mexerem no som')}{head(ANA)}</>
     case 'exact': return <>{card(<><small>Uma certa</small>+1</>)}{card(<><small>As cinco</small>+7</>, true)}</>
@@ -175,6 +177,16 @@ export const MODE_TOURS: Record<string, ModeTour> = {
       { title: 'Quão bom é isso?', body: 'O Medidor conta uma situação daquele nível. No meio? "Comer pizza de ontem": nem ruim, nem um sonho.', art: 'example' },
       { title: 'Pare o ponteiro', body: 'Os outros arrastam o ponteiro e confirmam. Dá pra mudar até fechar. Quanto mais perto, mais pontos.', art: 'near' },
       { title: 'Ser claro compensa', body: 'O Medidor ganha a média da galera. Todo mundo passa pela vez, e quem somar mais ganha.', art: 'average' },
+    ],
+  },
+  stop: {
+    modeId: 'stop',
+    modeName: 'Stop',
+    steps: [
+      { title: 'Uma letra, vários temas', body: 'A letra é sorteada, e cada tema pede uma palavra que comece com ela. Todo mundo escreve ao mesmo tempo.', art: 'letter' },
+      { title: 'Acabou? Grite STOP', body: 'O botão libera quando você preenche tudo. Aí todo mundo para na hora, com o que tiver escrito.', art: 'stopshout' },
+      { title: 'Confiram juntos', body: 'Os temas aparecem um por vez. Achou roubada? Toque na resposta. Se mais da metade dos outros concordar, ela cai.', art: 'write' },
+      { title: 'Seja diferente', body: 'Resposta que só você deu vale 10, repetida vale 5. Os pontos somam a cada letra.', art: 'exact' },
     ],
   },
   'ranking-maluco': {

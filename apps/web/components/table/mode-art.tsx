@@ -142,6 +142,15 @@ const ART: Record<string, ReactNode> = {
     </>
   ),
   // Macaco doido em cima do pódio.
+  stop: (
+    <>
+      <path d="M66 222V164H134V222Z" fill={LINE} strokeWidth="6" />
+      <path d="M58 98V42C58 28 78 28 78 42V20C78 5 99 5 99 20V14C99 -1 120 -1 120 14V24C120 11 141 11 141 24V88L152 76C164 64 180 76 170 92L142 146C134 162 122 170 104 170H94C70 170 58 154 58 132Z" fill={LINE} />
+      <path d="M78 42V82M99 20V80M120 24V82" fill="none" strokeWidth="5" />
+      {eye(88, 108, 13, 0)}{eye(122, 108, 13, 0)}
+      <path d="M90 142C100 134 112 134 122 142" fill="none" strokeWidth="6" />
+    </>
+  ),
   'ranking-maluco': (
     <>
       <path d="M-8 222V178H56V152H144V194H208V222Z" fill={LINE} strokeWidth="6" />
