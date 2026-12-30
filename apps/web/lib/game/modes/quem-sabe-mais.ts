@@ -18,13 +18,6 @@ export const PLACEMENT_COINS = [5, 3, 1]
 // undefined ao rodar getPublicGameState numa partida deste modo). Nomes com prefixo
 // evitam a colisão de vez, sem precisar tocar no bloco do who-knows-you.
 
-function rotateArray<T>(arr: T[], startIndex: number): T[] {
-  const n = arr.length
-  if (n === 0) return arr
-  const s = ((startIndex % n) + n) % n
-  return [...arr.slice(s), ...arr.slice(0, s)]
-}
-
 interface RoundPlayerResult {
   playerId: string
   guess: number | null
@@ -112,9 +105,8 @@ export function rankRoundClosestFarthest(
 }
 
 /** Fecha a rodada corrente (guessing ou, na última rodada, depois de betting):
- * calcula ranking/moedas, atualiza qsmPlayerCoins e abre a revelação
- * encenada (jogador a jogador), mas mantém o resultado oculto até
- * `qsmRevealStep` avançar. */
+ * calcula ranking/moedas, atualiza qsmPlayerCoins e abre tudo de uma vez. Quem
+ * faz o suspense, palpite por palpite, é a tela (ver quem-sabe-timing.ts). */
 function closeRound(
   snap: Record<string, unknown>,
   question: QuemSabeMaisQuestion,
@@ -149,13 +141,8 @@ function closeRound(
     ...(resolvedBets ? { bets: resolvedBets } : {}),
   }
 
-  const qsmRevealStartIndex = (snap.qsmRevealStartIndex as number) ?? 0
-  const qsmRevealOrder = rotateArray(activePlayerIds, qsmRevealStartIndex)
+  const qsmRevealOrder = activePlayerIds
 
-  // IMPORTANTE: `roundResult` (que carrega a resposta certa) só entra em
-  // `qsmRoundHistory` depois que a revelação inteira desta rodada terminar
-  // (ver advanceReveal) — nunca aqui, senão a resposta vazaria via
-  // getPublicGameState antes da hora, mesmo estando "oculta" em qsmCurrentRoundResult.
   return {
     ...snap,
     qsmPlayerCoins,
@@ -163,7 +150,7 @@ function closeRound(
     qsmPendingBets: {},
     qsmCurrentRoundResult: roundResult,
     qsmRevealOrder,
-    qsmRevealStep: 0,
+    qsmRevealStep: qsmRevealOrder.length,
     qsmCurrentAnswer: null,
   }
 }
@@ -311,8 +298,7 @@ async function skipPendingAnswers(ctx: ModeActionContext): Promise<{ phaseChange
   throw new Error('Não há nada pendente para pular')
 }
 
-/** Host avança a revelação encenada, um jogador por vez. Ao esgotar: se há
- * próxima rodada, phase volta pra 'answering' (com o novo `qsmCurrentAnswer`
+/** Host sai do resultado da rodada. Se há próxima, phase volta pra 'answering' (com o novo `qsmCurrentAnswer`
  * armado); senão, encerra a partida via finalizeReveal(). */
 async function advanceReveal(ctx: ModeActionContext): Promise<{ phaseChanged: 'roundReveal' | 'answering' | 'reveal' | null }> {
   if (ctx.phase !== 'roundReveal') throw new Error('Não é fase de revelação')
@@ -320,8 +306,9 @@ async function advanceReveal(ctx: ModeActionContext): Promise<{ phaseChanged: 'r
   const qsmRevealOrder = (snap.qsmRevealOrder as string[] | null) ?? []
   const qsmRevealStep = (snap.qsmRevealStep as number) ?? 0
 
+  // Partida que já estava no meio da revelação antiga, de um em um: abre o resto.
   if (qsmRevealStep < qsmRevealOrder.length) {
-    await ctx.updateSnap({ qsmRevealStep: qsmRevealStep + 1 })
+    await ctx.updateSnap({ qsmRevealStep: qsmRevealOrder.length })
     return { phaseChanged: null }
   }
 
@@ -334,11 +321,9 @@ async function advanceReveal(ctx: ModeActionContext): Promise<{ phaseChanged: 'r
 
   const qsmCurrentRoundIndex = ((snap.qsmCurrentRoundIndex as number) ?? 0) + 1
   const qsmRoundCount = (snap.qsmRoundCount as number) ?? 0
-  const qsmRevealStartIndex = qsmRevealOrder.length > 0 ? (((snap.qsmRevealStartIndex as number) ?? 0) + 1) % qsmRevealOrder.length : 0
 
   const nextSnapPatch: Record<string, unknown> = {
     qsmCurrentRoundIndex,
-    qsmRevealStartIndex,
     qsmCurrentRoundResult: null,
     qsmRevealOrder: null,
     qsmRevealStep: 0,
@@ -467,7 +452,6 @@ export const quemSabeMaisMode: GameMode = {
         qsmRoundHistory: [],
         qsmPendingBets: {},
         qsmDepartedPlayerIds: [],
-        qsmRevealStartIndex: 0,
         qsmRevealOrder: null,
         qsmRevealStep: 0,
         qsmCurrentRoundResult: null,

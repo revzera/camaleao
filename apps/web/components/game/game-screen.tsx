@@ -366,6 +366,9 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
   }, [hostIsGoneRaw])
   const hostIsGone = hostIsGoneRaw && hostGoneDebounced
 
+  // Em que passo a partida estava quando esta tela abriu.
+  const [openedAt] = useState(game.revealKey)
+
   // O título vira etiqueta quando a pessoa precisa agir agora.
   const mustAct =
     (game.phase === 'clueGiving' && isMyTurn && !alreadyClued) ||
@@ -576,6 +579,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             setGuessInput={setQsmGuessInput}
             onSend={sendQsmGuess}
             onTv={onTv}
+            onSound={playShared}
             loading={loading}
             isHost={isHost}
             onSkipPending={skipPendingGuesses}
@@ -590,6 +594,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             loading={loading}
             onSend={sendQsmBet}
             onTv={onTv}
+            onSound={playShared}
             isHost={isHost}
             onSkipPending={skipPendingGuesses}
           />
@@ -642,12 +647,15 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
         {/* ── Fase: roundReveal (quem-sabe-mais) ── */}
         {game.phase === 'roundReveal' && game.modeId === 'quem-sabe-mais' && (
           <PhaseQsmRoundReveal
+            key={`qsm-round-${game.qsmCurrentRoundIndex}`}
             game={game}
             currentPlayerId={currentPlayerId}
             onTv={onTv}
             isHost={isHost}
             onAdvance={sendAdvanceReveal}
             loading={loading}
+            onSound={playShared}
+            resumed={openedAt === game.revealKey}
           />
         )}
 

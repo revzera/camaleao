@@ -41,6 +41,21 @@ const SPRITE = {
   disfarce: [38070, 1100],
   aureola: [39420, 750],
   testa: [40420, 950],
+  // Quem Sabe Mais?
+  pergunta: [42620, 800],
+  trava: [43670, 240],
+  ficha: [44160, 340],
+  vira: [44750, 260],
+  sobe1: [45260, 320],
+  sobe2: [45830, 320],
+  sobe3: [46400, 320],
+  sobe4: [46970, 320],
+  sobe5: [47540, 320],
+  sobe6: [48110, 320],
+  tambor: [48680, 1300],
+  certa: [50230, 1000],
+  moedas: [51480, 1400],
+  furou: [53130, 1350],
 } satisfies Record<string, [number, number]>
 export type GameSound = keyof typeof SPRITE
 
@@ -69,7 +84,7 @@ export function useSoundEnabled(): [boolean, (on: boolean) => void] {
   return [on, setOn]
 }
 
-/** Meio mega de som não disputa a internet com a abertura da tela. */
+/** Mais de meio mega de som não disputa a internet com a abertura da tela. */
 const LOAD_AFTER_MS = 1500
 
 // Um só pro app inteiro: lobby, partida e TV usam o mesmo, já carregado.

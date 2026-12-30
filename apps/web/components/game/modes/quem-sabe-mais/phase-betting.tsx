@@ -3,13 +3,15 @@
 import { useState } from 'react'
 import { ActionBar } from '@/components/ui/action-bar'
 import { TableRing } from '@/components/table/table-ring'
-import { formatNumber } from '@/lib/format-number'
+import { formatNumber, formatWithUnit } from '@/lib/format-number'
 import type { GameState } from '@/components/game/game-types'
+import { NO_SOUND, useDoneSound } from '@/components/game/modes/quem-sabe-mais/sounds'
+import type { GameSound } from '@/lib/hooks/use-game-sounds'
 import { ModeHeader, WaitingTable } from '@/components/game/modes/quem-sabe-mais/phase-guessing'
 
 /** A aposta é uma moeda: escolhe quanto ela vale e joga em alguém. */
 export function PhaseBetting({
-  game, currentPlayerId, loading, onSend, isHost, onSkipPending, onTv = false,
+  game, currentPlayerId, loading, onSend, isHost, onSkipPending, onTv = false, onSound = NO_SOUND,
 }: {
   game: GameState
   currentPlayerId: string
@@ -18,11 +20,14 @@ export function PhaseBetting({
   isHost: boolean
   onSkipPending: () => void
   onTv?: boolean
+  onSound?: (sound: GameSound) => void
 }) {
   const round = (game.qsmCurrentRoundIndex ?? 0) + 1
   const total = game.qsmRoundCount ?? 0
   const myCoins = game.qsmPlayerCoins?.[currentPlayerId] ?? 0
   const doneIds = game.qsmBettedPlayerIds ?? []
+
+  useDoneSound(doneIds.length, 'ficha', onSound)
 
   const [pick, setPick] = useState<string | null>(null)
   const [amount, setAmount] = useState(0)
@@ -59,7 +64,7 @@ export function PhaseBetting({
         height="clamp(310px, 44dvh, 440px)"
         onSeat={(p) => { if (!loading) setPick(p.id) }}
         lit={(p) => p.id === pick}
-        badge={(p) => (guesses[p.id] != null ? <span className={`seat-guess ${crowded ? 'seat-guess--small' : ''}`}>{formatNumber(guesses[p.id]!)}{unit && !crowded ? ` ${unit}` : ''}</span> : null)}
+        badge={(p) => (guesses[p.id] != null ? <span className={`seat-guess ${crowded ? 'seat-guess--small' : ''}`}>{crowded || formatWithUnit(guesses[p.id]!, unit).length > 11 ? formatNumber(guesses[p.id]!, unit) : formatWithUnit(guesses[p.id]!, unit)}</span> : null)}
         toss={{ givenTo: pick, disabled: loading, width: 104 }}
       >
         <span className="big-coin">{amount}</span>

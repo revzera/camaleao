@@ -26,7 +26,7 @@ function match(rounds: number) {
     configSnap: {
       turnOrder: ids, qsmRoundQuestions: Array.from({ length: rounds }, (_, i) => ({ id: `q${i}`, question: `Pergunta ${i}`, unit: 'km', answer: SECRET })),
       qsmRoundCount: rounds, qsmScoringMode: 'coins', qsmCurrentRoundIndex: 0, qsmPlayerCoins: { p0: 3, p1: 3, p2: 3 }, qsmPendingGuesses: {}, qsmPendingBets: {},
-      qsmCurrentAnswer: SECRET, qsmRoundHistory: [], qsmDepartedPlayerIds: [], qsmRevealStartIndex: 0, qsmRevealOrder: null, qsmRevealStep: 0, qsmCurrentRoundResult: null,
+      qsmCurrentAnswer: SECRET, qsmRoundHistory: [], qsmDepartedPlayerIds: [], qsmRevealOrder: null, qsmRevealStep: 0, qsmCurrentRoundResult: null,
     } as Record<string, unknown>,
   }
   row.current = game
@@ -43,7 +43,7 @@ function match(rounds: number) {
 afterEach(() => { row.current = null })
 
 describe('estado público do Quem Sabe Mais?', () => {
-  it('palpite, moedas, colocação e "passou" só saem junto com a resposta', async () => {
+  it('nada sai enquanto falta gente; no último palpite a rodada abre inteira', async () => {
     const { play, state } = match(2)
     await play('submitGuess', 'p0', { value: 7000 })
     await play('submitGuess', 'p1', { value: 8888 })
@@ -51,19 +51,14 @@ describe('estado público do Quem Sabe Mais?', () => {
     expect(JSON.stringify(await state())).not.toMatch(/7000|8888|7331/)
     await play('submitGuess', 'p2', { value: 7300 })
 
-    for (let step = 0; step < ids.length; step++) {
-      const now = await state()
-      expect(now.phase).toBe('roundReveal')
-      expect(now.qsmCurrentRoundResult!.playerResults).toEqual(ids.map((playerId, i) => ({
-        playerId, guess: i < step ? [7000, 8888, 7300][i] : null, qualified: null, place: null, coins: null,
-      })))
-      expect(now.qsmPlayerCoins).toEqual({ p0: 3, p1: 3, p2: 3 })
-      expect(JSON.stringify(now)).not.toContain(String(SECRET))
-      await play('advanceReveal', 'p0')
-    }
     const open = await state()
+    expect(open.phase).toBe('roundReveal')
     expect(open.qsmCurrentRoundResult).toMatchObject({ answer: SECRET, playerResults: [{ place: 2, coins: 3 }, { qualified: false, coins: 0 }, { place: 1, coins: 5 }] })
     expect(open.qsmPlayerCoins).toEqual({ p0: 6, p1: 3, p2: 8 })
+    // Um toque do host já chama a próxima, e a resposta dela continua guardada.
+    await play('advanceReveal', 'p0')
+    const next = await state()
+    expect(next).toMatchObject({ phase: 'answering', qsmCurrentRoundIndex: 1, qsmCurrentRoundResult: null })
   })
 
   it('na aposta sai quem apostou, nunca em quem nem quanto, até a resposta', async () => {
@@ -77,10 +72,6 @@ describe('estado público do Quem Sabe Mais?', () => {
 
     await play('submitBet', 'p1', { targetPlayerId: 'p1', amount: 3 })
     await play('submitBet', 'p2', { targetPlayerId: 'p2', amount: 0 })
-    const closed = await state()
-    expect(closed.qsmCurrentRoundResult!.bets).toBeNull()
-    expect(closed.qsmPlayerCoins).toEqual({ p0: 3, p1: 3, p2: 3 })
-    for (let i = 0; i < ids.length; i++) await play('advanceReveal', 'p0')
     const open = await state()
     expect(open.qsmCurrentRoundResult!.bets).toHaveLength(3)
     expect(open.qsmPlayerCoins).toEqual({ p0: 8, p1: 0, p2: 8 })

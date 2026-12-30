@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import { ActionBar } from '@/components/ui/action-bar'
 import { Coins } from '@/components/ui/coin'
@@ -9,6 +9,8 @@ import { AnswerCountdownBar } from '@/components/game/shared/answer-countdown-ba
 import { TableRing } from '@/components/table/table-ring'
 import { GameCardBack } from '@/components/table/game-card'
 import type { GameState } from '@/components/game/game-types'
+import { NO_SOUND, useDoneSound, useHurrySound } from '@/components/game/modes/quem-sabe-mais/sounds'
+import type { GameSound } from '@/lib/hooks/use-game-sounds'
 import { LookAtTv } from '@/components/game/tv-watch'
 
 /** Rodada e saldo de moedas: vale pro palpite e pra aposta. */
@@ -63,7 +65,7 @@ export function WaitingTable({ game, currentPlayerId, doneIds, title, status, is
 }
 
 export function PhaseGuessing({
-  game, currentPlayerId, guessInput, setGuessInput, onSend, loading, isHost, onSkipPending, onTv = false,
+  game, currentPlayerId, guessInput, setGuessInput, onSend, loading, isHost, onSkipPending, onTv = false, onSound = NO_SOUND,
 }: {
   game: GameState
   currentPlayerId: string
@@ -74,11 +76,15 @@ export function PhaseGuessing({
   isHost: boolean
   onSkipPending: () => void
   onTv?: boolean
+  onSound?: (sound: GameSound) => void
 }) {
   const round = (game.qsmCurrentRoundIndex ?? 0) + 1
   const total = game.qsmRoundCount ?? 0
   const isLastRound = round === total
   const doneIds = game.qsmAnsweredPlayerIds ?? []
+  useEffect(() => { onSound('pergunta') }, [onSound])
+  useDoneSound(doneIds.length, 'trava', onSound)
+  useHurrySound(game.turnExpiresAt, onSound)
   // Pergunta comprida empurra o teclado pra fora da tela: com a TV, ela fica só lá.
   const onlyOnTv = onTv && (game.currentQuestionText?.length ?? 0) > 110
 

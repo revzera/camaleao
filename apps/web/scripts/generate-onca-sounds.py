@@ -74,6 +74,16 @@ def heart(): return mix(0.32, (0, sweep(95, 50, 0.13) * decay(0.13, 0.05), 1), (
 def pluck(f): return (tone(f, 0.3) + 0.4 * tone(2 * f, 0.3)) * decay(0.3, 0.07)
 
 
+def flick_to(d): return np.pad(flick(), (0, int(d * SR)))[: int(d * SR)]
+
+
+def brass_down(f, d):
+    """Metal desanimado: a nota escorrega pra baixo."""
+    ph = np.cumsum(np.linspace(f, f * 0.94, int(d * SR))) / SR
+    saw = sum(np.sin(2 * np.pi * k * ph) / k ** 1.4 for k in range(1, 8))
+    return saw * np.minimum(1, t(d) / 0.02) * np.minimum(1, (d - t(d)) / 0.08)
+
+
 def creak(d, a, b):
     """Madeira rangendo: estalinhos cada vez mais juntos e mais agudos."""
     ph = np.cumsum(np.geomspace(a, b, int(d * SR))) / SR
@@ -141,6 +151,19 @@ SOUNDS = {
     "testa": mix(0.95, *[(i * 0.05, flick(), 0.35) for i in range(7)], (0.4, whoosh(0.3, 700, 2800), 0.8), (0.72, thud(), 1), (0.73, bell(1046.5, 0.2), 0.3)),
     # A bota velha sai da água.
     "bota": mix(0.75, (0, sweep(240, 760, 0.1) * decay(0.1, 0.06), 1), (0.08, whoosh(0.25, 900, 2600), 0.5), (0.42, pluck(1318.5), 0.25), (0.56, pluck(1174.7), 0.2)),
+    # Quem Sabe Mais?: pergunta na mesa, palpite trancado, ficha apostada e carta virando.
+    "pergunta": mix(0.8, (0, whoosh(0.32, 500, 2600), 0.7), (0.26, bell(784, 0.4), 0.6), (0.38, bell(1174.7, 0.42), 0.6)),
+    "trava": mix(0.24, (0, flick(), 0.9), (0.06, sweep(340, 190, 0.1) * decay(0.1, 0.035), 1), (0.065, crack(), 0.35)),
+    "ficha": mix(0.34, *[(at, (tone(f, 0.09) + 0.6 * tone(f * 1.52, 0.09)) * decay(0.09, 0.013) + 0.5 * flick_to(0.09), v)
+                         for at, f, v in ((0, 2350, 1), (0.075, 2700, 0.7), (0.125, 2480, 0.45), (0.16, 2600, 0.25))]),
+    "vira": mix(0.26, (0, whoosh(0.16, 900, 3200), 0.7), (0.13, flick(), 1), (0.13, thud(), 0.45)),
+    # A resposta subindo: uma nota acima da outra a cada palpite que ela passa.
+    **{f"sobe{i + 1}": mix(0.32, (0, pluck(f), 1), (0, pluck(f * 1.5), 0.3)) for i, f in enumerate((392, 440, 493.9, 587.3, 659.3, 784))},
+    "tambor": mix(1.3, *[(i * 0.052, band(noise(0.07), 1700, 1) * decay(0.07, 0.02) + tone(105, 0.07) * decay(0.07, 0.03), 0.2 + 0.8 * (i / 24) ** 1.5) for i in range(24)]),
+    "certa": mix(1.0, (0, thud(), 1), (0, clap(), 0.4), *[(0.02 + i * 0.03, bell(f, 0.8), 0.4) for i, f in enumerate((523.3, 659.3, 784, 1046.5))]),
+    "moedas": mix(1.4, *[(0.04 + i * 0.075 + 0.02 * (i % 3), (tone(f, 0.3) + 0.5 * tone(f * 2.76, 0.3)) * decay(0.3, 0.06), 0.9 - 0.04 * i)
+                         for i, f in enumerate((1568, 1976, 1760, 2093, 1865, 2349, 1976, 2637, 2217, 2794, 2349, 3136))]),
+    "furou": 0.4 * mix(1.35, *[(i * 0.26, brass_down(f, 0.24 if i < 3 else 0.5), 0.8) for i, f in enumerate((311.1, 293.7, 277.2, 261.6))]),
 }
 
 if __name__ == "__main__":

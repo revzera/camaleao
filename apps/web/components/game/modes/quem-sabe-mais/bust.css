@@ -2,3 +2,41 @@
 .clue.qsm-bust { transform-origin: 8% 0; animation: qsm-bust 1s calc(0.25s + var(--slip)) ease-in-out both; }
 @keyframes qsm-bust { 0% { transform: none; } 22% { transform: rotate(13deg); } 40% { transform: rotate(5deg); } 56% { transform: translateY(26px) rotate(9deg) scale(1.02, 0.94); } 76% { transform: translateY(-7px) rotate(-2deg); } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .clue.qsm-bust { animation: none; } }
+
+/* A rodada abrindo sozinha: a resposta fica à vista enquanto sobe pelos palpites. */
+.qsm-climb { position: sticky; top: max(8px, env(safe-area-inset-top)); z-index: 5; }
+.qsm-climb:not(.is-open) { background: #141414; color: #fff; }
+.qsm-climb:not(.is-open) strong { display: inline-block; animation: reveal-pop 0.3s ease-out both; }
+.qsm-climb.is-hesitating { animation: qsm-doubt 0.16s linear infinite; }
+.qsm-cards .clue { scroll-margin: 110px 0 110px; transition: box-shadow 0.2s; }
+.qsm-cards .clue--closed strong { font-size: 28px; font-weight: 800; line-height: 1; }
+.qsm-cards .is-passed { box-shadow: 0 0 0 4px #fff; animation: qsm-hop-card 0.36s ease-out; }
+/* Compacto: seis palpites cabem na tela de um celular pequeno. */
+.qsm-show { gap: 10px; }
+.qsm-show .phase-question { font-size: 19px; line-height: 1.15; }
+.qsm-show .answer-card { padding: 6px 22px 9px; border-radius: 18px; }
+.qsm-show .answer-card strong { font-size: 38px; }
+.qsm-show .answer-card p { font-size: 17px; }
+.qsm-cards { gap: 8px; }
+.qsm-cards .clue { display: grid; grid-template-columns: auto 1fr auto; align-content: center; align-items: center; gap: 0 8px; min-height: 60px; padding: 6px 10px 7px 7px; }
+.qsm-cards .clue--closed { grid-template-columns: 1fr; }
+.qsm-cards .clue-who { display: contents; }
+.qsm-cards .clue-who > :first-child { grid-row: 1 / span 3; }
+.qsm-cards .clue-who > span:nth-child(2) { font-size: 15px; font-weight: 700; line-height: 1.1; }
+.qsm-cards .clue-coins { grid-column: 3; grid-row: 1; margin: 0; font-size: 16px; }
+/* O número nunca quebra: com muitos dígitos, encolhe. */
+.qsm-cards .clue-number { grid-column: 2 / -1; grid-row: 2; min-width: 0; margin: 0; font-size: min(25px, calc(140px / var(--len, 1))); line-height: 1.1; white-space: nowrap; }
+.qsm-cards .clue small { grid-column: 2 / -1; font-size: 13px; line-height: 1.15; }
+/* Resultado: quem venceu em cima, inteiro, e o resto junto numa tela só. */
+.qsm-show.is-paid { gap: 7px; }
+.qsm-show.is-paid .phase-round { display: none; }
+.qsm-show.is-paid .phase-question { font-size: 16px; }
+.qsm-show.is-paid .qsm-cards { gap: 6px; }
+.qsm-cards .is-winner { grid-column: 1 / -1; min-height: 70px; gap: 0 12px; padding: 5px 14px 6px 8px; }
+.qsm-cards .is-winner .clue-who > span:nth-child(2) { font-size: 21px; font-weight: 800; }
+.qsm-cards .is-winner .clue-number { font-size: 26px; line-height: 1; }
+.qsm-cards .is-winner .clue-coins { grid-row: 1 / span 3; font-size: 28px; }
+.qsm-cards .is-winner small { font-size: 15px; }
+@keyframes qsm-hop-card { 40% { transform: translateY(-9px) scale(1.03); } }
+@keyframes qsm-doubt { 25% { transform: translateX(-3px) rotate(-1deg); } 75% { transform: translateX(3px) rotate(1deg); } }
+@media (prefers-reduced-motion: reduce) { .qsm-climb.is-hesitating, .qsm-climb strong, .qsm-cards .is-passed { animation: none !important; } }

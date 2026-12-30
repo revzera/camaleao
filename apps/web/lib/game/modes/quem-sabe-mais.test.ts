@@ -311,15 +311,12 @@ describe('quem-sabe-mais — palpite numérico + aposta final', () => {
     const r = await submitGuess(game.id, players[2].id, answer - 3)
     expect(r.phaseChanged).toBe('roundReveal')
 
-    // Rodada fechada mas ninguém revelado ainda: resposta continua oculta.
-    const closedState = await getPublicGameState(game.id)
-    expect(JSON.stringify(closedState)).not.toContain(`"answer":${answer}`)
-    expect(closedState!.qsmCurrentRoundResult).toBeTruthy()
-
-    // Revela 2 de 3 jogadores (não todos): ainda oculta.
-    await advanceReveal(game.id, players[0].id)
-    const partialState = await getPublicGameState(game.id)
-    expect(JSON.stringify(partialState)).not.toContain(`"answer":${answer}`)
+    // Todo mundo mandou: a rodada abre inteira, sem o host tocar em nada.
+    const open = await getPublicGameState(game.id)
+    expect(open!.qsmCurrentRoundResult!.answer).toBe(answer)
+    // Toque duplo do host não pula a rodada seguinte.
+    await Promise.all([1, 2].map(() => advanceReveal(game.id, players[0].id, open!.revealKey)))
+    expect(await getPublicGameState(game.id)).toMatchObject({ phase: 'answering', qsmCurrentRoundIndex: 1 })
   })
 
   it('não repete pergunta numa segunda partida na mesma sala', async () => {
