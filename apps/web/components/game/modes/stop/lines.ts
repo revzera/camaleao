@@ -16,7 +16,7 @@ export const answerNote = (row: StopRow, needed: number) =>
 export function endLines(stop: StopState, nick: (id: string) => string): string[] {
   const { fastest, bestRound } = stop.highlights ?? {}
   return [
-    fastest && fastest.playerIds.length <= 3 && `Mais rápido no STOP: ${list(fastest.playerIds.map(nick))}, ${fastest.count} ${fastest.count === 1 ? 'vez' : 'vezes'}`,
+    fastest && fastest.playerIds.length <= 2 && `Mais rápido no STOP: ${list(fastest.playerIds.map(nick))}, ${fastest.count} ${fastest.count === 1 ? 'vez' : 'vezes'}${fastest.playerIds.length > 1 ? ' cada' : ''}`,
     bestRound && `Melhor letra: ${nick(bestRound.playerId)}, ${bestRound.points} pontos no ${bestRound.letter}`,
   ].filter((line): line is string => !!line)
 }

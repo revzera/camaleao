@@ -33,7 +33,7 @@ export function StopRevealView({ result, players, stop, currentPlayerId, isHost,
   return (
     <div className="phase phase--center">
       <WinnerHero disc winners={winners} title={hasWinner ? winners.map((p) => nick(p.id)).join(' e ') : 'Ninguém ganhou'}>
-        <p className="phase-lead">{hasWinner ? `Mais rápido no gatilho, com ${result.reason}.` : `${result.reason}.`}</p>
+        <p className="phase-lead">{hasWinner ? `Venceu com ${result.reason}.` : `${result.reason}.`}</p>
       </WinnerHero>
       {stop && endLines(stop, nick).map((line) => <p key={line} className="stop-highlight">{line}</p>)}
       {stop && (

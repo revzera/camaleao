@@ -52,6 +52,8 @@
 .tvs-list i { font-size: 27px; font-style: normal; }
 .tvs-race { position: absolute; left: 424px; top: 176px; width: 808px; height: 440px; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 12px; }
 .tvs-race li { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-width: 0; border-radius: 26px; background: rgb(0 0 0 / 0.24); }
+.tvs-race li { --head: 118px; }
+.tvs-race .tv-nick { position: relative; left: 0; bottom: 0; max-width: 94%; transform: none; margin-top: -16px; }
 .tvs-race .is-full { background: var(--card); }
 .tvs-pips { display: flex; justify-content: center; gap: 4px; }
 .tvs-pips i { width: 15px; height: 20px; border-radius: 4px; background: rgb(255 255 255 / 0.22); }
