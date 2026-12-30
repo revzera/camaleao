@@ -6,7 +6,7 @@ import { ArrowRight, MapPin, MonitorPlay, Wifi } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table } from '@/components/ui/table'
-import { GameCard } from '@/components/table/game-card'
+import { HomeFan } from '@/components/table/home-fan'
 import { ColorDots } from '@/components/lobby/color-dots'
 import { FaceButton, FacePicker } from '@/components/lobby/face-picker'
 import { useMyFace } from '@/lib/hooks/use-my-face'
@@ -50,11 +50,7 @@ export default function LandingPage() {
   return (
     <Table as="main" className="home">
       <div className="home-in">
-        <div className="home-fan" aria-hidden>
-          <GameCard art modeId="who-am-i" />
-          <GameCard art modeId="amigo-da-onca" />
-          <GameCard art modeId="word-hint" />
-        </div>
+        <HomeFan />
         <h1 className="home-title">Camaleão</h1>
         <div className="segment">
           {(['create', 'join'] as const).map((t) => (
@@ -157,7 +153,6 @@ export default function LandingPage() {
         )}
         {/* Recarrega a página de propósito: em TV fraca, começa limpo. */}
         <a className="home-tv" href="/tv"><MonitorPlay size={20} aria-hidden /> Usar como TV</a>
-        <a className="home-credits" href="/creditos">Créditos das fotos</a>
       </div>
       <FacePicker open={facesOpen} onClose={() => setFacesOpen(false)} color={color} value={face} onChange={setFace} />
     </Table>

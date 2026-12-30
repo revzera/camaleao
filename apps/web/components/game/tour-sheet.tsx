@@ -242,6 +242,8 @@ export function TourSheet({ open, onClose, tour }: { open: boolean; onClose: () 
           <div className="tour-art" aria-hidden><StepArt kind={s.art} modeId={tour.modeId} /></div>
           <h2 className="phase-title">{s.title}</h2>
           <p className="phase-lead">{s.body}</p>
+          {/* Aba nova: quem está numa sala não sai dela. */}
+          {last && tour.modeId === 'who-am-i' && <a className="tour-credits" href="/creditos" target="_blank" rel="noreferrer">Créditos das fotos</a>}
         </div>
 
         <div className="tour-dots">

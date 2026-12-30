@@ -1,0 +1,16 @@
+.home-fan { --h: clamp(150px, 28dvh, 260px); position: relative; height: calc(var(--h) + 14px); cursor: pointer; }
+.home-fan-card { position: absolute; left: 50%; top: 4px; width: calc(var(--h) / 1.42); margin-left: calc(var(--h) / -2.84); transform-origin: 50% 110%; transition: transform 0.5s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.home-fan-card .mode-card { border-radius: 20px; }
+.home-fan-card .mode-card-scene { border-radius: 14px; }
+.home-fan-card .mode-card-hook, .home-fan-card small { display: none; }
+.home-fan-card[data-place='front'] { z-index: 3; }
+.home-fan-card[data-place='right'] { z-index: 2; transform: rotate(15deg) scale(0.92); }
+.home-fan-card[data-place='left'] { z-index: 1; transform: rotate(-15deg) scale(0.92); animation: fan-in 0.45s ease-out; }
+.home-fan-card[data-place='out'] { z-index: 4; pointer-events: none; animation: fan-out 0.5s ease-in both; }
+@keyframes fan-in { from { transform: rotate(0deg) scale(0.86); } }
+@keyframes fan-out { to { transform: translate(-130%, -30%) rotate(-50deg); opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  .home-fan-card { transition: none; }
+  .home-fan-card[data-place='left'] { animation: none; }
+  .home-fan-card[data-place='out'] { display: none; }
+}
