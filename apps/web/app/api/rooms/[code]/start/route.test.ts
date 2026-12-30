@@ -4,6 +4,7 @@ vi.mock('next/headers', () => ({ cookies: vi.fn(), headers: vi.fn() }))
 import { prisma } from '@/lib/db/prisma'
 import { setSessionPlayer, jsonRequest } from '@/lib/game/testing/route-helpers'
 import { createTestRoom, cleanupTestRoom } from '@/lib/game/testing/db-helpers'
+import { modeOptions } from '@/lib/game/mode-options'
 import { POST } from './route'
 
 function call(code: string, body: unknown) {
@@ -30,6 +31,20 @@ describe('POST /api/rooms/[code]/start', () => {
 
     const updatedRoom = await prisma.room.findUnique({ where: { id: room.id } })
     expect(updatedRoom?.status).toBe('IN_GAME')
+  })
+
+  it('toda opção dos modos chega na partida', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+    setSessionPlayer(players[0].id)
+    const chosen: Record<keyof typeof modeOptions, unknown> = {
+      teamsCount: 2, playersPerTeam: 2, scoringMode: 'mamao', contentRating: 'family', answerTimeSec: 60, qsmScoringMode: 'coins',
+      oncaReaderId: null, oncaAdult: true, oncaGoal: 4, pistasGuess: 'livre', pistasJudge: 'app', pistasPowers: false, pistasGoal: 30,
+      medidaStyle: 'opostos', medidaLength: 'uma', rankStyle: 'escritas', rankLength: 'duas',
+    }
+    const res = await call(room.code, { modeId: 'who-am-i', contentSource: 'library', ...chosen })
+    const game = await prisma.game.findUnique({ where: { id: (await res.json()).gameId } })
+    expect(game!.configSnap).toMatchObject(chosen)
   })
 
   it('sem sessão: 401', async () => {

@@ -48,6 +48,16 @@ describe('POST /api/rooms/[code]/lobby-config', () => {
     expect(config.rounds).toBe(5)
   })
 
+  it('guarda as escolhas do modo, também quando o host ainda não escolheu o tamanho', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia'])
+    roomId = room.id
+    setSessionPlayer(players[0].id)
+    const choices = { rankStyle: 'escritas', rankLength: null, medidaStyle: 'opostos', medidaLength: 'uma', pistasJudge: null }
+    expect((await call(room.code, { modeId: 'ranking-maluco', ...choices })).status).toBe(200)
+    const updated = await prisma.room.findUnique({ where: { id: room.id } })
+    expect(updated!.config).toMatchObject(choices)
+  })
+
   it('não-host não pode alterar: 403', async () => {
     const { room, players } = await createTestRoom(['Ana', 'Bia'])
     roomId = room.id

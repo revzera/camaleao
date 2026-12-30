@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { modeOptions } from '@/lib/game/mode-options'
 import { getPlayerId } from '@/lib/session'
 import { startGame } from '@/lib/game/engine'
 import { getRoomChannel } from '@/lib/realtime/server'
@@ -34,24 +35,7 @@ const bodySchema = z.object({
   listId: z.string().optional(),
   excludedCategories: z.array(z.string()).optional(),
   // who-knows-you
-  teamsCount: z.number().int().min(2).max(12).optional(),
-  playersPerTeam: z.number().int().min(2).max(3).optional(),
-  scoringMode: z.enum(['mamao', 'melhores-amigos']).optional(),
-  contentRating: z.enum(['family', 'roupa-suja']).optional(),
-  answerTimeSec: z.number().int().min(0).max(120).optional(),
-  qsmScoringMode: z.enum(['coins', 'closest-farthest']).optional(),
-  // amigo-da-onca
-  oncaReaderId: z.string().max(60).nullable().optional(),
-  oncaAdult: z.boolean().optional(),
-  oncaGoal: z.union([z.literal(4), z.literal(5), z.literal(7)]).optional(),
-  // pistas
-  pistasGuess: z.enum(['vez', 'livre']).optional(),
-  pistasJudge: z.enum(['mediador', 'app']).optional(),
-  pistasPowers: z.boolean().optional(),
-  pistasGoal: z.union([z.literal(30), z.literal(50), z.literal(70)]).optional(),
-  // na-medida
-  medidaStyle: z.enum(['situacao', 'opostos']).optional(),
-  medidaLength: z.enum(['uma', 'duas', 'oito']).optional(),
+  ...modeOptions,
 })
 
 export async function POST(
@@ -67,38 +51,12 @@ export async function POST(
   if (!parsed.success) return NextResponse.json({ error: 'Config inválida' }, { status: 400 })
 
   try {
+    // Tudo que passou no schema vai junto: copiar campo por campo já deixou opção de fora.
+    const { winRule, contentSource, ...options } = parsed.data
     const game = await startGame(code.toUpperCase(), playerId, {
-      modeId: parsed.data.modeId,
-      winRule: parsed.data.winRule as WinRuleId | undefined,
-      contentSource: parsed.data.contentSource as ContentSourceType,
-      impostorCount: parsed.data.impostorCount,
-      rounds: parsed.data.rounds,
-      category: parsed.data.category,
-      customWord: parsed.data.customWord,
-      customHint: parsed.data.customHint,
-      customQuestions: parsed.data.customQuestions,
-      commonTerm: parsed.data.commonTerm,
-      outlierTerm: parsed.data.outlierTerm,
-      customItems: parsed.data.customItems,
-      livesPerPlayer: parsed.data.livesPerPlayer,
-      top10EndRule: parsed.data.top10EndRule,
-      listId: parsed.data.listId,
-      excludedCategories: parsed.data.excludedCategories,
-      teamsCount: parsed.data.teamsCount,
-      playersPerTeam: parsed.data.playersPerTeam,
-      scoringMode: parsed.data.scoringMode,
-      contentRating: parsed.data.contentRating,
-      answerTimeSec: parsed.data.answerTimeSec,
-      qsmScoringMode: parsed.data.qsmScoringMode,
-      oncaReaderId: parsed.data.oncaReaderId,
-      oncaAdult: parsed.data.oncaAdult,
-      oncaGoal: parsed.data.oncaGoal,
-      pistasGuess: parsed.data.pistasGuess,
-      pistasJudge: parsed.data.pistasJudge,
-      pistasPowers: parsed.data.pistasPowers,
-      pistasGoal: parsed.data.pistasGoal,
-      medidaStyle: parsed.data.medidaStyle,
-      medidaLength: parsed.data.medidaLength,
+      ...options,
+      winRule: winRule as WinRuleId | undefined,
+      contentSource: contentSource as ContentSourceType,
     })
 
     try {

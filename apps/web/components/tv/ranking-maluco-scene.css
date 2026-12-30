@@ -1,0 +1,56 @@
+/* Ranking Maluco na TV: palco de 1280x720. O placar usa as classes do Na Medida. */
+.tvr-head { position: absolute; left: 48px; top: 32px; width: 1184px; height: 122px; display: flex; align-items: center; gap: 26px; }
+.tvr-head > div { min-width: 0; }
+.tvr-head p { font-size: 26px; line-height: 1.15; }
+.tvr-head h1 { font-size: 56px; font-weight: 800; line-height: 1.02; letter-spacing: -0.05em; text-wrap: balance; overflow-wrap: anywhere; }
+.tvr-head h1.is-long { font-size: 44px; }
+
+.tvr-main { position: absolute; left: 48px; top: 174px; width: 800px; height: 440px; }
+.tvr-main.is-packed, .tvr-foot.is-packed { width: 704px; }
+.tvr-foot { position: absolute; left: 48px; top: 624px; width: 800px; height: 76px; display: grid; align-content: center; text-align: center; font-size: 27px; line-height: 1.12; }
+.tvr-foot b { font-size: 34px; font-weight: 800; letter-spacing: -0.035em; }
+
+.tvr-writing { height: 100%; display: grid; align-content: center; gap: 14px; padding: 0 60px; border-radius: 44px; background: var(--card); color: #141414; text-align: center; }
+.tvr-writing h2 { font-size: 68px; font-weight: 800; line-height: 1; letter-spacing: -0.055em; }
+.tvr-writing p { font-size: 32px; line-height: 1.2; text-wrap: balance; }
+
+.tvr-pile { height: 104px; display: flex; justify-content: center; margin-top: 12px; }
+.tvr-pile i { flex: 0 1 74px; min-width: 0; margin-inline: 4px; border: 5px solid #fff; border-radius: 14px; background: #5a3fa8; box-shadow: 0 5px 12px rgb(0 0 0 / 0.25); animation: tvr-toss 0.45s ease-out both; }
+.tvr-pile i:nth-child(odd) { rotate: -5deg; }
+.tvr-pile i:nth-child(even) { rotate: 4deg; }
+.tvr-star { height: 100%; display: grid; place-content: center; justify-items: center; gap: 22px; text-align: center; }
+.tvr-star p { font-size: 34px; font-weight: 800; line-height: 1.05; letter-spacing: -0.04em; text-wrap: balance; overflow-wrap: anywhere; }
+.tvr-star.is-tense .tv-medal { animation: tvr-tense 0.4s ease-in-out infinite; }
+
+.tvr-items { list-style: none; margin: 0; padding: 0; height: 376px; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 16px; }
+.tvr-items li { flex: 0 1 auto; display: grid; place-items: center; min-height: 104px; max-width: 392px; padding: 12px 28px 16px; border-radius: 30px; background: var(--card); color: #141414; font-size: 35px; font-weight: 800; line-height: 1.04; letter-spacing: -0.045em; text-align: center; text-wrap: balance; overflow-wrap: anywhere; animation: reveal-pop 0.4s ease-out both; }
+.tvr-items li:nth-child(odd) { rotate: -1.4deg; }
+.tvr-items li:nth-child(even) { rotate: 1.2deg; }
+.is-packed .tvr-items li { max-width: 344px; font-size: 32px; }
+.tvr-edges { display: flex; justify-content: space-between; gap: 30px; height: 64px; align-items: end; font-size: 28px; line-height: 1.1; }
+.tvr-edges b { font-weight: 800; color: var(--card); }
+
+.tvr-order { list-style: none; margin: 0; padding: 0; display: grid; grid-template-rows: repeat(5, 1fr); gap: 9px; }
+.tvr-order li { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 0 20px 0 10px; border-radius: 26px; background: rgb(0 0 0 / 0.26); }
+.tvr-order li > b { flex: 0 0 78px; font-size: 46px; font-weight: 800; letter-spacing: -0.05em; text-align: center; }
+.tvr-order li > span:nth-child(2) { flex: 1; min-width: 0; font-size: 38px; font-weight: 800; line-height: 1; letter-spacing: -0.045em; overflow-wrap: anywhere; }
+.tvr-order li > span.is-long { font-size: 30px; }
+.tvr-order small { display: block; margin-top: 3px; font-size: 21px; font-weight: 600; letter-spacing: -0.01em; }
+.tvr-order .is-open { background: #fff; color: #141414; }
+.tvr-order .is-open:first-child { background: var(--card); }
+.tvr-order .is-new { animation: tvr-flip 0.55s ease-out both; }
+.tvr-order .is-tense { animation: tvr-tense 0.4s ease-in-out infinite; }
+.tvr-hitters { flex: 0 0 auto; display: flex; max-width: 380px; line-height: 0; animation: reveal-pop 0.4s 0.4s ease-out both; }
+.tvr-hitters > * + * { margin-left: var(--lap); }
+
+.tvr-end { position: absolute; left: 48px; top: 32px; width: 790px; text-align: center; }
+.tvr-end h1 { height: 92px; display: grid; place-items: center; font-size: 58px; font-weight: 800; line-height: 1; letter-spacing: -0.055em; text-wrap: balance; overflow-wrap: anywhere; animation: reveal-pop 0.45s ease-out both; }
+.tvr-end h1.is-long { font-size: 44px; }
+.tvr-end p { margin-top: 14px; font-size: 28px; }
+
+@keyframes tvr-flip { from { transform: rotateX(90deg); } 60% { transform: rotateX(-14deg) scale(1.025); } }
+@keyframes tvr-toss { from { opacity: 0; transform: translateY(-190px) rotate(38deg); } }
+@keyframes tvr-tense { 25% { transform: translateX(-4px) rotate(-0.3deg); } 75% { transform: translateX(4px) rotate(0.3deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .tvr-items li, .tvr-order li, .tvr-hitters, .tvr-end h1, .tvr-pile i, .tvr-star .tv-medal { animation: none !important; }
+}

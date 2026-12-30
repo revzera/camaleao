@@ -28,6 +28,8 @@ export type Phase =
   | 'clueBoard'
   | 'medidaClue'
   | 'medidaGuess'
+  | 'rankWrite'
+  | 'rankOrder'
   | 'reveal'
 
 export type WinRuleId =

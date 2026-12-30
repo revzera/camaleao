@@ -3,7 +3,9 @@
 import { useState, type ReactNode } from 'react'
 import { Check, EyeOff, Pencil } from 'lucide-react'
 import { ActionBar } from '@/components/ui/action-bar'
+import { closeLabel, HostConfirm } from '@/components/ui/host-confirm'
 import { Avatar } from '@/components/ui/avatar'
+import { WhoSent } from '@/components/game/shared/who-sent'
 import { LookAtTv, TvHold } from '@/components/game/tv-watch'
 import { medidaRoundMs } from '@/components/tv/na-medida-timing'
 import type { Player } from '@/components/game/game-types'
@@ -59,8 +61,7 @@ export function PhaseMedida({ gameId, phase, medida, players, currentPlayerId, i
     const ruler = { ...medida.ruler, clue: medida.ruler.clue ?? '' }
     if (isMedidor) return <Watching {...shared} ruler={ruler} secret={mine?.secret ?? null} />
     if (!medida.activePlayerIds.includes(currentPlayerId)) return <Watching {...shared} ruler={ruler} secret={null} />
-    // Remonta quando chega onde a pessoa já tinha marcado (ela pode ter recarregado a página).
-    return <Guess key={`${medida.moment}:${mine ? 1 : 0}`} {...shared} loading={loading || !mine} ruler={ruler} confirmed={mine?.guess ?? null} />
+    return <Guess key={medida.moment} {...shared} ruler={ruler} confirmed={mine?.guess ?? null} />
   }
   if (phase === 'medidaClue') return isMedidor ? <WriteClue {...shared} secret={mine?.secret ?? null} /> : <WaitClue key={medida.round} {...shared} />
   return null
@@ -92,17 +93,15 @@ function WriteClue({ medida, secret, loading, send }: Shared & { secret: MedidaP
         className="cml-input med-input" value={text} maxLength={CLUE_MAX} onChange={(e) => setText(e.target.value)}
         aria-label={situation ? 'Sua situação' : 'Seu exemplo'} placeholder={situation ? 'Ex.: comer pizza de ontem' : 'Escreva um exemplo'} autoComplete="off" enterKeyHint="send"
       />
+      {/* Junto do campo: no pé da tela, o teclado cobriria. */}
+      <button type="submit" className="cml-btn cml-btn--gold cml-btn--big" disabled={!ready}>Mandar</button>
       {secret?.idea && <p className="med-idea">Travou? Pense em: {secret.idea}</p>}
       <p className="phase-note">Rodada {medida.round} de {medida.totalRounds}. Não vale dizer número.</p>
-      <ActionBar>
-        <button type="submit" className="cml-btn cml-btn--gold cml-btn--big" disabled={!ready}>Mandar</button>
-      </ActionBar>
     </form>
   )
 }
 
 function WaitClue({ medida, players, isHost, loading, send, onTv }: Shared) {
-  const [sure, setSure] = useState(false)
   const medidor = players.find((p) => p.id === medida.medidorId)
   const nick = medidor?.nick ?? 'O Medidor'
   return (
@@ -121,12 +120,7 @@ function WaitClue({ medida, players, isHost, loading, send, onTv }: Shared) {
       )}
       <ActionBar>
         {!isHost ? <p className="cml-bar-note">Daqui a pouco é com você</p>
-          : sure ? (
-            <div className="med-actions">
-              <button type="button" className="cml-btn cml-btn--ghost cml-btn--big" onClick={() => setSure(false)}>Esperar</button>
-              <button type="button" className="cml-btn cml-btn--accent cml-btn--big" disabled={loading} onClick={() => send({ move: 'skip' })}>Passar mesmo</button>
-            </div>
-          ) : <button type="button" className="cml-btn cml-btn--ghost cml-btn--big" onClick={() => setSure(true)}>Demorou? Passar a vez de {nick}</button>}
+          : <HostConfirm label={`Demorou? Passar a vez de ${nick}`} confirm="Passar" loading={loading} onConfirm={() => send({ move: 'skip' })} />}
       </ActionBar>
     </div>
   )
@@ -145,26 +139,24 @@ function Clue({ medida, players, ruler, meId }: Shared & { ruler: Ruler }) {
 const guessers = (medida: MedidaState) => medida.activePlayerIds.filter((id) => id !== medida.medidorId)
 
 /** Host fecha a rodada sem esperar quem falta. */
-function CloseButton({ medida, isHost, loading, send, big = false }: Shared & { big?: boolean }) {
-  if (!isHost) return null
+function CloseButton({ medida, isHost, loading, send }: Shared) {
   const missing = guessers(medida).length - medida.confirmedIds.length
-  return (
-    <button type="button" className={`cml-btn cml-btn--ghost ${big ? 'cml-btn--big' : 'med-close'}`} disabled={loading} onClick={() => send({ move: 'close' })}>
-      Fechar sem esperar ({missing === 1 ? 'falta 1' : `faltam ${missing}`})
-    </button>
-  )
+  return isHost && <HostConfirm label={closeLabel(missing)} confirm="Fechar" loading={loading} onConfirm={() => send({ move: 'close' })} />
 }
 
 function Guess(props: Shared & { ruler: Ruler; confirmed: number | null }) {
   const { medida, players, ruler, meId, loading, send, onTv } = props
-  const [confirmed, setConfirmed] = useState(props.confirmed)
-  const [value, setValue] = useState(props.confirmed ?? 50)
+  const [sent, setSent] = useState<number | null>(null)
+  const [moved, setValue] = useState<number | null>(null)
+  // O que veio do servidor chega depois, e nunca passa por cima do que a pessoa já fez.
+  const confirmed = sent ?? props.confirmed
+  const value = moved ?? confirmed ?? 50
   const me = players.find((p) => p.id === meId)
   const here = confirmed === value
 
   async function confirm() {
     const wanted = value
-    if (await send({ move: 'place', value: wanted })) setConfirmed(wanted)
+    if (await send({ move: 'place', value: wanted })) setSent(wanted)
   }
 
   return (
@@ -197,18 +189,7 @@ function Watching(props: Shared & { ruler: Ruler; secret: MedidaPrivate['secret'
   let seats: ReactNode = null
   if (!onTv) {
     seats = (
-      <ul className="med-people" aria-label="Quem já confirmou">
-        {people.map((p) => {
-          const done = medida.confirmedIds.includes(p.id)
-          return (
-            <li key={p.id} className={done ? 'is-done' : undefined}>
-              <span><Avatar nick={p.nick} color={p.color} size={46} disc />{done && <i className="seat-check"><Check size={14} strokeWidth={4} aria-label="confirmou" /></i>}</span>
-              {/* Apelido inteiro: a letra encolhe até a palavra mais comprida caber. */}
-              <b style={{ fontSize: Math.min(14, Math.max(10, 70 / (0.58 * Math.max(...p.nick.split(' ').map((w) => w.length))))) }}>{p.nick}</b>
-            </li>
-          )
-        })}
-      </ul>
+      <WhoSent people={people} doneIds={medida.confirmedIds} label="Quem já confirmou" done="confirmou" />
     )
   }
   return (
@@ -222,7 +203,7 @@ function Watching(props: Shared & { ruler: Ruler; secret: MedidaPrivate['secret'
       </p>
       {seats}
       <ActionBar>
-        {isHost ? <CloseButton {...props} big /> : <p className="cml-bar-note">Esperando a galera marcar</p>}
+        {isHost ? <CloseButton {...props} /> : <p className="cml-bar-note">Esperando a galera marcar</p>}
       </ActionBar>
     </div>
   )

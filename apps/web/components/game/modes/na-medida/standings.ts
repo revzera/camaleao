@@ -3,7 +3,7 @@ import type { MedidaRound, MedidaState } from '@/lib/game/modes/na-medida'
 import { BULLSEYE } from '@/lib/game/modes/na-medida-rules'
 
 /** Quem ainda está na partida, do maior placar pro menor. Quem empata divide a posição. */
-export function standings<P extends Pick<Player, 'id'>>(medida: MedidaState, players: P[]) {
+export function standings<P extends Pick<Player, 'id'>>(medida: Pick<MedidaState, 'scores' | 'activePlayerIds'>, players: P[]) {
   const score = (id: string) => medida.scores[id] ?? 0
   const rows = players.filter((p) => medida.activePlayerIds.includes(p.id)).sort((a, b) => score(b.id) - score(a.id))
   return rows.map((player) => ({

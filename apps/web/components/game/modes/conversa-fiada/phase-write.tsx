@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Pencil } from 'lucide-react'
 import { ActionBar } from '@/components/ui/action-bar'
+import { closeLabel, HostConfirm } from '@/components/ui/host-confirm'
 import { TableRing } from '@/components/table/table-ring'
 import { GameCardBack } from '@/components/table/game-card'
 import { AnswerCountdownBar } from '@/components/game/shared/answer-countdown-bar'
@@ -61,9 +62,7 @@ export function PhaseFiadaWrite({ gameId, game, fiada, currentPlayerId, isHost, 
   const status = `${fiada.doneIds.length} de ${fiada.expectedIds.length} escreveram`
   // Só depois da dele: antes disso o botão compete com o de mandar.
   const close = isHost && (sent || !playing) && missing > 0 && (
-    <button type="button" className="cml-btn cml-btn--ghost cml-btn--big" disabled={loading} onClick={() => onMove({ move: 'close', moment: fiada.moment })}>
-      Fechar sem esperar os outros
-    </button>
+    <HostConfirm key={fiada.moment} label={closeLabel(missing)} confirm="Fechar" loading={loading} onConfirm={() => onMove({ move: 'close', moment: fiada.moment })} />
   )
 
   if (writing) {

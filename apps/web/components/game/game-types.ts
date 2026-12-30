@@ -1,6 +1,7 @@
 import type { PistasState } from '@/lib/game/modes/pistas'
 import type { FiadaState } from '@/lib/game/modes/conversa-fiada'
 import type { MedidaState } from '@/lib/game/modes/na-medida'
+import type { RankState } from '@/lib/game/modes/ranking-maluco'
 import type { WhoAmIPublic } from '@/lib/game/modes/who-am-i'
 import type { TvStatus } from '@/lib/game/tv-status'
 
@@ -166,6 +167,8 @@ export interface GameState {
   fiada?: FiadaState | null
   // na-medida (ausente nos outros modos)
   medida?: MedidaState | null
+  // ranking-maluco (ausente nos outros modos)
+  rank?: RankState | null
 }
 
 export interface OncaRound {

@@ -10,6 +10,7 @@ export const MODE_ICONS: Record<string, string> = {
   'pistas': '<path fill-rule="evenodd" d="M10 1a9 9 0 105.300 16.300l5 5 2.800-2.800-5-5A9 9 0 0010 1zm0 4a5 5 0 110 10 5 5 0 010-10z"/>',
   'conversa-fiada': '<path fill-rule="evenodd" d="M4 2h16a3 3 0 013 3v10a3 3 0 01-3 3h-7l-6 5v-5H4a3 3 0 01-3-3V5a3 3 0 013-3zm2 4v5h3c0 1-.6 1.800-2 2v2c3-.2 4.500-2 4.500-5V6zm7 0v5h3c0 1-.6 1.800-2 2v2c3-.2 4.500-2 4.500-5V6z"/>',
   'na-medida': '<path fill-rule="evenodd" d="M12 4A11 11 0 001 15v4h22v-4A11 11 0 0012 4zm5.3 3.7l-3.1 7.7a2.6 2.6 0 11-2.500-1z"/>',
+  'ranking-maluco': '<path d="M8.500 2h7v20h-7zM1 10h6v12H1zM17 14h6v8h-6z"/>',
   'amigo-da-onca': '<ellipse cx="4" cy="10" rx="3" ry="4"/><ellipse cx="9.200" cy="5" rx="3" ry="4"/><ellipse cx="15" cy="5" rx="3" ry="4"/><ellipse cx="20" cy="10" rx="3" ry="4"/><path d="M12 11c-4 0-7 4-7 8 0 3 3 4 7 3 4 1 7 0 7-3 0-4-3-8-7-8z"/>',
 }
 

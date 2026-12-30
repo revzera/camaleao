@@ -141,6 +141,22 @@ const ART: Record<string, ReactNode> = {
       <text x="99" y="56" textAnchor="middle" fontSize="88" fontWeight="800" fill={BG} stroke="none">?</text>
     </>
   ),
+  // Macaco doido em cima do pódio.
+  'ranking-maluco': (
+    <>
+      <path d="M-8 222V178H56V152H144V194H208V222Z" fill={LINE} strokeWidth="6" />
+      <text x="100" y="206" textAnchor="middle" fontSize="50" fontWeight="800" fill={BG} stroke="none">1</text>
+      <text x="24" y="213" textAnchor="middle" fontSize="32" fontWeight="800" fill={BG} stroke="none">2</text>
+      <text x="176" y="217" textAnchor="middle" fontSize="24" fontWeight="800" fill={BG} stroke="none">3</text>
+      <circle cx="26" cy="72" r="24" fill={BG} /><circle cx="174" cy="72" r="24" fill={BG} />
+      <path d="M100 2C142 2 166 30 164 70C163 118 136 150 100 150C64 150 37 118 36 70C34 30 58 2 100 2Z" fill={LINE} />
+      <path d="M100 48C112 30 148 34 148 66C148 80 142 88 136 94C142 122 124 138 100 138C76 138 58 122 64 94C58 88 52 80 52 66C52 34 88 30 100 48Z" fill={BG} strokeWidth="5" />
+      {eye(78, 68, 15, 5)}{eye(124, 68, 19, -6)}
+      <path d="M94 92L90 98M106 92L110 98" fill="none" strokeWidth="5" />
+      <path d="M76 108C90 114 110 114 126 106C124 126 112 132 100 131C88 131 78 124 76 108Z" fill={LINE} strokeWidth="5" />
+      <path d="M88 -2C84 -18 94 -26 104 -24M106 0C108 -12 118 -18 126 -14" fill="none" strokeWidth="7" />
+    </>
+  ),
   'amigo-da-onca': <OncaHead />,
 }
 

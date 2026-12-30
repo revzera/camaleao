@@ -321,7 +321,7 @@ describe('LobbyRealtime', () => {
   it('convidado espia outro jogo e volta pro escolhido', async () => {
     renderLobby(false)
     expect(screen.getByText('Ana escolheu')).toBeInTheDocument()
-    expect(games().getAllByRole('button')).toHaveLength(10)
+    expect(games().getAllByRole('button')).toHaveLength(11)
     expect(screen.queryByRole('button', { name: 'Voltar pro escolhido' })).not.toBeInTheDocument()
 
     await userEvent.click(games().getByRole('button', { name: 'Bronexão' }))
@@ -430,6 +430,24 @@ describe('LobbyRealtime', () => {
       lobby(5, false, { medidaLength: 'duas' })
       expect(screen.queryByRole('button', { name: /^Tamanho/ })).toBeNull()
       expect(screen.getByText(/duas voltas, 10 rodadas/)).toBeInTheDocument()
+    })
+  })
+
+  describe('opções do Ranking Maluco', () => {
+    it('o host escolhe de onde vêm as coisas, e isso vai pro servidor', async () => {
+      render(
+        <LobbyRealtime
+          roomCode="AB12" initialPlayers={Array.from({ length: 5 }, (_, i) => ({ id: `p${i + 1}`, nick: `P${i + 1}`, color: '#111', isHost: i === 0, connected: true }))}
+          initialStats={{}} currentPlayerId="p1" currentNick="x" isHost initialModeId="ranking-maluco" initialConfig={{}}
+        />,
+      )
+      await userEvent.click(screen.getByRole('button', { name: /^As cinco coisas/ }))
+      await userEvent.click(screen.getByText('A galera escreve'))
+      await userEvent.click(screen.getByText('Começar com 5'))
+      await waitFor(() => {
+        const call = vi.mocked(fetch).mock.calls.find((c) => c[0] === '/api/rooms/AB12/start')
+        expect(JSON.parse(String(call![1]!.body))).toMatchObject({ modeId: 'ranking-maluco', rankStyle: 'escritas', rankLength: 'uma' })
+      })
     })
   })
 

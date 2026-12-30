@@ -2,12 +2,6 @@
 
 Ideias guardadas, por ordem de vontade.
 
-## S: o próximo a ser feito
-
-| Modo | Como funciona | Esforço |
-|---|---|---|
-| **Ranking maluco** | Alguém ordena 5 coisas sem relação por gosto; os outros tentam adivinhar a ordem. | P/M |
-
 ## B: guardados
 
 | Modo | Como funciona | Esforço |
@@ -20,7 +14,7 @@ Ideias guardadas, por ordem de vontade.
 | **Duas verdades e uma mentira** | Cada um escreve três fatos, um falso; o grupo vota na mentira. | M |
 | **Áudio ao contrário** | Imitar o som invertido; o app desinverte e o grupo adivinha. | M/G |
 
-O dicionário falso virou o modo [Conversa Fiada](conversa-fiada.md) e a mesma régua virou o [Na Medida](na-medida.md).
+O dicionário falso virou o modo [Conversa Fiada](conversa-fiada.md) e a mesma régua virou o [Na Medida](na-medida.md). O ranking maluco virou o [Ranking Maluco](ranking-maluco.md).
 
 Nomes provisórios e próprios. Vários existem como jogos de caixa: a mecânica inspira; nome, textos e visual são nossos.
 

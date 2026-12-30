@@ -26,6 +26,8 @@ export function phaseLabel(phase: string, modeId?: string): string {
     clueBoard:       'Tabuleiro',
     medidaClue:      'Dica',
     medidaGuess:     'Ponteiro',
+    rankWrite:       'Escrita',
+    rankOrder:       'Ordem',
     reveal:          'Resultado',
   }
   return labels[phase] ?? phase
@@ -54,6 +56,8 @@ export function phaseTitleShort(phase: string, modeId?: string): string {
     clueBoard:       'Tabuleiro',
     medidaClue:      'Na Medida',
     medidaGuess:     'Na Medida',
+    rankWrite:       'Ranking Maluco',
+    rankOrder:       'Ranking Maluco',
     reveal:          'Resultado',
   }
   return labels[phase] ?? phase

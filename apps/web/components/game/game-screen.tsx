@@ -31,7 +31,7 @@ import { useWakeLock } from '@/lib/hooks/use-wake-lock'
 import { TourSheet, TourHelpButton, MODE_TOURS, hasSeenTour } from '@/components/game/tour-sheet'
 import { ImpostorFlash } from '@/components/game/impostor-flash'
 import {
-  PhaseCharacterAssign, WhoAmIMainScreen, PhaseCardVoting, PhaseCardReveal, PhasePistas, PhaseFiada, PhaseMedida, PhaseVoting, PhaseGuess, PhaseAnswering, PhaseTeamAssign, PhaseTeamAnswering, PhaseRoundReveal, PhaseClue, PhaseDiscussion, PhaseGuessing, PhaseBetting, PhaseQsmRoundReveal, preloadMode,
+  PhaseCharacterAssign, WhoAmIMainScreen, PhaseCardVoting, PhaseCardReveal, PhasePistas, PhaseFiada, PhaseMedida, PhaseRank, PhaseVoting, PhaseGuess, PhaseAnswering, PhaseTeamAssign, PhaseTeamAnswering, PhaseRoundReveal, PhaseClue, PhaseDiscussion, PhaseGuessing, PhaseBetting, PhaseQsmRoundReveal, preloadMode,
 } from '@/components/game/mode-screens'
 
 import type { GameState, MyAssignment } from '@/components/game/game-types'
@@ -39,6 +39,7 @@ import { adjustExpiryTimestampsForClockOffset } from '@/components/game/clock-of
 import { phaseLabel, phaseTitleShort } from '@/components/game/phase-copy'
 import type { PistasPrivate } from '@/lib/game/modes/pistas'
 import type { MedidaPrivate } from '@/lib/game/modes/na-medida'
+import type { RankPrivate } from '@/lib/game/modes/ranking-maluco'
 import { PhaseReveal } from '@/components/game/reveal-router'
 
 interface Props {
@@ -51,9 +52,10 @@ interface Props {
   _devAssignment?: MyAssignment
   _devPistas?: PistasPrivate
   _devMedida?: MedidaPrivate
+  _devRank?: RankPrivate
 }
 
-export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, isHost, sessionMode = 'local', _devAssignment, _devPistas, _devMedida }: Props) {
+export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, isHost, sessionMode = 'local', _devAssignment, _devPistas, _devMedida, _devRank }: Props) {
   const router = useRouter()
   const [game, setGame] = useState<GameState>(initialState)
   // Quem abre a tela com a fase já nela não vê a cena de novo.
@@ -722,6 +724,23 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           />
         )}
 
+        {/* ── ranking-maluco ── */}
+        {game.rank && game.phase !== 'reveal' && (
+          <PhaseRank
+            gameId={gameId}
+            phase={game.phase}
+            rank={game.rank}
+            players={game.players}
+            currentPlayerId={currentPlayerId}
+            isHost={isHost}
+            loading={loading}
+            onMove={(move) => act('ranking', move)}
+            onSound={playShared}
+            preview={_devRank}
+            onTv={onTv}
+          />
+        )}
+
         {/* ── Fase: voting ── */}
         {game.phase === 'voting' && (
           <PhaseVoting
@@ -777,6 +796,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             isHost={isHost}
             onReset={resetGame}
             loading={loading}
+            rank={game.rank}
             qsmPlayerCoins={game.qsmPlayerCoins}
             qsmRoundHistory={game.qsmRoundHistory}
             qsmScoringMode={game.qsmScoringMode}

@@ -57,7 +57,7 @@ describe('Medidor', () => {
     expect(container.querySelector('.med-band')).toBeNull()
     fireEvent.click(button(/Passar a vez de Ana/))
     expect(onMove).not.toHaveBeenCalled()
-    fireEvent.click(button('Passar mesmo'))
+    fireEvent.click(button('Passar'))
     expect(onMove).toHaveBeenCalledWith({ move: 'skip', moment: '1.0' })
     unmount()
     show('medidaClue', {})
@@ -139,6 +139,7 @@ describe('ponteiro', () => {
   it('host que já marcou, ou que é o Medidor, pode fechar sem esperar', () => {
     const { onMove, unmount } = show('medidaGuess', { ruler, confirmedIds: ['p1'] }, { isHost: true, mine: { secret: null, guess: 62 } })
     fireEvent.click(button('Fechar sem esperar (falta 1)'))
+    fireEvent.click(button('Fechar'))
     expect(onMove).toHaveBeenCalledWith({ move: 'close', moment: '1.0' })
     unmount()
     show('medidaGuess', { ruler }, { me: 'p0', isHost: true, mine: { secret, guess: null } })
