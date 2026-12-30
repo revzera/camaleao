@@ -37,6 +37,17 @@ describe('POST /api/games/[id]/flag-content', () => {
     expect(flagged[0].playerId).toBe(players[0].id)
   })
 
+  it('a marcação guarda qual lista estava na mesa', async () => {
+    const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
+    roomId = room.id
+    const game = await startGame(room.code, players[0].id, { modeId: 'top10-duvido', contentSource: 'library', listId: 'consoles-mais-vendidos', livesPerPlayer: 1 })
+    setSessionPlayer(players[0].id)
+
+    expect((await call(game.id, { payload: { phase: 'answering' } })).status).toBe(200)
+    const [flag] = await prisma.flaggedContent.findMany({ where: { gameId: game.id } })
+    expect(flag.payload).toMatchObject({ phase: 'answering', game: { top10ListId: 'consoles-mais-vendidos' } })
+  })
+
   it('quem não participa da partida não pode marcar: 403', async () => {
     const { room, players } = await createTestRoom(['Ana', 'Bia', 'Caio'])
     roomId = room.id
