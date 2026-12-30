@@ -25,8 +25,9 @@ import { modesMeta, type ModeMeta } from '@/lib/game/modes/meta'
 import type { WinRuleId } from '@/lib/game/types'
 import { DEFAULT_ROUNDS, DEFAULT_TIME, FIADA_ROUNDS } from '@/lib/game/modes/conversa-fiada-rules'
 import { defaultJudge, type GuessRule, type JudgeRule } from '@/lib/game/modes/pistas-rules'
+import { RANK_STYLES, rankStyleOf, type RankStyle } from '@/lib/game/modes/ranking-maluco-rules'
 import { lengthFor, lengthOptions, roundsFor, type MedidaLength, MEDIDA_STYLES, styleOf, type MedidaStyle } from '@/lib/game/modes/na-medida-rules'
-import { CircleCheckBig, TriangleAlert, Wifi, MapPin, Volume2, Clock, HelpCircle, Flag, BookOpen, Flame, MessageCircle, Scale, Layers } from 'lucide-react'
+import { CircleCheckBig, TriangleAlert, Wifi, MapPin, Volume2, Clock, HelpCircle, Flag, BookOpen, Flame, MessageCircle, Scale, Layers, Pencil } from 'lucide-react'
 import { Table } from '@/components/ui/table'
 import { TableRing } from '@/components/table/table-ring'
 import { ModeCard } from '@/components/table/mode-card'
@@ -46,7 +47,7 @@ const WIN_RULES: { id: WinRuleId; name: string; desc: string }[] = [
   { id: 'TIE_NO_ELIMINATION',              name: 'Empate',         desc: 'Empate na votação → ninguém sai, revota.' },
 ]
 
-type PickerKey = 'mode' | 'face' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'endRule' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'sound' | 'answerTime' | 'qsmScoring' | 'oncaReader' | 'oncaDeck' | 'oncaGoal' | 'pistasGuess' | 'pistasJudge' | 'pistasPowers' | 'pistasGoal' | 'fiadaRounds' | 'medidaStyle' | 'medidaLength' | null
+type PickerKey = 'mode' | 'face' | 'kick' | 'rule' | 'content' | 'impostors' | 'rounds' | 'lives' | 'endRule' | 'teams' | 'scoring' | 'session' | 'contentRating' | 'sound' | 'answerTime' | 'qsmScoring' | 'oncaReader' | 'oncaDeck' | 'oncaGoal' | 'pistasGuess' | 'pistasJudge' | 'pistasPowers' | 'pistasGoal' | 'fiadaRounds' | 'medidaStyle' | 'medidaLength' | 'rankStyle' | 'rankLength' | null
 
 const SCORING_MODES = [
   { id: 'mamao', name: 'Mamão com açúcar', desc: '2 de 3 respostas iguais = 5 pts. As 3 iguais = 10 pts.' },
@@ -100,6 +101,11 @@ const MEDIDA_LENGTHS: Record<MedidaLength, { name: string; desc: string }> = {
   uma: { name: 'Uma volta', desc: 'Todo mundo é o Medidor uma vez.' },
   duas: { name: 'Duas voltas', desc: 'Todo mundo é o Medidor duas vezes.' },
   oito: { name: '8 rodadas', desc: 'Mais curta. Só 8 pessoas são o Medidor.' },
+}
+const RANK_LENGTHS: typeof MEDIDA_LENGTHS = {
+  uma: { name: 'Uma volta', desc: 'Todo mundo vai pra berlinda uma vez.' },
+  duas: { name: 'Duas voltas', desc: 'Todo mundo vai pra berlinda duas vezes.' },
+  oito: { name: '8 rodadas', desc: 'Mais curta. Só 8 pessoas vão pra berlinda.' },
 }
 
 const ONCA_DECKS = [
@@ -421,6 +427,9 @@ export function LobbyRealtime({
   // na-medida. null = o host não escolheu, vale o padrão pra esse tanto de gente.
   const [medidaStyle, setMedidaStyle] = useState<MedidaStyle>(styleOf(cfg.medidaStyle))
   const [medidaLength, setMedidaLength] = useState<MedidaLength | null>((cfg.medidaLength as MedidaLength | null) ?? null)
+  // ranking-maluco
+  const [rankStyle, setRankStyle] = useState<RankStyle>(rankStyleOf(cfg.rankStyle))
+  const [rankLength, setRankLength] = useState<MedidaLength | null>((cfg.rankLength as MedidaLength | null) ?? null)
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({})
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
@@ -471,6 +480,8 @@ export function LobbyRealtime({
     if (d.pistasGoal === 30 || d.pistasGoal === 50 || d.pistasGoal === 70) setPistasGoal(d.pistasGoal)
     if (d.medidaStyle === 'situacao' || d.medidaStyle === 'opostos') setMedidaStyle(d.medidaStyle)
     if (d.medidaLength === 'uma' || d.medidaLength === 'duas' || d.medidaLength === 'oito' || d.medidaLength === null) setMedidaLength(d.medidaLength)
+    if (typeof d.rankStyle === 'string') setRankStyle(rankStyleOf(d.rankStyle))
+    if (d.rankLength === 'uma' || d.rankLength === 'duas' || d.rankLength === 'oito' || d.rankLength === null) setRankLength(d.rankLength)
     // customFieldValues (palavra/dica/termos custom) NUNCA vem nesse evento —
     // é o conteúdo secreto do modo hostCustom, filtrado no servidor antes de
     // publicar (ver §5 do CLAUDE.md). Cada jogador só vê o próprio quando o
@@ -669,6 +680,8 @@ export function LobbyRealtime({
     setPistasPowers(true)
     setPistasGoal(50)
     setMedidaLength(null)
+    setRankStyle('misto')
+    setRankLength(null)
     const firstSupported = WIN_RULES.find((r) => mode.supportedWinRules.includes(r.id))
     if (firstSupported) setWinRule(firstSupported.id)
   }
@@ -697,6 +710,8 @@ export function LobbyRealtime({
   const fiadaRounds = FIADA_ROUNDS.includes(rounds) ? rounds : DEFAULT_ROUNDS
   const isMedida = selectedMode.id === 'na-medida'
   const length = lengthFor(medidaLength, players.length)
+  const isRank = selectedMode.id === 'ranking-maluco'
+  const rankLap = lengthFor(rankLength, players.length)
   const judge = pistasJudge ?? defaultJudge(sessionMode)
   const specificListValid =
     !isTop10 || contentSource !== 'library' || contentGranularity !== 'specific' || !!selectedListId
@@ -741,6 +756,7 @@ export function LobbyRealtime({
       if (isPistas) { body.pistasGuess = pistasGuess; body.pistasJudge = judge; body.pistasPowers = pistasPowers; body.pistasGoal = pistasGoal }
       if (isFiada) body.rounds = fiadaRounds
       if (isMedida) { body.medidaStyle = medidaStyle; body.medidaLength = length }
+      if (isRank) { body.rankStyle = rankStyle; body.rankLength = rankLap }
       if (usesImpostors) { body.impostorCount = impostorCount; body.rounds = rounds }
       if (selectedMode.supportedWinRules.length > 0) body.winRule = winRule
       const res = await fetch(`/api/rooms/${roomCode}/start`, {
@@ -800,12 +816,17 @@ export function LobbyRealtime({
       { picker: 'pistasGoal', icon: Flag, label: 'Tabuleiro', value: `${pistasGoal} casas`, short: `${pistasGoal} casas` },
     )
   }
-  if (!selectedMode.teamsConfig && !isOnca && !isPistas && !isFiada && !isMedida) settings.push({ picker: 'content', icon: LinkIcon, label: 'Conteúdo', value: contentLabel, short: contentSource === 'library' && contentGranularity === 'random' ? '' : isWhoAmI ? 'vocês escrevem os personagens' : contentSource === 'library' ? `lista “${contentLabel}”` : 'o host escreve' })
+  if (!selectedMode.teamsConfig && !isOnca && !isPistas && !isFiada && !isMedida && !isRank) settings.push({ picker: 'content', icon: LinkIcon, label: 'Conteúdo', value: contentLabel, short: contentSource === 'library' && contentGranularity === 'random' ? '' : isWhoAmI ? 'vocês escrevem os personagens' : contentSource === 'library' ? `lista “${contentLabel}”` : 'o host escreve' })
   if (isFiada) settings.push({ picker: 'fiadaRounds', icon: Repeat2, label: 'Palavras', value: `${fiadaRounds}`, short: `${fiadaRounds} palavras` })
   if (isMedida) {
     const { name } = MEDIDA_LENGTHS[length]
     settings.push({ picker: 'medidaStyle', icon: Gauge, label: 'Jeito', value: MEDIDA_STYLES[medidaStyle].name, short: MEDIDA_STYLES[medidaStyle].name })
     settings.push({ picker: 'medidaLength', icon: Repeat2, label: 'Tamanho', value: name, short: length === 'oito' ? name : `${name.toLowerCase()}, ${roundsFor(length, players.length)} rodadas` })
+  }
+  if (isRank) {
+    const { name } = RANK_LENGTHS[rankLap]
+    settings.push({ picker: 'rankStyle', icon: Pencil, label: 'As cinco coisas', value: RANK_STYLES[rankStyle].name, short: rankStyle === 'misto' ? 'cartas prontas e escritas' : rankStyle === 'prontas' ? 'cartas prontas' : 'a galera escreve' })
+    settings.push({ picker: 'rankLength', icon: Repeat2, label: 'Tamanho', value: name, short: rankLap === 'oito' ? name : `${name.toLowerCase()}, ${roundsFor(rankLap, players.length)} rodadas` })
   }
   if (showRounds) settings.push({ picker: 'rounds', icon: Repeat2, label: 'Rodadas', value: roundsLabel, short: count(rounds, 'rodada', 'rodadas') })
   if (usesImpostors) settings.push({ picker: 'impostors', icon: Users, label: 'Impostores', value: impostorsLabel, short: count(impostorCount, 'impostor', 'impostores') })
@@ -833,7 +854,7 @@ export function LobbyRealtime({
       selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer, top10EndRule,
       teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
       oncaReaderId, oncaAdult, oncaGoal,
-      pistasGuess, pistasJudge, pistasPowers, pistasGoal, medidaStyle, medidaLength, summary,
+      pistasGuess, pistasJudge, pistasPowers, pistasGoal, medidaStyle, medidaLength, rankStyle, rankLength, summary,
     }
     const t = setTimeout(() => {
       fetch(`/api/rooms/${roomCode}/lobby-config`, {
@@ -848,7 +869,7 @@ export function LobbyRealtime({
     selectedListId, excludedCategories, rounds, impostorCount, livesPerPlayer, top10EndRule,
     teamsCount, playersPerTeam, scoringMode, contentRating, answerTimeSec, qsmScoringMode, customFieldValues,
     oncaReaderId, oncaAdult, oncaGoal,
-    pistasGuess, pistasJudge, pistasPowers, pistasGoal, medidaStyle, medidaLength, summary,
+    pistasGuess, pistasJudge, pistasPowers, pistasGoal, medidaStyle, medidaLength, rankStyle, rankLength, summary,
   ])
   // Campeão da sala: quem mais venceu (empate mostra a coroa nos dois).
   const maxWins = Math.max(0, ...players.map((p) => stats[p.id]?.wins ?? 0))
@@ -1599,6 +1620,32 @@ export function LobbyRealtime({
                 <PickerRow
                   key={id} name={name} desc={id === 'oito' ? desc : `${desc} São ${roundsFor(id, players.length)} rodadas.`} on={length === id}
                   onClick={() => { setMedidaLength(id); setPicker(null) }}
+                />
+              )
+            })}
+          </div>
+        </Sheet>
+      )}
+
+      {/* ── Ranking Maluco ── */}
+      {isRank && (
+        <Sheet open={picker === 'rankStyle'} onClose={() => setPicker(null)} title="De onde vêm as cinco coisas">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {(Object.keys(RANK_STYLES) as RankStyle[]).map((id) => (
+              <PickerRow key={id} name={RANK_STYLES[id].name} desc={RANK_STYLES[id].desc} on={rankStyle === id} onClick={() => { setRankStyle(id); setPicker(null) }} />
+            ))}
+          </div>
+        </Sheet>
+      )}
+      {isRank && (
+        <Sheet open={picker === 'rankLength'} onClose={() => setPicker(null)} title="Tamanho">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {lengthOptions(players.length).map((id) => {
+              const { name, desc } = RANK_LENGTHS[id]
+              return (
+                <PickerRow
+                  key={id} name={name} desc={id === 'oito' ? desc : `${desc} São ${roundsFor(id, players.length)} rodadas.`} on={rankLap === id}
+                  onClick={() => { setRankLength(id); setPicker(null) }}
                 />
               )
             })}

@@ -324,6 +324,26 @@ export const modesMeta: ModeMeta[] = [
     supportedWinRules: [],
     usesImpostors: false,
   },
+  {
+    id: 'ranking-maluco',
+    name: 'Ranking Maluco',
+    description: 'Adivinhe a ordem que a pessoa faria.',
+    hook: 'Cinco coisas, uma ordem. Você conhece mesmo essa pessoa?',
+    minutes: '10 a 25',
+    group: 'se-conhecem',
+    fullDescription:
+      'A cada rodada, uma pessoa vai pra berlinda. Sai uma pergunta sobre ela, como "Pelo que Léo compraria briga?", e cinco coisas. Ela põe em ordem do 1º ao 5º, e ao mesmo tempo a galera tenta adivinhar essa ordem. Em algumas rodadas são vocês que escrevem as cinco coisas. A resposta abre do 5º ao 1º: cada posição certa vale 1 ponto, e quem acerta todas ganha 2 a mais. Quem está na berlinda ganha a média da galera. Quem somar mais ganha.',
+    minPlayers: 3,
+    maxPlayers: 16,
+    defaultImpostors: 0,
+    tags: ['festa', 'opinião'],
+    icon: '🏅',
+    color: 'plum',
+    phases: ['Ordem', 'Revelação'],
+    hostCustomFields: [],
+    supportedWinRules: [],
+    usesImpostors: false,
+  },
 ]
 
 export function getModeMeta(id: string): ModeMeta | undefined {

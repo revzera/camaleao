@@ -33,10 +33,10 @@ const fit = (nick: string, width: number, max: number) => Math.min(max, Math.max
 
 /** Com mais gente que isto, o placar vai pra duas colunas. */
 const ONE_COLUMN = 10
-const packed = (medida: MedidaState) => (medida.activePlayerIds.length > ONE_COLUMN ? 'is-packed' : '')
+export const packed = (medida: Pick<MedidaState, 'activePlayerIds'>) => (medida.activePlayerIds.length > ONE_COLUMN ? 'is-packed' : '')
 
 /** Uma coluna, ou duas com muita gente. A linha encolhe, e o apelido antes de ser cortado. */
-function Board({ people, height, value, gain, lit = [], label, two = false }: {
+export function Board({ people, height, value, gain, lit = [], label, two = false }: {
   people: TvPerson[]
   height: number
   value: (id: string) => ReactNode

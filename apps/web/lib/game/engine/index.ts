@@ -9,6 +9,7 @@ import { tvStatus } from '../tv-status'
 import type { PistasPrivate, PistasResult } from '../modes/pistas'
 import type { FiadaPrivate } from '../modes/conversa-fiada'
 import type { MedidaPrivate, MedidaResult } from '../modes/na-medida'
+import type { RankPrivate, RankResult } from '../modes/ranking-maluco'
 import type { SetupContext, ShownContent, WinRuleId, ContentSourceType, RoleAssignment, ModeRuntimeHelpers, GameResult } from '../types'
 
 const j = (v: unknown) => v as unknown as Prisma.InputJsonValue
@@ -276,6 +277,9 @@ export interface GameConfig {
   // na-medida
   medidaStyle?: string
   medidaLength?: string
+  // ranking-maluco
+  rankStyle?: string
+  rankLength?: string
 }
 
 // ─── Start ────────────────────────────────────────────────────────────────────
@@ -1011,7 +1015,7 @@ export function submitTeamAnswer(gameId: string, playerId: string, value: string
 /** Em que passo da revelação a partida está (rodada e carta), seja qual for o modo. */
 function revealKeyOf(game: { phase: string; configSnap: unknown }): string {
   const s = game.configSnap as Record<string, unknown>
-  const round = s.qsmCurrentRoundIndex ?? s.currentRoundIndex ?? s.oncaRoundIndex ?? s.fiadaRoundIndex ?? s.medidaRound ?? 0
+  const round = s.qsmCurrentRoundIndex ?? s.currentRoundIndex ?? s.oncaRoundIndex ?? s.fiadaRoundIndex ?? s.medidaRound ?? s.rankRound ?? 0
   return `${game.phase}:${round}:${s.qsmRevealStep ?? s.revealStep ?? 0}`
 }
 
@@ -1068,6 +1072,15 @@ export function playMedida(gameId: string, playerId: string, args: { move: strin
 
 export function getMyMedida(gameId: string, playerId: string) {
   return readModeState<MedidaPrivate>(gameId, playerId, 'getMyMedida')
+}
+
+/** Todas as jogadas do Ranking Maluco: `move` diz qual (ver modes/ranking-maluco.ts). */
+export function playRank(gameId: string, playerId: string, args: { move: string; moment: string } & Record<string, unknown>) {
+  return dispatchAction<RankResult>(gameId, playerId, 'playRank', args)
+}
+
+export function getMyRank(gameId: string, playerId: string) {
+  return readModeState<RankPrivate>(gameId, playerId, 'getMyRank')
 }
 
 export function getMyCard(gameId: string, playerId: string) {

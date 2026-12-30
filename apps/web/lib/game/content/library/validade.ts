@@ -31,7 +31,7 @@ export function venceu(validade: Validade, verifiedAt: string, hoje: string): bo
  * situação ou personagem. Valem `nunca`, menos as exceções logo abaixo.
  */
 export const CONTEUDO_FIXO = [
-  'amigo-da-onca', 'conversa-fiada', 'hidden-name', 'na-medida', 'pistas', 'who-am-i', 'who-knows-you', 'word-hint',
+  'amigo-da-onca', 'conversa-fiada', 'hidden-name', 'na-medida', 'pistas', 'ranking-maluco', 'who-am-i', 'who-knows-you', 'word-hint',
 ] as const
 
 /** Cartas do Pistas com alguma dica que o tempo pode desmentir. */

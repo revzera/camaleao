@@ -3,6 +3,7 @@ import { AWARDS, formatCards } from '@/components/game/modes/amigo-da-onca/award
 import type { GameState, OncaState, Player } from '@/components/game/game-types'
 import { bandsOf, DIAL, isCrowded, middle, needlePath, needlesOf, slice, spot } from '@/components/game/modes/na-medida/dial-geometry'
 import { bullseyeLine, medidorLine, standings, verdictOf } from '@/components/game/modes/na-medida/standings'
+import { endLines, ownerLine, skippedLine, verdictOf as rankVerdict } from '@/components/game/modes/ranking-maluco/lines'
 import { boardArt, tokenSpot, BOARD_H, BOARD_W, UNIT } from '@/components/game/modes/pistas/board-layout'
 import { frozenNow } from '@/components/game/modes/pistas/ice'
 import { POWER_NAMES } from '@/components/game/modes/pistas/power-names'
@@ -13,6 +14,7 @@ import { BEAT_MS, revealBeats } from '@/components/tv/impostor-timing'
 import { ACT_STEPS, actMs, endingOf, listSteps } from '@/components/tv/top10-timing'
 import { fiadaEndSteps, fiadaRoundSteps, revealScenes } from '@/components/tv/fiada-timing'
 import { medidaRoundMs } from '@/components/tv/na-medida-timing'
+import { RANK_ROUND_MS } from '@/components/tv/ranking-maluco-timing'
 import { roundOf } from '@/components/tv/round-of'
 import { voteGroups } from '@/components/tv/vote-groups'
 import { textOn } from '@/components/ui/text-on'
@@ -25,6 +27,8 @@ import type { FiadaState } from './modes/conversa-fiada'
 import { gainsOf } from './modes/conversa-fiada-rules'
 import type { MedidaRound, MedidaState } from './modes/na-medida'
 import type { PistasState } from './modes/pistas'
+import type { RankState } from './modes/ranking-maluco'
+import { askAbout } from './modes/ranking-maluco-rules'
 import { CLUES_PER_CARD } from './modes/pistas-rules'
 import type { TvState } from './tv'
 import { qsmScreen } from './tv-simple-quem-sabe'
@@ -467,6 +471,56 @@ ${side(html`<h2>Parem o ponteiro no celular</h2><p>${done.length} de ${people.le
 ${side(html`${notice && html`<p>${notice}</p>`}${ranking(rows, score, [medida.medidorId], many)}`)}`
 }
 
+function rankScreen(game: GameState, rank: RankState): Html {
+  const { players, phase, result } = game
+  const byId = new Map(players.map((p) => [p.id, p]))
+  const nick = (id: string) => byId.get(id)?.nick ?? 'Quem saiu'
+  const rows = standings(rank, players).map((r) => r.player)
+  const score = (id: string) => rank.scores[id] ?? 0
+  const many = rows.length > 8
+
+  if (phase === 'reveal') {
+    const ids = result?.winnerPlayerIds ?? []
+    const winners = rows.filter((p) => ids.includes(p.id))
+    return html`<div class="corpo cheio" style="text-align:center"><p>${winners.length ? 'Quem mais entende da galera' : 'Fim de jogo'}</p>
+<h1>${winners.length > 3 ? `${winners.length} pessoas empatadas` : winners.length ? names(winners.map((p) => p.nick)) : 'Ninguém fez ponto'}</h1>
+${winners.length > 3 ? crowd(winners) : html`<div class="dono">${winners.map((p) => face(p, 14))}</div>`}
+${endLines(rank, nick).map((line) => html`<p>${line}</p>`)}</div><div class="lado dir">${ranking(rows, score, ids)}</div>`
+  }
+
+  const owner = byId.get(rank.ownerId)
+  const head = (question: string) => {
+    const text = askAbout(question, owner?.nick ?? 'quem saiu')
+    return html`<div style="position:absolute;left:4rem;top:3rem;width:120rem;height:13rem;overflow:hidden">
+${owner && html`<div style="float:left;margin-right:2.4rem">${face(owner, 11)}</div>`}<p style="margin:0">Rodada ${rank.round} de ${rank.totalRounds}</p><h1 style="margin:0;font-size:${text.length <= 40 ? 5.2 : 4}rem">${text}</h1></div>`
+  }
+  const side = (body: Part) => html`<div class="lado dir" style="top:19rem;width:36rem">${body}</div>`
+  const rowsOf = (list: Html[]) => html`<div style="position:absolute;left:4rem;top:18rem;width:80rem">${list}</div>`
+  const line = (color: string, body: Part) => html`<div style="height:7.6rem;margin-bottom:.9rem;padding:0 1.6rem;overflow:hidden;border-radius:2rem;line-height:7.6rem;font-size:3.1rem;font-weight:bold;${color}">${body}</div>`
+
+  const round = phase === 'roundReveal' ? rank.lastRound : null
+  if (round) {
+    // A TV só pergunta a cada 2,5 s: abre com folga, antes de o celular mostrar.
+    const wait = RANK_ROUND_MS - 2500
+    const gain = (id: string) => (id === round.ownerId ? round.ownerPoints ?? 0 : round.points[id] ?? 0)
+    const lit = rows.filter((p) => gain(p.id) > 0).map((p) => p.id)
+    return html`${head(round.question)}<div data-ate="${wait}">${rowsOf(round.right.map((_, i) => line('background:#141414;color:#fff', `${i + 1}º  ?`)))}${side(html`<h1>Qual é a ordem?</h1>`)}</div>
+<div data-depois="${wait}">${rowsOf(round.right.map((item, i) => {
+    const hitters = players.filter((p) => round.guesses[p.id]?.[i] === item)
+    return line('background:#fff;color:#141414', html`<span style="float:right">${hitters.slice(0, 8).map((p) => face(p, hitters.length > 5 ? 3.4 : 5))}</span>${i + 1}º ${round.items[item].text}`)
+  }))}${side(ranking(rows, (id) => html`${!many && gain(id) > 0 && html`<small>+${gain(id)}</small> `}${score(id)}`, lit, many))}
+<p style="position:absolute;left:4rem;top:61.6rem;width:80rem;margin:0;text-align:center;font-size:2.7rem;line-height:1.2"><b>${rankVerdict(round, nick)}</b><br>${ownerLine(round, nick)}</p></div>`
+  }
+  if (!rank.question) return plain(game)
+  const writing = phase === 'rankWrite'
+  const people = players.filter((p) => rank.activePlayerIds.includes(p.id) && (!writing || p.id !== rank.ownerId))
+  const notice = skippedLine(rank.skipped)
+  return html`${head(rank.question.text)}${writing
+    ? html`<div style="position:absolute;left:4rem;top:24rem;width:80rem"><div class="carta"><h2>Escrevam no celular</h2><p>As respostas viram as coisas que ${nick(rank.ownerId)} vai pôr em ordem.</p></div></div>`
+    : html`${rowsOf(rank.items.map((text) => line('background:#fff;color:#141414', text)))}<p style="position:absolute;left:4rem;top:61.6rem;width:80rem;margin:0;font-size:2.6rem"><b>1º</b> ${rank.question.top}. <b>5º</b> ${rank.question.bottom}</p>`}
+${side(html`${notice && html`<p>${notice}</p>`}<h2>${writing ? 'Quem já escreveu' : 'Ponham em ordem'}</h2><p>${rank.sentIds.length} de ${people.length} mandaram</p>${crowd(people, (p) => rank.sentIds.includes(p.id) && html`<i>ok</i>`, people.length > 8 ? 3.4 : 4.6)}`)}`
+}
+
 /** Os outros jogos acontecem nos celulares: a TV só acompanha. */
 function plain(game: GameState): Html {
   const round = roundOf(game)
@@ -493,11 +547,12 @@ export function simpleScreen(state: TvState | null, siteUrl: string): SimpleScre
           : game.modeId === 'quem-sabe-mais' ? qsmScreen(withFaces)
             : game.fiada ? fiadaScreen(withFaces, game.fiada)
               : game.medida ? medidaScreen(withFaces, game.medida)
+              : game.rank ? rankScreen(withFaces, game.rank)
                 : game.modeId === 'who-knows-you' ? teamsScreen(withFaces)
                   : game.modeId === 'who-am-i' ? charactersScreen(withFaces) : plain(withFaces)
   const endsAt = game.phase === 'voting' ? game.votingExpiresAt : game.phase === 'impostorGuess' ? game.guessExpiresAt : game.turnExpiresAt
   // Muda a cada momento que tem revelação própria: é o que recomeça a contagem na página.
-  const moment = game.onca?.ballot ?? game.pistas?.outcome?.cardNumber ?? game.fiada?.moment ?? game.medida?.moment
+  const moment = game.onca?.ballot ?? game.pistas?.outcome?.cardNumber ?? game.fiada?.moment ?? game.medida?.moment ?? game.rank?.moment
     ?? (game.modeId === 'top10-duvido' ? lastDoubt(game)?.order : game.modeId === 'who-knows-you' ? game.revealStep : game.modeId === 'quem-sabe-mais' ? `${game.qsmCurrentRoundIndex}${game.qsmCurrentRoundResult?.answer == null ? '' : 'r'}` : null)
   return {
     key: [game.id, game.phase, moment ?? ''].join(':'),

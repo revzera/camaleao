@@ -127,6 +127,13 @@ const DRAW: Record<string, () => string> = {
     +X.map((x,i)=>i==1?mv(cd(x,110,88,82,['2','Livro','velho'],20),[[0,{s:0}],[20,{}],[25,{s:1}],[58,{}],[62,{s:1.22}],[92,{}],[96,{s:0}]])
       :mv(cd(x,110,88,82,[String(i+1),...T[i].split(/ (?=no)/)],18),[[0,{s:0}],[16+i*5,{}],[21+i*5,{s:1}],[44+i*3,{r:0}],[47+i*3,{r:i?14:-14,y:10}],[56,{o:1}],[60,{o:.35}],[92,{}],[96,{s:0,r:0,y:0}],[98,{o:1}]])).join('')
     +say('É a 3!',246,170,72,34,54,18,{ tail: 246 })+say('Achei!',62,168,76,64,88,19,{ tail: 54 })+drop(280,176,60,84)},
+  'ranking-maluco':()=>{const Y=[34,68,102],A=['Pizza','Fila','Karaokê'];
+ const row=(i:number)=>`<rect x="78" y="${Y[i]-15}" width="144" height="30" rx="10" fill="#fff"/><text x="90" y="${Y[i]+6}" font-size="18" fill="#111">${i+1}º</text>`;
+ return mesa+Y.map((y,i)=>mv(`<rect x="78" y="${y-15}" width="144" height="30" rx="10" fill="#111"/><text x="90" y="${y+6}" font-size="18" fill="var(--card)">${i+1}º</text>${tx('?',168,y,20,'var(--card)')}`,[[0,{sy:1}],[66-i*13,{}],[68-i*13,{sy:0}],[95,{}]],'ease-in-out')+mv(row(i)+tx(A[i],168,y,17),[[0,{sy:0}],[68-i*13,{}],[71-i*13,{sy:1}],[92,{}],[95,{sy:0}]])).join('')
+    +mv(im('chapeuzinho-vermelho',150,204,92),[...shk(8),[62,{y:0}],[66,{y:-12}],[70,{y:0}]],'ease-in-out')+mv(im('curupira',44,206,72),hop(24,58),'ease-in-out')+mv(im('iara',256,206,72),hop(30,72),'ease-in-out')
+    +say('Pizza?',50,146,80,14,34,19,{ tail: 46 })+say('Fila!',250,146,68,20,38,19,{ tail: 254 })
+    +([[2,'curupira',42],[1,'iara',55],[1,'curupira',56],[0,'iara',70]] as [number,string,number][]).map(([i,f,t])=>mv(im(f,f==='iara'?244:56,Y[i],28),[[0,{s:0}],[t,{}],[t+4,{s:1}],[92,{}],[95,{s:0}]])).join('')},
+
   'na-medida':()=>{const V=62,R=118,X=150,Y=146,at=(v:number,r:number)=>{const a=Math.PI*(1-v/100);return [+(X+r*Math.cos(a)).toFixed(1),+(Y-r*Math.sin(a)).toFixed(1)]};
  const slice=(a:number,b:number)=>`M${X} ${Y}L${at(a,R)}A${R} ${R} 0 0 1 ${at(b,R)}Z`;
  const ticks=(c:string)=>[10,20,30,40,50,60,70,80,90].map(v=>`<path d="M${at(v,R-5)}L${at(v,R-17)}" stroke="${c}" stroke-width="3"/>`).join('');

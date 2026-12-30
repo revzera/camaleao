@@ -22,6 +22,7 @@ type ArtKind =
   | 'word' | 'pickdef' | 'fooled' | 'knew'
   | 'clue' | 'picks' | 'judges' | 'powers' | 'houses'
   | 'cover' | 'heads' | 'split' | 'names' | 'mine' | 'turns' | 'chat' | 'types' | 'points' | 'give' | 'openone'
+  | 'five' | 'guessorder' | 'write' | 'exact'
   | 'ruler' | 'example' | 'near' | 'average'
   | 'list' | 'claim' | 'doubt' | 'lives' | 'guess' | 'coins' | 'bet' | 'forehead' | 'methods' | 'notes' | 'podium' | 'halves' | 'crown'
 
@@ -68,6 +69,10 @@ function StepArt({ kind, modeId }: { kind: ArtKind; modeId: string }) {
     case 'judges': return <>{card('Mediador')}{card('App e galera', true)}</>
     case 'powers': return <>{card('Congela')}{card('Dobro', true)}{card('Chute extra')}</>
     case 'houses': return <>{card(<><small>1 pista</small>+9</>)}{card(<><small>5 pistas</small>+5</>, true)}{head(LEO, 84)}</>
+    case 'five': return <>{head(LEO, 96)}{says('Pelo que Léo compraria briga?')}</>
+    case 'guessorder': return <>{card(<><small>1º</small>Pizza</>, true)}{card(<><small>2º</small>Fila</>)}{card(<><small>3º</small>Janela</>)}</>
+    case 'write': return <>{head(BIA)}{says('Mexerem no som')}{head(ANA)}</>
+    case 'exact': return <>{card(<><small>Uma certa</small>+1</>)}{card(<><small>As cinco</small>+7</>, true)}</>
     case 'ruler': return <>{card('Péssimo')}<span className="tour-dial"><Dial target={55} lid="open" /></span>{card('Perfeito', true)}</>
     case 'example': return <>{head(BIA, 96)}{says('Comer pizza de ontem')}</>
     case 'near': return <>{card(<><small>Na mosca</small>+4</>, true)}{card(<><small>Perto</small>+3</>)}{card(<><small>Longe</small>0</>)}</>
@@ -170,6 +175,16 @@ export const MODE_TOURS: Record<string, ModeTour> = {
       { title: 'Quão bom é isso?', body: 'O Medidor conta uma situação daquele nível. No meio? "Comer pizza de ontem": nem ruim, nem um sonho.', art: 'example' },
       { title: 'Pare o ponteiro', body: 'Os outros arrastam o ponteiro e confirmam. Dá pra mudar até fechar. Quanto mais perto, mais pontos.', art: 'near' },
       { title: 'Ser claro compensa', body: 'O Medidor ganha a média da galera. Todo mundo passa pela vez, e quem somar mais ganha.', art: 'average' },
+    ],
+  },
+  'ranking-maluco': {
+    modeId: 'ranking-maluco',
+    modeName: 'Ranking Maluco',
+    steps: [
+      { title: 'Uma pessoa na berlinda', body: 'A cada rodada sai uma pergunta sobre alguém da roda, e cinco coisas pra essa pessoa pôr em ordem.', art: 'five' },
+      { title: 'Adivinhe a ordem', body: 'Toque nas coisas do 1º ao 5º lugar, como a pessoa faria. Todo mundo ordena ao mesmo tempo, em segredo.', art: 'guessorder' },
+      { title: 'Às vezes, vocês escrevem', body: 'Em algumas rodadas, cada um escreve uma das cinco coisas. O autor só aparece na revelação.', art: 'write' },
+      { title: 'Posição certa, 1 ponto', body: 'Quem acerta as cinco leva 7. Quem está na berlinda ganha a média da galera. Quem somar mais ganha.', art: 'exact' },
     ],
   },
   'amigo-da-onca': {

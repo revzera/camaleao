@@ -52,6 +52,9 @@ const bodySchema = z.object({
   // na-medida
   medidaStyle: z.enum(['situacao', 'opostos']).optional(),
   medidaLength: z.enum(['uma', 'duas', 'oito']).optional(),
+  // ranking-maluco
+  rankStyle: z.enum(['misto', 'prontas', 'escritas']).optional(),
+  rankLength: z.enum(['uma', 'duas', 'oito']).optional(),
 })
 
 export async function POST(
