@@ -42,6 +42,7 @@ describe('POST /api/rooms/[code]/start', () => {
       oncaReaderId: null, oncaAdult: true, oncaGoal: 4, pistasGuess: 'livre', pistasJudge: 'app', pistasPowers: false, pistasGoal: 30,
       medidaStyle: 'opostos', medidaLength: 'uma', rankStyle: 'escritas', rankLength: 'duas',
       stopThemes: ['Nome', 'Comida', 'Lugar', 'Coisa azul'], stopRounds: 8, stopTimeSec: 120,
+      leilaoStyle: 'direto', leilaoPack: 'brasil', leilaoClueSec: 45,
     }
     const res = await call(room.code, { modeId: 'who-am-i', contentSource: 'library', ...chosen })
     const game = await prisma.game.findUnique({ where: { id: (await res.json()).gameId } })

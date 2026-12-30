@@ -29,6 +29,10 @@ export const modeOptions = {
   stopThemes: z.array(z.string().max(STOP_THEME_MAX)).max(STOP_MAX_THEMES).optional(),
   stopRounds: z.union([z.literal(3), z.literal(5), z.literal(8)]).optional(),
   stopTimeSec: z.union([z.literal(60), z.literal(90), z.literal(120)]).optional(),
+  // quem-da-menos
+  leilaoStyle: z.enum(['leilao', 'direto']).optional(),
+  leilaoPack: z.enum(['misto', 'dia', 'brasil', 'dificil']).optional(),
+  leilaoClueSec: z.union([z.literal(20), z.literal(30), z.literal(45)]).optional(),
 }
 
 const lap = modeOptions.medidaLength.nullable()

@@ -1,0 +1,91 @@
+/* Quem Dá Menos: telas do celular. --team é a cor do time em volta. */
+.lei-phase .phase-title { margin: 0; }
+.lei-teams { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.lei-teams section { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 10px 14px; border-radius: 22px; background: var(--team); color: #fff; }
+.lei-teams h3 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.03em; }
+.lei-teams ul { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 6px; }
+.lei-person { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 16px; font-weight: 700; line-height: 1.05; }
+.lei-person > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.lei-person.is-pivot { flex-direction: column; text-align: center; font-size: 18px; }
+.lei-person small { display: block; width: max-content; margin: -16px auto 4px; position: relative; padding: 1px 10px 2px; border-radius: 10px; background: var(--card); color: #141414; font-size: 14px; font-weight: 800; }
+.lei-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.lei-pick .cml-btn { padding-inline: 8px; font-size: 15px; line-height: 1.1; }
+.lei-host { display: grid; grid-template-columns: 62px 1fr; gap: 10px; align-items: stretch; }
+.lei-host .cml-btn--ghost { padding: 0; justify-content: center; }
+
+.lei-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.lei-bar > div { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 6px 10px 6px 6px; border-radius: 18px; background: var(--team); color: #fff; }
+.lei-bar > .is-active { box-shadow: 0 0 0 3px var(--card); }
+.lei-bar span:not([class]) { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.12; overflow-wrap: anywhere; }
+.lei-bar b { display: block; font-size: 15px; font-weight: 800; }
+.lei-bar strong { font-size: 29px; font-weight: 800; animation: lei-pop 0.4s ease-out; }
+
+.lei-word { position: relative; align-self: center; width: min(270px, 78%); min-height: 132px; padding: 30px 14px 16px; border-radius: 22px; background: var(--card); color: #141414; display: grid; place-content: center; justify-items: center; gap: 6px; text-align: center; box-shadow: 0 12px 22px rgb(0 0 0 / 0.32); animation: lei-pop 0.35s ease-out; }
+.lei-word small { position: absolute; left: 14px; top: 9px; font-size: 14px; font-weight: 700; }
+.lei-word strong { font-size: 38px; font-weight: 800; line-height: 1; letter-spacing: -0.05em; }
+.lei-word strong.is-long { font-size: 28px; }
+.lei-word em { font-size: 15px; font-style: normal; font-weight: 700; }
+.lei-word.is-blind { background: #141414; color: var(--card); }
+.lei-word.is-blind strong { font-size: 58px; }
+.lei-word.is-won { background: var(--team); color: #fff; }
+
+.lei-bids { list-style: none; margin: 0; padding: 0; min-height: 42px; display: flex; flex-direction: column; gap: 6px; }
+.lei-bids li { align-self: flex-start; display: flex; align-items: center; gap: 8px; padding: 4px 16px 4px 5px; border-radius: 22px; background: var(--team); color: #fff; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; animation: lei-pop 0.35s ease-out; }
+.lei-bids .is-right { align-self: flex-end; }
+.lei-ask { text-align: center; font-size: 27px; text-wrap: balance; overflow-wrap: anywhere; }
+.lei-end { margin-top: auto; }
+
+.lei-nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.lei-nums button { height: 62px; border: 0; border-radius: 17px; background: var(--card); color: #141414; font: inherit; font-size: 30px; font-weight: 800; box-shadow: 0 4px 0 rgb(0 0 0 / 0.3); cursor: pointer; touch-action: manipulation; }
+.lei-nums button:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
+.lei-nums button:disabled { opacity: 0.25; box-shadow: none; cursor: default; }
+.lei-doubt { background: #E14B33; color: #fff; }
+
+.lei-slots { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.lei-slots li { padding: 6px 11px; border-radius: 11px; background: rgb(0 0 0 / 0.3); color: #fff; font-size: 15px; font-weight: 700; line-height: 1.15; }
+.lei-slots .is-now { background: var(--card); color: #141414; }
+.lei-slots .is-done { background: var(--team); }
+.lei-slots .is-shut { min-width: 34px; text-align: center; }
+
+.lei-pips { display: flex; justify-content: center; gap: 9px; }
+.lei-pips i { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: rgb(255 255 255 / 0.2); color: #fff; font-size: 21px; font-style: normal; font-weight: 800; }
+.lei-pips .is-now { background: #fff; color: #141414; scale: 1.14; animation: lei-pop 0.35s ease-out; }
+.lei-pips .is-spent { opacity: 0.45; text-decoration: line-through; text-decoration-thickness: 3px; }
+
+.lei-intro { flex: 1; display: grid; place-content: center; justify-items: center; gap: 2px; padding: 20px; border-radius: 28px; background: var(--team); color: #fff; text-align: center; animation: lei-pop 0.35s ease-out; }
+.lei-intro strong { font-size: 170px; font-weight: 800; line-height: 0.85; letter-spacing: -0.07em; }
+.lei-intro > span { font-size: 34px; font-weight: 800; }
+.lei-intro p { margin: 16px 0 0; font-size: 20px; font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.lei-stamp { margin-bottom: 18px; padding: 4px 20px 8px; border-radius: 14px; background: #E14B33; font-size: 36px; font-weight: 800; letter-spacing: -0.04em; rotate: -6deg; animation: lei-stamp 0.4s ease-out both; }
+
+.lei-shout { position: fixed; inset: 0; z-index: 40; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 20px; background: var(--team); color: #fff; text-align: center; animation: lei-slam 2.6s ease-out both; }
+.lei-shout > :first-child { animation: lei-hop 0.5s 3 ease-in-out alternate; }
+.lei-shout.is-miss > :first-child { animation: lei-shake 0.5s 2; }
+.lei-shout strong { max-width: 340px; font-size: 52px; font-weight: 800; line-height: 0.98; letter-spacing: -0.05em; overflow-wrap: anywhere; }
+.lei-shout p { margin: 0; font-size: 23px; font-weight: 700; }
+
+.lei-highlight { margin: 0; text-align: center; font-size: 17px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
+.lei-history { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lei-history li { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; align-items: center; padding: 8px 14px; border-radius: 16px; background: var(--team); color: #fff; }
+.lei-history strong { font-size: 19px; font-weight: 800; letter-spacing: -0.03em; }
+.lei-history span { grid-row: 2; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.lei-history b { grid-row: 1 / 3; grid-column: 2; font-size: 16px; font-weight: 800; }
+
+@keyframes lei-pop { from { transform: scale(0.82); opacity: 0; } 60% { transform: scale(1.05); opacity: 1; } }
+@keyframes lei-stamp { from { transform: scale(2.4); opacity: 0; } }
+@keyframes lei-hop { to { transform: translateY(-22px) scale(1.05); } }
+@keyframes lei-shake { 25% { transform: translateX(-12px) rotate(-5deg); } 75% { transform: translateX(12px) rotate(5deg); } }
+@keyframes lei-slam { 0% { transform: scale(1.7); opacity: 0; } 9% { transform: scale(0.97); opacity: 1; } 14% { transform: none; } 86% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+@media (max-height: 690px) {
+  .lei-phase { gap: 8px; }
+  .lei-word { min-height: 98px; padding: 26px 12px 10px; }
+  .lei-ask { font-size: 23px; }
+  .lei-pips i { width: 40px; height: 40px; }
+  .lei-nums button { height: 54px; }
+  .lei-phase .phase-note { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lei-shout { animation-name: lei-fade; }
+  .lei-shout > :first-child, .lei-word, .lei-intro, .lei-stamp, .lei-bids li, .lei-pips .is-now, .lei-bar strong { animation: none !important; }
+  @keyframes lei-fade { 0%, 86% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+}

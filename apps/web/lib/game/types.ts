@@ -34,6 +34,9 @@ export type Phase =
   | 'stopWrite'
   | 'stopCollect'
   | 'stopCheck'
+  | 'leilaoTeams'
+  | 'leilaoBid'
+  | 'leilaoClue'
   | 'reveal'
 
 export type WinRuleId =

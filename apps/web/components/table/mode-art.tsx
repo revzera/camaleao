@@ -141,6 +141,18 @@ const ART: Record<string, ReactNode> = {
       <text x="99" y="56" textAnchor="middle" fontSize="88" fontWeight="800" fill={BG} stroke="none">?</text>
     </>
   ),
+  // Martelo de leilão que está adorando a briga.
+  'quem-da-menos': (
+    <>
+      <path d="M30 222V196H170V222Z" fill={LINE} strokeWidth="6" />
+      <path d="M88 124H112L118 190H82Z" fill={LINE} strokeWidth="6" />
+      <path d="M22 26H178C188 26 192 34 192 44V112C192 122 188 130 178 130H22C12 130 8 122 8 112V44C8 34 12 26 22 26Z" fill={LINE} />
+      <path d="M40 28V128M160 28V128" fill="none" strokeWidth="6" />
+      {eye(76, 66, 17, 4)}{eye(124, 66, 17, -4)}
+      <path d="M70 94C86 106 114 106 130 94C128 116 114 122 100 122C86 122 72 116 70 94Z" fill={BG} strokeWidth="5" />
+      <path d="M-6 158L14 146M206 158L186 146M-2 186H20M202 186H180" fill="none" strokeWidth="7" />
+    </>
+  ),
   // Macaco doido em cima do pódio.
   stop: (
     <>

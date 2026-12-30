@@ -133,6 +133,12 @@ const DRAW: Record<string, () => string> = {
       +mv(`<rect x="${x-58}" y="${y-21}" width="116" height="42" rx="11" fill="#fff"/>${tx(A[i],x,y,20)}`,[[0,{s:0}],[18+i*9,{}],[22+i*9,{s:1}],[92,{}],[95,{s:0}]])}).join('')
     +mv(im('chapeuzinho-vermelho',150,212,80),[[0,{}],[54,{y:0}],[58,{y:-12}],[62,{y:0}]],'ease-in-out')+mv(im('curupira',48,212,68),hop(24,58),'ease-in-out')+mv(im('iara',252,212,68),hop(30,72),'ease-in-out')
     +mv(`<rect x="52" y="66" width="196" height="84" rx="24" fill="#111"/>${tx('STOP!',150,108,62,'var(--card)')}`,[[0,{s:0,r:-6}],[56,{}],[60,{s:1.15}],[63,{s:1}],[84,{}],[88,{s:0}]])},
+  'quem-da-menos':()=>{const pip=(i:number)=>mv(`<circle cx="${114+i*36}" cy="126" r="14" fill="#fff"/>${tx(String(i+1),114+i*36,127,18)}`,[[0,{s:0}],[48,{}],[52,{s:1}],[92,{}],[96,{s:0}]]);
+ return mesa+mv(cd(150,60,132,70,['Vulcão'],32),[[0,{s:0}],[5,{}],[10,{s:1}],[92,{}],[96,{s:0}]])
+    +mv(im('chapeuzinho-vermelho',52,204,80),hop(18,60),'ease-in-out')+mv(im('curupira',248,204,80),hop(30,40),'ease-in-out')
+    +say('Em 4!',70,142,80,14,28,22,{ tail: 56 })+say('Em 3!',230,142,80,26,40,22,{ tail: 244 })+say('Duvido!',76,142,98,38,49,22,{ tail: 56 })
+    +pip(0)+pip(1)+pip(2)+say('Lava...',222,162,88,55,68,20,{ tail: 246 })
+    +mv(im('rei-arthur',150,206,82),[...shk(56),[72,{y:0}],[76,{y:-14}],[80,{y:0}]],'ease-in-out')+say('Vulcão!',150,146,112,72,91,24,{ tail: 150 })},
   'ranking-maluco':()=>{const Y=[34,68,102],A=['Pizza','Fila','Karaokê'];
  const row=(i:number)=>`<rect x="78" y="${Y[i]-15}" width="144" height="30" rx="10" fill="#fff"/><text x="90" y="${Y[i]+6}" font-size="18" fill="#111">${i+1}º</text>`;
  return mesa+Y.map((y,i)=>mv(`<rect x="78" y="${y-15}" width="144" height="30" rx="10" fill="#111"/><text x="90" y="${y+6}" font-size="18" fill="var(--card)">${i+1}º</text>${tx('?',168,y,20,'var(--card)')}`,[[0,{sy:1}],[66-i*13,{}],[68-i*13,{sy:0}],[95,{}]],'ease-in-out')+mv(row(i)+tx(A[i],168,y,17),[[0,{sy:0}],[68-i*13,{}],[71-i*13,{sy:1}],[92,{}],[95,{sy:0}]])).join('')

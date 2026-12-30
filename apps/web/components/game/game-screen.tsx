@@ -32,7 +32,7 @@ import { useWakeLock } from '@/lib/hooks/use-wake-lock'
 import { TourSheet, TourHelpButton, MODE_TOURS, hasSeenTour } from '@/components/game/tour-sheet'
 import { ImpostorFlash } from '@/components/game/impostor-flash'
 import {
-  PhaseCharacterAssign, WhoAmIMainScreen, PhaseCardVoting, PhaseCardReveal, PhasePistas, PhaseFiada, PhaseMedida, PhaseRank, PhaseStop, PhaseVoting, PhaseGuess, PhaseAnswering, PhaseTeamAssign, PhaseTeamAnswering, PhaseRoundReveal, PhaseClue, PhaseDiscussion, PhaseGuessing, PhaseBetting, PhaseQsmRoundReveal, preloadMode,
+  PhaseCharacterAssign, WhoAmIMainScreen, PhaseCardVoting, PhaseCardReveal, PhasePistas, PhaseFiada, PhaseMedida, PhaseRank, PhaseStop, PhaseLeilao, PhaseVoting, PhaseGuess, PhaseAnswering, PhaseTeamAssign, PhaseTeamAnswering, PhaseRoundReveal, PhaseClue, PhaseDiscussion, PhaseGuessing, PhaseBetting, PhaseQsmRoundReveal, preloadMode,
 } from '@/components/game/mode-screens'
 
 import type { GameState, MyAssignment } from '@/components/game/game-types'
@@ -764,6 +764,23 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
           />
         )}
 
+        {/* ── quem-da-menos ── */}
+        {game.leilao && game.phase !== 'reveal' && (
+          <PhaseLeilao
+            gameId={gameId}
+            phase={game.phase}
+            leilao={game.leilao}
+            expiresAt={game.turnExpiresAt}
+            players={game.players}
+            currentPlayerId={currentPlayerId}
+            isHost={isHost}
+            loading={loading}
+            onMove={(move) => act('leilao', move)}
+            onSound={playShared}
+            onTv={onTv}
+          />
+        )}
+
         {/* ── Fase: voting ── */}
         {game.phase === 'voting' && (
           <PhaseVoting
@@ -821,6 +838,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             loading={loading}
             rank={game.rank}
             stop={game.stop}
+            leilao={game.leilao}
             qsmPlayerCoins={game.qsmPlayerCoins}
             qsmRoundHistory={game.qsmRoundHistory}
             qsmScoringMode={game.qsmScoringMode}

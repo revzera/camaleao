@@ -364,6 +364,26 @@ export const modesMeta: ModeMeta[] = [
     supportedWinRules: [],
     usesImpostors: false,
   },
+  {
+    id: 'quem-da-menos',
+    name: 'Quem Dá Menos',
+    description: 'Dois times leiloam: quem precisa de menos dicas?',
+    hook: 'Com quantas dicas seu time acerta? Prometeu, tem que cumprir!',
+    minutes: '15 a 25',
+    group: 'sabe-mais',
+    fullDescription:
+      'Dois times, e cada um escolhe um pivô, que fica sem ver a lista de 7 palavras. A cada palavra, os times disputam quem consegue fazer o próprio pivô acertar com menos dicas: "A gente faz em 4!", "Em 3!", "Duvido!". Quem prometeu menos fala as dicas em voz alta, uma palavra cada. Se o pivô acertar, o ponto é do time. Se não, é do outro. Quem fizer 4 pontos primeiro ganha.',
+    minPlayers: 4,
+    maxPlayers: 16,
+    defaultImpostors: 0,
+    tags: ['times', 'dicas'],
+    icon: '🔨',
+    color: 'indigo',
+    phases: ['Lances', 'Dicas'],
+    hostCustomFields: [],
+    supportedWinRules: [],
+    usesImpostors: false,
+  },
 ]
 
 export function getModeMeta(id: string): ModeMeta | undefined {

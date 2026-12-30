@@ -2,6 +2,7 @@ import type { PistasState } from '@/lib/game/modes/pistas'
 import type { FiadaState } from '@/lib/game/modes/conversa-fiada'
 import type { MedidaState } from '@/lib/game/modes/na-medida'
 import type { StopState } from '@/lib/game/modes/stop'
+import type { LeilaoState } from '@/lib/game/modes/quem-da-menos'
 import type { RankState } from '@/lib/game/modes/ranking-maluco'
 import type { WhoAmIPublic } from '@/lib/game/modes/who-am-i'
 import type { TvStatus } from '@/lib/game/tv-status'
@@ -172,6 +173,8 @@ export interface GameState {
   rank?: RankState | null
   // stop (ausente nos outros modos)
   stop?: StopState | null
+  // quem-da-menos (ausente nos outros modos)
+  leilao?: LeilaoState | null
 }
 
 export interface OncaRound {

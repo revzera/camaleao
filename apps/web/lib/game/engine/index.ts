@@ -11,6 +11,7 @@ import type { FiadaPrivate } from '../modes/conversa-fiada'
 import type { MedidaPrivate, MedidaResult } from '../modes/na-medida'
 import type { RankPrivate, RankResult } from '../modes/ranking-maluco'
 import type { StopPrivate, StopResult } from '../modes/stop'
+import type { LeilaoMoveResult, LeilaoPrivate } from '../modes/quem-da-menos'
 import type { SetupContext, ShownContent, WinRuleId, ContentSourceType, RoleAssignment, ModeRuntimeHelpers, GameResult } from '../types'
 
 const j = (v: unknown) => v as unknown as Prisma.InputJsonValue
@@ -285,6 +286,10 @@ export interface GameConfig {
   stopThemes?: string[]
   stopRounds?: number
   stopTimeSec?: number
+  // quem-da-menos
+  leilaoStyle?: string
+  leilaoPack?: string
+  leilaoClueSec?: number
 }
 
 // ─── Start ────────────────────────────────────────────────────────────────────
@@ -943,6 +948,8 @@ const deadlineOfPhase: Record<string, string> = {
   clueContest: 'turnExpiresAt',
   stopWrite: 'turnExpiresAt',
   stopCollect: 'turnExpiresAt',
+  leilaoBid: 'turnExpiresAt',
+  leilaoClue: 'turnExpiresAt',
 }
 
 function isExpired(phase: string, snap: Record<string, unknown>): boolean {
@@ -1022,7 +1029,7 @@ export function submitTeamAnswer(gameId: string, playerId: string, value: string
 /** Em que passo da revelação a partida está (rodada e carta), seja qual for o modo. */
 function revealKeyOf(game: { phase: string; configSnap: unknown }): string {
   const s = game.configSnap as Record<string, unknown>
-  const round = s.qsmCurrentRoundIndex ?? s.currentRoundIndex ?? s.oncaRoundIndex ?? s.fiadaRoundIndex ?? s.medidaRound ?? s.rankRound ?? s.stopRound ?? 0
+  const round = s.qsmCurrentRoundIndex ?? s.currentRoundIndex ?? s.oncaRoundIndex ?? s.fiadaRoundIndex ?? s.medidaRound ?? s.rankRound ?? s.stopRound ?? (s.leilaoHistory as unknown[] | undefined)?.length ?? 0
   return `${game.phase}:${round}:${s.qsmRevealStep ?? s.revealStep ?? 0}`
 }
 
@@ -1093,6 +1100,15 @@ export function playStop(gameId: string, playerId: string, args: { move: string;
 
 export function getMyStop(gameId: string, playerId: string) {
   return readModeState<StopPrivate>(gameId, playerId, 'getMyStop')
+}
+
+/** Todas as jogadas do Quem Dá Menos: `move` diz qual (ver modes/quem-da-menos.ts). */
+export function playLeilao(gameId: string, playerId: string, args: { move: string; moment: string } & Record<string, unknown>) {
+  return dispatchAction<LeilaoMoveResult>(gameId, playerId, 'playLeilao', args)
+}
+
+export function getMyLeilao(gameId: string, playerId: string) {
+  return readModeState<LeilaoPrivate>(gameId, playerId, 'getMyLeilao')
 }
 
 export function getMyRank(gameId: string, playerId: string) {
