@@ -11,7 +11,8 @@
 .tvs-main { position: absolute; left: 48px; top: 176px; width: 800px; height: 440px; }
 .tvs-main.is-packed, .tvs-foot.is-packed { width: 704px; }
 .tvs-foot { position: absolute; left: 48px; top: 636px; width: 800px; text-align: center; font-size: 28px; line-height: 1.15; }
-.tvs-foot.is-wide { width: 1184px; }
+/* Para antes do botão de ligar o som. */
+.tvs-foot.is-wide { width: 970px; text-align: left; }
 .tvs-themes { list-style: none; margin: 0; padding: 0; height: 100%; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 12px; }
 .tvs-themes li { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 0 20px; border-radius: 26px; background: var(--card); color: #141414; animation: reveal-pop 0.4s ease-out both; }
 .tvs-themes i { font-size: 44px; font-style: normal; line-height: 1; }
