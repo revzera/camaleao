@@ -51,38 +51,12 @@ export async function POST(
   if (!parsed.success) return NextResponse.json({ error: 'Config inválida' }, { status: 400 })
 
   try {
+    // Tudo que passou no schema vai junto: copiar campo por campo já deixou opção de fora.
+    const { winRule, contentSource, ...options } = parsed.data
     const game = await startGame(code.toUpperCase(), playerId, {
-      modeId: parsed.data.modeId,
-      winRule: parsed.data.winRule as WinRuleId | undefined,
-      contentSource: parsed.data.contentSource as ContentSourceType,
-      impostorCount: parsed.data.impostorCount,
-      rounds: parsed.data.rounds,
-      category: parsed.data.category,
-      customWord: parsed.data.customWord,
-      customHint: parsed.data.customHint,
-      customQuestions: parsed.data.customQuestions,
-      commonTerm: parsed.data.commonTerm,
-      outlierTerm: parsed.data.outlierTerm,
-      customItems: parsed.data.customItems,
-      livesPerPlayer: parsed.data.livesPerPlayer,
-      top10EndRule: parsed.data.top10EndRule,
-      listId: parsed.data.listId,
-      excludedCategories: parsed.data.excludedCategories,
-      teamsCount: parsed.data.teamsCount,
-      playersPerTeam: parsed.data.playersPerTeam,
-      scoringMode: parsed.data.scoringMode,
-      contentRating: parsed.data.contentRating,
-      answerTimeSec: parsed.data.answerTimeSec,
-      qsmScoringMode: parsed.data.qsmScoringMode,
-      oncaReaderId: parsed.data.oncaReaderId,
-      oncaAdult: parsed.data.oncaAdult,
-      oncaGoal: parsed.data.oncaGoal,
-      pistasGuess: parsed.data.pistasGuess,
-      pistasJudge: parsed.data.pistasJudge,
-      pistasPowers: parsed.data.pistasPowers,
-      pistasGoal: parsed.data.pistasGoal,
-      medidaStyle: parsed.data.medidaStyle,
-      medidaLength: parsed.data.medidaLength,
+      ...options,
+      winRule: winRule as WinRuleId | undefined,
+      contentSource: contentSource as ContentSourceType,
     })
 
     try {
