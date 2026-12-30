@@ -1,7 +1,7 @@
 'use client'
 
 import './ranking-maluco.css'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { ActionBar } from '@/components/ui/action-bar'
 import { closeLabel, HostConfirm } from '@/components/ui/host-confirm'
 import { WhoSent } from '@/components/game/shared/who-sent'
@@ -49,7 +49,6 @@ export function PhaseRank({ gameId, phase, rank, players, currentPlayerId, isHos
   const mine = useMyRank(gameId, rank.moment, phase, preview)
   // O momento vai junto: um toque atrasado não vale na rodada seguinte.
   const shared: Shared = { rank, players, meId: currentPlayerId, isHost, loading, onTv, onSound, send: (move) => onMove({ ...move, moment: rank.moment }) }
-  useSentSound(rank, phase, onSound)
 
   if (phase === 'roundReveal' && rank.lastRound) {
     return (
@@ -72,17 +71,6 @@ export function PhaseRank({ gameId, phase, rank, players, currentPlayerId, isHos
       : <Waiting {...shared} question={rank.question} />
   }
   return null
-}
-
-/** Um som baixinho cada vez que alguém manda. */
-function useSentSound(rank: RankState, phase: string, onSound: (sound: GameSound) => void) {
-  const stamp = `${rank.moment}|${phase}`
-  const last = useRef({ stamp, count: rank.sentIds.length })
-  const count = rank.sentIds.length
-  useEffect(() => {
-    if (last.current.stamp === stamp && count > last.current.count) onSound('voto')
-    last.current = { stamp, count }
-  }, [stamp, count, onSound])
 }
 
 const senders = (rank: RankState, phase: 'write' | 'order') => rank.activePlayerIds.filter((id) => phase === 'order' || id !== rank.ownerId)
@@ -110,7 +98,7 @@ function HostUnlock({ rank, players, isHost, loading, send, phase }: Shared & { 
 
 /** Rodada escrita: cada um bota uma coisa na mesa. */
 function Write(props: Shared & { question: Question; saved: string | null }) {
-  const { rank, question, loading, send, onSound, onTv } = props
+  const { rank, question, loading, send, onTv } = props
   const [sent, setSent] = useState<string | null>(null)
   const [draft, setDraft] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
@@ -124,7 +112,7 @@ function Write(props: Shared & { question: Question; saved: string | null }) {
     setSending(true)
     const ok = await send({ move: 'write', text: wanted })
     setSending(false)
-    if (ok) { setSent(wanted); setDraft(null); onSound('carta') }
+    if (ok) { setSent(wanted); setDraft(null) }
   }
   return (
     <form className="phase phase--fill rank-phase" onSubmit={(e) => { e.preventDefault(); if (ready && writing) submit() }}>
@@ -173,7 +161,7 @@ function Order(props: Shared & { question: Question; saved: number[] | null }) {
   }
   async function confirm() {
     const wanted = order
-    if (await send({ move: 'order', order: wanted })) { setSent(wanted); onSound('crava') }
+    if (await send({ move: 'order', order: wanted })) setSent(wanted)
   }
   const place = `${order.length + 1}º`
   return (

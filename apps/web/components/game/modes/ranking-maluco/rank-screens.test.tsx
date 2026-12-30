@@ -108,12 +108,6 @@ describe('pôr em ordem', () => {
     fireEvent.click(button('Fechar'))
     expect(next.onMove).toHaveBeenCalledWith({ move: 'close', moment: '1' })
   })
-  it('um som quando mais alguém manda, e nenhum ao abrir', () => {
-    const { onSound, rerender, ui } = show('rankOrder', { sentIds: ['p0'] })
-    expect(onSound).not.toHaveBeenCalled()
-    rerender(ui({ sentIds: ['p0', 'p2'] }))
-    expect(onSound.mock.calls).toEqual([['voto']])
-  })
 })
 
 describe('escrever', () => {

@@ -84,6 +84,11 @@ def brass_down(f, d):
     return saw * np.minimum(1, t(d) / 0.02) * np.minimum(1, (d - t(d)) / 0.08)
 
 
+def scribble(d, n):
+    """Lápis no papel: vaivém rápido e irregular."""
+    return mix(d, *[(i * d / n * 0.92, band(noise(d / n), 3100 if i % 2 else 2300, 2.5) * np.sin(np.pi * t(d / n) * n / d) ** 0.7, 0.6 + 0.4 * (i * 7 % 3) / 2) for i in range(n)])
+
+
 def creak(d, a, b):
     """Madeira rangendo: estalinhos cada vez mais juntos e mais agudos."""
     ph = np.cumsum(np.geomspace(a, b, int(d * SR))) / SR
@@ -163,6 +168,14 @@ SOUNDS = {
     "certa": mix(1.0, (0, thud(), 1), (0, clap(), 0.4), *[(0.02 + i * 0.03, bell(f, 0.8), 0.4) for i, f in enumerate((523.3, 659.3, 784, 1046.5))]),
     "moedas": mix(1.4, *[(0.04 + i * 0.075 + 0.02 * (i % 3), (tone(f, 0.3) + 0.5 * tone(f * 2.76, 0.3)) * decay(0.3, 0.06), 0.9 - 0.04 * i)
                          for i, f in enumerate((1568, 1976, 1760, 2093, 1865, 2349, 1976, 2637, 2217, 2794, 2349, 3136))]),
+    # Retornos baixinhos: alguém escreveu, votou, mandou a carta, travou o ponteiro...
+    "lapis": 0.55 * mix(0.42, (0, scribble(0.3, 5), 0.8), (0.32, crack(), 0.5)),
+    "urna": 0.5 * mix(0.42, (0, whoosh(0.2, 1500, 700), 0.8), (0.2, sweep(230, 150, 0.12) * decay(0.12, 0.05), 1), (0.2, flick(), 0.4)),
+    "entrega": 0.5 * mix(0.32, (0, whoosh(0.2, 700, 2600), 0.9), (0.19, flick(), 1), (0.19, thud(), 0.35)),
+    "catraca": 0.5 * mix(0.3, *[(i * 0.045, crack(), 0.5 + 0.15 * i) for i in range(4)], (0.18, sweep(420, 300, 0.09) * decay(0.09, 0.035), 0.8)),
+    "empilha": 0.5 * mix(0.36, *[(i * 0.05, sweep(260 + 50 * i, 200 + 50 * i, 0.07) * decay(0.07, 0.025), 0.8) for i in range(5)]),
+    "chute": 0.5 * mix(0.26, (0, sweep(330, 620, 0.09) * decay(0.09, 0.05), 1), (0.1, sweep(620, 760, 0.09) * decay(0.09, 0.04), 0.7)),
+    "errou": 0.5 * mix(0.4, (0, sweep(260, 190, 0.13) * decay(0.13, 0.06), 1), (0.17, sweep(210, 140, 0.18) * decay(0.18, 0.08), 1)),
     "furou": 0.4 * mix(1.35, *[(i * 0.26, brass_down(f, 0.24 if i < 3 else 0.5), 0.8) for i, f in enumerate((311.1, 293.7, 277.2, 261.6))]),
 }
 

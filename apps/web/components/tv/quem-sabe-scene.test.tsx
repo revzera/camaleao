@@ -87,7 +87,7 @@ describe('palpite e aposta na TV', () => {
     expect(screen.getAllByTitle('Já respondeu')).toHaveLength(1)
     expect(screen.getByText('Falta Bia e Caio responder')).toBeInTheDocument()
     update(game({ qsmAnsweredPlayerIds: ['p0', 'p1'] }))
-    expect(sounds()).toEqual(['pergunta', 'trava'])
+    expect(sounds()).toEqual(['pergunta'])
   })
   it('conta o tempo', async () => {
     show(game({ turnExpiresAt: Date.now() + 30_000 }))

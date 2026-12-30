@@ -1,7 +1,7 @@
 'use client'
 
 import './ranking-maluco-scene.css'
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { useEffect, type CSSProperties } from 'react'
 import { Check } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import type { Player } from '@/components/game/game-types'
@@ -45,11 +45,6 @@ function Sending({ rank, players, question, writing, resumed, onSound }: Common 
   useEffect(() => { if (!resumed) onSound(writing ? 'carta' : 'votacao') }, [resumed, onSound, writing])
   const people = players.filter((p) => rank.activePlayerIds.includes(p.id) && (!writing || p.id !== rank.ownerId))
   const { sentIds } = rank
-  const before = useRef(sentIds.length)
-  useEffect(() => {
-    if (sentIds.length > before.current) onSound('voto')
-    before.current = sentIds.length
-  }, [sentIds.length, onSound])
   const owner = nickOf(players)(rank.ownerId)
   const notice = skippedLine(rank.skipped)
   return (

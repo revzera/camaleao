@@ -43,6 +43,14 @@ import type { PistasPrivate } from '@/lib/game/modes/pistas'
 import type { MedidaPrivate } from '@/lib/game/modes/na-medida'
 import type { RankPrivate } from '@/lib/game/modes/ranking-maluco'
 import { PhaseReveal } from '@/components/game/reveal-router'
+import { useTurnSounds } from '@/components/game/turn-sounds'
+
+/** O som de quando uma etapa começa, sem TV. As cenas com som próprio ficam fora. */
+const OPENING: Record<string, GameSound> = {
+  voting: 'votacao', teamAnswering: 'pergunta',
+  'conversa-fiada.answering': 'carta', 'conversa-fiada.cardVoting': 'votacao',
+  medidaClue: 'carta', medidaGuess: 'votacao', rankWrite: 'carta', rankOrder: 'votacao',
+}
 
 interface Props {
   roomCode: string
@@ -254,8 +262,7 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     // Na hora: a carta já foi arremessada. Se o servidor recusar, ela volta.
     const previous = votedFor
     setVotedFor(targetId)
-    if (await act('vote', { targetId })) playRef.current('voto')
-    else setVotedFor(previous)
+    if (!(await act('vote', { targetId }))) setVotedFor(previous)
   }
 
   async function sendAnswer() {
@@ -277,10 +284,8 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     if (await act('submit-guess', { value })) setQsmGuessInput('')
   }
 
-  async function sendCardVote(targetId: string, ballot: string): Promise<boolean> {
-    const ok = await act('card-vote', { targetId, ballot })
-    if (ok) playRef.current('voto')
-    return ok
+  function sendCardVote(targetId: string, ballot: string): Promise<boolean> {
+    return act('card-vote', { targetId, ballot })
   }
 
   const sendChallenge = () => act('challenge')
@@ -398,13 +403,15 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
     if (lastPhase.current === game.phase) return
     lastPhase.current = game.phase
     if (!playsShared) return
-    if (game.phase === 'voting') playRef.current('votacao')
+    const opening = OPENING[`${game.modeId}.${game.phase}`] ?? OPENING[game.phase]
+    if (opening) playRef.current(opening)
     // Estes têm sons próprios, no tempo das animações deles.
     if (game.phase === 'reveal' && !['amigo-da-onca', 'word-hint', 'hidden-name'].includes(game.modeId)) playRef.current('fim')
   }, [game.phase, game.modeId, playsShared])
   const playShared = useCallback((sound: GameSound) => {
     if (playsShared) playRef.current(sound)
   }, [playsShared])
+  useTurnSounds(game, play, { meId: currentPlayerId, shared: playsShared })
 
   useWakeLock(!_devAssignment)
 
@@ -594,7 +601,6 @@ export function GameScreen({ roomCode, gameId, initialState, currentPlayerId, is
             loading={loading}
             onSend={sendQsmBet}
             onTv={onTv}
-            onSound={playShared}
             isHost={isHost}
             onSkipPending={skipPendingGuesses}
           />

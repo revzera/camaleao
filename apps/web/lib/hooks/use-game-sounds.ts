@@ -55,7 +55,15 @@ const SPRITE = {
   tambor: [48680, 1300],
   certa: [50230, 1000],
   moedas: [51480, 1400],
-  furou: [53130, 1350],
+  // Retornos baixinhos, de cada voto, palpite ou resposta que chega.
+  lapis: [53130, 420],
+  urna: [53800, 420],
+  entrega: [54470, 320],
+  catraca: [55040, 300],
+  empilha: [55590, 360],
+  chute: [56200, 260],
+  errou: [56710, 400],
+  furou: [57360, 1350],
 } satisfies Record<string, [number, number]>
 export type GameSound = keyof typeof SPRITE
 
